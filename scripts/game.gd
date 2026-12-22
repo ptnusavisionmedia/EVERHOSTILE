@@ -1,0 +1,2007 @@
+extends Node
+## Akar game: dunia, input lokal, AI, combat dan sinkronisasi.
+## Solo dan host memakai MatchSim yang sama; client hanya membaca `view`.
+
+const PlayerScene := preload("res://scenes/Player.tscn")
+const EnemyScene := preload("res://scenes/Enemy.tscn")
+const ArenaScene := preload("res://scenes/Cemetery.tscn")
+const HudScene := preload("res://scenes/HUD.tscn")
+const ArenaScript := preload("res://scripts/cemetery.gd")
+const NetScript := preload("res://scripts/net.gd")
+const AudioScript := preload("res://scripts/audio.gd")
+const EffectsScript := preload("res://scripts/effects.gd")
+const MAX_CORPSES := 20
+const Models3D := preload("res://scripts/ui/models3d.gd")
+
+const ARENA_ORIGIN := Vector3(180, 0, 0)
+const TYPES := ["walker", "runner", "armored", "crusher"]
+const ARENA_PHASES := ["PREPARE", "WAVE", "SHOP", "RESULTS"]
+
+var mode := "solo"          # solo, host, client
+var my_id := 1
+var sim: MatchSim
+var view := {}
+var profile := ProfileStore.new()
+var new_record := false
+var last_ip := ""
+var last_port := Cfg.PORT
+
+var world: Node3D
+var arena
+var players_root: Node3D
+var enemies_root: Node3D
+var effects_root: Node3D
+var fx
+var _corpses: Array = []
+var shots_shown := 0        # jumlah efek tembakan yang digambar
+var _ip_cache := ""
+var _ip_time := -100000
+var spectator_cam: Camera3D
+var hud
+var net
+var audio
+var players := {}           # id -> node
+var enemies := {}           # eid -> node
+
+var paused := false
+var watching := false
+var spectate_target := 0
+var returned := false
+var connecting := false
+var net_error := ""
+var _ready_pending := -1      # -1 tidak ada, 0/1 nilai yang diminta
+var _ready_timeout := 0.0
+var _ready_lock := 0.0
+var ads := false
+var touch_ui := false
+
+var _seen_seq := -1
+var _seen_match := -1
+var _seen_phase := ""
+var _seen_respawn := 0
+var _cd := 0.0
+var _fire_queued := false
+var _request_counter := 0
+var _reviving := false
+var _spawns: Array = []
+var _gate_history: Array = []
+var _gate_used := {}
+var _marker_index := 0
+var _route_fail := 0.0
+var _net_timer := 0.0
+var _state_timer := 0.0
+var _last_count := -1
+var _layout_editing := false
+var _groan_timer := 3.0
+var _step_timer := 0.0
+var _mouse_fire := false
+var _wave_seen := Vector2i.ZERO
+var _mouse_ads := false
+var _mouse_aim := false      # true setelah mouse dipakai
+var _aim_line: MeshInstance3D
+var _focus := Vector3.ZERO
+
+
+func _ready() -> void:
+	if get_tree().current_scene == self:
+		get_tree().quit_on_go_back = false
+	_register_actions()
+	if profile.path == "":
+		profile.path = "user://profile.json"
+	profile.load_profile()
+	audio = AudioScript.new()
+	audio.name = "AudioDirector"
+	add_child(audio)
+	_build_world()
+	net = NetScript.new()
+	net.name = "Net"
+	net.game = self
+	add_child(net)
+	hud = HudScene.instantiate()
+	hud.name = "Interface"
+	hud.setup(self)
+	add_child(hud)
+	hud.touch.pressed.connect(_on_touch_pressed)
+	hud.touch.released.connect(_on_touch_released)
+	apply_settings()
+	_new_solo()
+	if profile.status != "":
+		hud.toast(profile.status, 6.0)
+
+
+func _register_actions() -> void:
+	var keys := {"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D, "sprint": KEY_SHIFT,
+		"slot_pistol": KEY_1, "slot_primary": KEY_2, "slot_knife": KEY_3, "interact": KEY_E,
+		"ready_toggle": KEY_F, "skip_wave": KEY_G, "upgrade_weapon": KEY_Q, "shop": KEY_B, "menu": KEY_ESCAPE, "spectate_next": KEY_RIGHT, "spectate_prev": KEY_LEFT}
+	for action in keys:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+			var ev := InputEventKey.new()
+			ev.physical_keycode = keys[action]
+			InputMap.action_add_event(action, ev)
+	for pair in [["fire", MOUSE_BUTTON_LEFT], ["aim", MOUSE_BUTTON_RIGHT]]:
+		if not InputMap.has_action(pair[0]):
+			InputMap.add_action(pair[0])
+			var ev := InputEventMouseButton.new()
+			ev.button_index = pair[1]
+			InputMap.action_add_event(pair[0], ev)
+
+
+func _build_world() -> void:
+	world = Node3D.new()
+	world.name = "World"
+	add_child(world)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color("0c111c")
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color("8b9cc4")
+	e.ambient_light_energy = 0.75
+	# Kabut malam tipis di kejauhan; area dekat pemain tetap jelas.
+	e.fog_enabled = true
+	e.fog_mode = Environment.FOG_MODE_DEPTH
+	e.fog_light_color = Color("2a3450")
+	e.fog_depth_begin = 24.0
+	e.fog_depth_end = 55.0
+	e.glow_enabled = true
+	e.glow_intensity = 0.6
+	env.environment = e
+	world.add_child(env)
+	arena = ArenaScene.instantiate()
+	arena.name = "Arena"
+	arena.position = ARENA_ORIGIN
+	world.add_child(arena)
+	players_root = Node3D.new()
+	players_root.name = "Players"
+	world.add_child(players_root)
+	enemies_root = Node3D.new()
+	enemies_root.name = "Enemies"
+	world.add_child(enemies_root)
+	effects_root = Node3D.new()
+	effects_root.name = "Effects"
+	world.add_child(effects_root)
+	fx = EffectsScript.new()
+	fx.name = "Fx"
+	world.add_child(fx)
+	spectator_cam = Camera3D.new()
+	world.add_child(spectator_cam)
+	spectator_cam.current = true
+	TopDown.place_camera(spectator_cam, ARENA_ORIGIN, 20.0)
+	arena.set_wave(0)
+	TopDown.cutaway(arena)
+	var line := BoxMesh.new()
+	line.size = Vector3(0.028, 0.02, 3.2)
+	_aim_line = Build.mesh(world, line, Vector3.ZERO, Build.mat(Color(0.75, 0.85, 1.0, 0.16), 0.4))
+	_aim_line.visible = false
+
+
+# --- Mode sesi --------------------------------------------------------------
+
+func _clear_session() -> void:
+	for id in players.keys():
+		_remove_player(id)
+	for eid in enemies.keys():
+		_remove_enemy(eid, false)
+	_spawns.clear()
+	_clear_effects()
+	view = {}
+	sim = null
+	_seen_seq = -1
+	_seen_match = -1
+	_seen_phase = ""
+	watching = false
+	returned = false
+	paused = false
+	connecting = false
+	_ready_pending = -1
+	arena.set_wave(0)
+
+
+func _make_sim() -> void:
+	sim = MatchSim.new()
+	sim.spawn_requested.connect(_on_spawn_requested)
+	sim.enemy_removed.connect(_on_enemy_removed)
+	sim.event.connect(_on_sim_event)
+
+
+func _new_solo() -> void:
+	_clear_session()
+	mode = "solo"
+	my_id = 1
+	_make_sim()
+	sim.add_peer(1, str(profile.data["settings"]["player_name"]))
+	view = sim.public_state(my_id)
+
+
+func go_solo(message: String, failed := false) -> void:
+	net.close()
+	_new_solo()
+	net_error = message if failed else ""
+	hud.close()
+	hud.toast(message, 5.0)
+
+
+func host_lan(port: int) -> void:
+	if not _can_switch_mode():
+		return
+	var err: String = net.host(port)
+	if err != "":
+		hud.toast(err, 5.0)
+		net_error = err
+		return
+	last_port = port
+	net_error = ""
+	_new_solo()
+	mode = "host"
+	hud.close()
+	var ip := _local_ip()
+	hud.toast("Sesi LAN dibuat. %s" % ("IP: %s  port %d" % [ip, port] if ip != "" else "Alamat LAN belum tersedia"), 8.0)
+
+
+func join_lan(ip: String, port: int) -> void:
+	if not _can_switch_mode():
+		return
+	last_ip = ip
+	last_port = port
+	var err: String = net.join(ip, port)
+	if err != "":
+		hud.toast(err, 5.0)
+		net_error = err
+		return
+	net_error = ""
+	connecting = true
+	hud.close()
+	hud.toast("Menghubungkan ke %s:%d ..." % [ip, port], 10.0)
+
+
+func cancel_connect() -> void:
+	if not connecting:
+		return
+	net.close()
+	connecting = false
+	hud.toast("Sambungan dibatalkan")
+
+
+func on_joined() -> void:
+	_clear_session()
+	mode = "client"
+	my_id = multiplayer.get_unique_id()
+	hud.close()
+	hud.toast("Terhubung", 3.0)
+
+
+func on_peer_joined(id: int, player_name: String) -> void:
+	sim.add_peer(id, player_name if player_name != "" else "Operator %d" % sim.peers.size())
+	hud.toast("%s bergabung" % sim.peers[id]["name"])
+	_send_state()
+
+
+func on_peer_left(id: int) -> void:
+	if sim == null:
+		return
+	if sim.peers.has(id):
+		hud.toast("%s keluar" % sim.peers[id]["name"])
+	sim.remove_peer(id)
+	_remove_player(id)
+
+
+func _can_switch_mode() -> bool:
+	if connecting:
+		return false
+	if view.get("phase", "LOBBY") != "LOBBY":
+		hud.toast("Ganti mode hanya dari lobby saat tidak siap")
+		return false
+	return true
+
+
+## Alamat LAN rumah/kantor didahulukan daripada 172.x (sering adapter virtual).
+func _local_ip() -> String:
+	var now := Time.get_ticks_msec()
+	if now - _ip_time > 3000:
+		_ip_time = now
+		_ip_cache = _find_local_ip()
+	return _ip_cache
+
+
+func _find_local_ip() -> String:
+	var addresses := IP.get_local_addresses()
+	for prefix in ["192.168.", "10.", "172."]:
+		for ip in addresses:
+			if not ip.begins_with(prefix):
+				continue
+			var parts: PackedStringArray = ip.split(".")
+			if prefix != "172." or (parts.size() == 4 and int(parts[1]) >= 16 and int(parts[1]) <= 31):
+				return ip
+	return ""
+
+
+func connection_status() -> String:
+	if connecting:
+		return "Menghubungkan ke %s:%d ..." % [last_ip, last_port]
+	match mode:
+		"host":
+			var ip := _local_ip()
+			if ip == "":
+				return "Host aktif, tetapi alamat LAN belum tersedia"
+			return "Host aktif • IP %s port %d • %d/%d pemain" % [ip, last_port, sim.peers.size(), Cfg.MAX_PLAYERS]
+		"client":
+			return "Terhubung ke %s:%d" % [last_ip, last_port]
+	var mine := _local_ip()
+	return "Solo (offline). Port bawaan %d. %s" % [Cfg.PORT, "IP perangkat ini: %s" % mine if mine != "" else "Alamat LAN belum tersedia"]
+
+
+func leave_to_lobby() -> void:
+	if mode == "solo":
+		sim.reset_to_lobby()
+		hud.close()
+	else:
+		go_solo("Keluar dari sesi")
+
+
+func quit_game() -> void:
+	net.close()
+	profile.save()
+	get_tree().quit()
+
+
+# --- Pemain dan musuh -------------------------------------------------------
+
+func _add_player(id: int) -> void:
+	var p = PlayerScene.instantiate()
+	p.setup(id, id == my_id)
+	players_root.add_child(p)
+	players[id] = p
+
+
+func _remove_player(id: int) -> void:
+	if players.has(id):
+		players_root.remove_child(players[id])
+		players[id].queue_free()
+		players.erase(id)
+
+
+func _add_enemy(eid: int, type: String, pos: Vector3):
+	var e = EnemyScene.instantiate()
+	e.setup(eid, type)
+	e.position = pos
+	enemies_root.add_child(e)
+	e.net_pos = pos
+	enemies[eid] = e
+	return e
+
+
+func _remove_enemy(eid: int, killed: bool) -> void:
+	if not enemies.has(eid):
+		return
+	var e = enemies[eid]
+	enemies.erase(eid)
+	e.show_ring(Vector3.ZERO, false)
+	if not killed:
+		e.queue_free()
+		return
+	e.collision_layer = 0
+	e.collision_mask = 0
+	for child in e.get_children():
+		if child is Area3D:
+			child.collision_layer = 0
+	e.reparent(effects_root)
+	e.set_process(false)
+	fx.death(e.global_position, e.type == "crusher")
+	_corpses = _corpses.filter(func(c): return is_instance_valid(c) and not c.is_queued_for_deletion())
+	_corpses.append(e)
+	if _corpses.size() > MAX_CORPSES:
+		_corpses.pop_front().queue_free()
+	var tween: Tween = e.create_tween()
+	tween.tween_property(e, "rotation:x", -PI / 2, 0.35)
+	tween.tween_interval(1.0)
+	tween.tween_property(e, "position:y", -0.6, 0.6)
+	tween.tween_callback(e.queue_free)
+
+
+func _clear_effects() -> void:
+	fx.clear()
+	for c in _corpses:
+		if is_instance_valid(c):
+			c.queue_free()
+	_corpses.clear()
+
+
+func _on_enemy_removed(eid: int, killed: bool) -> void:
+	_remove_enemy(eid, killed)
+
+
+func my_data() -> Dictionary:
+	return view.get("players", {}).get(my_id, {})
+
+
+func _in_match() -> bool:
+	return not my_data().is_empty() and view.get("phase", "") in ["PREPARE", "WAVE", "SHOP", "RESULTS"] and not returned
+
+
+func _spawn_index(id: int) -> int:
+	var ids: Array = view.get("players", {}).keys()
+	ids.sort()
+	return maxi(0, ids.find(id))
+
+
+# --- Siklus utama ------------------------------------------------------------
+
+func _sync_avatars() -> void:
+	var ids: Array = view["players"].keys() if view["phase"] in ARENA_PHASES else []
+	for id in players.keys():
+		if not ids.has(id):
+			_remove_player(id)
+	for id in ids:
+		if not players.has(id):
+			_add_player(id)
+			players[id].place(ARENA_ORIGIN + ArenaScript.spawn_point(_spawn_index(id)), 0.0)
+
+
+func _physics_process(delta: float) -> void:
+	if sim != null and not paused:
+		sim.tick(delta)
+		_tick_spawns(delta)
+		_tick_enemies(delta)
+		_tick_revives()
+		_tick_remote_players(delta)
+	if sim != null:
+		view = sim.public_state(my_id)
+	elif not view.is_empty():
+		view["time_left"] = maxf(0.0, view["time_left"] - delta)
+		if view["phase"] == "WAVE":
+			view["active_time"] += delta
+		for eid in enemies:
+			enemies[eid].interpolate(delta)
+		for id in players:
+			if id != my_id:
+				var p = players[id]
+				p.global_position = p.global_position.lerp(p.net_pos, minf(1.0, delta * 14.0))
+	if view.is_empty():
+		return
+	_sync_avatars()
+	_check_transitions()
+	if not paused:
+		_tick_local(delta)
+	if mode == "host":
+		_net_timer -= delta
+		if _net_timer <= 0.0:
+			_net_timer = 1.0 / 15.0
+			_send_snapshot()
+		_state_timer -= delta
+		if _state_timer <= 0.0:
+			_state_timer = 0.2
+			_send_state()
+
+
+func _check_transitions() -> void:
+	var seq: int = view["phase_seq"]
+	var me := my_data()
+	if not me.is_empty() and me["respawn_seq"] != _seen_respawn:
+		_seen_respawn = me["respawn_seq"]
+		if _seen_respawn > 0 and players.has(my_id):
+			players[my_id].place(ARENA_ORIGIN + ArenaScript.spawn_point(_spawn_index(my_id)), 0.0)
+			hud.toast("Kembali bertugas")
+	if sim != null:
+		for id in view["players"]:
+			if id == my_id or not players.has(id):
+				continue
+			var data: Dictionary = view["players"][id]
+			if data["respawn_seq"] != players[id].get_meta("respawn", 0):
+				players[id].set_meta("respawn", data["respawn_seq"])
+				if data["respawn_seq"] > 0:
+					players[id].place(ARENA_ORIGIN + ArenaScript.spawn_point(_spawn_index(id)), 0.0)
+	if seq == _seen_seq and view["match_id"] == _seen_match:
+		return
+	var previous := _seen_phase
+	_seen_seq = seq
+	_seen_match = view["match_id"]
+	_seen_phase = view["phase"]
+	_on_phase(previous, _seen_phase)
+	if mode == "host":
+		_send_state()
+
+
+func _on_phase(previous: String, phase: String) -> void:
+	if phase == "PREPARE":
+		_clear_effects()
+		_warm_up()
+	elif phase == "LOBBY":
+		_clear_effects()
+	_release_input()
+	match phase:
+		"COUNTDOWN":
+			audio.play("tick", "UI")
+		"PREPARE":
+			returned = false
+			new_record = false
+			_seen_respawn = 0
+			_gate_history.clear()
+			_gate_used.clear()
+			arena.set_wave(1)
+			for id in players:
+				players[id].set_meta("respawn", 0)
+				if view["players"].has(id) and (sim != null or id == my_id):
+					players[id].place(ARENA_ORIGIN + ArenaScript.spawn_point(_spawn_index(id)), 0.0)
+			if not my_data().is_empty():
+				watching = false
+				hud.close()
+				hud.toast("Persiapan. Gerbang G1 di atas, G2 di bawah.", 6.0)
+		"WAVE":
+			arena.set_wave(view["wave"])
+			if hud.modal_name == "shop":
+				hud.close()
+		"SHOP":
+			arena.warn_next(view["wave"] + 1, true)
+			var me := my_data()
+			if not me.is_empty():
+				# Checkpoint rekor setelah tiap wave.
+				if profile.submit(view["category"], view["completed"], int(view["active_time"] * 1000.0)):
+					new_record = true
+				hud.toast("Jeda belanja 20 detik (B)", 4.0)
+		"RESULTS":
+			var r: Dictionary = view["results"]
+			if not r.is_empty() and r["players"].has(my_id):
+				if profile.submit(r["category"], r["completed"], r["active_ms"]):
+					new_record = true
+				hud.open("results")
+			arena.set_wave(0)
+		"LOBBY":
+			arena.set_wave(0)
+			if previous in ["PREPARE", "WAVE", "SHOP", "RESULTS"]:
+				watching = false
+				returned = false
+				if hud.modal_name in ["shop", "results"]:
+					hud.close()
+
+
+func return_from_results() -> void:
+	returned = true
+	_release_input()
+	hud.close()
+	if mode == "solo":
+		sim.reset_to_lobby()
+
+
+# --- Input lokal -------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventMouseMotion:
+		_mouse_aim = true
+		return
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_mouse_aim = true
+			_mouse_fire = event.pressed and not touch_ui
+			if _mouse_fire:
+				_fire_queued = true
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			_mouse_ads = event.pressed
+		return
+	if event is InputEventKey and event.echo:
+		return
+	if event.is_action_pressed("menu"):
+		back_pressed()
+	elif event.is_action_pressed("shop"):
+		toggle_shop()
+	elif hud.modal_name != "" or paused:
+		return
+	elif event.is_action_pressed("ready_toggle"):
+		toggle_ready()
+	elif event.is_action_pressed("upgrade_weapon"):
+		upgrade_weapon()
+	elif event.is_action_pressed("skip_wave"):
+		toggle_rush()
+	elif event.is_action_pressed("slot_pistol"):
+		select_slot("pistol")
+	elif event.is_action_pressed("slot_primary"):
+		select_slot("primary")
+	elif event.is_action_pressed("slot_knife"):
+		select_slot("knife")
+	elif event.is_action_pressed("interact"):
+		interact_pressed()
+	elif event.is_action_released("interact"):
+		interact_released()
+	elif event.is_action_pressed("spectate_next"):
+		cycle_spectate(1)
+	elif event.is_action_pressed("spectate_prev"):
+		cycle_spectate(-1)
+	elif OS.is_debug_build() and sim != null and event is InputEventKey and event.pressed:
+		if event.physical_keycode == KEY_F9:
+			for eid in sim.enemies.keys():
+				sim.damage_enemy(eid, my_id, 999999)
+		elif event.physical_keycode == KEY_F10:
+			sim.god_mode = not sim.god_mode
+			hud.toast("DEBUG kebal: %s" % sim.god_mode)
+
+
+func _on_touch_pressed(action: String) -> void:
+	audio.play("tick", "UI", -12.0)
+	match action:
+		"fire", "fire_left":
+			_fire_queued = true
+		"ads":
+			ads = true if profile.data["settings"]["hold_ads"] else not ads
+		"knife", "pistol", "primary":
+			select_slot(action)
+		"interact":
+			interact_pressed()
+		"sprint":
+			pass
+		"shop":
+			toggle_shop()
+		"ready":
+			toggle_ready()
+		"skip":
+			toggle_rush()
+		"upgrade":
+			upgrade_weapon()
+		"spec_prev":
+			cycle_spectate(-1)
+		"spec_next":
+			cycle_spectate(1)
+		"menu":
+			back_pressed()
+
+
+func _on_touch_released(action: String) -> void:
+	if action == "interact":
+		interact_released()
+	elif action == "ads" and profile.data["settings"]["hold_ads"]:
+		ads = false
+
+
+func _release_input() -> void:
+	_mouse_fire = false
+	_mouse_ads = false
+	_fire_queued = false
+	ads = false
+	if hud:
+		hud.touch.release_all()
+	if _reviving:
+		_send_revive(false, 0)
+
+
+## Bidik: PC mengikuti kursor, sentuh mengikuti geseran atau zombie terdekat.
+func _update_aim(p, move: Vector2, attacking: bool, armed: bool) -> void:
+	if hud.modal_name != "" or paused:
+		return
+	var touch = hud.touch
+	if touch.enabled:
+		if touch.aim_vector != Vector2.ZERO:
+			p.yaw = TopDown.yaw_of(touch.aim_vector.x, touch.aim_vector.y)
+		elif attacking and armed:
+			var best = _nearest_visible_enemy(p)
+			if best != null:
+				p.yaw = TopDown.yaw_of(best.global_position.x - p.global_position.x, best.global_position.z - p.global_position.z)
+		elif move.length() > 0.2:
+			p.yaw = TopDown.yaw_of(move.x, move.y)
+	elif _mouse_aim and spectator_cam.current:
+		var mouse := get_viewport().get_mouse_position()
+		var from := spectator_cam.project_ray_origin(mouse)
+		var ray := spectator_cam.project_ray_normal(mouse)
+		if ray.y < -0.01:
+			var point := from + ray * ((1.1 - from.y) / ray.y)
+			var to: Vector3 = point - p.global_position
+			if Vector2(to.x, to.z).length() > 0.3:
+				p.yaw = TopDown.yaw_of(to.x, to.z)
+	p.pitch = 0.0
+	p.apply_look()
+
+
+func _nearest_visible_enemy(p):
+	var best = null
+	var best_d := 16.0
+	var from: Vector3 = p.global_position + Vector3(0, 1.1, 0)
+	for eid in enemies:
+		var e = enemies[eid]
+		var d: float = e.global_position.distance_to(p.global_position)
+		if d < best_d and _ray(from, e.global_position + Vector3(0, 1.1, 0), Build.WORLD | Build.GATEBLOCK).is_empty():
+			best = e
+			best_d = d
+	return best
+
+
+func _aiming() -> bool:
+	return ads or _mouse_ads
+
+
+func back_pressed() -> void:
+	if _layout_editing:
+		end_layout_edit(false)
+	elif DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) and DisplayServer.virtual_keyboard_get_height() > 0:
+		DisplayServer.virtual_keyboard_hide()
+	elif hud.modal_name != "":
+		hud.close()
+	elif watching:
+		stop_watching()
+	elif not _in_match() and hud.lobby.page != "home":
+		hud.lobby.show_page("home")
+	elif not _in_match():
+		if connecting:
+			cancel_connect()
+		elif mode != "solo":
+			hud.open("leave")
+		else:
+			hud.open("quit")
+	else:
+		_release_input()
+		hud.open("pause")
+
+
+func on_modal_changed() -> void:
+	var open: bool = hud.modal_name != ""
+	var in_arena: bool = view.get("phase", "") in ARENA_PHASES
+	paused = mode == "solo" and ((in_arena and hud.modal_name in ["pause", "settings", "lan", "quit"]) or hud.resume_only())
+	audio.set_paused(paused)
+	enemies_root.process_mode = Node.PROCESS_MODE_DISABLED if paused else Node.PROCESS_MODE_INHERIT
+	_release_input()
+	hud.touch.blocked = open
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		back_pressed()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.has_feature("mobile")):
+		if hud == null:
+			return
+		profile.save()
+		_release_input()
+		if mode == "solo" and view.get("phase", "LOBBY") != "LOBBY":
+			hud.open_resume()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and hud != null:
+		_release_input()
+
+
+# --- Aksi --------------------------------------------------------------------
+
+## Bangunan menjadi tembus pandang bila pemain atau zombie dekat berada di baliknya.
+func _update_occlusion() -> void:
+	if not world.visible:
+		return
+	var points: Array = []
+	for id in players:
+		if players[id].visual.visible:
+			points.append(players[id].global_position)
+	var near: int = points.size()
+	for eid in enemies:
+		var at: Vector3 = enemies[eid].global_position
+		for i in near:
+			if at.distance_squared_to(points[i]) < 100.0:
+				points.append(at)
+				break
+	arena.update_occlusion(points)
+
+## Gambar semua jenis zombie dan efek sekali di awal agar tidak tersendat saat muncul.
+func _warm_up() -> void:
+	# Lengan dan senjata semua tahap disiapkan sekarang, bukan saat upgrade.
+	for id in players:
+		for weapon in Cfg.WEAPONS:
+			Models3D.arms_mesh(weapon, players[id].suit_color())
+			Models3D.weapon_mesh(weapon)
+	var at := ARENA_ORIGIN + Vector3(0, 0, 10)
+	fx.warm_up(at)
+	for type in TYPES:
+		var dummy: Node3D = preload("res://scripts/enemy.gd").preview(type)
+		dummy.position = at + Vector3(0, -3.0, 0)
+		effects_root.add_child(dummy)
+		get_tree().create_timer(0.3).timeout.connect(dummy.queue_free)
+
+
+func _update_effects() -> void:
+	fx.paused = paused
+	var list: Array = []
+	if world.visible:
+		for id in players:
+			var p = players[id]
+			if p.visual.visible:
+				var at: Vector3 = p.global_position
+				list.append(Vector4(at.x, at.y, at.z, 1.1))
+		for eid in enemies:
+			var e = enemies[eid]
+			var at: Vector3 = e.global_position
+			list.append(Vector4(at.x, at.y, at.z, Cfg.ENEMIES[e.type]["radius"] * 3.4))
+	fx.set_blobs(list)
+
+
+func upgrade_weapon() -> void:
+	var me := my_data()
+	if me.is_empty() or hud.modal_name != "" or not _in_match():
+		return
+	audio.play("tick", "UI")
+	var data := {"tier": int(me.get("tier", 0))}
+	if mode == "client":
+		net.request.rpc_id(1, "upgrade", data)
+	else:
+		sim.upgrade_weapon(my_id, data["tier"])
+
+
+func toggle_rush() -> void:
+	if not view.get("phase", "") in ["WAVE", "SHOP"] or not _in_match() or hud.modal_name != "":
+		return
+	var value: bool = not view.get("rush", false)
+	audio.play("tick", "UI")
+	if mode == "client":
+		net.request.rpc_id(1, "rush", {"value": value})
+	else:
+		sim.set_rush(my_id, value)
+
+
+## Wave bisa bertambah tanpa pergantian fase saat skip wave: buka gerbang dan simpan rekor.
+func _sync_wave() -> void:
+	if view.get("phase", "") != "WAVE":
+		_wave_seen = Vector2i.ZERO
+		return
+	var now := Vector2i(view["wave"], view["completed"])
+	if now == _wave_seen:
+		return
+	arena.set_wave(now.x)
+	if _wave_seen != Vector2i.ZERO and now.y > _wave_seen.y and not my_data().is_empty():
+		if profile.submit(view["category"], now.y, int(view["active_time"] * 1000.0)):
+			new_record = true
+	_wave_seen = now
+
+func toggle_ready() -> void:
+	if not view.get("phase", "") in ["LOBBY", "COUNTDOWN"] or _ready_pending != -1 or _ready_lock > 0.0:
+		return
+	if not view["peers"].has(my_id):
+		return
+	var value: bool = not view["peers"][my_id]["ready"]
+	_ready_pending = int(value)
+	_ready_timeout = 3.0
+	_ready_lock = 0.25
+	audio.play("tick", "UI")
+	if mode == "client":
+		net.request.rpc_id(1, "ready", {"value": value})
+	else:
+		sim.set_ready(my_id, value)
+
+
+func _tick_ready(delta: float) -> void:
+	_ready_lock = maxf(0.0, _ready_lock - delta)
+	if _ready_pending == -1:
+		return
+	_ready_timeout -= delta
+	var confirmed: bool = view.get("peers", {}).get(my_id, {}).get("ready", false) == (_ready_pending == 1)
+	if confirmed or not view.get("phase", "") in ["LOBBY", "COUNTDOWN"]:
+		_ready_pending = -1
+	elif _ready_timeout <= 0.0:
+		_ready_pending = -1
+		hud.toast("Status belum terkonfirmasi")
+
+
+func menu_action(action: String) -> void:
+	if action == "ready":
+		toggle_ready()
+		return
+	if action.begins_with("name:"):
+		var id := int(action.trim_prefix("name:"))
+		hud.toast(str(view.get("peers", {}).get(id, {}).get("name", "")))
+		return
+	audio.play("tick", "UI")
+	match action:
+		"watch":
+			toggle_spectate()
+		"solo":
+			if connecting:
+				cancel_connect()
+			elif mode != "solo":
+				hud.open("leave")
+		"home", "weapons", "training", "records":
+			hud.lobby.show_page(action)
+		"lan", "settings", "leave":
+			hud.open(action)
+		"cancel_connect":
+			cancel_connect()
+		"retry":
+			join_lan(last_ip, last_port)
+
+
+func stop_watching() -> void:
+	watching = false
+	_release_input()
+
+
+func toggle_shop() -> void:
+	if hud.modal_name == "shop":
+		hud.close()
+	elif view.get("phase", "") == "SHOP" and _in_match() and hud.modal_name == "":
+		hud.open("shop")
+
+
+func request_buy(item: String) -> void:
+	_request_counter += 1
+	var data := {"item": item, "request_id": "%d-%d-%d" % [my_id, Time.get_ticks_usec(), _request_counter],
+		"match_id": view["match_id"], "phase_seq": view["phase_seq"]}
+	if mode == "client":
+		net.request.rpc_id(1, "buy", data)
+	else:
+		handle_request(my_id, "buy", data)
+
+
+func select_slot(slot: String) -> void:
+	ads = false
+	if not _in_match():
+		return
+	if mode == "client":
+		net.request.rpc_id(1, "slot", {"slot": slot})
+	else:
+		sim.switch_slot(my_id, slot)
+
+
+func _downed_ally() -> int:
+	var me = players.get(my_id)
+	if me == null or view.get("phase", "") != "WAVE":
+		return 0
+	for id in view["players"]:
+		if id != my_id and players.has(id) and view["players"][id]["life"] == "down":
+			if me.global_position.distance_to(players[id].global_position) <= Cfg.REVIVE_RANGE:
+				return id
+	return 0
+
+
+func interact_pressed() -> void:
+	if _reviving and profile.data["settings"]["tap_revive"]:
+		_send_revive(false, 0)
+		return
+	if _in_match():
+		var ally := _downed_ally()
+		if ally != 0:
+			_send_revive(true, ally)
+
+
+func interact_released() -> void:
+	if _reviving and not profile.data["settings"]["tap_revive"]:
+		_send_revive(false, 0)
+
+
+func _send_revive(start: bool, target: int) -> void:
+	_reviving = start
+	if mode == "client":
+		if net.connected:
+			net.request.rpc_id(1, "revive", {"start": start, "target": target})
+	elif sim != null:
+		handle_request(my_id, "revive", {"start": start, "target": target})
+
+
+func toggle_spectate() -> void:
+	if watching:
+		stop_watching()
+		return
+	if _in_match() or not view.get("phase", "") in ["PREPARE", "WAVE", "SHOP"] or view.get("players", {}).is_empty():
+		hud.toast("Belum ada pertandingan")
+		return
+	watching = true
+
+
+func cycle_spectate(step: int) -> void:
+	var ids := _spectate_candidates()
+	if ids.is_empty():
+		return
+	var i := ids.find(spectate_target)
+	spectate_target = ids[wrapi(i + step, 0, ids.size())]
+
+
+func _spectate_candidates() -> Array:
+	var out: Array = []
+	for id in view.get("players", {}):
+		if id != my_id and players.has(id) and view["players"][id]["life"] == "active":
+			out.append(id)
+	return out
+
+
+# --- Pemain lokal ------------------------------------------------------------
+
+func _tick_local(delta: float) -> void:
+	var in_match := _in_match()
+	var phase: String = view["phase"]
+	if watching and (in_match or not phase in ["PREPARE", "WAVE", "SHOP"]):
+		watching = false
+	_update_avatars()
+	# Menu dan penonton tidak mengendalikan avatar apa pun.
+	if watching or not in_match or not players.has(my_id):
+		_aim_line.visible = false
+		_fire_queued = false
+		if watching:
+			_update_camera(delta, null, false, false)
+		return
+	var p = players[my_id]
+	var s: Dictionary = profile.data["settings"]
+	var me := my_data()
+	var dead: bool = me["life"] == "dead"
+	p.down = me["life"] == "down"
+	var modal: bool = hud.modal_name != ""
+	_cd = maxf(0.0, _cd - delta)
+
+	var touch = hud.touch
+	var move := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var want_sprint := Input.is_action_pressed("sprint")
+	if touch.enabled:
+		if touch.move_vector != Vector2.ZERO:
+			move = touch.move_vector
+		want_sprint = want_sprint or touch.stick_sprint or touch.held("sprint")
+	if modal:
+		move = Vector2.ZERO
+		want_sprint = false
+	var attacking: bool = _mouse_fire or touch.held("fire") or touch.held("fire_left")
+	var frozen: bool = dead or phase == "RESULTS"
+	var armed: bool = me["life"] == "active" and phase == "WAVE"
+	if not frozen:
+		_update_aim(p, move, attacking, armed)
+	p.move(delta, move, want_sprint and not attacking and not _reviving, _aiming(), frozen)
+	if p.sprinting:
+		ads = false
+
+	var weapon: String = me["slot"]
+	p.set_weapon(weapon)
+
+	# Serangan
+	var auto: bool = Cfg.WEAPONS[weapon]["auto"]
+	if armed and not modal and (_fire_queued or (auto and attacking)):
+		_try_fire(p, weapon)
+	_fire_queued = false
+
+	if mode == "client":
+		_net_timer -= delta
+		if _net_timer <= 0.0:
+			_net_timer = 1.0 / 30.0
+			net.send_input(move if not frozen else Vector2.ZERO, p.yaw, p.pitch, want_sprint and not attacking, _aiming())
+
+	# Visual dan kamera
+	var speed := Vector2(p.velocity.x, p.velocity.z).length()
+	_step_timer -= delta * speed
+	if _step_timer <= 0.0 and speed > 1.0:
+		_step_timer = 2.2
+		audio.play("step", "Effects", -10.0)
+	p.animate(delta, speed)
+	_update_camera(delta, p, in_match, dead)
+	_aim_line.visible = not frozen and not p.down and not attacking
+	if _aim_line.visible:
+		var forward := Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
+		_aim_line.global_position = p.global_position + Vector3(0, 0.06, 0) + forward * 2.6
+		_aim_line.rotation.y = p.yaw
+
+
+## p bernilai null untuk pengunjung yang menonton.
+func _update_camera(delta: float, p, in_match: bool, dead: bool) -> void:
+	var target: Vector3 = p.global_position if p != null else _focus
+	if dead or (watching and not in_match):
+		var ids := _spectate_candidates()
+		if not ids.is_empty():
+			if not ids.has(spectate_target):
+				spectate_target = ids[0]
+			target = players[spectate_target].global_position
+	elif _aiming() and p != null:
+		# Membidik: kamera mengintip ke arah hadap.
+		target += Basis(Vector3.UP, p.yaw) * Vector3.FORWARD * 4.0
+	if _focus.distance_to(target) > 15.0:
+		_focus = target
+	_focus = _focus.lerp(target, minf(1.0, delta * 8.0))
+	TopDown.place_camera(spectator_cam, _focus, profile.data["settings"]["cam_distance"])
+	var shake: float = p.shake if p != null else 0.0
+	spectator_cam.h_offset = randf_range(-1, 1) * shake * 0.08
+	spectator_cam.v_offset = randf_range(-1, 1) * shake * 0.08
+	if not spectator_cam.current:
+		spectator_cam.current = true
+	if p != null:
+		p.visual.visible = not dead
+
+
+func _update_avatars() -> void:
+	for id in players:
+		var p = players[id]
+		if id == my_id:
+			p.collision_layer = 0 if _in_match() and my_data()["life"] == "dead" else Build.PLAYER
+			continue
+		var data: Dictionary = view["players"].get(id, {})
+		var life: String = data.get("life", "active")
+		if Cfg.WEAPONS.has(data.get("slot", "")) and data["slot"] != p.weapon:
+			p.set_weapon(data["slot"])
+		p.animate(get_physics_process_delta_time(), 0.0)
+		p.down = life == "down"
+		p.visual.visible = life != "dead"
+		p.visual.rotation.x = -PI / 2 + 0.2 if life == "down" else 0.0
+		p.collision_layer = 0 if life == "dead" else Build.PLAYER
+		var label: String = view["peers"].get(id, {}).get("name", "")
+		if life == "down":
+			label = "%s  ↓%d" % [label, int(ceil(data.get("down_left", 0.0)))]
+		p.name_tag.text = label
+		p.name_tag.no_depth_test = life == "down"
+
+
+func _try_fire(p, weapon: String) -> void:
+	if _cd > 0.0 or _reviving:
+		return
+	_cd = Cfg.WEAPONS[weapon]["cooldown"]
+	p.sprinting = false
+	var origin: Vector3 = p.global_position + Vector3(0, 1.1, 0)
+	var dir: Vector3 = Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
+	p.kick(weapon, profile.data["settings"]["camera_shake"])
+	audio.play(weapon, "Effects", -4.0)
+	if mode == "client":
+		# Kilatan langsung tampil; jejak dan kena datang dari host.
+		fx.fire(weapon, p.muzzle_world(), dir)
+		net.request.rpc_id(1, "attack", {"origin": origin, "dir": dir})
+	else:
+		handle_request(my_id, "attack", {"origin": origin, "dir": dir})
+
+
+# --- Permintaan (host dan solo) ---------------------------------------------
+
+func handle_request(id: int, kind: String, data: Dictionary) -> void:
+	if sim == null:
+		return
+	match kind:
+		"ready":
+			sim.set_ready(id, bool(data.get("value", false)))
+		"upgrade":
+			sim.upgrade_weapon(id, int(data.get("tier", -1)))
+		"rush":
+			sim.set_rush(id, bool(data.get("value", false)))
+		"slot":
+			sim.switch_slot(id, str(data.get("slot", "")))
+		"attack":
+			if data.get("origin") is Vector3 and data.get("dir") is Vector3:
+				_resolve_attack(id, data["origin"], data["dir"])
+		"buy":
+			var res := sim.buy(id, str(data.get("item", "")), str(data.get("request_id", "")), int(data.get("match_id", 0)), int(data.get("phase_seq", 0)))
+			_deliver(id, "purchase", res)
+			if mode == "host":
+				_send_state()
+		"revive":
+			if bool(data.get("start", false)):
+				var target := int(data.get("target", 0))
+				if _revive_possible(id, target):
+					sim.start_revive(id, target)
+			else:
+				sim.stop_revive(id)
+
+
+func handle_input(id: int, seq: int, move: Vector2, yaw: float, pitch: float, sprint: bool, aim: bool) -> void:
+	var p = players.get(id)
+	if p == null or seq <= p.input_seq or not (move.is_finite() and is_finite(yaw) and is_finite(pitch)):
+		return
+	p.input_seq = seq
+	p.input_move = move.limit_length(1.0)
+	p.yaw = wrapf(yaw, -PI, PI)
+	p.pitch = clampf(pitch, -1.49, 1.49)
+	p.rotation.y = p.yaw
+	p.input_sprint = sprint
+	p.input_ads = aim
+	p.input_age = 0.0
+
+
+func _tick_remote_players(delta: float) -> void:
+	for id in players:
+		if id == my_id:
+			continue
+		var p = players[id]
+		p.input_age += delta
+		if p.input_age > 0.5:
+			p.input_move = Vector2.ZERO
+		var data: Dictionary = view.get("players", {}).get(id, {})
+		var life: String = data.get("life", "active")
+		p.down = life == "down"
+		p.move(delta, p.input_move, p.input_sprint, p.input_ads, life == "dead")
+
+
+# --- Combat ------------------------------------------------------------------
+
+func _ray(from: Vector3, to: Vector3, mask: int, exclude: Array = []) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to, mask)
+	q.collide_with_areas = true
+	var rids: Array[RID] = []
+	for r in exclude:
+		rids.append(r)
+	q.exclude = rids
+	return world.get_world_3d().direct_space_state.intersect_ray(q)
+
+
+func _spread(dir: Vector3, weapon: String, rng: RandomNumberGenerator) -> Vector3:
+	if weapon != "shotgun":
+		return dir
+	var side := dir.cross(Vector3.UP).normalized()
+	var up := side.cross(dir).normalized()
+	var angle := rng.randf() * TAU
+	var radius := tan(deg_to_rad(5.0)) * sqrt(rng.randf())
+	return (dir + (side * cos(angle) + up * sin(angle)) * radius).normalized()
+
+
+func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
+	var p = players.get(id)
+	if p == null or not origin.is_finite() or not dir.is_finite() or dir.length_squared() < 0.5:
+		return
+	if origin.distance_to(p.eye_position()) > 1.5:
+		origin = p.eye_position()
+	dir = dir.normalized()
+	var weapon := sim.try_attack(id)
+	if weapon == "":
+		return
+	if id != my_id:
+		audio.play(weapon, "Effects", -10.0)
+	if weapon == "knife":
+		_resolve_melee(id, p, origin, dir)
+		return
+	var def: Dictionary = Cfg.WEAPONS[weapon]
+	var level: int = sim.players[id]["upgrade"]
+	var totals := {}
+	var head := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = sim.rng.randi()
+	var side := dir.cross(Vector3.UP).normalized()
+	var muzzle := origin + side * 0.18 - Vector3(0, 0.14, 0) + dir * 0.4
+	var muzzle_block := _ray(origin, muzzle, Build.WORLD)
+	var ends := PackedVector3Array()
+	var kinds := PackedByteArray()      # 0 meleset, 1 benda, 2 badan, 3 kepala
+	for i in def["pellets"]:
+		var d := _spread(dir, weapon, rng)
+		var end: Vector3 = origin + d * float(def["range"])
+		var mask := Build.WORLD | Build.HIT | Build.GATEBLOCK
+		var aim := _ray(origin, end, mask, [p.get_rid()])
+		var point: Vector3 = aim["position"] if not aim.is_empty() else end
+		var hit := aim
+		if not muzzle_block.is_empty():
+			hit = muzzle_block
+		else:
+			var barrier := _ray(muzzle, point, Build.WORLD | Build.GATEBLOCK)
+			if not barrier.is_empty() and barrier["position"].distance_to(point) > 0.1:
+				hit = barrier
+		ends.append(end if hit.is_empty() else hit["position"])
+		kinds.append(0)
+		if hit.is_empty():
+			continue
+		var collider = hit["collider"]
+		if not collider.has_meta("eid"):
+			kinds[i] = 1
+			continue
+		var eid: int = collider.get_meta("eid")
+		if not sim.enemies.has(eid):
+			continue
+		var part: String = collider.get_meta("part")
+		var type: String = sim.enemies[eid]["type"]
+		totals[eid] = totals.get(eid, 0.0) + Cfg.pellet_damage(weapon, level, origin.distance_to(hit["position"]), part, type)
+		kinds[i] = 3 if part == "head" else 2
+		if part == "head":
+			head[eid] = true
+	var shot := {"id": id, "weapon": weapon, "dir": dir, "ends": ends, "kinds": kinds}
+	show_shot(shot)
+	if mode == "host":
+		for peer in net.accepted:
+			net.shot.rpc_id(peer, shot)
+	for eid in totals:
+		_apply_hit(eid, id, int(round(totals[eid])), head.has(eid))
+
+
+func _resolve_melee(id: int, p, origin: Vector3, dir: Vector3) -> void:
+	var flat := Vector3(dir.x, 0, dir.z).normalized()
+	var best := 0
+	var best_d := 999.0
+	for eid in enemies:
+		var e = enemies[eid]
+		var to: Vector3 = e.global_position - p.global_position
+		to.y = 0
+		var reach: float = 1.5 + Cfg.ENEMIES[e.type]["radius"]
+		if to.length() > reach or to.length() >= best_d or flat.dot(to.normalized()) < 0.6:
+			continue
+		if not _ray(origin, e.global_position + Vector3(0, 1.1, 0), Build.WORLD).is_empty():
+			continue
+		best = eid
+		best_d = to.length()
+	if best != 0:
+		var amount := int(round(Cfg.pellet_damage("knife", 0, best_d, "torso", sim.enemies[best]["type"])))
+		_apply_hit(best, id, amount, false)
+		var hit_at := origin + flat * best_d
+		fx.blood(hit_at, flat)
+		if mode == "host":
+			for peer in net.accepted:
+				net.shot.rpc_id(peer, {"id": id, "weapon": "knife", "dir": flat, "ends": PackedVector3Array([hit_at]), "kinds": PackedByteArray([2])})
+
+
+func _apply_hit(eid: int, attacker: int, amount: int, head: bool) -> void:
+	if enemies.has(eid):
+		enemies[eid].hit_flash()
+	var out := sim.damage_enemy(eid, attacker, amount)
+	if out["applied"] <= 0:
+		return
+	_deliver(attacker, "hit", {"kind": "kill" if out["killed"] else ("head" if head else "hit")})
+
+
+## Kirim efek ke pemain tertentu (lokal atau jarak jauh).
+func _deliver(id: int, kind: String, data: Dictionary) -> void:
+	if id == my_id:
+		show_fx(kind, data)
+	elif mode == "host" and net.accepted.has(id):
+		net.fx.rpc_id(id, kind, data)
+
+
+func _on_sim_event(kind: String, data: Dictionary) -> void:
+	var to: int = data.get("to", 0)
+	if to != 0:
+		_deliver(to, kind, data)
+		return
+	show_fx(kind, data)
+	if mode == "host":
+		for peer in net.accepted:
+			net.fx.rpc_id(peer, kind, data)
+
+
+func show_fx(kind: String, data: Dictionary) -> void:
+	match kind:
+		"toast":
+			hud.toast(str(data.get("text", "")))
+			var sound := str(data.get("sound", ""))
+			if sound != "":
+				audio.play(sound, "Threats" if sound in ["siren", "down", "warn"] else "UI")
+		"hit":
+			var k := str(data.get("kind", "hit"))
+			hud.reticle.mark(k)
+			audio.play("kill" if k == "kill" else ("head" if k == "head" else "hit"), "UI")
+		"hurt":
+			hud.reticle.hurt_time = 0.5
+			audio.play("hurt")
+		"cash":
+			audio.play("cash", "UI")
+			hud.toast("+%d Cash" % int(data.get("amount", 0)), 1.2)
+		"purchase":
+			audio.play("buy" if data.get("ok", false) else "deny", "UI")
+			hud.toast(str(data.get("msg", "")))
+			if hud.modal_name == "shop" and hud._modal_content:
+				hud._modal_content.show_message(str(data.get("msg", "")))
+		"sound":
+			audio.play(str(data.get("key", "tick")), "Threats", float(data.get("db", 0.0)))
+
+
+## Gambar satu tembakan; dipakai solo, host dan client.
+func show_shot(data: Dictionary) -> void:
+	var id: int = data.get("id", 0)
+	var weapon := str(data.get("weapon", ""))
+	var p = players.get(id)
+	if p == null or not Cfg.WEAPONS.has(weapon):
+		return
+	shots_shown += 1
+	var dir: Vector3 = data.get("dir", Vector3.FORWARD)
+	var muzzle: Vector3 = p.muzzle_world()
+	if mode == "client" and id != my_id:
+		audio.play(weapon, "Effects", -10.0)
+		p.kick(weapon, 0.0)
+	elif mode != "client" and id != my_id:
+		p.kick(weapon, 0.0)
+	if not (mode == "client" and id == my_id):
+		fx.fire(weapon, muzzle, dir)
+	var ends: PackedVector3Array = data.get("ends", PackedVector3Array())
+	var kinds: PackedByteArray = data.get("kinds", PackedByteArray())
+	for i in mini(ends.size(), kinds.size()):
+		var end := ends[i]
+		var line := end - muzzle
+		# Sasaran menempel: tidak ada jejak ke belakang.
+		if line.dot(dir) > 0.0 and i < 6:
+			fx.tracer(weapon, muzzle, end)
+		if kinds[i] == 1:
+			fx.impact(end, dir)
+		elif kinds[i] >= 2:
+			fx.blood(end, dir, kinds[i] == 3)
+			if mode == "client":
+				_flash_enemy_at(end)
+
+
+func _flash_enemy_at(at: Vector3) -> void:
+	for e in enemies.values():
+		if Vector2(e.global_position.x - at.x, e.global_position.z - at.z).length_squared() < 0.8:
+			e.hit_flash()
+			return
+
+
+# --- Spawn dan AI (host/solo) -----------------------------------------------
+
+func _targets() -> Array:
+	var out: Array = []
+	for id in sim.active_ids():
+		if players.has(id):
+			out.append(players[id])
+	return out
+
+
+func _on_spawn_requested(slot: int, type: String) -> void:
+	var targets := _targets()
+	var open: Array = []
+	var fallback = null
+	var fallback_d := -1.0
+	for gate in arena.gates:
+		if not gate.active:
+			continue
+		if not targets.is_empty() and arena.find_path(gate.marker_world(1), targets[0].global_position).is_empty():
+			continue
+		var nearest := INF
+		var guarded := false
+		for t in targets:
+			for i in 3:
+				nearest = minf(nearest, t.global_position.distance_to(gate.marker_world(i)))
+			if t.global_position.distance_to(gate.mouth_world()) < 5.0:
+				guarded = true
+		if not guarded and nearest >= 7.2:
+			open.append(gate)
+		if nearest > fallback_d:
+			fallback_d = nearest
+			fallback = gate
+	if fallback == null:
+		sim.fail_spawn(slot)
+		_route_fail += Cfg.spawn_interval(sim.wave, sim.wave_players)
+		if OS.is_debug_build():
+			push_warning("Tidak ada gerbang valid untuk slot %d" % slot)
+		if _route_fail >= 15.0:
+			sim.abort_match("Gangguan teknis: semua rute rusak")
+		return
+	_route_fail = 0.0
+	var gate = fallback
+	var delay := 0.35
+	if open.is_empty():
+		delay = 2.0
+		sim.event.emit("toast", {"text": "Gerbang %s dijaga! Zombie menerobos" % gate.gate_id, "sound": "warn", "to": 0})
+	else:
+		open.sort_custom(func(a, b): return _gate_used.get(a.gate_id, 0) < _gate_used.get(b.gate_id, 0))
+		gate = open[0]
+		if _gate_history.size() >= 2 and _gate_history[-1] == gate.gate_id and _gate_history[-2] == gate.gate_id and open.size() > 1:
+			gate = open[1]
+	_gate_history.append(gate.gate_id)
+	_gate_used[gate.gate_id] = Time.get_ticks_msec()
+	if type == "crusher":
+		delay = 3.0
+		sim.event.emit("toast", {"text": "CRUSHER datang dari %s!" % gate.gate_id, "sound": "siren", "to": 0})
+	_marker_index += 1
+	_spawns.append({"slot": slot, "type": type, "gate": gate, "delay": delay, "marker": _marker_index, "match": sim.match_id})
+
+
+func _tick_spawns(delta: float) -> void:
+	for i in range(_spawns.size() - 1, -1, -1):
+		var s: Dictionary = _spawns[i]
+		if s["match"] != sim.match_id or not sim.pending.has(s["slot"]):
+			_spawns.remove_at(i)
+			continue
+		s["delay"] -= delta
+		if s["delay"] > 0.0:
+			continue
+		_spawns.remove_at(i)
+		var gate = s["gate"]
+		var eid := sim.confirm_spawn(s["slot"])
+		if eid == 0:
+			continue
+		var type: String = sim.enemies[eid]["type"]
+		var e = _add_enemy(eid, type, gate.marker_world(s["marker"]))
+		e.exit_point = gate.mouth_world()
+		e.path_timer = 0.0
+		e.think_timer = randf() * 0.5
+		gate.play(audio.streams["runner" if type == "runner" else "gate"])
+
+
+func _tick_enemies(delta: float) -> void:
+	if view.get("phase", "") != "WAVE" or enemies.is_empty():
+		return
+	var targets := _targets()
+	_groan_timer -= delta
+	if _groan_timer <= 0.0:
+		_groan_timer = randf_range(2.0, 4.0)
+		audio.play("groan", "Threats", -10.0, 0.3)
+	for eid in enemies.keys():
+		if not enemies.has(eid) or sim.phase != "WAVE":
+			return
+		_think(enemies[eid], targets, delta)
+
+
+func _think(e, targets: Array, delta: float) -> void:
+	var def: Dictionary = Cfg.ENEMIES[e.type]
+	e.cooldown = maxf(0.0, e.cooldown - delta)
+	e.path_timer -= delta
+	e.think_timer -= delta
+	var target = players.get(e.target_id)
+	var valid: bool = target != null and targets.has(target)
+	if e.think_timer <= 0.0 or not valid:
+		e.think_timer = 0.5
+		var best = null
+		var best_d := INF
+		for t in targets:
+			var d: float = e.global_position.distance_squared_to(t.global_position)
+			if d < best_d:
+				best = t
+				best_d = d
+		if best == null:
+			e.velocity = Vector3.ZERO
+			return
+		# Ganti sasaran hanya bila yang baru minimal 25% lebih dekat.
+		if not valid or sqrt(best_d) < e.global_position.distance_to(target.global_position) * 0.75:
+			target = best
+			e.target_id = best.pid
+	var to: Vector3 = target.global_position - e.global_position
+	to.y = 0
+	var move := Vector3.ZERO
+	match e.state:
+		"windup":
+			e.timer -= delta
+			e.rotation.y = lerp_angle(e.rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 4.0))
+			if e.timer <= 0.0:
+				_enemy_strike(e, targets)
+				if e.state == "windup":
+					e.state = "recover"
+					e.timer = 0.3
+					e.anim = 2
+		"recover":
+			e.timer -= delta
+			if e.timer <= 0.0:
+				e.state = "chase"
+				e.anim = 0
+		"exit":
+			if e.global_position.distance_to(e.exit_point) < 0.8:
+				e.state = "chase"
+				e.path_timer = 0.0
+			else:
+				move = _follow(e, e.exit_point)
+		_:
+			var reach: float = 2.5 if e.type == "crusher" else Cfg.ATTACK_RANGE
+			if to.length() <= reach and _sees(e, target):
+				if e.cooldown <= 0.0:
+					e.state = "windup"
+					e.timer = def["windup"]
+					e.cooldown = def["cooldown"]
+					e.anim = 1
+					e.stuck_time = 0.0
+					if e.type == "crusher":
+						e.slam_center = target.global_position
+						e.show_ring(e.slam_center, true)
+						audio.play("warn", "Threats")
+			else:
+				move = _follow(e, target.global_position)
+	# Pemisahan antar-NPC.
+	if move != Vector3.ZERO:
+		var push := Vector3.ZERO
+		for other in enemies.values():
+			if other == e:
+				continue
+			var away: Vector3 = e.global_position - other.global_position
+			var d2 := away.length_squared()
+			if d2 > 0.0001 and d2 < 0.64:
+				push += away.normalized() * (0.8 - sqrt(d2))
+		move = (move + push * 1.2).normalized()
+		e.rotation.y = lerp_angle(e.rotation.y, atan2(-move.x, -move.z), minf(1.0, delta * 8.0))
+	e.velocity = move * float(def["speed"])
+	if move != Vector3.ZERO:
+		e.move_and_slide()
+		e.global_position.y = 0.0
+	_check_stuck(e, delta)
+
+
+func _follow(e, goal: Vector3) -> Vector3:
+	if e.path_timer <= 0.0 or e.path.is_empty():
+		e.path_timer = 0.5 + randf() * 0.2
+		e.path = arena.find_path(e.global_position, goal)
+	while not e.path.is_empty():
+		var step: Vector3 = e.path[0] - e.global_position
+		step.y = 0
+		if step.length() > 0.35:
+			return step.normalized()
+		e.path.remove_at(0)
+	return Vector3.ZERO
+
+
+func _sees(e, target) -> bool:
+	return _ray(e.global_position + Vector3(0, 1.2, 0), target.global_position + Vector3(0, 1.0, 0), Build.WORLD).is_empty()
+
+
+func _enemy_strike(e, targets: Array) -> void:
+	var def: Dictionary = Cfg.ENEMIES[e.type]
+	if e.type == "crusher":
+		e.show_ring(e.slam_center, false)
+		audio.play("slam", "Threats")
+		fx.slam(e.slam_center)
+		for t in targets:
+			var flat: Vector3 = t.global_position - e.slam_center
+			flat.y = 0
+			if flat.length() <= Cfg.CRUSHER_RADIUS and _ray(e.slam_center + Vector3(0, 1, 0), t.global_position + Vector3(0, 1, 0), Build.WORLD).is_empty():
+				sim.damage_player(t.pid, def["damage"])
+		return
+	var target = players.get(e.target_id)
+	if target == null:
+		return
+	var to: Vector3 = target.global_position - e.global_position
+	to.y = 0
+	if to.length() <= Cfg.ATTACK_RANGE + 0.15 and _sees(e, target):
+		sim.damage_player(target.pid, def["damage"])
+
+
+func _check_stuck(e, delta: float) -> void:
+	if e.state == "windup" or e.state == "recover" or e.cooldown > 0.0:
+		return
+	var goal = players.get(e.target_id)
+	if goal != null and e.global_position.distance_to(goal.global_position) < 3.0:
+		e.stuck_time = 0.0
+		return
+	var before: float = e.stuck_time
+	e.stuck_time += delta
+	if e.global_position.distance_to(e.last_pos) > 0.6:
+		e.stuck_time = 0.0
+		e.last_pos = e.global_position
+	elif before < 3.0 and e.stuck_time >= 3.0:
+		e.path_timer = 0.0
+		e.state = "chase"
+	elif e.stuck_time >= 8.0:
+		sim.requeue_enemy(e.eid)
+
+
+func _tick_revives() -> void:
+	for id in sim.players:
+		var target: int = sim.players[id]["target"]
+		if target != 0 and not _revive_possible(id, target):
+			sim.stop_revive(id)
+	if _reviving and sim.players.get(my_id, {}).get("target", 0) == 0:
+		_reviving = false
+
+
+func _revive_possible(helper: int, target: int) -> bool:
+	if not players.has(helper) or not players.has(target):
+		return false
+	var a: Vector3 = players[helper].global_position
+	var b: Vector3 = players[target].global_position
+	if a.distance_to(b) > Cfg.REVIVE_RANGE:
+		return false
+	return _ray(a + Vector3(0, 1, 0), b + Vector3(0, 0.5, 0), Build.WORLD).is_empty()
+
+
+# --- Sinkronisasi ------------------------------------------------------------
+
+func _send_state() -> void:
+	for peer in net.accepted:
+		net.state.rpc_id(peer, sim.public_state(peer))
+
+
+func _send_snapshot() -> void:
+	if net.accepted.is_empty():
+		return
+	var pd := PackedFloat64Array()
+	for id in players:
+		var p = players[id]
+		pd.append_array(PackedFloat64Array([id, p.global_position.x, p.global_position.z, p.yaw, p.stamina]))
+	var ed := PackedFloat32Array()
+	for eid in enemies:
+		var e = enemies[eid]
+		ed.append_array(PackedFloat32Array([eid, TYPES.find(e.type), e.global_position.x, e.global_position.z, e.rotation.y, e.anim,
+			e.slam_center.x, e.slam_center.z]))
+	for peer in net.accepted:
+		net.snapshot.rpc_id(peer, sim.phase_seq, pd, ed)
+
+
+func apply_state(data: Dictionary) -> void:
+	if mode == "client":
+		view = data
+
+
+func apply_snapshot(phase_seq: int, pd: PackedFloat64Array, ed: PackedFloat32Array) -> void:
+	if mode != "client" or view.is_empty() or phase_seq != view["phase_seq"]:
+		return
+	var seen := {}
+	for i in range(0, pd.size(), 5):
+		var id := int(pd[i])
+		seen[id] = true
+		var pos := Vector3(pd[i + 1], 0, pd[i + 2])
+		if not players.has(id):
+			_add_player(id)
+			players[id].global_position = pos
+		var p = players[id]
+		p.net_pos = pos
+		if id == my_id:
+			# Prediksi lokal dikoreksi hanya bila melenceng jauh.
+			var error: float = p.global_position.distance_to(pos)
+			if error > 2.0:
+				p.global_position = pos
+			elif error > 0.6:
+				p.global_position = p.global_position.lerp(pos, 0.15)
+		else:
+			p.yaw = pd[i + 3]
+			p.rotation.y = p.yaw
+			if p.global_position.distance_to(pos) > 20.0:
+				p.global_position = pos
+	for id in players.keys():
+		if not seen.has(id) and id != my_id:
+			_remove_player(id)
+	var alive := {}
+	for i in range(0, ed.size(), 8):
+		var eid := int(ed[i])
+		alive[eid] = true
+		var pos := Vector3(ed[i + 2], 0, ed[i + 3])
+		if not enemies.has(eid):
+			_add_enemy(eid, TYPES[int(ed[i + 1])], pos)
+		var e = enemies[eid]
+		e.net_pos = pos
+		e.net_yaw = ed[i + 4]
+		if e.type == "crusher" and e.anim == 1 and int(ed[i + 5]) == 2:
+			fx.slam(e.slam_center)
+		e.anim = int(ed[i + 5])
+		e.show_ring(Vector3(ed[i + 6], 0, ed[i + 7]), e.anim == 1)
+	for eid in enemies.keys():
+		if not alive.has(eid):
+			_remove_enemy(eid, view["phase"] == "WAVE")
+
+
+# --- Tampilan ----------------------------------------------------------------
+
+func format_time(seconds: float) -> String:
+	@warning_ignore("integer_division")
+	return "%02d:%02d" % [int(seconds) / 60, int(seconds) % 60]
+
+
+func _process(delta: float) -> void:
+	if hud == null:
+		return
+	_tick_ready(delta)
+	world.visible = watching or _in_match()
+	_sync_wave()
+	_update_occlusion()
+	_update_effects()
+	hud.refresh(_hud_info(delta))
+
+
+func _hud_info(delta: float) -> Dictionary:
+	var phase: String = view.get("phase", "")
+	var left := int(ceil(view.get("time_left", 0.0)))
+	if phase == "COUNTDOWN" and left != _last_count and left <= 5:
+		audio.play("tick", "UI")
+	_last_count = left
+	var in_match := _in_match()
+	var info := {"delta": delta, "arrows": [], "hp": 0, "stamina": 0.0}
+	var shown := {"menu": true}
+	var touch = hud.touch
+	if phase == "COUNTDOWN":
+		var mine: bool = view["peers"].get(my_id, {}).get("ready", false)
+		info["overlay"] = {"time": "Mulai dalam %s" % format_time(left), "cancel": mine}
+	if not watching and (not in_match or not players.has(my_id)):
+		info["menu"] = _menu_data()
+		touch.shown = {}
+		return info
+	var peers: Dictionary = view["peers"]
+	var me := my_data()
+	if watching:
+		info["wave"] = "ARENA • %s" % ("WAVE %d" % view["wave"] if phase == "WAVE" else ("PERSIAPAN" if phase == "PREPARE" else "JEDA"))
+		info["center"] = "Menonton %s" % peers.get(spectate_target, {}).get("name", "")
+		info["watch_return"] = true
+		shown["spec_prev"] = true
+		shown["spec_next"] = true
+	else:
+		var p = players[my_id]
+		info["stamina"] = p.stamina
+		shown["stick"] = true
+		info["combat"] = true
+		info["hp"] = me["hp"]
+		info["vitals"] = "HP %d" % me["hp"]
+		info["down"] = me["life"] == "down"
+		var team := PackedStringArray()
+		for id in view["players"]:
+			if id == my_id:
+				continue
+			var d: Dictionary = view["players"][id]
+			var status := str(d["hp"])
+			if d["life"] == "down":
+				status = "↓%d" % int(ceil(d["down_left"]))
+			elif d["life"] == "dead":
+				status = "gugur"
+			team.append("%s  %s" % [peers.get(id, {}).get("name", "?"), status])
+		info["team"] = "\n".join(team)
+		info["right"] = "%s\n%d KOIN" % [format_time(view["active_time"]), me["cash"]]
+		match phase:
+			"PREPARE":
+				info["wave"] = "BERSIAP • %d" % left
+			"WAVE":
+				info["wave"] = "WAVE %d  •  %d TERSISA" % [view["wave"], view["remaining"]]
+				if view.get("rush", false):
+					info["banner"] = "SKIP WAVE AKTIF • zombie datang terus"
+			"SHOP":
+				info["wave"] = "WAVE %d BERSIH" % view["wave"]
+				info["banner"] = "Belanja %d dtk%s" % [left, "" if touch.enabled else "  —  tekan B"]
+				if view["wave"] + 1 in [5, 10] and left <= 5:
+					info["banner"] = "GERBANG %s TERBUKA DALAM %d" % ["TIMUR G3" if view["wave"] + 1 == 5 else "BARAT G4", left]
+				shown["shop"] = true
+			"RESULTS":
+				info["wave"] = "SELESAI"
+		if view["boss_max"] > 0:
+			info["boss"] = float(view["boss_hp"]) / view["boss_max"]
+		var weapon: String = me["slot"]
+		var ammo := Cfg.WEAPONS[weapon]["name"] as String
+		if weapon != "knife":
+			ammo += "  ∞"
+		info["ammo"] = ammo
+		if phase in ["PREPARE", "WAVE", "SHOP"] and me["life"] == "active":
+			var tier: int = me.get("tier", 0)
+			var next := MatchSim.next_weapon(me)
+			info["tier"] = "Tahap %d/4" % (tier + 1)
+			info["ammo"] = "%s\n%s" % [info["tier"], ammo]
+			if next == "":
+				info["upgrade"] = "SENJATA MAKSIMAL"
+				info["upgrade_ok"] = false
+			else:
+				var price: int = Cfg.WEAPONS[next]["price"]
+				info["upgrade_ok"] = me["cash"] >= price
+				info["upgrade"] = "UPGRADE: %s  •  %d koin  [Q]" % [Cfg.WEAPONS[next]["name"], price]
+				shown["upgrade"] = true
+				touch.labels["upgrade"] = "NAIK\n%d" % price if info["upgrade_ok"] else "%d" % price
+		if phase in ["WAVE", "SHOP"] and me["life"] == "active":
+			shown["skip"] = true
+			info["rush"] = view.get("rush", false)
+			touch.labels["skip"] = "STOP" if info["rush"] else "SKIP"
+		if me["life"] == "active":
+			info["crosshair"] = true
+			for key in ["fire", "ads", "knife", "pistol", "sprint"]:
+				shown[key] = true
+			if me["primary"] != "":
+				shown["primary"] = true
+				touch.labels["primary"] = Cfg.WEAPONS[me["primary"]]["name"].to_upper()
+			var ally := _downed_ally()
+			if me["target"] != 0 and view["players"].has(me["target"]):
+				info["progress"] = view["players"][me["target"]]["revive_prog"] / Cfg.REVIVE_TIME
+				info["prompt"] = "Menolong... %.1f dtk" % (Cfg.REVIVE_TIME - view["players"][me["target"]]["revive_prog"])
+				shown["interact"] = true
+			elif ally != 0:
+				info["prompt"] = "%sTahan untuk menolong %s" % ["" if touch.enabled else "[E] ", peers.get(ally, {}).get("name", "")]
+				shown["interact"] = true
+		elif me["life"] == "down":
+			info["center"] = "TUMBANG • %d dtk" % int(ceil(me["down_left"]))
+			if me["helper"] != 0:
+				info["center"] = "Sedang ditolong"
+				info["progress"] = me["revive_prog"] / Cfg.REVIVE_TIME
+		else:
+			info["center"] = "Gugur. Menonton %s • kembali saat jeda" % peers.get(spectate_target, {}).get("name", "")
+			shown["spec_prev"] = true
+			shown["spec_next"] = true
+		# Panah untuk maksimal tiga musuh terakhir.
+		if phase == "WAVE" and view["remaining"] <= 3:
+			for eid in enemies:
+				var to: Vector3 = enemies[eid].global_position - p.global_position
+				info["arrows"].append(atan2(to.x, -to.z))
+				if info["arrows"].size() >= 3:
+					break
+		elif phase == "PREPARE":
+			for gate in arena.gates:
+				if gate.active:
+					var to: Vector3 = gate.global_position - p.global_position
+					info["arrows"].append(atan2(to.x, -to.z))
+
+	if profile.data["settings"]["left_fire"] and shown.has("fire"):
+		shown["fire_left"] = true
+	touch.shown = shown
+	return info
+
+
+func _menu_data() -> Dictionary:
+	var phase: String = view.get("phase", "")
+	var lan: bool = mode != "solo" or connecting
+	var best_record: Dictionary = profile.data["best_solo"]
+	var d := {"lan": lan, "rows": [], "name": str(profile.data["settings"]["player_name"]),
+		"record": "Rekor %d wave%s" % [best_record["completed"], " • %s" % format_time(best_record["active_ms"] / 1000.0) if best_record["completed"] > 0 else ""], "primary": "Siap", "action": "ready", "style": "go", "enabled": true,
+		"error": net_error, "retry": net_error != "" and last_ip != "" and mode == "solo" and not connecting,
+		"cancel_connect": connecting, "leave": mode != "solo",
+		"session": "OFFLINE" if not lan else ("Menghubungkan..." if connecting else "LAN • %s" % ("Host" if mode == "host" else "Terhubung"))}
+	if connecting or view.is_empty():
+		d.merge({"title": "Sesi LAN", "status": "Menghubungkan ke %s:%d" % [last_ip, last_port] if connecting else "Memuat data sesi...",
+			"primary": "Menghubungkan..." if connecting else "Memuat...", "enabled": false}, true)
+		d["cancel_connect"] = connecting
+		return d
+	var peers: Dictionary = view["peers"]
+	var members: Dictionary = view["players"]
+	var team: Array = []
+	var order: Array = peers.keys()
+	order.sort()
+	for id in order:
+		team.append({"id": id, "name": peers[id]["name"], "ok": members.has(id) if phase in ARENA_PHASES else peers[id]["ready"], "me": id == my_id})
+	d["team"] = team
+	var running: bool = phase in ARENA_PHASES
+	var am_ready: bool = peers.get(my_id, {}).get("ready", false)
+	var count := 0
+	var ids: Array = peers.keys()
+	ids.sort()
+	for id in ids:
+		if peers[id]["ready"]:
+			count += 1
+	if not lan:
+		d["title"] = "Bermain sendiri"
+		d["status"] = "Offline"
+		d["info"] = "Mulai 5 detik setelah siap"
+	else:
+		d["title"] = "TIM"
+		d["count"] = "%d / %d" % [peers.size(), Cfg.MAX_PLAYERS]
+		d["status"] = "%d bermain • %d di lobby" % [members.size(), peers.size() - members.size()] if running else "%d siap" % count
+		for id in ids:
+			var ok: bool = members.has(id) if running else peers[id]["ready"]
+			var state := "Siap" if ok else "Menunggu"
+			if running:
+				state = "Bermain" if ok else ("Menonton" if id == my_id and watching else "Di lobby")
+			var tags := PackedStringArray()
+			if id == 1:
+				tags.append("Host")
+			if id == my_id:
+				tags.append("Kamu")
+			d["rows"].append({"id": id, "name": peers[id]["name"], "tag": " • ".join(tags), "state": state, "ok": ok})
+		if mode == "host":
+			var ip := _local_ip()
+			d["info"] = "IP host %s  port %d" % [ip, last_port] if ip != "" else "Alamat LAN belum tersedia"
+	if phase in ["LOBBY", "COUNTDOWN"]:
+		if phase == "COUNTDOWN":
+			d["countdown"] = "Mulai dalam %s" % format_time(ceil(view["time_left"]))
+		if _ready_pending != -1:
+			d["primary"] = "Memperbarui..."
+			d["enabled"] = false
+		elif am_ready:
+			d["primary"] = "Batal Siap"
+			d["style"] = "cancel"
+		return d
+	var stage := "Persiapan arena" if phase == "PREPARE" else ("Wave %d" % view["wave"] if phase != "RESULTS" else "Hasil pertandingan")
+	d["countdown"] = "Arena dipakai • %s" % stage
+	d["style"] = "cancel"
+	if returned and members.has(my_id):
+		d["primary"] = "Menunggu sesi selesai"
+		d["enabled"] = false
+	elif phase != "RESULTS" and not members.is_empty():
+		d["primary"] = "Tonton"
+		d["action"] = "watch"
+		d["style"] = "go"
+	else:
+		d["primary"] = "Menunggu pemain aktif"
+		d["enabled"] = false
+	return d
+
+
+# --- Pengaturan ---------------------------------------------------------------
+
+func apply_settings() -> void:
+	var s: Dictionary = profile.data["settings"]
+	audio.apply_volumes(s["master"], s["music"], s["effects"])
+	touch_ui = DisplayServer.is_touchscreen_available() and OS.has_feature("mobile") or s["force_touch"]
+	Input.emulate_touch_from_mouse = s["force_touch"] and not OS.has_feature("mobile")
+	var t = hud.touch
+	t.enabled = touch_ui
+	t.visible = touch_ui
+	t.layout = s["touch_layout"]
+	t.opacity = minf(1.0, s["touch_opacity"] + (0.3 if s["high_contrast"] else 0.0))
+	t.left_handed = s["left_handed"]
+	t.floating_stick = s["floating_stick"]
+	t.queue_redraw()
+	hud.reticle.reduce_flashes = s["reduce_flashes"]
+	hud.lobby.reduce_motion = s["reduce_flashes"]
+	if get_tree().current_scene == self:
+		get_window().content_scale_factor = s["ui_scale"]
+		var scale_3d := 0.7 if s["preset"] == "hemat" else 0.85
+		get_viewport().scaling_3d_scale = scale_3d if OS.has_feature("mobile") else 1.0
+		Engine.max_fps = 60 if s["preset"] == "lancar" or not OS.has_feature("mobile") else 30
+	arena.set_detail(s["preset"] == "hemat", s["preset"] == "seimbang")
+	fx.low = s["preset"] == "hemat"
+	fx.reduce_flashes = s["reduce_flashes"]
+	hud.update_safe_area()
+
+
+func save_settings() -> void:
+	profile.save()
+	if sim != null and sim.peers.has(my_id):
+		sim.peers[my_id]["name"] = profile.data["settings"]["player_name"]
+
+
+func reset_settings() -> void:
+	profile.data["settings"] = ProfileStore.defaults()["settings"]
+	apply_settings()
+	hud.open("settings")
+
+
+func begin_layout_edit() -> void:
+	profile.data["settings"]["force_touch"] = true if not OS.has_feature("mobile") else profile.data["settings"]["force_touch"]
+	apply_settings()
+	hud.begin_edit()
+	_layout_editing = true
+	hud.touch.editing = true
+	hud.touch.blocked = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func end_layout_edit(reset: bool) -> void:
+	if reset:
+		profile.data["settings"]["touch_layout"] = {}
+		apply_settings()
+	_layout_editing = false
+	hud.touch.editing = false
+	hud.touch.release_all()
+	hud.end_edit()
+	profile.save()

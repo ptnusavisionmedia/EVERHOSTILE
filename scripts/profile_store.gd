@@ -1,0 +1,125 @@
+class_name ProfileStore
+extends RefCounted
+## Profil lokal JSON: rekor dan pengaturan. Tidak menyimpan data pertandingan.
+
+const VERSION := 1
+
+var path := "user://profile.json"
+var data := {}
+var status := ""          # pesan untuk pemain bila ada masalah
+var read_only := false    # berkas dari versi lebih baru tidak ditimpa
+var dirty := false
+
+
+static func defaults() -> Dictionary:
+	return {
+		"version": VERSION,
+		"best_solo": {"completed": 0, "active_ms": 0},
+		"best_coop": {"completed": 0, "active_ms": 0},
+		"settings": {
+			"look_sensitivity": 1.0, "ads_sensitivity": 0.7, "fov": 75.0, "cam_distance": 20.0, "master": 0.8, "music": 0.4,
+			"effects": 0.8, "camera_shake": 0.5, "reduce_flashes": false, "touch_layout": {},
+			"touch_opacity": 0.6, "left_handed": false, "preset": "seimbang", "ui_scale": 1.0,
+			"high_contrast": false, "tap_revive": false, "hold_ads": false,
+			"left_fire": false, "floating_stick": false, "force_touch": false, "player_name": "Operator",
+		},
+	}
+
+
+func load_profile() -> void:
+	data = defaults()
+	status = ""
+	read_only = false
+	if not FileAccess.file_exists(path):
+		if FileAccess.file_exists(path + ".bak"):
+			_apply(_read(path + ".bak"))
+		return
+	var parsed = _read(path)
+	if parsed == null:
+		DirAccess.copy_absolute(path, path + ".rusak")
+		status = "Profil rusak. Salinan disimpan, cadangan dipakai."
+		_apply(_read(path + ".bak"))
+		return
+	if int(parsed.get("version", 0)) > VERSION:
+		read_only = true
+		status = "Profil dari versi lebih baru. Tidak akan ditimpa."
+	_apply(parsed)
+
+
+func _read(file: String):
+	if not FileAccess.file_exists(file):
+		return null
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(file)) != OK:
+		return null
+	if not (json.data is Dictionary) or not json.data.has("version"):
+		return null
+	return json.data
+
+
+func _apply(src) -> void:
+	if not (src is Dictionary):
+		return
+	for key in ["best_solo", "best_coop"]:
+		var best = src.get(key)
+		if best is Dictionary:
+			data[key] = {"completed": maxi(0, int(_num(best.get("completed"), 0))), "active_ms": maxi(0, int(_num(best.get("active_ms"), 0)))}
+	var settings = src.get("settings")
+	if settings is Dictionary:
+		for key in data["settings"]:
+			var current = data["settings"][key]
+			var value = settings.get(key)
+			if current is float and (value is float or value is int):
+				data["settings"][key] = float(value)
+			elif value != null and typeof(value) == typeof(current):
+				data["settings"][key] = value
+	var s: Dictionary = data["settings"]
+	s["look_sensitivity"] = clampf(s["look_sensitivity"], 0.1, 3.0)
+	s["ads_sensitivity"] = clampf(s["ads_sensitivity"], 0.1, 3.0)
+	s["fov"] = clampf(s["fov"], 60.0, 100.0)
+	s["cam_distance"] = clampf(s["cam_distance"], 14.0, 28.0)
+	s["ui_scale"] = clampf(s["ui_scale"], 0.8, 1.4)
+	s["touch_opacity"] = clampf(s["touch_opacity"], 0.2, 1.0)
+	for key in ["master", "music", "effects", "camera_shake"]:
+		s[key] = clampf(s[key], 0.0, 1.0)
+
+
+func _num(value, fallback: float) -> float:
+	return float(value) if (value is float or value is int) else fallback
+
+
+## Tulis sementara, baca ulang, baru ganti profil sambil menjaga cadangan.
+func save() -> bool:
+	if read_only:
+		return false
+	var tmp := path + ".tmp"
+	var file := FileAccess.open(tmp, FileAccess.WRITE)
+	if file == null:
+		dirty = true
+		status = "Rekor belum tersimpan"
+		return false
+	file.store_string(JSON.stringify(data, "  "))
+	file.close()
+	if _read(tmp) == null:
+		dirty = true
+		status = "Rekor belum tersimpan"
+		return false
+	if _read(path) != null:
+		DirAccess.copy_absolute(path, path + ".bak")
+	if DirAccess.rename_absolute(tmp, path) != OK:
+		dirty = true
+		status = "Rekor belum tersimpan"
+		return false
+	dirty = false
+	status = ""
+	return true
+
+
+## Mengembalikan true bila rekor baru.
+func submit(category: String, completed: int, active_ms: int) -> bool:
+	var key := "best_coop" if category == "coop" else "best_solo"
+	if not Cfg.is_better_record(completed, active_ms, data[key]):
+		return false
+	data[key] = {"completed": completed, "active_ms": active_ms}
+	save()
+	return true

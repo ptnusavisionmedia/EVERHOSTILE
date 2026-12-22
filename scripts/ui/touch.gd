@@ -1,0 +1,232 @@
+extends Control
+## Kontrol dua jempol. Tiap jari diberi satu peran sampai diangkat.
+
+signal pressed(action: String)
+signal released(action: String)
+
+## posisi ternormalisasi dalam area aman, diameter dp, label
+const DEFS := {
+	"stick": [Vector2(0.15, 0.74), 112.0, ""],
+	"fire": [Vector2(0.88, 0.68), 72.0, "TEMBAK"],
+	"fire_left": [Vector2(0.07, 0.40), 56.0, "TEMBAK"],
+	"ads": [Vector2(0.90, 0.43), 54.0, "BIDIK"],
+	"interact": [Vector2(0.73, 0.56), 58.0, "AKSI"],
+	"sprint": [Vector2(0.27, 0.52), 48.0, "LARI"],
+	"knife": [Vector2(0.39, 0.92), 48.0, "PISAU"],
+	"pistol": [Vector2(0.50, 0.92), 48.0, "PISTOL"],
+	"primary": [Vector2(0.61, 0.92), 48.0, "UTAMA"],
+	"shop": [Vector2(0.77, 0.27), 54.0, "BELANJA"],
+	"ready": [Vector2(0.50, 0.74), 72.0, "SIAP"],
+	"spec_prev": [Vector2(0.40, 0.78), 56.0, "<"],
+	"spec_next": [Vector2(0.60, 0.78), 56.0, ">"],
+	"skip": [Vector2(0.30, 0.08), 56.0, "SKIP"],
+	"upgrade": [Vector2(0.70, 0.08), 60.0, "NAIK"],
+	"menu": [Vector2(0.84, 0.07), 48.0, "MENU"],
+}
+
+var enabled := false
+var editing := false
+var blocked := false                 # panel terbuka
+var layout := {}                     # nama -> [x, y]
+var size_scale := 1.0
+var opacity := 0.6
+var left_handed := false
+var floating_stick := false
+var safe := Rect2()
+var labels := {}                     # label kontekstual
+var shown := {"stick": true, "menu": true}
+
+var move_vector := Vector2.ZERO
+var aim_vector := Vector2.ZERO     # arah bidik di layar, nol = bantuan bidik
+var _aim_start := {}
+var stick_sprint := false
+
+var _fingers := {}                   # id -> peran
+var _stick_center := Vector2.ZERO
+var _sprint_hold := 0.0
+var _held := {}
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func dp() -> float:
+	var vp := get_viewport_rect().size
+	if OS.has_feature("mobile"):
+		var win := Vector2(DisplayServer.window_get_size())
+		return DisplayServer.screen_get_dpi() / 160.0 * vp.y / maxf(1.0, win.y) * size_scale
+	return vp.y / 420.0 * size_scale
+
+
+func center_of(id: String) -> Vector2:
+	var n: Vector2 = DEFS[id][0]
+	if layout.has(id):
+		n = Vector2(layout[id][0], layout[id][1])
+	if left_handed and id != "menu":
+		n.x = 1.0 - n.x
+	var r := radius_of(id)
+	var p := safe.position + safe.size * n
+	return p.clamp(safe.position + Vector2(r, r), safe.end - Vector2(r, r))
+
+
+func radius_of(id: String) -> float:
+	return float(DEFS[id][1]) * dp() * 0.5
+
+
+func held(action: String) -> bool:
+	return _held.get(action, 0) > 0
+
+
+func release_all() -> void:
+	for id in _fingers:
+		var role: String = _fingers[id]
+		if role.begins_with("btn:") or role == "fire" or role == "fire_left":
+			released.emit(role.trim_prefix("btn:"))
+		_fingers[id] = "ignore"
+	_held.clear()
+	move_vector = Vector2.ZERO
+	aim_vector = Vector2.ZERO
+	stick_sprint = false
+	_sprint_hold = 0.0
+	queue_redraw()
+
+
+func _button_at(pos: Vector2) -> String:
+	var best := ""
+	var best_d := INF
+	for id in DEFS:
+		if id == "stick" or not (shown.get(id, false) or editing):
+			continue
+		var d := pos.distance_to(center_of(id))
+		if d <= radius_of(id) * 1.1 and d < best_d:
+			best = id
+			best_d = d
+	return best
+
+
+func _input(event: InputEvent) -> void:
+	if not enabled:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and not event.canceled:
+			_down(event.index, event.position)
+		else:
+			_up(event.index)
+	elif event is InputEventScreenDrag:
+		_drag(event.index, event.position)
+
+
+func _down(id: int, pos: Vector2) -> void:
+	if _fingers.has(id):
+		_up(id)
+	if editing:
+		var target := _button_at(pos)
+		if target == "" and pos.distance_to(center_of("stick")) <= radius_of("stick"):
+			target = "stick"
+		_fingers[id] = "edit:" + target if target != "" else "ignore"
+		return
+	if blocked:
+		_fingers[id] = "ignore"
+		return
+	var button := _button_at(pos)
+	if button != "":
+		var role := button if button.begins_with("fire") else "btn:" + button
+		_fingers[id] = role
+		_aim_start[id] = pos
+		_held[button] = _held.get(button, 0) + 1
+		pressed.emit(button)
+		queue_redraw()
+		return
+	var stick_side := (pos.x > safe.get_center().x) if left_handed else (pos.x < safe.get_center().x)
+	if stick_side and shown.get("stick", false) and not _fingers.values().has("stick"):
+		if floating_stick or pos.distance_to(center_of("stick")) <= radius_of("stick") * 1.5:
+			_stick_center = pos if floating_stick else center_of("stick")
+			_fingers[id] = "stick"
+			_update_stick(pos)
+			return
+	if not stick_side and not _fingers.values().has("look"):
+		_fingers[id] = "look"
+		_aim_start[id] = pos
+		return
+	_fingers[id] = "ignore"
+
+
+func _update_stick(pos: Vector2) -> void:
+	var v := (pos - _stick_center) / radius_of("stick")
+	v = v.limit_length(1.0)
+	var length := v.length()
+	move_vector = Vector2.ZERO if length < 0.12 else v.normalized() * ((length - 0.12) / 0.88)
+	queue_redraw()
+
+
+func _drag(id: int, pos: Vector2) -> void:
+	var role: String = _fingers.get(id, "")
+	if role.begins_with("edit:"):
+		var n := (pos - safe.position) / safe.size
+		n = n.clamp(Vector2.ZERO, Vector2.ONE)
+		if left_handed and role != "edit:menu":
+			n.x = 1.0 - n.x
+		layout[role.trim_prefix("edit:")] = [n.x, n.y]
+		queue_redraw()
+	elif role == "stick":
+		_update_stick(pos)
+	elif role == "look" or ((role == "fire" or role == "fire_left") and not _fingers.values().has("look")):
+		var offset: Vector2 = pos - _aim_start.get(id, pos)
+		if offset.length() > 14.0 * dp():
+			aim_vector = offset.normalized()
+
+
+func _up(id: int) -> void:
+	var role: String = _fingers.get(id, "")
+	_fingers.erase(id)
+	if role == "look" or role == "fire" or role == "fire_left":
+		aim_vector = Vector2.ZERO
+	if role == "stick":
+		move_vector = Vector2.ZERO
+		stick_sprint = false
+		_sprint_hold = 0.0
+	elif role == "fire" or role == "fire_left" or role.begins_with("btn:"):
+		var button := role.trim_prefix("btn:")
+		_held[button] = maxi(0, _held.get(button, 0) - 1)
+		released.emit(button)
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if not enabled:
+		return
+	var forward := move_vector.length()
+	if forward > 0.9:
+		_sprint_hold += delta
+		if _sprint_hold >= 0.2:
+			stick_sprint = true
+	else:
+		_sprint_hold = 0.0
+		if forward < 0.75:
+			stick_sprint = false
+
+
+func _draw() -> void:
+	if not enabled or blocked:
+		return
+	var font := get_theme_default_font()
+	for id in DEFS:
+		if not (shown.get(id, false) or editing):
+			continue
+		var c := center_of(id)
+		var r := radius_of(id)
+		if id == "stick":
+			if floating_stick and _fingers.values().has("stick"):
+				c = _stick_center
+			draw_circle(c, r, Color(0.06, 0.07, 0.08, opacity * 0.5))
+			draw_arc(c, r, 0, TAU, 48, Color(0.9, 0.9, 0.9, opacity), 3.0)
+			draw_circle(c + move_vector * r * 0.7, r * 0.34, Color(1.0, 0.54, 0.14, opacity))
+			continue
+		var active: bool = held(id)
+		draw_circle(c, r, Color(1.0, 0.54, 0.14, opacity) if active else Color(0.06, 0.07, 0.08, opacity * 0.75))
+		draw_arc(c, r, 0, TAU, 40, Color(0.9, 0.9, 0.9, opacity), 2.5)
+		var text: String = labels.get(id, DEFS[id][2])
+		var fs := int(clampf(r * 0.34, 12.0, 26.0))
+		draw_string(font, c + Vector2(-r, fs * 0.36), text, HORIZONTAL_ALIGNMENT_CENTER, r * 2, fs, Color(1, 1, 1, minf(1.0, opacity + 0.3)))

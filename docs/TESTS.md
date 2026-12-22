@@ -1,0 +1,78 @@
+# Hasil pengujian
+
+Tanggal 2026-12-22 • Windows 11 • Godot 4.7.2 • Intel HD 4600.
+
+| Berkas | Hasil |
+|---|---|
+| tests/run_tests.gd | 95 pemeriksaan, 0 gagal |
+| tests/integration.gd (scene Main) | 40 pemeriksaan, 0 gagal |
+| tests/lobby_test.gd | 35 pemeriksaan, 0 gagal |
+| tests/lan_lobby_test.gd (3 dan 4 proses) | semua proses 0 gagal |
+| tests/lan_test.gd (2 proses, 127.0.0.1) | host dan client, 0 gagal |
+| tests/load_test.gd | 8 peserta, wave 30, 48 NPC: physics p50 4.1 ms, p95 7.6 ms (tanpa render dan jaringan) |
+| tests/screenshots.gd | diperiksa mata; 3 cacat UI ditemukan dan diperbaiki |
+| Ekspor Windows release | jadi, berjalan 400 frame headless tanpa error; belum dimainkan |
+| Ekspor Android | belum dilakukan (tidak ada JDK/SDK) |
+
+Uji tahan 6 pertandingan berturut-turut (skip wave, upgrade, ganti senjata, jeda, kalah, kembali ke lobby): tanpa error dan tanpa kebocoran node.
+
+## Lobby (LB01–LB15)
+
+Sejak 22 Des 2026 lobby tampil 3D satu layar. Uji otomatis dan LAN (LB04, LB10) dijalankan ulang dan lulus; performa di HP belum diukur.
+
+Semua di PC Windows, satu komputer. Belum ada perangkat Android.
+
+| ID | Status | Catatan |
+|---|---|---|
+| LB01 | Lulus | lobby_test, integration, screenshot |
+| LB02 | Lulus | |
+| LB03 | Lulus | tombol F dan sinyal tombol dalam satu frame; jumlah bunyi tidak diukur |
+| LB04 | Lulus | 4 proses di satu komputer |
+| LB05 | Lulus (logika) | run_tests |
+| LB06 | Sebagian | masuk saat wave 2, bukan 7; Cash dan jumlah musuh tidak diperiksa khusus |
+| LB07 | Lulus | integration |
+| LB08 | Lulus | |
+| LB09 | Sebagian | IP salah, batal, host putus lulus; sesi penuh belum diuji |
+| LB10 | Lulus | 3 proses |
+| LB11 | Sebagian | 16:9, 20:9, 4:3, 960×540, teks 125%, 8 nama: dilihat di screenshot PC. Tata letak satu kolom (lebar < 760) belum diuji |
+| LB12 | Sebagian | urutan panel lalu konfirmasi lulus; keyboard virtual butuh HP |
+| LB13 | Lulus | 3 sesi, jumlah node dan sambungan signal tetap |
+| LB14 | Belum diuji | butuh perangkat atau uji fokus manual |
+| LB15 | Sebagian | tembak, toko, revive lewat tes; sentuh asli belum |
+
+Screenshot: `docs/screenshots/`.
+
+## Skenario permainan
+
+"Logika" = diuji pada MatchSim saja, belum lewat tampilan.
+
+| ID | Status | Catatan |
+|---|---|---|
+| F01 | Lulus | integrasi |
+| L01 | Lulus | integrasi |
+| L02 | Lulus (logika) | 3 siap dari 4 → 16 Walker |
+| L03 | Lulus (logika) | |
+| L04 | Belum diuji | |
+| A01 | Lulus | 4 gerbang × 3 marker × 12 tujuan, satu grid berjarak Crusher |
+| A02, A03 | Belum diuji | |
+| W01, W02 | Lulus (logika) | |
+| W03 | Sebagian | antre ulang lulus; deteksi macet 8 dtk belum diuji |
+| W04 | Sebagian | urutan kalah sebelum bonus, logika |
+| W05 | Lulus | G4 aktif, Crusher mencapai pemain |
+| C01 | Belum diuji | |
+| C02 | Sebagian | peluru tak terbatas; Esc saat menembak belum diuji |
+| C03–C05 | Lulus (logika) | |
+| E01 | Lulus | 360 lewat tembakan; 780/1260 logika |
+| E02 | Lulus (logika) | |
+| E03 | Sebagian | upgrade 4 tahap dengan koin lulus |
+| N01 | Sebagian | masuk tengah wave 2, bukan wave 7 |
+| N02 | Sebagian | putus client dan host lulus, bukan saat revive |
+| N03 | Lulus (logika) | belum 4 perangkat |
+| N04 | Belum diuji | |
+| S01 | Sebagian | simpan/muat lulus; restart aplikasi belum |
+| S02 | Lulus (logika) | |
+| U01, U02 | Belum diuji | |
+| P01 | Sebagian | 2 pertandingan, jumlah node sama (bukan 10) |
+| P02 | Sebagian | lihat load_test |
+| B01 | Sebagian | Windows saja, headless |
+| AND01–AND12 | Belum diuji | tidak ada APK dan perangkat |

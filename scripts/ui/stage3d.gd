@@ -1,0 +1,403 @@
+extends SubViewportContainer
+## Pemakaman malam 3D layar penuh di belakang menu: karakter tim, etalase senjata, piala.
+## Kamera meluncur antar area saat halaman berganti.
+
+const Kit := preload("res://scripts/ui/model_kit.gd")
+const Cemetery := preload("res://scripts/cemetery_kit.gd")
+
+const AMBER := Color("ffae38")
+## halaman -> [posisi kamera, titik pandang, fov]
+const SPOTS := {
+	"home": [Vector3(0.0, 1.55, 5.3), Vector3(0.0, 1.02, 0.0), 32.0],
+	"weapons": [Vector3(9.0, 1.62, 3.2), Vector3(9.0, 1.22, 0.0), 32.0],
+	"training": [Vector3(0.0, 2.6, 8.0), Vector3(0.0, 1.3, 0.0), 36.0],
+	"records": [Vector3(-9.0, 1.75, 4.4), Vector3(-9.0, 1.0, 0.0), 32.0],
+}
+
+var viewport: SubViewport
+var camera: Camera3D
+var reduce_motion := false
+var spot := "home"
+var shift_px := 0.0           # geser gambar agar karakter di tengah area kosong
+var members := {}             # id -> {root, upper, tag, key}
+
+var _world: Node3D
+var _weapon_pivot: Node3D
+var _weapon_id := ""
+var _weapon_yaw := PI / 2
+var _hero_yaw := 0.0
+var _trophies: Array = []
+var _time := 0.0
+var _move: Tween
+var _from: Transform3D
+var _to: Transform3D
+var _from_fov := 32.0
+var _to_fov := 32.0
+var _extra := 0.0              # mundur bila tim banyak
+
+
+func _init() -> void:
+	stretch = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	viewport = SubViewport.new()
+	viewport.own_world_3d = true
+	viewport.msaa_3d = Viewport.MSAA_2X
+	viewport.gui_disable_input = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	add_child(viewport)
+	_world = Node3D.new()
+	viewport.add_child(_world)
+	_build_light()
+	_build_set()
+	_build_displays()
+	camera = Camera3D.new()
+	_world.add_child(camera)
+	_to = _spot_transform("home")
+	_from = _to
+	camera.transform = _to
+	camera.fov = 32.0
+
+
+func _spot_transform(id: String) -> Transform3D:
+	var from: Vector3 = SPOTS[id][0]
+	var at: Vector3 = SPOTS[id][1]
+	if id == "home":
+		from += Vector3(0, _extra * 0.12, _extra)
+	return Transform3D(Basis.looking_at(at - from), from)
+
+
+# --- Adegan -----------------------------------------------------------------
+
+func _build_light() -> void:
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color("0d1530")
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color("7f93c4")
+	e.ambient_light_energy = 0.6
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color("5d6f9e")
+	sm.sky_horizon_color = Color("8792b8")
+	sm.ground_bottom_color = Color("16181c")
+	sm.ground_horizon_color = Color("3a3f55")
+	sky.sky_material = sm
+	e.sky = sky
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.tonemap_white = 1.5
+	e.glow_enabled = true
+	e.glow_intensity = 0.7
+	e.glow_bloom = 0.04
+	e.fog_enabled = true
+	e.fog_mode = Environment.FOG_MODE_DEPTH
+	e.fog_light_color = Color("1c2748")
+	e.fog_depth_begin = 9.0
+	e.fog_depth_end = 34.0
+	env.environment = e
+	_world.add_child(env)
+	var key := DirectionalLight3D.new()
+	key.rotation = Vector3(-0.75, 0.5, 0)
+	key.light_color = Color("cdd8ff")
+	key.light_energy = 1.0
+	key.shadow_enabled = true
+	key.directional_shadow_max_distance = 25.0
+	_world.add_child(key)
+	var rim := DirectionalLight3D.new()
+	rim.rotation = Vector3(-0.35, -2.4, 0)
+	rim.light_color = Color("ff9a45")
+	rim.light_energy = 1.1
+	_world.add_child(rim)
+	for data in [[Vector3(0, 4.2, 1.6), Color("fff0d8"), 5.0, 0.0], [Vector3(9, 3.6, 1.4), Color("fff0d8"), 4.0, 9.0], [Vector3(-9, 3.8, 1.8), Color("ffd9a0"), 4.0, -9.0]]:
+		var light := SpotLight3D.new()
+		light.position = data[0]
+		light.light_color = data[1]
+		light.light_energy = data[2]
+		light.spot_range = 8.0
+		light.spot_angle = 30.0
+		_world.add_child(light)
+		light.transform = light.transform.looking_at(Vector3(data[3], 0.6, 0), Vector3.UP)
+
+
+func _add(mesh: Mesh, pos := Vector3.ZERO, yaw := 0.0, scale := 1.0) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.rotation.y = yaw
+	node.scale = Vector3.ONE * scale
+	_world.add_child(node)
+
+
+## Latar pemakaman: kapel, mausoleum, kubah makam, pagar, nisan, pohon mati.
+func _build_set() -> void:
+	var ground := PlaneMesh.new()
+	ground.size = Vector2(60, 34)
+	ground.material = Cemetery.surface("grass")
+	_add(ground, Vector3(0, -0.14, -6))
+	var path := PlaneMesh.new()
+	path.size = Vector2(36, 2.6)
+	path.material = Cemetery.surface("cobble")
+	_add(path, Vector3(0, -0.134, 0.3))
+	var walk := PlaneMesh.new()
+	walk.size = Vector2(2.6, 7.0)
+	walk.material = Cemetery.surface("cobble")
+	_add(walk, Vector3(0, -0.132, -4.5))
+
+	_add(Cemetery.chapel(), Vector3(0.9, -0.14, -11.0), 0.0, 0.95)
+	_add(Cemetery.mausoleum(0), Vector3(-9.6, -0.14, -9.5), 0.35, 0.9)
+	_add(Cemetery.mausoleum(1), Vector3(-15.0, -0.14, -7.0), 0.55, 0.85)
+	_add(Cemetery.rotunda(), Vector3(9.2, -0.14, -8.5), 0.0, 0.85)
+	_add(Cemetery.mausoleum(0), Vector3(15.0, -0.14, -7.5), -0.5, 0.85)
+	var i := 0
+	for p in [Vector3(-6.2, 0, -6.8), Vector3(5.6, 0, -7.4), Vector3(-12.2, 0, -4.2), Vector3(12.6, 0, -4.6), Vector3(-3.6, 0, -12.5), Vector3(4.4, 0, -13.0), Vector3(-18.0, 0, -10.0), Vector3(18.0, 0, -10.5)]:
+		_add(Cemetery.dead_tree(i % 3), p + Vector3(0, -0.14, 0), i * 1.9, 0.9 + (i % 3) * 0.15)
+		i += 1
+
+	var n := Node3D.new()
+	# Pagar besi di belakang, terbuka di jalan menuju kapel.
+	for part in [[-19.0, -1.6], [1.6, 19.0]]:
+		Cemetery.fence(n, Vector3(part[0], 0, -5.3), Vector3(part[1], 0, -5.3), 0.0, 0.85)
+		var x: float = part[0]
+		while x <= part[1] + 0.1:
+			Cemetery.pillar(n, Vector3(x, 0, -5.3), 1.05)
+			x += (part[1] - part[0]) / 4.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 88
+	for row in [[-3.2, 0.0], [-4.3, 0.55]]:
+		var x: float = -16.0 + row[1]
+		while x <= 16.0:
+			# Jalur kapel dan barisan tim dibiarkan kosong.
+			if absf(x) > 3.9:
+				var style := rng.randi() % 20
+				var p := Vector3(x, -0.12, row[0] + rng.randf_range(-0.2, 0.2))
+				Cemetery.headstone(n, p, style, rng.randf_range(-0.15, 0.15), rng.randf_range(-0.08, 0.08) if style % 4 == 0 else 0.0)
+				if row[1] == 0.0 and style % 3 == 0:
+					Cemetery.grave(n, p, style, 0.0)
+					Cemetery.candles(n, p + Vector3(0.4, 0.02, 0.45), 4)
+			x += 1.35
+	for data in [[-2.0, -2.6, PI], [2.0, -2.6, 0.0], [-6.4, -2.2, 0.0], [6.6, -2.4, PI], [-11.0, -2.0, 0.0], [11.2, -2.0, PI]]:
+		Cemetery.lantern_post(n, Vector3(data[0], -0.14, data[1]), data[2])
+	Cemetery.candles(n, Vector3(-1.5, -0.1, 0.5), 6)
+	Cemetery.candles(n, Vector3(1.55, -0.1, 0.3), 5)
+	_add(Cemetery.finish(n))
+	# Bulan.
+	var moon := SphereMesh.new()
+	moon.radius = 1.3
+	moon.height = 2.6
+	moon.material = Kit.mat(Color("e8edff"), 1.0, 0.0, "", 1.3)
+	var disc := MeshInstance3D.new()
+	disc.mesh = moon
+	disc.position = Vector3(-11.0, 8.6, -30.0)
+	_world.add_child(disc)
+	(disc.mesh.material as StandardMaterial3D).disable_fog = true
+	_build_effects()
+
+
+func _build_effects() -> void:
+	# Kunang-kunang melayang.
+	var spark := SphereMesh.new()
+	spark.radius = 0.014
+	spark.height = 0.028
+	spark.radial_segments = 4
+	spark.rings = 2
+	spark.material = Kit.mat(Color("cfe58a"), 0.5, 0.0, "", 3.0)
+	var flies := CPUParticles3D.new()
+	flies.mesh = spark
+	flies.amount = 70
+	flies.lifetime = 8.0
+	flies.preprocess = 8.0
+	flies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	flies.emission_box_extents = Vector3(13.0, 0.9, 2.5)
+	flies.position = Vector3(0, 0.9, -3.0)
+	flies.direction = Vector3(1, 0.3, 0)
+	flies.spread = 180.0
+	flies.gravity = Vector3.ZERO
+	flies.initial_velocity_min = 0.05
+	flies.initial_velocity_max = 0.22
+	flies.scale_amount_min = 0.4
+	flies.scale_amount_max = 1.3
+	_world.add_child(flies)
+
+
+static func _box(p: Node3D, size: Vector3, pos: Vector3, material: Material, rot := Vector3.ZERO) -> void:
+	var m := BoxMesh.new()
+	m.size = size
+	Kit.node(p, m, material, pos, rot)
+
+
+static func _cyl(p: Node3D, radius: float, height: float, pos: Vector3, material: Material) -> void:
+	Kit.rod(p, radius, height, pos, material, Vector3.ZERO, 24)
+
+
+func _platform(at: Vector3, radius: float) -> void:
+	var n := Node3D.new()
+	_cyl(n, radius * 1.12, 0.07, Vector3(0, -0.11, 0), Kit.mat(Color("1b1f25"), 0.5, 0.6))
+	_cyl(n, radius, 0.1, Vector3(0, -0.05, 0), Kit.mat(Color("353d47"), 0.3, 0.75))
+	for i in 24:
+		var a := TAU * i / 24.0
+		_box(n, Vector3(0.03, 0.006, radius * 0.16), Vector3(sin(a) * radius * 0.8, 0.003, cos(a) * radius * 0.8), Kit.mat(Color("8b95a1"), 0.3, 0.8), Vector3(0, a, 0))
+	for data in [[radius * 0.95, 0.018, 2.4], [radius * 0.62, 0.008, 1.2], [radius * 1.1, 0.01, 1.6]]:
+		var ring := TorusMesh.new()
+		ring.inner_radius = data[0] - data[1]
+		ring.outer_radius = data[0] + data[1]
+		ring.rings = 64
+		ring.ring_segments = 6
+		Kit.node(n, ring, Kit.mat(AMBER, 0.5, 0.0, "", data[2]), Vector3(0, 0.0 if data[0] < radius else -0.07, 0), Vector3.ZERO, Vector3(1, 0.4, 1))
+	var mi := MeshInstance3D.new()
+	mi.mesh = Kit.bake(n)
+	mi.position = at
+	n.free()
+	_world.add_child(mi)
+
+
+func _build_displays() -> void:
+	_platform(Vector3.ZERO, 0.82)
+	# Etalase senjata.
+	_platform(Vector3(9, 0, 0), 0.9)
+	_weapon_pivot = Node3D.new()
+	_weapon_pivot.position = Vector3(9, 1.22, 0)
+	_world.add_child(_weapon_pivot)
+	# Piala Solo dan Co-op.
+	for x in [-9.75, -8.25]:
+		_platform(Vector3(x, 0, 0), 0.55)
+		var cup := Models3D.trophy()
+		cup.position = Vector3(x, 0.06, 0)
+		cup.scale = Vector3.ONE * 1.15
+		_world.add_child(cup)
+		_trophies.append(cup)
+	show_weapon("pistol")
+
+
+# --- Isi yang berubah ---------------------------------------------------------
+
+func show_weapon(id: String) -> void:
+	if id == _weapon_id:
+		return
+	_weapon_id = id
+	for child in _weapon_pivot.get_children():
+		_weapon_pivot.remove_child(child)
+		child.queue_free()
+	var model := Models3D.weapon(id)
+	model.scale = Vector3.ONE * {"pistol": 2.4, "knife": 1.9, "shotgun": 1.25, "rifle": 1.2, "minigun": 1.2}[id]
+	_weapon_pivot.add_child(model)
+	_weapon_yaw = PI / 2 - 0.3
+
+
+## list: [{id, name, ok, me}] ; diri sendiri di tengah, rekan di kiri dan kanan.
+func set_team(list: Array) -> void:
+	var seen := {}
+	var others := 0
+	for entry in list:
+		var id: int = entry["id"]
+		seen[id] = true
+		if not members.has(id):
+			members[id] = _make_member(id)
+		var m: Dictionary = members[id]
+		var pos := Vector3.ZERO
+		var yaw := PI - 0.3
+		if not entry["me"]:
+			var side := -1.0 if others % 2 == 0 else 1.0
+			@warning_ignore("integer_division")
+			var rank := others / 2
+			pos = Vector3(side * (1.12 + rank * 0.66), 0, -0.55 - rank * 0.42)
+			yaw = PI + side * (0.1 + rank * 0.08)
+			others += 1
+		m["root"].position = pos
+		m["base_yaw"] = yaw
+		m["me"] = entry["me"]
+		var tag: Label3D = m["tag"]
+		tag.visible = list.size() > 1
+		var full := list.size() > 4
+		var shown: String = entry["name"]
+		if full and shown.length() > 9:
+			shown = shown.left(8) + "…"
+		tag.text = "%s%s" % ["✓ " if entry["ok"] else "", shown]
+		tag.modulate = Color("9edcaf") if entry["ok"] else Color("f4f5f1")
+		# Ketinggian berselang agar nama tidak bertumpuk.
+		@warning_ignore("integer_division")
+		var level := 0 if entry["me"] else ((others - 1) / 2) % 3 + 1
+		tag.position.y = 2.1 + level * 0.15
+	for id in members.keys():
+		if not seen.has(id):
+			members[id]["root"].queue_free()
+			members.erase(id)
+	var extra := clampf(others * 0.55, 0.0, 3.0)
+	if not is_equal_approx(extra, _extra):
+		_extra = extra
+		if spot == "home":
+			go("home")
+
+
+func _make_member(id: int) -> Dictionary:
+	var root := Node3D.new()
+	_world.add_child(root)
+	var parts := Models3D.operator_parts("rifle", Color.from_hsv(fmod(0.2 + id * 0.17, 1.0), 0.42, 0.33))
+	var lower := MeshInstance3D.new()
+	lower.mesh = parts[0]
+	root.add_child(lower)
+	var upper := MeshInstance3D.new()
+	upper.mesh = parts[1]
+	root.add_child(upper)
+	var tag := Label3D.new()
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.pixel_size = 0.0022
+	tag.font_size = 56
+	tag.outline_size = 14
+	tag.no_depth_test = true
+	root.add_child(tag)
+	return {"root": root, "upper": upper, "tag": tag, "base_yaw": PI - 0.3, "me": false}
+
+
+# --- Kamera dan animasi -------------------------------------------------------
+
+func go(id: String, instant := false) -> void:
+	spot = id
+	if _move and _move.is_running():
+		_move.kill()
+	_from = camera.transform
+	_from_fov = camera.fov
+	_to = _spot_transform(id)
+	_to_fov = SPOTS[id][2]
+	if instant or reduce_motion or not is_inside_tree():
+		_blend(1.0)
+		return
+	_move = create_tween()
+	_move.tween_method(_blend, 0.0, 1.0, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+
+func _blend(t: float) -> void:
+	camera.transform = _from.interpolate_with(_to, t)
+	camera.fov = lerpf(_from_fov, _to_fov, t)
+
+
+## Seret untuk memutar karakter atau senjata.
+func drag(relative: float) -> void:
+	if spot == "weapons":
+		_weapon_yaw += relative * 0.012
+	else:
+		_hero_yaw += relative * 0.012
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	# Geser gambar mendatar (piksel layar -> satuan dunia pada jarak fokus).
+	var dist: float = camera.position.distance_to(SPOTS[spot][1])
+	camera.h_offset = shift_px / maxf(1.0, size.y) * 2.0 * dist * tan(deg_to_rad(camera.fov) * 0.5)
+	if not reduce_motion:
+		_time += delta
+		_weapon_yaw += delta * 0.5
+	_weapon_pivot.rotation.y = _weapon_yaw
+	_weapon_pivot.position.y = 1.22 + sin(_time * 1.4) * 0.025
+	for cup in _trophies:
+		cup.rotation.y = _time * 0.6
+	var i := 0
+	for id in members:
+		var m: Dictionary = members[id]
+		var phase := _time * 1.7 + i * 1.3
+		m["root"].rotation.y = m["base_yaw"] + (_hero_yaw if m["me"] else 0.0) + sin(phase * 0.3) * 0.03
+		var upper: MeshInstance3D = m["upper"]
+		upper.position.y = sin(phase) * 0.007
+		upper.rotation.y = sin(phase * 0.43) * 0.035
+		i += 1

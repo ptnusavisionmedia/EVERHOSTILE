@@ -1,0 +1,140 @@
+# EVERHOSTILE
+
+Zombie survival tanpa batas dengan tampilan dari atas (2.5D), solo atau co-op LAN 2–8 pemain. Diuji dengan **Godot 4.7.2 stable**, GDScript, renderer Compatibility.
+
+## Menjalankan
+
+1. Buka `project.godot` di Godot 4.7.
+2. Tekan **F5**. Game langsung membuka lobby 3D dalam mode Solo, offline. Tekan **Siap**, pertandingan mulai 5 detik kemudian.
+
+Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folder dengan `.pck`).
+
+## Kontrol
+
+| Aksi | PC | Sentuh |
+|---|---|---|
+| Bergerak | WASD (arah layar) | joystick kiri |
+| Arah bidik | arahkan kursor mouse | tahan TEMBAK: otomatis ke zombie terdekat; geser TEMBAK atau sisi kanan untuk mengarahkan |
+| Lari | Shift | dorong stik penuh ke depan, atau LARI |
+| Tembak (tahan, otomatis) / bidik | klik kiri / klik kanan (kamera mengintip) | tahan TEMBAK / BIDIK |
+| Pistol / utama / pisau | 1 / 2 / 3 | tombol bawah |
+| Revive (tahan) | E | AKSI |
+| Siap / Batal Siap (di menu) | F atau tombol Siap | tombol Siap |
+| Pindah tombol menu | Tab / Shift+Tab, Enter atau Spasi | ketuk |
+| Upgrade senjata (kapan saja, pakai koin) | Q atau tombol UPGRADE | NAIK |
+| Toko (saat jeda) | B | BELANJA |
+| Skip wave (zombie datang terus; tekan lagi untuk berhenti) | G atau tombol SKIP WAVE | SKIP |
+| Menu | Esc | MENU / tombol Kembali Android |
+| Ganti target penonton | panah kiri / kanan | < > |
+
+Kontrol sentuh dapat dicoba di PC lewat Setelan → "Tampilkan kontrol sentuh" (hanya satu jari dengan mouse).
+
+Khusus build debug: **F9** membunuh semua zombie yang hidup, **F10** kebal.
+
+## Menu lobby
+
+| Tombol | Isi |
+|---|---|
+| Solo / LAN | pilih mode; keluar dari sesi LAN selalu meminta konfirmasi |
+| Beranda | operator di pemakaman 3D; rekan tim berdiri di sampingnya (seret untuk memutar) |
+| Senjata | kamera meluncur ke etalase: model 3D senjata dan batang statistik (tidak memberi barang) |
+| Latihan | jalur tembak 3D, tanpa hadiah; tahan TEMBAK |
+| Rekor | rekor Solo dan Co-op |
+| Setelan | audio, grafis, kamera, kontrol sentuh, nama |
+| Tonton | muncul bila arena sedang dipakai orang lain; "Kembali ke Menu" untuk berhenti |
+
+Beranda, Senjata, Latihan dan Rekor adalah halaman yang bergeser; panel tim dan tombol Siap tetap terlihat. "Kurangi kilatan dan animasi" mematikan geseran dan putaran.
+
+## LAN
+
+1. Perangkat host: LAN → **Buat Sesi** (UDP 24580). IP lokal tampil di layar.
+2. Perangkat lain di jaringan yang sama: LAN → isi IP host → **Gabung**.
+3. Semua menekan Siap. Jika Windows Firewall bertanya, izinkan jaringan privat.
+
+## Profil
+
+`user://profile.json` (Windows: `%APPDATA%\Godot\app_userdata\EVERHOSTILE\`). Berisi rekor Solo dan Co-op serta pengaturan. Cadangan: `.bak`; berkas rusak disalin ke `.rusak`.
+
+## Tes
+
+Jalankan dari folder proyek. Ganti `godot` dengan path `Godot_v4.7.2-stable_win64_console.exe`.
+
+```powershell
+godot --headless --path . -s tests/run_tests.gd
+```
+
+```powershell
+godot --headless --path . -s tests/integration.gd
+```
+
+```powershell
+godot --headless --path . -s tests/load_test.gd
+```
+
+```powershell
+godot --headless --path . -s tests/lobby_test.gd
+```
+
+LAN, di dua terminal (host dulu):
+
+```powershell
+godot --headless --path . -s tests/lan_test.gd -- host
+```
+
+```powershell
+godot --headless --path . -s tests/lan_test.gd -- client
+```
+
+`tests/lan_lobby_test.gd` menguji lobby dengan 3–4 proses; argumennya `<peran> <jumlah-koneksi>` (host: `host 4` lalu `ready 4`, `ready 4`, `view 4`; atau `hostmenu 3` lalu `ready 3`, `ready 3`).
+
+Status per skenario ada di [docs/TESTS.md](docs/TESTS.md).
+
+## Ekspor
+
+Preset "Windows" dan "Android" ada di `export_presets.cfg`. Pasang export template dulu (Editor → Manage Export Templates).
+
+Untuk APK diperlukan JDK 17 dan Android SDK, lalu path keduanya diisi di Editor Settings → Export → Android:
+
+```powershell
+godot --headless --path . --export-debug Android ../build/android/EVERHOSTILE-debug.apk
+```
+
+Nama paket `id.contoh.everhostile` masih contoh. Ganti sebelum rilis.
+
+## Struktur
+
+| Folder | Isi |
+|---|---|
+| `scripts/config.gd` | angka senjata, musuh, harga, rumus wave |
+| `scripts/match_sim.gd` | aturan pertandingan (dipakai solo dan host) |
+| `scripts/game.gd` | dunia, input, AI, combat, sinkronisasi |
+| `scripts/net.gd` | ENet LAN |
+| `scripts/*.gd` lain | arena pemakaman, gerbang, pemain, zombie, audio, profil |
+| `scripts/ui/` | HUD, menu lobby, halaman dan model 3D, latihan, kontrol sentuh, toko, hasil |
+| `scenes/` | scene (geometri dibangun lewat script) |
+| `tests/` | tes logika, alur penuh, beban, LAN, screenshot |
+
+## Keputusan desain
+
+- Lobby adalah antarmuka (tidak ada ruang untuk berjalan); adegan 3D hanya latar pajangan. Avatar dibuat untuk peserta yang dikunci saat persiapan dan dihapus setelah pertandingan.
+- Peta: pemakaman malam (`scripts/cemetery_kit.gd`). Bangunan tinggi menjadi tembus pandang bila menutupi pemain atau zombie dekat (`scripts/occluder.gd`). Grafis "hemat" mematikan bayangan, rumput dan daun.
+- Kamera miring 62° dari atas. Dinding dan mesin hanya **digambar** rendah (1.5 m) agar tidak menutupi pandangan; collider tetap, jadi peluru dan zombie masih terhalang. Atur di `scripts/topdown.gd`.
+
+- Navigasi memakai `AStarGrid2D` 0.5 m dengan jarak aman 0.62 m (cukup untuk Crusher).
+- Lorong gerbang 10 m dengan dua sekat berselang; titik spawn 8.5 m dari mulut gerbang.
+- Client memprediksi gerak sendiri; host mensimulasikan input yang sama dan mengoreksi bila melenceng.
+- Gambar, suara dan musik dibuat oleh kode. Lihat [docs/assets.md](docs/assets.md).
+
+## Batasan saat ini
+
+- **APK belum dibuat** dan belum ada tes di HP: komputer ini belum punya JDK dan Android SDK.
+- Multi-sentuh belum diuji dengan jari sungguhan.
+- LAN baru diuji 2 proses di satu komputer, belum dua perangkat, 4 atau 8 pemain.
+- Belum dimainkan manusia: rasa bermain dan keseimbangan belum dinilai.
+- Model dan animasi masih primitif.
+- Editor tata letak sentuh hanya memindahkan tombol; ukuran per tombol belum bisa (ada Skala UI global).
+- Tidak ada getaran.
+
+## Preset grafis
+
+Seimbang memakai bayangan bangunan. Lancar mematikan bayangan bangunan untuk FPS lebih tinggi. Hemat juga mengurangi rumput, semak, daun, dan partikel. Ganti di Setelan.

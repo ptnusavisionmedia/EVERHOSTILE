@@ -1,0 +1,151 @@
+extends SceneTree
+## Uji LAN dua proses di satu komputer.
+## godot --headless --path . -s tests/lan_test.gd -- host
+## godot --headless --path . -s tests/lan_test.gd -- client
+
+const PORT := 24599
+
+var failures := 0
+var game
+var role := "host"
+
+
+func check(cond: bool, label: String) -> void:
+	print("%s [%s] %s" % ["ok   " if cond else "GAGAL", role, label])
+	if not cond:
+		failures += 1
+
+
+func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		role = args[0]
+	_run.call_deferred()
+
+
+func wait(seconds: float) -> void:
+	await create_timer(seconds).timeout
+
+
+func until(cond: Callable, limit: float) -> bool:
+	var end := Time.get_ticks_msec() + int(limit * 1000)
+	while Time.get_ticks_msec() < end:
+		if cond.call():
+			return true
+		await process_frame
+	return cond.call()
+
+
+func finish() -> void:
+	print("[%s] selesai, %d gagal" % [role, failures])
+	quit(1 if failures > 0 else 0)
+
+
+func _run() -> void:
+	game = load("res://scenes/Main.tscn").instantiate()
+	game.profile.path = "user://lan_%s.json" % role
+	for suffix in ["", ".bak", ".tmp"]:
+		DirAccess.remove_absolute(game.profile.path + suffix)
+	root.add_child(game)
+	await wait(0.5)
+	if role == "host":
+		await run_host()
+	else:
+		await run_client()
+	finish()
+
+
+func phase() -> String:
+	return game.view.get("phase", "")
+
+
+func run_host() -> void:
+	game.host_lan(PORT)
+	check(game.mode == "host", "sesi dibuat")
+	check(await until(func(): return game.sim.peers.size() == 2, 20), "client bergabung")
+	var other: int = game.net.accepted.keys()[0]
+	await wait(0.5)
+	game.toggle_ready()
+	check(await until(func(): return phase() == "PREPARE", 30), "keduanya siap, masuk persiapan")
+	check(game.sim.players.size() == 2, "2 peserta")
+	game.sim.time_left = 0.5
+	check(await until(func(): return phase() == "WAVE", 5), "wave 1")
+	check(game.sim.remaining() == 12, "12 musuh untuk 2 pemain")
+	game.sim.god_mode = true
+	await wait(5.0)
+	check(game.sim.players[other]["cd"] > 0.0 or game.sim.players[other]["invuln"] <= Cfg.HIT_INVULN, "tembakan client disahkan host")
+	# Down dan revive oleh client.
+	game.sim.god_mode = false
+	game.sim.players[1]["invuln"] = 0.0
+	game.players[other].global_position = game.players[1].global_position + Vector3(1.0, 0, 0)
+	game.sim.damage_player(1, 999)
+	check(game.sim.players[1]["life"] == "down", "host tumbang")
+	game.sim.god_mode = true
+	check(await until(func(): return game.sim.players[1]["life"] == "active", 12), "client menolong host")
+	for i in 60:
+		for eid in game.sim.enemies.keys():
+			game.sim.damage_enemy(eid, 1, 99999)
+		if phase() == "SHOP":
+			break
+		await wait(0.3)
+	check(phase() == "SHOP", "wave 1 selesai")
+	game.sim.players[other]["hp"] = 50
+	game.sim.players[other]["cash"] += 1000
+	check(await until(func(): return game.sim.players[other]["hp"] == 90, 8), "pembelian client diproses")
+	game.sim.time_left = 0.5
+	check(await until(func(): return phase() == "WAVE", 5), "wave 2")
+	check(await until(func(): return game.sim.peers.size() == 1, 25), "client putus terdeteksi")
+	check(game.sim.players.size() == 1 and phase() == "WAVE", "host tetap bermain")
+	await wait(0.5)
+	# Client kedua masuk di tengah sesi lalu host keluar.
+	check(await until(func(): return game.sim.peers.size() == 2, 25), "pengunjung masuk di tengah wave")
+	check(game.sim.players.size() == 1, "pengunjung tidak jadi peserta")
+	await wait(4.0)
+	game.go_solo("Host selesai")
+	await wait(1.0)
+
+
+func run_client() -> void:
+	game.join_lan("127.0.0.1", PORT)
+	check(await until(func(): return game.mode == "client" and phase() != "", 15), "terhubung")
+	game.toggle_ready()
+	check(await until(func(): return phase() == "PREPARE", 30), "persiapan diterima")
+	check(await until(func(): return game.players.has(game.my_id) and game.players[game.my_id].global_position.x > 150.0, 3), "avatar dibuat di arena")
+	check(await until(func(): return phase() == "WAVE", 15), "wave 1 diterima")
+	check(int(game.view["remaining"]) == 12, "sisa 12 sama dengan host")
+	check(await until(func(): return game.enemies.size() > 0, 10), "musuh tersinkron")
+	var p = game.players[game.my_id]
+	var start: Vector3 = p.global_position
+	Input.action_press("move_left")
+	await wait(0.6)
+	Input.action_release("move_left")
+	await wait(0.6)
+	check(p.global_position.distance_to(start) > 1.0, "gerak client diterima")
+	for i in 3:
+		game._fire_queued = true
+		await wait(0.4)
+	check(game.shots_shown > 0, "client menerima efek tembakan")
+	check(await until(func(): return game.view["players"].get(1, {}).get("life") == "down", 15), "melihat host tumbang")
+	p.global_position = game.players[1].global_position + Vector3(1.0, 0, 0)
+	await wait(0.4)
+	game.interact_pressed()
+	check(await until(func(): return game.view["players"][1]["life"] == "active", 10), "revive selesai")
+	game.interact_released()
+	check(await until(func(): return phase() == "SHOP", 25), "toko diterima")
+	check(await until(func(): return int(game.my_data()["hp"]) == 50, 6), "HP diterima")
+	game.request_buy("heal")
+	check(await until(func(): return int(game.my_data()["hp"]) == 90, 6), "saldo dan HP diperbarui")
+	game.upgrade_weapon()
+	check(await until(func(): return int(game.my_data()["tier"]) == 1 and game.my_data()["slot"] == "shotgun", 6), "client naik tahap senjata")
+	check(await until(func(): return phase() == "WAVE", 15), "wave 2 diterima")
+	await wait(1.0)
+	game.go_solo("Putus")
+	await wait(1.5)
+	check(game.mode == "solo" and phase() == "LOBBY", "bisa solo tanpa restart")
+	game.join_lan("127.0.0.1", PORT)
+	check(await until(func(): return game.mode == "client" and phase() == "WAVE", 15), "gabung saat wave berjalan")
+	check(game.my_data().is_empty(), "status penonton")
+	game.toggle_spectate()
+	check(game.watching, "bisa menonton")
+	check(await until(func(): return game.mode == "solo", 20), "host keluar, kembali ke solo")
+	check(phase() == "LOBBY", "lobby lokal")
