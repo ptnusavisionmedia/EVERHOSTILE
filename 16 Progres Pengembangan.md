@@ -12,12 +12,12 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 
 | Bagian | Keadaan |
 |---|---|
-| Jenis game | FPS-survival iblis tanpa akhir, kini dengan tampilan atas 2.5D |
+| Jenis game | Survival melawan iblis tanpa akhir, tampilan atas 2.5D (awalnya dirancang sebagai FPS zombie) |
 | Platform | Windows bisa dimainkan; Android belum dibuat |
 | Mode | Solo (offline) dan co-op LAN 2–8 pemain |
 | Peta | 1 peta: pemakaman malam ([[17 Peta Pemakaman]]) |
 | Senjata | 4 tahap (pistol, shotgun, rifle, minigun) + pisau |
-| Iblis | 4 jenis |
+| Musuh | 4 jenis iblis: Imp, Anjing Neraka, Ksatria Neraka, Raja Iblis |
 | Mata uang | koin, hanya berlaku dalam satu pertandingan |
 | Bahasa | Indonesia |
 
@@ -32,7 +32,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | M2 Solo lengkap | iblis, senjata, wave, kalah, reset | Teruji otomatis | playtest manusia |
 | M3 Variasi | latihan, shotgun, rifle, upgrade, gerbang, 4 jenis iblis | Selesai ditulis | tembakan shotgun/rifle di dunia 3D belum diuji khusus |
 | M4 LAN | host, join, sinkronisasi, revive, penonton, putus | Teruji 2–4 proses di 1 komputer | 2 perangkat, 8 pemain sungguhan |
-| M5 Presentasi | model, peta, audio, setelan, rekor, editor sentuh | Versi dasar | animasi, model iblis, ikon, getaran |
+| M5 Presentasi | model, peta, audio, setelan, rekor, editor sentuh | Versi dasar | animasi lebih halus, ikon, getaran |
 | M6 Kandidat rilis | profil performa, ekspor | Ekspor Windows jadi | ekspor Android, profil di HP |
 
 ## 2. Fitur yang sudah ada
@@ -188,6 +188,34 @@ Belum 60 FPS stabil pada keadaan paling berat di PC ini. Belum diukur di HP.
 - Model dibuat lewat kode (`scripts/demon_models.gd`), ±1.400–2.600 segitiga per iblis; kotak kena sama dengan sebelumnya, jadi keseimbangan tidak berubah
 - Hasil ukur uji berat (8 pemain, 48 iblis, minigun): 43 FPS preset Seimbang, 46 FPS preset Lancar (dengan iblis sebelumnya 46–54)
 
+### Pengerjaan iblis (23 Des 2026)
+
+**Permintaan:** hanya musuhnya yang diganti; peta, senjata, harga, dan cara main tetap.
+
+**Yang berubah**
+
+| Bagian | Perubahan |
+|---|---|
+| Model | empat model baru di `scripts/demon_models.gd`, menggantikan bentuk balok |
+| Animasi | Imp dan Raja Iblis mengepakkan sayap (lebih cepat saat bersiap menyerang); Anjing Neraka berderap dengan empat kaki, mendongak lalu menerkam; lengan terangkat sebelum memukul |
+| Nama | Walker → Imp, Runner → Anjing Neraka, Armored → Ksatria Neraka, Crusher → Raja Iblis (nama internal di kode tidak diubah) |
+| Teks | "zombie" di pesan game diganti "iblis"; "Cash" diganti "koin" |
+| Suara | geraman lebih rendah dan berat |
+| Efek mati | terbakar jadi bara dan asap, kilat jingga, bekas hangus di tanah |
+
+**Masalah saat pengerjaan dan perbaikannya**
+
+| Masalah | Perbaikan | Hasil |
+|---|---|---|
+| Model awal terlalu berat: 25.000–38.000 segitiga | bentuk dibuat dengan sisi lebih sedikit | 1.400–2.600 segitiga |
+| Banyak permukaan per iblis (6–13) | warna digabung jadi satu material badan dan satu material bara | 6–8 |
+| Ksatria dan Raja terlalu gelap di malam hari | warna dicerahkan | terbaca di pemakaman |
+| Teks "+25 Cash" tersisa | disamakan jadi "koin" | selesai |
+
+**Uji:** 95 aturan, 40 alur, 35 lobby, LAN 2 proses, dan uji tahan 6 pertandingan lulus; build Windows jalan tanpa error skrip.
+
+**Git:** commit `805fb00`, sudah di-push ke `main`.
+
 ### Isi wave dan koin (solo)
 Hitungan dari rumus game, bila semua iblis dibunuh sendiri.
 
@@ -223,14 +251,14 @@ Pisau (45 damage) selalu tersedia sebagai senjata samping. Pistol tetap bisa dip
 Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
 ### Co-op LAN
-- [x] UDP 24580, host + 7 client, host berwenang atas damage dan Cash
+- [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
 - [x] Assist: minimal 20% HP target mendapat 40% nilai kill
 - [x] Cek versi, sesi penuh, host keluar → kembali ke solo
 
 ## 3. Hasil pengujian terakhir (23 Des 2026)
 
-Tes aturan, alur, lobby, dan build Windows dijalankan ulang 23 Desember. LAN, uji tahan, dan beban terakhir dijalankan 22 Desember.
+Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan ulang 23 Desember setelah perubahan iblis. Lobby LAN 4 proses dan beban terakhir dijalankan 22 Desember.
 
 | Tes | Hasil |
 |---|---|
@@ -298,14 +326,17 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Belum ada tes di HP dan multi-sentuh asli
 - [ ] Belum playtest manusia yang dicatat; tanpa isi ulang game menjadi lebih mudah dan perlu diseimbangkan
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
-- [ ] Animasi masih sederhana; model iblis belum diperbarui
+- [ ] Animasi masih sederhana
+- [ ] Model iblis buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
+- [ ] Uji berat 43–46 FPS di PC uji, belum 60; belum diukur di HP
+- [ ] Kotak kena tidak mengikuti bentuk baru (tanduk, sayap, moncong tidak bisa ditembak)
 - [ ] Muat awal game beberapa detik (membuat model dan tekstur)
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
 - [ ] Ikon bawaan Godot; nama paket Android masih contoh `id.contoh.everhostile`
 
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
-2. Model iblis bertema kuburan dan suara lingkungan
+2. Playtest tampilan iblis: mudah dibedakan atau tidak, lalu suara lingkungan pemakaman
 3. Uji LAN dengan dua komputer
 4. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
 5. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
