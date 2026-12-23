@@ -130,7 +130,7 @@ Nama pemain, sensitivitas, jarak kamera (14–28), volume utama/musik/efek, gunc
 
 ### Optimasi
 
-> Tabel ukuran di bagian ini dari 22 Des. Angka terbaru ada di Perombakan tampilan.
+> Tabel ukuran di bagian ini dari 22 Des di jendela 1280 × 720. Angka terbaru ada di Optimasi layar penuh.
 
 | Yang dikerjakan | Alasan |
 |---|---|
@@ -152,7 +152,7 @@ Nama pemain, sensitivitas, jarak kamera (14–28), volume utama/musik/efek, gunc
 | Sesudah, preset Seimbang | 46–50 | ±500 |
 | Sesudah, preset Lancar (tanpa bayangan bangunan) | 54 | ±500 |
 
-Belum 60 FPS stabil pada keadaan paling berat di PC ini. Belum diukur di HP.
+Itu keadaan 22 Desember; hasil terbaru sudah di atas 60 FPS (lihat Optimasi layar penuh). Belum diukur di HP.
 
 ### Perombakan tampilan (23 Des 2026)
 
@@ -189,7 +189,7 @@ Belum 60 FPS stabil pada keadaan paling berat di PC ini. Belum diukur di HP.
 | 1 | Tekstur baru | rumput, tanah, batu jalan, bata, batu, batu gelap, marmer, sirap, kulit kayu; ditambah satu tekstur detail untuk kulit iblis, kabut, dan retakan. Total aset 12 MB |
 | 2 | Tanah disatukan | sebelumnya beberapa lapis; sekarang satu bidang dengan peta jalan dan tanah (`assets/arena_mask.png`) |
 | 3 | Cahaya dihitung lebih dulu | `assets/arena_light.png`, 768 × 672, 8 titik per meter: cahaya hangat, bayangan bulan, dan gelap di sudut |
-| 4 | Bayangan waktu nyata dan lampu lentera dilepas | kilatan senjata dan cahaya gerbang tetap menyala langsung |
+| 4 | Bayangan waktu nyata dan lampu lentera dilepas | kilatan senjata dan cahaya gerbang tetap ada; sejak optimasi malamnya tidak lagi memakai lampu |
 | 5 | Iblis digambar berkelompok | satu perintah gambar besar per jenis, bukan per iblis; saat mati tubuhnya terbakar habis |
 | 6 | Bangunan tembus pandang disesuaikan | memakai bahan baru, tetap disiapkan sebelum wave |
 | 7 | HUD baru | panel bersudut potong, HP beruas dengan jejak HP hilang, HP berkedip di bawah 30, batang HP Raja Iblis, panel tiap rekan, gambar senjata sesuai tahap |
@@ -249,6 +249,68 @@ Di HP, preset Hemat dan Seimbang dibatasi 30 FPS dan Lancar 60 FPS. Aturan ini s
 - Yang dikorbankan: di layar 1080p tepi benda di arena sedikit kurang tajam, dan tepi benda di lobby sedikit bergerigi karena penghalusnya dimatikan
 - Sentakan terburuk saat tempur sekitar 28 ms, sebelumnya sekitar 41 ms
 - **HP tetap belum diukur**
+
+#### Cara mencari sumber beratnya
+
+Tiap bagian dimatikan satu per satu di layar penuh, lalu waktu per frame dibandingkan. Angka ini dari versi sebelum optimasi, saat tempur (29 ms per frame):
+
+| Bagian | Biaya per frame |
+|---|---:|
+| Arena (tanah, bangunan, rumput) | ±10 ms |
+| Pendar layar penuh | 4,7 ms |
+| Iblis | ±3 ms |
+| Efek tembakan | ±2 ms |
+| Gelap di pinggir layar | 1,6 ms |
+| Pemain | ±1 ms |
+| Tanpa 3D sama sekali (HUD, hitungan, jendela) | 5,4 ms |
+
+Di lobby, penghalus tepi memakan sekitar 5,6 ms, tiga gradasi layar 3,7 ms, dan pendar 3 ms.
+
+#### Kemajuan tiap tahap (preset Seimbang, layar penuh)
+
+| Tahap | Tempur | Lobby |
+|---|---:|---:|
+| Awal | 34 FPS | 29 FPS |
+| Shader baru, resolusi 3D dibatasi, tanpa pendar di arena | 58 FPS | 39 FPS |
+| Segitiga dikurangi, AI bergiliran, lobby tanpa penghalus tepi dan pendar | 74 FPS | 55–60 FPS |
+| Gradasi lobby dikecilkan | 75 FPS | 65 FPS |
+
+#### Cara kerja resolusi otomatis
+
+1. Rata-rata waktu frame dihitung tiap 1,5 detik; 2 detik pertama di arena diabaikan
+2. Bila lebih lambat 12% dari target, resolusi 3D turun 13%, paling rendah sampai 60%
+3. Bila setelah turun tidak lebih cepat minimal 4%, resolusi dikembalikan dan penurunan dihentikan
+4. Mengganti ke preset lain memulai ulang dari resolusi penuh preset itu
+
+Resolusi yang sudah turun tidak naik lagi sendiri selama preset tidak diganti.
+
+#### Yang dicoba tetapi tidak dipakai
+
+| Percobaan | Hasil |
+|---|---|
+| Penghalus tepi (MSAA 2x) di arena | 74 → 54 FPS |
+| Gambar 3D 900 baris | 74 → 65 FPS |
+| Gambar 3D 1080 baris | 74 → 59 FPS |
+| Skala 3D bawaan Godot | 34 → 14 FPS |
+
+#### Masalah yang muncul dan diperbaiki
+
+- Pemain tampak terlalu terang di dekat tembakan: kekuatan kilatan dan cahaya tepi diturunkan
+- Petak makam berpagar menjadi terlalu gelap: cahaya di tempat teduh disamakan lagi dengan versi lama
+- Rumput menjadi lebih gelap: relief tekstur diatur ulang supaya terang rata-ratanya tetap
+
+#### Hasil uji setelah optimasi
+
+- Aturan 100/100, alur 40/40, lobby 35/35, LAN 2 proses dan lobby LAN 4 proses lulus
+- Uji tahan 6 pertandingan tanpa error
+- Bangunan tembus pandang: terburuk 42 ms satu kali pada kemunculan pertama, selebihnya 12–22 ms
+- Build Windows berjalan 300 frame tanpa error
+
+#### Bila nanti mengubah sesuatu
+
+- Mengubah arah atau warna bulan: samakan di `scripts/cemetery.gd` dan `shaders/arena.gdshaderinc`, jalankan ulang `tools/make_textures.py` dan `tools/bake_arena.gd`, lalu impor ulang
+- Lampu Godot biasa **tidak berpengaruh** pada arena, iblis, dan pemain. Cahaya baru harus lewat panggangan, shader, atau bidang pendar
+- Mengukur FPS harus di layar penuh, bukan jendela kecil
 
 ### Bug yang diperbaiki
 - Pemain LAN yang bergabung tidak melihat peluru, percikan, atau kilatan sama sekali

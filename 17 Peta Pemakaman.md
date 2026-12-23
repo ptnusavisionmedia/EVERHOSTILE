@@ -69,7 +69,7 @@ Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (
 
 ## 6. Suasana dan teknik
 
-- Malam: cahaya bulan kebiruan, 4 lampu jingga hangat, kabut jauh, pendar pada jendela dan lilin
+- Malam: cahaya bulan kebiruan, cahaya jingga dari 10 lentera dan jendela kapel, kabut tipis di tanah, area luar tembok menggelap, pendar kecil di lentera
 - Cahaya lentera, jendela, dan bayangan bulan dihitung lebih dulu (`assets/arena_light.png`), bukan saat bermain
 - Tekstur buatan kode dengan relief: rumput, tanah, batu, batu gelap, bata, sirap, batu jalan, kulit kayu, marmer
 - Bangunan **tembus pandang** bila menutupi pemain atau iblis yang dekat. Tampilan transparannya disiapkan sebelum wave supaya tidak membuat game membeku
@@ -100,6 +100,6 @@ Di HP belum diukur.
 
 - [ ] Model dan tekstur buatan kode, belum sefotorealistis aset seniman
 - [ ] Belum ada suara lingkungan (angin, gagak, lonceng)
-- [ ] Belum ada kabut tanah dan cuaca
+- [ ] Belum ada cuaca (hujan, angin)
 - [ ] Model iblis belum disesuaikan dengan tema kuburan
 - [ ] Belum dimainkan manusia; letak nisan belum diseimbangkan
