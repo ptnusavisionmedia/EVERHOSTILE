@@ -1,6 +1,6 @@
 # Hasil pengujian
 
-Tanggal 2026-12-22 • Windows 11 • Godot 4.7.2 • Intel HD 4600.
+Tanggal 2026-12-23 • Windows 11 • Godot 4.7.2 • Intel HD 4600.
 
 | Berkas | Hasil |
 |---|---|
@@ -9,9 +9,9 @@ Tanggal 2026-12-22 • Windows 11 • Godot 4.7.2 • Intel HD 4600.
 | tests/lobby_test.gd | 35 pemeriksaan, 0 gagal |
 | tests/lan_lobby_test.gd (3 dan 4 proses) | semua proses 0 gagal |
 | tests/lan_test.gd (2 proses, 127.0.0.1) | host dan client, 0 gagal |
-| tests/load_test.gd | 8 peserta, wave 30, 48 NPC: physics p50 4.1 ms, p95 7.6 ms (tanpa render dan jaringan) |
+| tests/load_test.gd | 8 peserta, wave 30, 56 iblis: p50 4,0 ms; p95 7,3 ms (metrik per detik, pernah naik sampai 33 ms) |
 | tests/screenshots.gd | diperiksa mata; 3 cacat UI ditemukan dan diperbaiki |
-| Ekspor Windows release | jadi, berjalan 400 frame headless tanpa error; belum dimainkan |
+| Ekspor Windows release | jadi, berjalan 300 frame tanpa error; belum dimainkan |
 | Ekspor Android | belum dilakukan (tidak ada JDK/SDK) |
 
 Uji tahan 6 pertandingan berturut-turut (skip wave, upgrade, ganti senjata, jeda, kalah, kembali ke lobby): tanpa error dan tanpa kebocoran node.

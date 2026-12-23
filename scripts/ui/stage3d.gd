@@ -133,15 +133,15 @@ func _add(mesh: Mesh, pos := Vector3.ZERO, yaw := 0.0, scale := 1.0) -> void:
 func _build_set() -> void:
 	var ground := PlaneMesh.new()
 	ground.size = Vector2(60, 34)
-	ground.material = Cemetery.surface("grass")
+	ground.material = Look.surface("grass", true)
 	_add(ground, Vector3(0, -0.14, -6))
 	var path := PlaneMesh.new()
 	path.size = Vector2(36, 2.6)
-	path.material = Cemetery.surface("cobble")
+	path.material = Look.surface("cobble", true)
 	_add(path, Vector3(0, -0.134, 0.3))
 	var walk := PlaneMesh.new()
 	walk.size = Vector2(2.6, 7.0)
-	walk.material = Cemetery.surface("cobble")
+	walk.material = Look.surface("cobble", true)
 	_add(walk, Vector3(0, -0.132, -4.5))
 
 	_add(Cemetery.chapel(), Vector3(0.9, -0.14, -11.0), 0.0, 0.95)

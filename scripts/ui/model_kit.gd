@@ -1,6 +1,8 @@
 extends RefCounted
 ## Pembuat bentuk halus (profil berbevel, loft, tungkai) dan penggabung mesh per material.
 
+## Saat true, bentuk bulat memakai lebih sedikit sisi (untuk model di arena yang tampil kecil).
+static var coarse := false
 static var _mats := {}
 static var _textures := {}
 
@@ -164,6 +166,8 @@ static func rbox(size: Vector3, radius := 0.02) -> ArrayMesh:
 
 ## Tumpukan cincin elips [y, radius_x, radius_z, geser_z] menjadi permukaan halus.
 static func loft(rings: Array, segments := 20) -> ArrayMesh:
+	if coarse:
+		segments = mini(segments, 12)
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var index := PackedInt32Array()
@@ -213,8 +217,8 @@ static func limb(parent: Node3D, a: Vector3, b: Vector3, r1: float, r2: float, m
 	cyl.bottom_radius = r1
 	cyl.top_radius = r2
 	cyl.height = dir.length()
-	cyl.radial_segments = 16
-	cyl.rings = 1
+	cyl.radial_segments = 8 if coarse else 16
+	cyl.rings = 0
 	cyl.cap_top = false
 	cyl.cap_bottom = false
 	var n := MeshInstance3D.new()
@@ -230,8 +234,8 @@ static func ball(parent: Node3D, pos: Vector3, radius: float, material: Material
 	var s := SphereMesh.new()
 	s.radius = radius
 	s.height = radius * 2.0
-	s.radial_segments = 14
-	s.rings = 8
+	s.radial_segments = 8 if coarse else 14
+	s.rings = 4 if coarse else 8
 	return node(parent, s, material, pos, Vector3.ZERO, scale)
 
 
@@ -240,8 +244,8 @@ static func rod(parent: Node3D, radius: float, length: float, pos: Vector3, mate
 	c.top_radius = radius
 	c.bottom_radius = radius
 	c.height = length
-	c.radial_segments = segments
-	c.rings = 1
+	c.radial_segments = mini(segments, 8) if coarse else segments
+	c.rings = 0
 	return node(parent, c, material, pos, rot)
 
 
@@ -260,6 +264,8 @@ static func bake(source: Node3D) -> ArrayMesh:
 		arrays[Mesh.ARRAY_INDEX] = g["i"]
 		if g.has("c"):
 			arrays[Mesh.ARRAY_COLOR] = g["c"]
+		if material != null and material.has_meta("unwrap"):
+			arrays = _unwrap(g)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 	return mesh
@@ -350,3 +356,69 @@ static func _collect(node3d: Node3D, xform: Transform3D, groups: Dictionary) -> 
 				g["n"] = out_n
 				g["i"] = out_i
 		_collect(child, t, groups)
+
+
+## UV dan tangent dari arah muka terbesar (1 satuan UV = 1 meter), dibuat sekali
+## di sini supaya shader cukup membaca satu tekstur per piksel.
+static func _unwrap(g: Dictionary) -> Array:
+	var src_v: PackedVector3Array = g["v"]
+	var src_n: PackedVector3Array = g["n"]
+	var src_i: PackedInt32Array = g["i"]
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var tan := PackedFloat32Array()
+	var index := PackedInt32Array()
+	var seen := {}
+	for t in range(0, src_i.size(), 3):
+		var a := src_v[src_i[t]]
+		var face := (src_v[src_i[t + 2]] - a).cross(src_v[src_i[t + 1]] - a)
+		var size := face.abs()
+		var axis := 0
+		if size.y >= size.x and size.y >= size.z:
+			# Atap: baris genteng mengikuti arah miring.
+			axis = 2 if size.x > size.z and size.x > size.y * 0.1 else 1
+		elif size.x < size.z:
+			axis = 3
+		var flip := 1.0
+		match axis:
+			0: flip = signf(face.x)
+			1: flip = -1.0 if face.z < -size.y * 0.1 else 1.0
+			2: flip = signf(face.x)
+			3: flip = signf(face.z)
+		for k in 3:
+			var i := src_i[t + k]
+			var key := i * 8 + axis * 2 + int(flip > 0.0)
+			if not seen.has(key):
+				seen[key] = v.size()
+				var p := src_v[i]
+				var normal := src_n[i]
+				var side := Vector3.RIGHT
+				var coord := Vector2.ZERO
+				match axis:
+					0:
+						side = Vector3(0, 0, -flip)
+						coord = Vector2(-p.z * flip, -p.y)
+					1:
+						side = Vector3(flip, 0, 0)
+						coord = Vector2(p.x * flip, p.z * flip)
+					2:
+						side = Vector3(0, 0, -flip)
+						coord = Vector2(-p.z * flip, p.x * flip)
+					3:
+						side = Vector3(flip, 0, 0)
+						coord = Vector2(p.x * flip, -p.y)
+				var tangent := (side - normal * side.dot(normal)).normalized()
+				v.append(p)
+				n.append(normal)
+				uv.append(coord)
+				tan.append_array([tangent.x, tangent.y, tangent.z, 1.0])
+			index.append(seen[key])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_TANGENT] = tan
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = index
+	return arrays

@@ -33,6 +33,7 @@ var enemies_root: Node3D
 var effects_root: Node3D
 var fx
 var _corpses: Array = []
+var crowd: Node3D
 var shots_shown := 0        # jumlah efek tembakan yang digambar
 var _ip_cache := ""
 var _ip_time := -100000
@@ -127,6 +128,9 @@ func _register_actions() -> void:
 			InputMap.action_add_event(pair[0], ev)
 
 
+var environment: Environment
+
+
 func _build_world() -> void:
 	world = Node3D.new()
 	world.name = "World"
@@ -134,18 +138,17 @@ func _build_world() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("0c111c")
+	e.background_color = Color("04070d")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("8b9cc4")
-	e.ambient_light_energy = 0.75
-	# Kabut malam tipis di kejauhan; area dekat pemain tetap jelas.
-	e.fog_enabled = true
-	e.fog_mode = Environment.FOG_MODE_DEPTH
-	e.fog_light_color = Color("2a3450")
-	e.fog_depth_begin = 24.0
-	e.fog_depth_end = 55.0
-	e.glow_enabled = true
-	e.glow_intensity = 0.6
+	e.ambient_light_color = Color("6c80b8")
+	e.ambient_light_energy = 0.62
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.tonemap_exposure = 1.25
+	e.tonemap_white = 2.2
+	e.glow_intensity = 0.55
+	e.glow_bloom = 0.02
+	e.glow_hdr_threshold = 0.9
+	environment = e
 	env.environment = e
 	world.add_child(env)
 	arena = ArenaScene.instantiate()
@@ -158,6 +161,9 @@ func _build_world() -> void:
 	enemies_root = Node3D.new()
 	enemies_root.name = "Enemies"
 	world.add_child(enemies_root)
+	crowd = preload("res://scripts/crowd.gd").new()
+	crowd.name = "Crowd"
+	world.add_child(crowd)
 	effects_root = Node3D.new()
 	effects_root.name = "Effects"
 	world.add_child(effects_root)
@@ -394,6 +400,7 @@ func _remove_enemy(eid: int, killed: bool) -> void:
 		_corpses.pop_front().queue_free()
 	var tween: Tween = e.create_tween()
 	tween.tween_property(e, "rotation:x", -PI / 2, 0.35)
+	tween.parallel().tween_property(e, "pose:a", -1.0, 1.1).from(-0.05)
 	tween.tween_interval(1.0)
 	tween.tween_property(e, "position:y", -0.6, 0.6)
 	tween.tween_callback(e.queue_free)
@@ -789,11 +796,7 @@ func _warm_up() -> void:
 		ghost.position = at + Vector3(0, -3.0, 0)
 		effects_root.add_child(ghost)
 		get_tree().create_timer(0.3).timeout.connect(ghost.queue_free)
-	for type in TYPES:
-		var dummy: Node3D = preload("res://scripts/enemy.gd").preview(type)
-		dummy.position = at + Vector3(0, -3.0, 0)
-		effects_root.add_child(dummy)
-		get_tree().create_timer(0.3).timeout.connect(dummy.queue_free)
+	crowd.warm = 20
 
 
 func _update_effects() -> void:
@@ -1742,6 +1745,8 @@ func _process(delta: float) -> void:
 	_sync_wave()
 	_update_occlusion()
 	_update_effects()
+	if world.visible:
+		crowd.draw(enemies.values() + _corpses)
 	hud.refresh(_hud_info(delta))
 
 
@@ -1776,21 +1781,23 @@ func _hud_info(delta: float) -> Dictionary:
 		shown["stick"] = true
 		info["combat"] = true
 		info["hp"] = me["hp"]
-		info["vitals"] = "HP %d" % me["hp"]
 		info["down"] = me["life"] == "down"
-		var team := PackedStringArray()
+		var squad: Array = []
 		for id in view["players"]:
 			if id == my_id:
 				continue
 			var d: Dictionary = view["players"][id]
-			var status := str(d["hp"])
+			var note := ""
 			if d["life"] == "down":
-				status = "↓%d" % int(ceil(d["down_left"]))
+				note = "TUMBANG %d" % int(ceil(d["down_left"]))
 			elif d["life"] == "dead":
-				status = "gugur"
-			team.append("%s  %s" % [peers.get(id, {}).get("name", "?"), status])
-		info["team"] = "\n".join(team)
-		info["right"] = "%s\n%d KOIN" % [format_time(view["active_time"]), me["cash"]]
+				note = "GUGUR"
+			squad.append({"name": peers.get(id, {}).get("name", "?"), "hp": d["hp"], "note": note, "color": players[id].suit_color().lightened(0.25) if players.has(id) else Color.GRAY})
+		var panel := {"hp": me["hp"], "stamina": p.stamina, "squad": squad, "clock": format_time(view["active_time"]), "cash": me["cash"]}
+		info["panel"] = panel
+		if phase == "WAVE":
+			panel["wave_no"] = view["wave"]
+			panel["left"] = view["remaining"]
 		match phase:
 			"PREPARE":
 				info["wave"] = "BERSIAP • %d" % left
@@ -1807,17 +1814,15 @@ func _hud_info(delta: float) -> Dictionary:
 			"RESULTS":
 				info["wave"] = "SELESAI"
 		if view["boss_max"] > 0:
-			info["boss"] = float(view["boss_hp"]) / view["boss_max"]
+			panel["boss"] = float(view["boss_hp"]) / view["boss_max"]
 		var weapon: String = me["slot"]
-		var ammo := Cfg.WEAPONS[weapon]["name"] as String
-		if weapon != "knife":
-			ammo += "  ∞"
-		info["ammo"] = ammo
+		panel["title"] = info.get("wave", "")
+		panel["weapon"] = Cfg.WEAPONS[weapon]["name"]
+		panel["tier_no"] = me.get("tier", 0)
+		panel["gun"] = maxi(0, Cfg.TIERS.find(weapon))
 		if phase in ["PREPARE", "WAVE", "SHOP"] and me["life"] == "active":
 			var tier: int = me.get("tier", 0)
 			var next := MatchSim.next_weapon(me)
-			info["tier"] = "Tahap %d/4" % (tier + 1)
-			info["ammo"] = "%s\n%s" % [info["tier"], ammo]
 			if next == "":
 				info["upgrade"] = "SENJATA MAKSIMAL"
 				info["upgrade_ok"] = false
@@ -1974,8 +1979,11 @@ func apply_settings() -> void:
 		var scale_3d := 0.7 if s["preset"] == "hemat" else 0.85
 		get_viewport().scaling_3d_scale = scale_3d if OS.has_feature("mobile") else 1.0
 		Engine.max_fps = 60 if s["preset"] == "lancar" or not OS.has_feature("mobile") else 30
-	arena.set_detail(s["preset"] == "hemat", s["preset"] == "seimbang")
+	arena.set_detail(s["preset"] == "hemat")
+	# Glow layar penuh mahal di HP; di sana cukup pendar lentera.
+	environment.glow_enabled = s["preset"] == "seimbang" and not OS.has_feature("mobile")
 	fx.low = s["preset"] == "hemat"
+	hud.vignette_on = not fx.low
 	fx.reduce_flashes = s["reduce_flashes"]
 	hud.update_safe_area()
 

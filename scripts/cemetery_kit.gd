@@ -4,115 +4,12 @@ extends RefCounted
 
 const Kit := preload("res://scripts/ui/model_kit.gd")
 
-static var _mats := {}
 static var _cache := {}
 
 
-## Material bertekstur batu/tanah/rumput lengkap dengan normal map.
-static func surface(kind: String) -> StandardMaterial3D:
-	if _mats.has(kind):
-		return _mats[kind]
-	var spec: Array = {
-		"stone": [Color("8d8f8a"), 0.45, 0.9, 5.0], "stone_dark": [Color("5c605e"), 0.45, 0.9, 5.0],
-		"brick": [Color("77756d"), 0.4, 0.92, 7.0], "slate": [Color("3a4150"), 0.7, 0.7, 6.0],
-		"grass": [Color("3f4a2e"), 0.22, 0.97, 3.0], "soil": [Color("4a3b2b"), 0.4, 0.98, 4.0],
-		"cobble": [Color("565349"), 0.5, 0.9, 5.0], "bark": [Color("3d332a"), 1.2, 0.95, 5.0],
-		"marble": [Color("b9b8ae"), 0.6, 0.55, 2.0],
-	}[kind]
-	var images := _images(kind, spec[0])
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = images[0]
-	m.normal_enabled = true
-	m.normal_texture = images[1]
-	m.normal_scale = 0.8
-	m.roughness = spec[2]
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3.ONE * float(spec[1])
-	_mats[kind] = m
-	return m
-
-
-static func _images(kind: String, base: Color) -> Array:
-	var size := 256
-	var color := Image.create(size, size, false, Image.FORMAT_RGB8)
-	var height := Image.create(size, size, false, Image.FORMAT_RGB8)
-	var broad := FastNoiseLite.new()
-	broad.seed = hash(kind)
-	broad.frequency = 0.018
-	var fine := FastNoiseLite.new()
-	fine.seed = hash(kind) + 11
-	fine.frequency = 0.11
-	var cells := FastNoiseLite.new()
-	cells.seed = hash(kind) + 23
-	cells.noise_type = FastNoiseLite.TYPE_CELLULAR
-	cells.frequency = 0.045
-	cells.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
-	var moss := Color("47542f")
-	# Noise yang menyambung di tepi, dibuat sekaligus oleh mesin agar cepat dimuat.
-	var broad_map := broad.get_seamless_image(size, size, false, false, 0.1, false)
-	var fine_map := fine.get_seamless_image(size, size, false, false, 0.1, false)
-	var cell_map := cells.get_seamless_image(size, size, false, false, 0.1, false)
-	for y in size:
-		for x in size:
-			var b := broad_map.get_pixel(x, y).r * 2.0 - 1.0
-			var f := fine_map.get_pixel(x, y).r * 2.0 - 1.0
-			var c := base.lightened(f * 0.16) if f > 0.0 else base.darkened(-f * 0.22)
-			var h := 0.5 + f * 0.3 + b * 0.2
-			match kind:
-				"stone", "stone_dark", "marble":
-					if b > 0.22 and kind != "marble":
-						c = c.lerp(moss, minf(0.8, (b - 0.22) * 2.6))
-					if kind == "marble" and absf(b + f * 0.3) < 0.05:
-						c = c.darkened(0.2)
-					if (cell_map.get_pixel(x, y).r * 2.0 - 1.0) < -0.93:
-						c = c.darkened(0.3)
-						h -= 0.25
-				"brick":
-					var row := y / 42
-					var bx := (x + (32 if row % 2 else 0)) % 64
-					if y % 42 < 4 or bx < 4:
-						c = base.darkened(0.45)
-						h = 0.1
-					else:
-						c = c.darkened(float((row * 7 + (x + (32 if row % 2 else 0)) / 64 * 13) % 5) * 0.045)
-						if b > 0.25:
-							c = c.lerp(moss, (b - 0.25) * 2.0)
-				"slate":
-					var row := y / 21
-					var bx := (x + row * 16) % 32
-					if y % 21 < 3 or bx < 2:
-						c = base.darkened(0.45)
-						h = 0.1
-					else:
-						h = 0.35 + float(y % 21) / 34.0
-						c = c.darkened(float((row * 5 + (x + row * 16) / 32 * 3) % 4) * 0.06)
-				"cobble":
-					var d := (cell_map.get_pixel(x, y).r * 2.0 - 1.0)
-					if d < -0.82:
-						c = Color("3c3a2c")
-						h = 0.1
-					else:
-						h = 0.45 + clampf((d + 0.82) * 1.2, 0.0, 0.45)
-				"grass":
-					if b < -0.18:
-						c = c.lerp(Color("4d402d"), minf(1.0, (-0.18 - b) * 3.0))
-					elif b > 0.25:
-						c = c.lerp(Color("55602f"), (b - 0.25) * 1.6)
-				"soil":
-					if (cell_map.get_pixel(x, y).r * 2.0 - 1.0) > -0.45:
-						c = c.lightened(0.12)
-						h += 0.2
-				"bark":
-					var stripe := sin((x + f * 30.0) * 0.29)
-					c = c.darkened(maxf(0.0, -stripe) * 0.4)
-					h = 0.5 + stripe * 0.4
-			color.set_pixel(x, y, c)
-			height.set_pixel(x, y, Color(h, h, h))
-	height.convert(Image.FORMAT_RF)
-	height.bump_map_to_normal_map(6.0)
-	color.generate_mipmaps()
-	height.generate_mipmaps(true)
-	return [ImageTexture.create_from_image(color), ImageTexture.create_from_image(height)]
+## Bahan bertekstur (lihat tools/make_textures.py).
+static func surface(kind: String) -> Material:
+	return Look.surface(kind)
 
 
 static func iron() -> Material:
@@ -156,7 +53,10 @@ static func _cyl(n: Node3D, r1: float, r2: float, h: float, pos: Vector3, m: Mat
 	c.top_radius = r2
 	c.height = h
 	c.radial_segments = sides
-	c.rings = 1
+	c.rings = 0
+	# Batang tipis: tutup ujungnya tidak terlihat.
+	c.cap_top = maxf(r1, r2) > 0.05
+	c.cap_bottom = false
 	Kit.node(n, c, m, pos, rot)
 
 
@@ -320,6 +220,7 @@ static func _angel(n: Node3D, base: Vector3, m: Material) -> void:
 static func rotunda() -> ArrayMesh:
 	if _cache.has("rotunda"):
 		return _cache["rotunda"]
+	Kit.coarse = true
 	var n := Node3D.new()
 	var stone := surface("stone")
 	var marble := surface("marble")
@@ -345,6 +246,7 @@ static func rotunda() -> ArrayMesh:
 	_cyl(n, 0.34, 0.28, 0.3, Vector3(0, 4.35, 0), marble, 16)
 	_angel(n, Vector3(0, 4.5, 0), marble)
 	_cache["rotunda"] = finish(n)
+	Kit.coarse = false
 	return _cache["rotunda"]
 
 

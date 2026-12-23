@@ -437,8 +437,10 @@ static func body_mesh(suit: Color) -> ArrayMesh:
 	var key := "body|%s" % suit.to_html()
 	if not _baked.has(key):
 		var n := Node3D.new()
+		Kit.coarse = true
 		_build_body(n, suit)
 		_baked[key] = Kit.bake(n)
+		Kit.coarse = false
 		n.free()
 	return _baked[key]
 
@@ -448,8 +450,10 @@ static func arms_mesh(weapon_id: String, suit: Color) -> ArrayMesh:
 	var key := "arms|%s|%s" % [weapon_id, suit.to_html()]
 	if not _baked.has(key):
 		var n := Node3D.new()
+		Kit.coarse = true
 		_build_hands(n, weapon_id, suit, true, false)
 		_baked[key] = Kit.bake(n)
+		Kit.coarse = false
 		n.free()
 	return _baked[key]
 

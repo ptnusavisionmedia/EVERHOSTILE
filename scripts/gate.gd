@@ -54,6 +54,7 @@ func _ready() -> void:
 	Cemetery.cross(n, Vector3(0, 4.25, 0), 0.8, Cemetery.iron())
 	var arch := MeshInstance3D.new()
 	arch.mesh = Cemetery.finish(n)
+	Look.dress(arch)
 	add_child(arch)
 	# Pembatas khusus: menahan pemain dan peluru, musuh bisa keluar.
 	var shape := BoxShape3D.new()
@@ -66,6 +67,7 @@ func _ready() -> void:
 	Cemetery.fence(bars, Vector3(-HALF, 0, -0.1), Vector3(HALF, 0, -0.1), 0.05, 2.3)
 	var door_mesh := MeshInstance3D.new()
 	door_mesh.mesh = Cemetery.finish(bars)
+	Look.dress(door_mesh)
 	_door.add_child(door_mesh)
 	Build.label(self, gate_id, Vector3(0, 4.3, 0.25), 0.7, Color("e5e7e8"))
 	_bulb = Build.vbox(self, Vector3(0.5, 0.25, 0.25), Vector3(0, 3.9, 0.3), Color("d93636"), 2.0)

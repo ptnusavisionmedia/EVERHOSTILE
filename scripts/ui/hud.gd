@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const TouchScript := preload("res://scripts/ui/touch.gd")
 const Reticle := preload("res://scripts/ui/reticle.gd")
+const CombatPanel := preload("res://scripts/ui/combat_panel.gd")
 const ShopPanel := preload("res://scenes/ShopPanel.tscn")
 const ResultsPanel := preload("res://scenes/ResultsPanel.tscn")
 const MobileHUD := preload("res://scenes/MobileHUD.tscn")
@@ -21,7 +22,9 @@ var touch
 var modal_name := ""
 
 var _labels := {}
-var _bars := {}
+var combat_panel: Control
+var vignette_on := true
+var _vignette: TextureRect
 var lobby: Control
 var _backdrop: ColorRect
 var _skip_button: Button
@@ -57,20 +60,22 @@ func _ready() -> void:
 	_down.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_down.visible = false
 	safe_area.add_child(_down)
+	_vignette = TextureRect.new()
+	_vignette.texture = _vignette_texture()
+	_vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safe_area.add_child(_vignette)
 	reticle = Reticle.new()
 	safe_area.add_child(reticle)
-	_make_label("team", Control.PRESET_TOP_LEFT, Vector2(16, 12), Vector2(280, 220), 18, HORIZONTAL_ALIGNMENT_LEFT)
-	_make_label("wave", Control.PRESET_CENTER_TOP, Vector2(-320, 8), Vector2(640, 40), 32, HORIZONTAL_ALIGNMENT_CENTER)
+	combat_panel = CombatPanel.new()
+	safe_area.add_child(combat_panel)
 	_make_label("banner", Control.PRESET_CENTER_TOP, Vector2(-400, 74), Vector2(800, 30), 22, HORIZONTAL_ALIGNMENT_CENTER, AMBER)
 	_make_label("toast", Control.PRESET_CENTER_TOP, Vector2(-400, 106), Vector2(800, 30), 18, HORIZONTAL_ALIGNMENT_CENTER)
-	_make_label("right", Control.PRESET_TOP_RIGHT, Vector2(-276, 12), Vector2(260, 100), 24, HORIZONTAL_ALIGNMENT_RIGHT)
 	_make_label("prompt", Control.PRESET_CENTER, Vector2(-300, 70), Vector2(600, 40), 20, HORIZONTAL_ALIGNMENT_CENTER, GREEN)
-	_make_label("vitals", Control.PRESET_BOTTOM_LEFT, Vector2(16, -92), Vector2(260, 30), 24, HORIZONTAL_ALIGNMENT_LEFT)
-	_make_label("ammo", Control.PRESET_BOTTOM_RIGHT, Vector2(-356, -88), Vector2(340, 72), 24, HORIZONTAL_ALIGNMENT_RIGHT)
 	_make_label("center", Control.PRESET_CENTER, Vector2(-300, -130), Vector2(600, 40), 26, HORIZONTAL_ALIGNMENT_CENTER)
-	_bars["hp"] = _make_bar(Color("d93636"), 16)
-	_bars["stamina"] = _make_bar(AMBER, 10)
-	_bars["boss"] = _make_bar(Color("9a5ac0"), 14)
+	_make_label("wave", Control.PRESET_CENTER_TOP, Vector2(-320, 8), Vector2(640, 40), 28, HORIZONTAL_ALIGNMENT_CENTER)
 	_upgrade_button = _add_button(safe_area, "UPGRADE", func(): game.upgrade_weapon())
 	_upgrade_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_upgrade_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -81,7 +86,7 @@ func _ready() -> void:
 	_skip_button = _add_button(safe_area, "SKIP WAVE  [G]", func(): game.toggle_rush())
 	_skip_button.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_skip_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_skip_button.offset_top = 140
+	_skip_button.offset_top = 132
 	_skip_button.focus_mode = Control.FOCUS_NONE
 	_skip_button.visible = false
 	_return_button = _add_button(safe_area, "Kembali ke Menu", func(): game.stop_watching())
@@ -126,10 +131,10 @@ func _theme() -> Theme:
 	t.set_constant("outline_size", "Label", 5)
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var box := StyleBoxFlat.new()
-		box.bg_color = {"normal": STEEL, "hover": STEEL.lightened(0.15), "pressed": AMBER, "focus": Color(0, 0, 0, 0), "disabled": STEEL.darkened(0.35)}[state]
-		box.border_color = AMBER
-		box.set_border_width_all(2 if state in ["hover", "focus", "pressed"] else 0)
-		box.set_corner_radius_all(6)
+		box.bg_color = {"normal": Color(0.05, 0.065, 0.09, 0.86), "hover": Color(0.11, 0.13, 0.17, 0.94), "pressed": AMBER, "focus": Color(0, 0, 0, 0), "disabled": Color(0.04, 0.05, 0.07, 0.6)}[state]
+		box.border_color = AMBER if state in ["hover", "focus", "pressed"] else Color(1, 1, 1, 0.14)
+		box.set_border_width_all(1)
+		box.set_corner_radius_all(4)
 		box.set_content_margin_all(10)
 		t.set_stylebox(state, "Button", box)
 	var panel := StyleBoxFlat.new()
@@ -158,19 +163,20 @@ func _make_label(id: String, preset: int, offset: Vector2, size: Vector2, font: 
 	return l
 
 
-func _make_bar(color: Color, height: float) -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.size = Vector2(260, height)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.6)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = color
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
-	safe_area.add_child(bar)
-	return bar
+## Pinggir layar sedikit gelap supaya mata tertuju ke tengah.
+func _vignette_texture() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0))
+	g.set_color(1, Color(0.0, 0.004, 0.02, 0.62))
+	g.add_point(0.55, Color(0, 0, 0, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.08, 1.08)
+	t.width = 128
+	t.height = 72
+	return t
 
 
 func _add_button(parent: Node, text: String, action: Callable) -> Button:
@@ -218,24 +224,14 @@ func refresh(info: Dictionary) -> void:
 	_toast_time -= delta
 	if _toast_time <= 0.0:
 		_labels["toast"].text = ""
-	for id in ["team", "wave", "banner", "right", "prompt", "vitals", "ammo", "center"]:
+	for id in ["wave", "banner", "prompt", "center"]:
 		_labels[id].text = info.get(id, "")
 	var combat: bool = info.get("combat", false)
-	var vp := safe_area.size
 	var touching: bool = touch.enabled
-	var hp_pos := Vector2(vp.x * 0.5 - 130, vp.y - 138) if touching else Vector2(16, vp.y - 54)
-	_labels["vitals"].position = hp_pos + Vector2(0, -32)
-	_labels["ammo"].position = Vector2(vp.x - 356, vp.y * 0.12 + 40) if touching else Vector2(vp.x - 356, vp.y - 88)
-	_bars["hp"].visible = combat
-	_bars["hp"].position = hp_pos
-	_bars["hp"].value = info.get("hp", 0)
-	_bars["stamina"].visible = combat
-	_bars["stamina"].position = hp_pos + Vector2(0, 22)
-	_bars["stamina"].value = info.get("stamina", 0)
-	var boss: float = info.get("boss", 0.0)
-	_bars["boss"].visible = boss > 0.0
-	_bars["boss"].position = Vector2(vp.x / 2 - 130, 56)
-	_bars["boss"].value = boss * 100.0
+	combat_panel.feed(info.get("panel", {}) if combat and modal_name == "" else {}, touching, delta)
+	_vignette.visible = vignette_on and info.get("menu") == null
+	if combat:
+		_labels["wave"].text = ""
 	_down.visible = info.get("down", false)
 	# Di layar sentuh tombolnya ada di kontrol sentuh.
 	_upgrade_button.visible = info.has("upgrade") and modal_name == "" and not touching
@@ -244,10 +240,8 @@ func refresh(info: Dictionary) -> void:
 	_skip_button.visible = info.has("rush") and modal_name == "" and not touching
 	_skip_button.text = "STOP SKIP WAVE  [G]" if info.get("rush", false) else "SKIP WAVE  [G]"
 	if modal_name != "":
-		for id in ["prompt", "center", "vitals", "ammo"]:
+		for id in ["prompt", "center"]:
 			_labels[id].text = ""
-		_bars["hp"].visible = false
-		_bars["stamina"].visible = false
 	reticle.show_crosshair = info.get("crosshair", false) and modal_name == "" and not touching
 	reticle.arrows = info.get("arrows", [])
 	reticle.progress = info.get("progress", -1.0)

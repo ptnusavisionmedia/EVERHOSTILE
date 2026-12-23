@@ -14,6 +14,12 @@ const GATE_DEFS := [
 	{"id": "G4", "pos": Vector3(-30, 0, -6), "yaw": PI / 2, "wave": 10},
 ]
 
+## Jalan batu (x,z lokal); dipakai saat memanggang arena_mask.png.
+const PATHS: Array[Rect2] = [Rect2(-29, -7.7, 58, 2.2), Rect2(-29, 5.5, 58, 2.2), Rect2(-1.7, -24, 3.4, 20), Rect2(-1.7, 4, 3.4, 20),
+	Rect2(-7.9, -5.5, 1.8, 11), Rect2(6.1, -5.5, 1.8, 11), Rect2(-5, 8.7, 10, 4.2), Rect2(-5.4, -3.6, 10.8, 7.2)]
+const LANTERNS := [[-16.0, -5.0, 0.0], [16.0, -5.0, PI], [-16.0, 5.2, 0.0], [16.0, 5.2, PI], [-2.3, 10.0, 0.0], [2.3, -10.0, PI], [-2.3, -18.0, 0.0],
+	[2.3, 18.0, PI], [-26.0, -5.0, 0.0], [26.0, -7.8, PI]]
+
 var gates: Array = []
 var astar := AStarGrid2D.new()
 var sun: DirectionalLight3D
@@ -28,7 +34,6 @@ func _ready() -> void:
 	_ground()
 	_walls()
 	_landmarks()
-	_paths()
 	_graves()
 	_scenery()
 	_litter()
@@ -45,18 +50,14 @@ func _ready() -> void:
 			_rects.append(_rot_rect(basis_y, def["pos"], Vector2(b.x, b.y), Vector2(b.z, 0.3)))
 	_walk.append(Rect2(-30, -24, 60, 48))
 	_build_grid()
-	# Cahaya bulan.
+	# Bulan tanpa bayangan langsung: bayangan bangunan sudah dipanggang di arena_light.png.
 	sun = DirectionalLight3D.new()
-	sun.rotation = Vector3(deg_to_rad(-52), deg_to_rad(32), 0)
-	sun.light_energy = 0.85
-	sun.light_color = Color("b7c8ee")
-	sun.shadow_enabled = true
-	# Satu peta bayangan sudah cukup untuk kamera atas; 4 pembagian bawaan terlalu berat.
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 40.0
+	sun.rotation = Vector3(deg_to_rad(-40), deg_to_rad(122), 0)
+	sun.light_energy = 1.25
+	sun.light_color = Color("a9c0f5")
+	sun.shadow_enabled = false
 	add_child(sun)
-	for p in [Vector3(-16, 4, -4), Vector3(16, 4, 4), Vector3(0, 4.5, 7), Vector3(0, 4.5, -8)]:
-		Build.lamp(self, p, Color("ffb366"), 1.5, 15.0)
+	_halos()
 
 
 func _rot_rect(b: Basis, origin: Vector3, center: Vector2, size: Vector2) -> Rect2:
@@ -65,14 +66,14 @@ func _rot_rect(b: Basis, origin: Vector3, center: Vector2, size: Vector2) -> Rec
 	return Rect2(c.x - s.x / 2, c.z - s.z / 2, s.x, s.z)
 
 
-func _place(mesh: Mesh, pos := Vector3.ZERO, yaw := 0.0, scale := 1.0, shadow := false) -> MeshInstance3D:
+func _place(mesh: Mesh, pos := Vector3.ZERO, yaw := 0.0, scale := 1.0) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = pos
 	node.rotation.y = yaw
 	node.scale = Vector3.ONE * scale
-	# Hanya bangunan dan pohon yang membuat bayangan agar tetap ringan.
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Look.dress(node)
 	add_child(node)
 	return node
 
@@ -83,47 +84,88 @@ func _collider(size: Vector3, pos: Vector3) -> void:
 	Build.body(self, shape, pos, Build.WORLD)
 
 
-func _plane(size: Vector2, pos: Vector3, kind: String) -> void:
-	var plane := PlaneMesh.new()
-	plane.size = size
-	var node := _place(plane, pos)
-	node.material_override = Cemetery.surface(kind)
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
 func _ground() -> void:
 	_collider(Vector3(60, 0.4, 48), Vector3(0, -0.2, 0))
-	_plane(Vector2(96, 84), Vector3(0, -0.02, 0), "grass")
-	# Rumpun rumput.
-	var blade := CylinderMesh.new()
-	blade.bottom_radius = 0.02
-	blade.top_radius = 0.0
-	blade.height = 0.22
-	blade.radial_segments = 3
-	blade.rings = 0
-	blade.cap_bottom = false
-	blade.cap_top = false
-	blade.material = Build.mat(Color("586a35"))
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.mesh = blade
-	multi.instance_count = 2400
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(96, 84)
+	_place(plane).material_override = Look.ground()
+	# Rumpun rumput dibagi per petak supaya yang di luar layar tidak digambar.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var i := 0
-	while i < multi.instance_count:
-		var center := Vector3(rng.randf_range(-34, 34), 0, rng.randf_range(-28, 28))
-		for k in 6:
-			if i >= multi.instance_count:
-				break
-			var basis_tilt := Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4)))
-			multi.set_instance_transform(i, Transform3D(basis_tilt.scaled(Vector3.ONE * rng.randf_range(0.6, 1.25)), center + Vector3(rng.randf_range(-0.16, 0.16), 0.08, rng.randf_range(-0.16, 0.16))))
-			i += 1
-	var grass := MultiMeshInstance3D.new()
-	grass.multimesh = multi
-	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(grass)
-	foliage.append(grass)
+	var chunks := {}
+	for i in 1900:
+		var p := Vector2(rng.randf_range(-33, 33), rng.randf_range(-27, 27))
+		var on_path := false
+		for r in PATHS:
+			on_path = on_path or r.grow(0.15).has_point(p)
+		if on_path:
+			continue
+		var key := Vector2i((p / 11.0).floor())
+		if not chunks.has(key):
+			chunks[key] = []
+		var tilt := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.5))
+		chunks[key].append(Transform3D(tilt, Vector3(p.x, -0.01, p.y)))
+	var tuft := _tuft()
+	for key in chunks:
+		_scatter(tuft, chunks[key])
+
+
+## Satu rumpun: 7 helai melengkung.
+func _tuft() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for i in 7:
+		var a := TAU * i / 7.0 + rng.randf()
+		var out := Vector3(cos(a), 0, sin(a))
+		var wide := Vector3(-out.z, 0, out.x) * 0.014
+		var foot := out * rng.randf_range(0.01, 0.07)
+		var tall := rng.randf_range(0.13, 0.27)
+		var mid := foot + out * 0.035 + Vector3(0, tall * 0.62, 0)
+		var tip := foot + out * rng.randf_range(0.09, 0.17) + Vector3(0, tall, 0)
+		var shade := Color("3d4a24").lerp(Color("7d7a46"), rng.randf()).srgb_to_linear()
+		for item in [[foot - wide, 0.0], [mid - wide * 0.8, 0.6], [foot + wide, 0.0], [foot + wide, 0.0], [mid - wide * 0.8, 0.6], [mid + wide * 0.8, 0.6], [mid - wide * 0.8, 0.6], [tip, 1.0], [mid + wide * 0.8, 0.6]]:
+			st.set_color(shade)
+			st.set_uv(Vector2(0, item[1]))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(item[0])
+	st.index()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, Look.grass())
+	return mesh
+
+
+## Pendar lembut di sekitar lentera: pengganti murah untuk efek glow layar penuh.
+func _halos() -> void:
+	var ramp := GradientTexture2D.new()
+	ramp.fill = GradientTexture2D.FILL_RADIAL
+	ramp.fill_from = Vector2(0.5, 0.5)
+	ramp.fill_to = Vector2(1.0, 0.5)
+	ramp.width = 64
+	ramp.height = 64
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.25, Color(1, 1, 1, 0.34))
+	g.add_point(0.6, Color(1, 1, 1, 0.07))
+	ramp.gradient = g
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = ramp
+	m.albedo_color = Color(1.0, 0.5, 0.18, 0.6)
+	m.disable_fog = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.4, 2.4)
+	quad.material = m
+	var list: Array = []
+	for l in LANTERNS:
+		list.append(Transform3D(Basis(), Vector3(l[0], 2.34, l[1]) + Basis(Vector3.UP, l[2]) * Vector3(0.42, 0, 0)))
+	_scatter(quad, list)
+	foliage.pop_back()
 
 
 ## Tembok bata rendah berpagar besi di sekeliling; collider setinggi 5 m tetap.
@@ -234,16 +276,6 @@ func _tomb_terrace(at: Vector3, variant: int) -> void:
 	_place(Cemetery.finish(n), at)
 
 
-func _paths() -> void:
-	for z in [-6.6, 6.6]:
-		_plane(Vector2(58, 2.2), Vector3(0, 0.004, z), "cobble")
-	_plane(Vector2(3.4, 20.0), Vector3(0, 0.006, -14.0), "cobble")
-	_plane(Vector2(3.4, 20.0), Vector3(0, 0.006, 14.0), "cobble")
-	for x in [-7.0, 7.0]:
-		_plane(Vector2(1.8, 11.0), Vector3(x, 0.005, 0), "cobble")
-	_plane(Vector2(10.0, 4.2), Vector3(0, 0.008, 10.8), "cobble")
-
-
 ## Deretan nisan berdiri (penghalang rendah: peluru lewat di atasnya) beserta kuburnya.
 func _graves() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -273,15 +305,15 @@ func _scenery() -> void:
 		[-20, -28], [-9, -29.5], [11, -28.5], [23, -29], [-24, 28.5], [-11, 29], [10, 29.5], [21, 28]]
 	for i in trees.size():
 		var t: Array = trees[i]
-		_place(Cemetery.dead_tree(i % 3), Vector3(t[0], 0, t[1]), i * 1.7, 0.85 + (i % 4) * 0.1, true)
+		_place(Cemetery.dead_tree(i % 3), Vector3(t[0], 0, t[1]), i * 1.7, 0.85 + (i % 4) * 0.1)
 	var n := Node3D.new()
-	for data in [[-16.0, -5.0, 0.0], [16.0, -5.0, PI], [-16.0, 5.2, 0.0], [16.0, 5.2, PI], [-2.3, 10.0, 0.0], [2.3, -10.0, PI], [-2.3, -18.0, 0.0], [2.3, 18.0, PI], [-26.0, -5.0, 0.0], [26.0, -7.8, PI]]:
+	for data in LANTERNS:
 		Cemetery.lantern_post(n, Vector3(data[0], 0, data[1]), data[2])
 	# Peti mati terbuka, gerobak tanah, dan lubang galian.
 	for data in [[-25.0, -16.0, 0.4], [25.5, 14.0, -0.6]]:
 		var pit := Vector3(data[0], 0, data[1])
 		Cemetery._box(n, Vector3(1.3, 0.03, 2.3), pit + Vector3(0, 0.015, 0), Cemetery.Kit.mat(Color("0b0907"), 1.0), Vector3(0, data[2], 0))
-		Cemetery.Kit.ball(n, pit + Vector3(1.3, 0, 0), 0.8, Cemetery.surface("soil"), Vector3(0.9, 0.45, 1.3))
+		Cemetery._blob(n, pit + Vector3(1.3, 0, 0), 0.8, Cemetery.surface("soil"), Vector3(0.9, 0.45, 1.3))
 		Cemetery._box(n, Vector3(0.8, 0.12, 2.0), pit + Vector3(-1.2, 0.1, 0.2), Cemetery.Kit.mat(Color("4a2f1c"), 0.8, 0.0, "wood"), Vector3(0, data[2] + 0.5, 0))
 	_place(Cemetery.finish(n))
 
@@ -319,7 +351,7 @@ func _litter() -> void:
 	bush.height = 0.3
 	bush.radial_segments = 6
 	bush.rings = 2
-	bush.material = Cemetery.Kit.mat(Color("2f4023"), 0.95)
+	bush.material = _flat_mat(Color("2c3a20"))
 	var bushes: Array = []
 	for i in 170:
 		var edge := rng.randi() % 4
@@ -333,21 +365,47 @@ func _litter() -> void:
 		for k in 3:
 			bushes.append(Transform3D(Basis().scaled(Vector3.ONE * rng.randf_range(0.6, 1.4)), p + Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.25, 0.25))))
 	_scatter(bush, bushes)
-	var leaf := PlaneMesh.new()
-	leaf.size = Vector2(0.14, 0.09)
-	leaf.material = Cemetery.Kit.mat(Color("7a5226"), 0.9)
+	var leaf := _leaf()
 	var leaves: Array = []
-	for i in 2400:
+	for i in 1500:
 		leaves.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.4)), Vector3(rng.randf_range(-29, 29), 0.014, rng.randf_range(-23, 23))))
 	_scatter(leaf, leaves)
+
+
+## Daun gugur berujung lancip dan sedikit terlipat.
+func _leaf() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim := [Vector3(-0.08, 0, 0), Vector3(-0.03, 0.014, -0.036), Vector3(0.03, 0.012, -0.03), Vector3(0.09, 0.004, 0), Vector3(0.03, 0.012, 0.03), Vector3(-0.03, 0.014, 0.036)]
+	for i in range(1, 5):
+		for k in [0, i, i + 1]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(rim[k])
+	st.index()
+	var mesh := st.commit()
+	var m := _flat_mat(Color("5e4020"))
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, m)
+	return mesh
+
+
+func _flat_mat(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 1.0
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	return m
 
 
 func _scatter(mesh: Mesh, list: Array) -> void:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_colors = true
 	multi.mesh = mesh
 	multi.instance_count = list.size()
 	for i in list.size():
+		multi.set_instance_color(i, Color.WHITE.darkened((i * 7 % 10) * 0.045))
 		multi.set_instance_transform(i, list[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = multi
@@ -356,8 +414,7 @@ func _scatter(mesh: Mesh, list: Array) -> void:
 	foliage.append(node)
 
 
-func set_detail(low: bool, shadows: bool) -> void:
-	sun.shadow_enabled = shadows
+func set_detail(low: bool) -> void:
 	for node in foliage:
 		node.visible = not low
 

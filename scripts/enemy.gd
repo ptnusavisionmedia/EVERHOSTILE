@@ -2,7 +2,7 @@ extends CharacterBody3D
 ## Iblis. Keputusan AI hanya berjalan di host/solo. Nama jenis internal tetap
 ## walker/runner/armored/crusher (imp, anjing neraka, ksatria, raja iblis).
 
-const Demons := preload("res://scripts/demon_models.gd")
+## Digambar oleh scripts/crowd.gd; node ini hanya menyimpan pose.
 
 const LOOK := {
 	"walker": {"scale": 1.0, "width": 0.5, "lean": 0.35},
@@ -29,19 +29,13 @@ var net_pos := Vector3.ZERO
 var net_yaw := 0.0
 var anim := 0                # 0 jalan, 1 bersiap, 2 memukul
 
-var _visual: Node3D
-var _arms: Array[Node3D] = []
-var _legs: Array[Node3D] = []
-var _wings: Array[Node3D] = []
-var _upper: Node3D
+var size := 1.0
+var pose := Color(0, 0, 0, 0)   # ayunan kaki, tangan, badan/sayap, kilat (negatif = terbakar)
 var _beat := 0.0
 var _ring: MeshInstance3D
 var _walk_phase := 0.0
 var _prev := Vector3.ZERO
 var _flash := 0.0
-var _lit := false
-var _pieces: Array[MeshInstance3D] = []
-static var _cache := {}
 
 
 func setup(new_id: int, new_type: String) -> void:
@@ -64,15 +58,7 @@ func _ready() -> void:
 	cs.shape = capsule
 	cs.position.y = 0.9
 	add_child(cs)
-	_visual = Node3D.new()
-	_visual.name = "VisualRoot"
-	_visual.scale = Vector3.ONE * s
-	add_child(_visual)
-	var parts := _parts(type)
-	if type == "runner":
-		_build_hound(parts)
-	else:
-		_build_biped(parts, w, float(look["lean"]))
+	size = s
 	# Hitbox terpisah dari collider gerak.
 	var lean: float = look["lean"]
 	var head_shape := SphereShape3D.new()
@@ -103,61 +89,6 @@ func _ready() -> void:
 	last_pos = global_position
 
 
-func _pivot(parent: Node3D, pos: Vector3, mesh: ArrayMesh) -> Node3D:
-	var node := Node3D.new()
-	node.position = pos
-	parent.add_child(node)
-	_add_piece(node, mesh)
-	return node
-
-
-func _build_biped(parts: Dictionary, w: float, lean: float) -> void:
-	for side in [-1.0, 1.0]:
-		_legs.append(_pivot(_visual, Vector3(side * w * 0.28, 0.8, 0), parts["leg"]))
-	_upper = _pivot(_visual, Vector3(0, 0.8, 0), parts["upper"])
-	_upper.rotation.x = -lean
-	for side in [-1.0, 1.0]:
-		var mesh: ArrayMesh = parts["arm_l"] if side < 0.0 and parts.has("arm_l") else parts["arm"]
-		_arms.append(_pivot(_upper, Vector3(side * (w * 0.5 + 0.09), 0.6, 0), mesh))
-	if parts.has("wing_l"):
-		_wings.append(_pivot(_upper, Vector3(-0.1, 0.5, 0.17), parts["wing_l"]))
-		_wings.append(_pivot(_upper, Vector3(0.1, 0.5, 0.17), parts["wing_r"]))
-
-
-## Berkaki empat: "arms" dipakai sebagai kaki depan.
-func _build_hound(parts: Dictionary) -> void:
-	_upper = _pivot(_visual, Vector3(0, 0.72, 0), parts["upper"])
-	for side in [-1.0, 1.0]:
-		_legs.append(_pivot(_visual, Vector3(side * 0.16, 0.66, 0.3), parts["leg"]))
-		_arms.append(_pivot(_visual, Vector3(side * 0.19, 0.68, -0.26), parts["arm"]))
-
-
-func _add_piece(parent: Node3D, mesh: ArrayMesh) -> void:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	# Bayangan memakai bulatan murah dari Effects.
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(node)
-	_pieces.append(node)
-
-
-## Mesh bersama per jenis.
-static func _parts(kind: String) -> Dictionary:
-	if not _cache.has(kind):
-		_cache[kind] = Demons.parts(kind)
-	return _cache[kind]
-
-
-## Model diam tanpa fisika, untuk menyiapkan shader.
-static func preview(kind: String) -> Node3D:
-	var root := Node3D.new()
-	for mesh in _parts(kind).values():
-		var node := MeshInstance3D.new()
-		node.mesh = mesh
-		root.add_child(node)
-	return root
-
-
 func show_ring(center: Vector3, value: bool) -> void:
 	if _ring == null:
 		return
@@ -174,38 +105,23 @@ func _process(delta: float) -> void:
 	var moved := Vector2(global_position.x - _prev.x, global_position.z - _prev.z).length()
 	_prev = global_position
 	_walk_phase += moved * 4.0
-	var swing := sin(_walk_phase) * 0.6
-	_legs[0].rotation.x = swing
-	_legs[1].rotation.x = -swing
+	pose.r = sin(_walk_phase) * 0.6
 	var blend := minf(1.0, delta * 12.0)
 	if type == "runner":
 		# Derap menyilang; bersiap = mendongak, memukul = menerkam.
-		var rear := 0.55 if anim == 1 else (-0.3 if anim == 2 else 0.0)
-		_upper.rotation.x = lerpf(_upper.rotation.x, rear, blend)
-		var lift := 1.1 if anim == 1 else (0.5 if anim == 2 else 0.0)
-		for i in 2:
-			var front := (-swing if i == 0 else swing) if lift == 0.0 else lift
-			_arms[i].rotation.x = lerpf(_arms[i].rotation.x, front, blend)
+		pose.b = lerpf(pose.b, 0.55 if anim == 1 else (-0.3 if anim == 2 else 0.0), blend)
+		pose.g = lerpf(pose.g, 1.1 if anim == 1 else (0.5 if anim == 2 else 0.0), blend)
 	else:
 		var arm := 0.7 + sin(_walk_phase * 0.7) * 0.25
 		if anim == 1:
 			arm = 2.7
 		elif anim == 2:
 			arm = 0.4
-		for a in _arms:
-			a.rotation.x = lerpf(a.rotation.x, arm, blend)
-		if not _wings.is_empty():
-			_beat += delta * (9.0 if anim == 1 else 4.0)
-			var flap := sin(_beat + eid) * 0.35 + 0.35
-			_wings[0].rotation.y = flap
-			_wings[1].rotation.y = -flap
+		pose.g = lerpf(pose.g, arm, blend)
+		_beat += delta * (9.0 if anim == 1 else 4.0)
+		pose.b = sin(_beat + eid) * 0.35 + 0.35
 	_flash = maxf(0.0, _flash - delta)
-	var lit := _flash > 0.0
-	if lit != _lit:
-		_lit = lit
-		var white: Material = Build.mat(Color.WHITE, 1.0) if lit else null
-		for piece in _pieces:
-			piece.material_override = white
+	pose.a = _flash * 10.0
 
 
 func interpolate(delta: float) -> void:

@@ -69,11 +69,28 @@ func _ready() -> void:
 	if not is_local:
 		return
 	name_tag.visible = false
+	# Penanda di tanah supaya pemain mudah ditemukan di tengah kerumunan.
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.50
+	torus.outer_radius = 0.56
+	torus.rings = 28
+	torus.ring_segments = 3
+	var ring := Build.mesh(self, torus, Vector3(0, 0.05, 0), _marker())
+	ring.scale.y = 0.1
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _marker() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color("7fe0ff")
+	return m
 
 
 func _piece(mesh: Mesh) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
+	Look.dress(node, 2.2)
 	# Bayangan memakai bulatan murah dari Effects.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_body.add_child(node)
@@ -84,6 +101,8 @@ func _dress() -> void:
 	_arms.mesh = Models3D.arms_mesh(weapon, _suit)
 	_gun.mesh = Models3D.weapon_mesh(weapon)
 	_gun.transform = Models3D.gun_pose(weapon, true)
+	for node in [_arms, _gun]:
+		Look.dress(node, 2.2)
 
 
 func suit_color() -> Color:

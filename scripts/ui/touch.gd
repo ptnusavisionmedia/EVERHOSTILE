@@ -220,13 +220,19 @@ func _draw() -> void:
 		if id == "stick":
 			if floating_stick and _fingers.values().has("stick"):
 				c = _stick_center
-			draw_circle(c, r, Color(0.06, 0.07, 0.08, opacity * 0.5))
-			draw_arc(c, r, 0, TAU, 48, Color(0.9, 0.9, 0.9, opacity), 3.0)
-			draw_circle(c + move_vector * r * 0.7, r * 0.34, Color(1.0, 0.54, 0.14, opacity))
+			draw_circle(c, r, Color(0.035, 0.045, 0.065, opacity * 0.55), true, -1.0, true)
+			draw_arc(c, r, 0, TAU, 56, Color(1, 1, 1, opacity * 0.35), 2.0, true)
+			for i in 4:
+				draw_arc(c, r * 0.86, i * PI / 2 - 0.22, i * PI / 2 + 0.22, 8, Color(1.0, 0.68, 0.22, opacity), 3.0, true)
+			var knob := c + move_vector * r * 0.7
+			draw_circle(knob, r * 0.36, Color(1.0, 0.68, 0.22, opacity), true, -1.0, true)
+			draw_circle(knob, r * 0.26, Color(1.0, 0.80, 0.42, opacity), true, -1.0, true)
 			continue
 		var active: bool = held(id)
-		draw_circle(c, r, Color(1.0, 0.54, 0.14, opacity) if active else Color(0.06, 0.07, 0.08, opacity * 0.75))
-		draw_arc(c, r, 0, TAU, 40, Color(0.9, 0.9, 0.9, opacity), 2.5)
+		var main: bool = id.begins_with("fire")
+		draw_circle(c, r, Color(1.0, 0.68, 0.22, opacity) if active else (Color(0.62, 0.13, 0.10, opacity * 0.9) if main else Color(0.035, 0.045, 0.065, opacity * 0.85)), true, -1.0, true)
+		draw_arc(c, r, 0, TAU, 48, Color(1.0, 0.68, 0.22, opacity) if main else Color(1, 1, 1, opacity * 0.4), 3.0 if main else 1.5, true)
+		draw_arc(c, r * 0.88, -PI * 0.85, -PI * 0.15, 20, Color(1, 1, 1, opacity * 0.22), 2.0, true)
 		var text: String = labels.get(id, DEFS[id][2])
 		var fs := int(clampf(r * 0.34, 12.0, 26.0))
 		draw_string(font, c + Vector2(-r, fs * 0.36), text, HORIZONTAL_ALIGNMENT_CENTER, r * 2, fs, Color(1, 1, 1, minf(1.0, opacity + 0.3)))

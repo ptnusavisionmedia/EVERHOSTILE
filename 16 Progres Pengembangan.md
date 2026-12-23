@@ -60,8 +60,9 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 ### Layar saat bermain (HUD)
 - Atas tengah: nomor wave dan sisa iblis
 - Kanan atas: waktu dan jumlah koin
-- Kiri bawah: HP dan stamina
-- Kanan bawah: tahap senjata, nama senjata, peluru ∞
+- Kiri atas (co-op): nama, HP, dan status tiap rekan
+- Kiri bawah: HP (dengan jejak HP yang baru hilang) dan stamina; di layar sentuh pindah ke tengah bawah
+- Kanan bawah: nama, gambar, dan tahap senjata; di layar sentuh pindah ke kanan atas
 - Bawah tengah: tombol upgrade (menyala bila koin cukup)
 - Tengah atas: tombol skip wave dan pesan kejadian
 - Panah ancaman, penanda kena, dan cincin revive
@@ -129,13 +130,15 @@ Nama pemain, sensitivitas, jarak kamera (14–28), volume utama/musik/efek, gunc
 
 ### Optimasi
 
+> Tabel ukuran di bagian ini dari 22 Des. Angka terbaru ada di Perombakan tampilan.
+
 | Yang dikerjakan | Alasan |
 |---|---|
 | Efek memakai MultiMesh berkapasitas tetap, tanpa membuat objek saat menembak | minigun menembak ±22 kali per detik |
 | Iblis digambar dari mesh bersama dengan warna di vertex | jauh lebih sedikit draw call |
 | Material polos pada model digabung | sama |
 | Bayangan karakter diganti bulatan bayangan | bayangan asli tiap iblis mahal |
-| Bayangan bulan: 1 peta 2048, bukan 4 pembagian 4096 | beban GPU |
+| Bayangan bulan dan cahaya lentera dihitung sekali di awal, disimpan sebagai gambar (sejak 23 Des) | tidak ada lagi bayangan waktu nyata |
 | Badan operator dipisah dari lengan dan senjata | upgrade senjata tidak lagi tersendat ±40–75 ms |
 | Model dan shader disiapkan saat persiapan | tidak tersendat di tembakan atau iblis pertama |
 | Alamat IP host disimpan sementara | sebelumnya dicari setiap frame |
@@ -150,6 +153,71 @@ Nama pemain, sensitivitas, jarak kamera (14–28), volume utama/musik/efek, gunc
 | Sesudah, preset Lancar (tanpa bayangan bangunan) | 54 | ±500 |
 
 Belum 60 FPS stabil pada keadaan paling berat di PC ini. Belum diukur di HP.
+
+### Perombakan tampilan (23 Des 2026)
+
+| Bagian | Isi |
+|---|---|
+| Tanah | satu bidang: rumput, tanah berkerikil, batu jalan, genangan, menyatu di tepinya |
+| Cahaya | bayangan bulan, cahaya lentera dan jendela, serta gelap di sudut dihitung lebih dulu oleh `tools/bake_arena.gd` |
+| Bahan | 9 tekstur beserta relief dan kilapnya, dibuat oleh `tools/make_textures.py` |
+| Iblis | satu kelompok gambar per jenis; gerak kaki, tangan, dan sayap dihitung GPU |
+| Pemain | tepi badan lebih terang dan cincin biru di tanah supaya mudah ditemukan |
+| HUD | panel baru: wave, HP, stamina, tim, koin, senjata; tombol sentuh digambar ulang |
+| Model pemain di arena | badan 15.984 → 7.808 segitiga, lengan 10.600 → 3.296 |
+
+**Hasil ukur** (PC uji Intel HD 4600, 1280 × 720, 8 pemain, 56 iblis, minigun, vsync mati):
+
+| Keadaan | FPS rata-rata | Draw call |
+|---|---:|---:|
+| Sebelum, Seimbang / Lancar | 50 / 54 | 545–571 |
+| Sesudah, Seimbang | 54 | 264 |
+| Sesudah, Lancar | 62 | 264 |
+| Sesudah, Hemat | 69 | 253 |
+
+- Sentakan masih ada: frame terburuk 34–37 ms di ketiga preset
+- Waktu muat 4,1 → 3,1 detik (satu kali ukur)
+- Bangunan tembus pandang: frame terburuk 29 ms, tidak membeku lagi
+- MSAA dicoba lalu tidak dipakai: preset Lancar turun dari 59 ke 46 FPS
+- **HP belum diukur.** Angka di atas hanya dari PC
+- Yang masih kurang: model tetap buatan kode, jadi iblis dari dekat masih terlihat agak plastik; genangan masih tampak datar
+
+#### Yang dikerjakan, langkah demi langkah
+
+| No | Pekerjaan | Rincian |
+|---|---|---|
+| 1 | Tekstur baru | rumput, tanah, batu jalan, bata, batu, batu gelap, marmer, sirap, kulit kayu; ditambah satu tekstur detail untuk kulit iblis, kabut, dan retakan. Total aset 12 MB |
+| 2 | Tanah disatukan | sebelumnya beberapa lapis; sekarang satu bidang dengan peta jalan dan tanah (`assets/arena_mask.png`) |
+| 3 | Cahaya dihitung lebih dulu | `assets/arena_light.png`, 768 × 672, 8 titik per meter: cahaya hangat, bayangan bulan, dan gelap di sudut |
+| 4 | Bayangan waktu nyata dan lampu lentera dilepas | kilatan senjata dan cahaya gerbang tetap menyala langsung |
+| 5 | Iblis digambar berkelompok | satu perintah gambar besar per jenis, bukan per iblis; saat mati tubuhnya terbakar habis |
+| 6 | Bangunan tembus pandang disesuaikan | memakai bahan baru, tetap disiapkan sebelum wave |
+| 7 | HUD baru | panel bersudut potong, HP beruas dengan jejak HP hilang, HP berkedip di bawah 30, batang HP Raja Iblis, panel tiap rekan, gambar senjata sesuai tahap |
+| 8 | Tombol sentuh baru | TEMBAK merah dan paling menonjol; panel wave dan senjata digeser supaya tidak menutupi tombol |
+| 9 | Pinggir layar digelapkan tipis | mati di preset Hemat |
+| 10 | Model diringankan | segitiga di layar pada uji terberat 420 ribu → 291 ribu |
+
+#### Beda tiap preset grafis
+
+| Preset | Isi |
+|---|---|
+| Seimbang | semua hiasan; pendar cahaya hanya di PC |
+| Lancar | semua hiasan, tanpa pendar |
+| Hemat | tanpa rumpun rumput, semak, daun, dan gelap pinggir layar; partikel dikurangi |
+
+Di HP, preset Hemat dan Seimbang dibatasi 30 FPS dan Lancar 60 FPS. Resolusi 3D juga diturunkan di HP. Aturan ini sudah ditulis tetapi belum pernah dicoba di HP.
+
+#### Masalah yang ditemukan selama pengerjaan
+
+| Masalah | Penyelesaian |
+|---|---|
+| Iblis tampil hitam | warna per iblis belum diaktifkan pada kelompok gambar |
+| Rumpun rumput tampil hitam | cahayanya sekarang dihitung sendiri di shader rumput |
+| Genangan putih menyilaukan | kilap basah diturunkan |
+| Pemain sulit dilihat di kerumunan | tepi badan diterangkan, ditambah cincin biru |
+| Panel menutupi SKIP, UPGRADE, dan MENU di layar sentuh | panel dipersempit dan digeser |
+
+> Bila letak bangunan, lentera, atau arah bulan diubah, jalankan ulang `tools/bake_arena.gd`. Kalau tidak, bayangan tidak cocok.
 
 ### Bug yang diperbaiki
 - Pemain LAN yang bergabung tidak melihat peluru, percikan, atau kilatan sama sekali
@@ -174,25 +242,25 @@ Belum 60 FPS stabil pada keadaan paling berat di PC ini. Belum diukur di HP.
 
 | Jenis | Wujud | HP dasar | Kecepatan | Damage / jeda serang | Koin |
 |---|---|---:|---:|---|---:|
-| Imp | iblis merah kecil bertanduk, bersayap, berekor | 100 | 2,4 | 15 / 1,6 dtk | 25 |
-| Anjing Neraka | berkaki empat, surai dan retakan bara; mendongak lalu menerkam | 65 | 5,1 | 10 / 1,2 dtk | 35 |
-| Ksatria Neraka | berzirah, helm bermata bara, pedang besar, jubah robek (dada tahan 35%) | 220 | 2,1 | 25 / 2 dtk | 50 |
-| Raja Iblis | raksasa ungu bertanduk mahkota, sayap lebar, inti api di dada | 1200 × skala | 2,7 | 40 / 4 dtk, area 3 m | 250 |
+| Imp | iblis merah kecil bertanduk, bersayap, berekor | 60 | 2,4 | 15 / 1,6 dtk | 25 |
+| Anjing Neraka | berkaki empat, surai dan retakan bara; mendongak lalu menerkam | 40 | 5,1 | 10 / 1,2 dtk | 35 |
+| Ksatria Neraka | berzirah, helm bermata bara, pedang besar, jubah robek (dada tahan 35%) | 130 | 2,1 | 25 / 2 dtk | 50 |
+| Raja Iblis | raksasa ungu bertanduk mahkota, sayap lebar, inti api di dada | 800 × wave ÷ 10 | 2,7 | 40 / 4 dtk, area 3 m | 250 |
 
-- Jumlah iblis biasa per wave: (8 + 4 × (wave − 1) + (wave − 1)² ÷ 10) × (1 + 0,5 × (pemain − 1)); pembagian dibulatkan ke bawah, hasil akhir ke atas
-- Hidup bersamaan: 16 + 4 × (pemain − 1) + 2 × (wave − 1), paling banyak 48
-- Keluar sekaligus: 1 di wave 1–5, lalu 2, 3, dan 4 (mulai wave 16)
+- Jumlah iblis biasa per wave: (12 + 6 × (wave − 1) + (wave − 1)² ÷ 6) × (1 + 0,5 × (pemain − 1)); pembagian dibulatkan ke bawah, hasil akhir ke atas
+- Hidup bersamaan: 20 + 4 × (pemain − 1) + 3 × (wave − 1), paling banyak 56
+- Keluar sekaligus: 2 di wave 1–3, tambah 1 tiap 3 wave, paling banyak 6 (mulai wave 13)
 - Anjing Neraka mulai wave 5, Ksatria mulai wave 10, Raja Iblis tiap kelipatan 10
-- HP naik 6% per wave
+- HP naik 2,5% per wave (Raja Iblis mengikuti nomor wave, dan bertambah 60% per pemain tambahan)
 - Bonus selesai wave: 150 + 10 × wave, paling banyak 400 koin
-- Jeda muncul: 1,1 dtk di wave 1, turun 10% tiap wave (solo), paling cepat 0,12 dtk
+- Jeda muncul: 0,8 dtk di wave 1, turun 13% tiap wave (solo), paling cepat 0,09 dtk
 
 | Wave (solo) | 1 | 5 | 10 | 15 | 20 | 30 |
 |---|---:|---:|---:|---:|---:|---:|
-| Iblis biasa | 8 | 25 | 52 | 83 | 120 | 208 |
-| Jeda muncul (dtk) | 1,10 | 0,72 | 0,43 | 0,25 | 0,15 | 0,12 |
-| Keluar sekaligus | 1 | 1 | 2 | 3 | 4 | 4 |
-| Hidup bersamaan | 16 | 24 | 34 | 44 | 48 | 48 |
+| Iblis biasa | 12 | 38 | 79 | 128 | 186 | 326 |
+| Jeda muncul (dtk) | 0,80 | 0,46 | 0,23 | 0,11 | 0,09 | 0,09 |
+| Keluar sekaligus | 2 | 3 | 5 | 6 | 6 | 6 |
+| Hidup bersamaan | 20 | 32 | 47 | 56 | 56 | 56 |
 - Saat mati, iblis terbakar jadi bara dan abu lalu meninggalkan bekas hangus
 - Model dibuat lewat kode (`scripts/demon_models.gd`), ±1.400–2.600 segitiga per iblis; kotak kena sama dengan sebelumnya, jadi keseimbangan tidak berubah
 - Hasil ukur uji berat (8 pemain, 48 iblis, minigun): 43 FPS preset Seimbang, 46 FPS preset Lancar (dengan iblis sebelumnya 46–54)
@@ -230,20 +298,47 @@ Hitungan dari rumus game, bila semua iblis dibunuh sendiri.
 
 | Wave | Imp | Anjing | Ksatria | Raja | Koin wave ini | Total koin |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1 | 8 | 0 | 0 | 0 | 360 | 360 |
-| 2 | 12 | 0 | 0 | 0 | 470 | 830 |
-| 3 | 16 | 0 | 0 | 0 | 580 | 1.410 |
-| 4 | 20 | 0 | 0 | 0 | 690 | 2.100 |
-| 5 | 20 | 5 | 0 | 0 | 875 | 2.975 |
-| 6 | 24 | 6 | 0 | 0 | 1.020 | 3.995 |
-| 7 | 28 | 7 | 0 | 0 | 1.165 | 5.160 |
-| 8 | 32 | 8 | 0 | 0 | 1.310 | 6.470 |
-| 9 | 37 | 9 | 0 | 0 | 1.480 | 7.950 |
-| 10 | 37 | 10 | 5 | 1 | 2.025 | 9.975 |
-| 15 | 59 | 16 | 8 | 0 | 2.735 | 21.655 |
-| 20 | 72 | 30 | 18 | 1 | 4.350 | 39.145 |
+| 1 | 12 | 0 | 0 | 0 | 460 | 460 |
+| 2 | 18 | 0 | 0 | 0 | 620 | 1.080 |
+| 3 | 24 | 0 | 0 | 0 | 780 | 1.860 |
+| 4 | 31 | 0 | 0 | 0 | 965 | 2.825 |
+| 5 | 31 | 7 | 0 | 0 | 1.220 | 4.045 |
+| 6 | 37 | 9 | 0 | 0 | 1.450 | 5.495 |
+| 7 | 44 | 10 | 0 | 0 | 1.670 | 7.165 |
+| 8 | 50 | 12 | 0 | 0 | 1.900 | 9.065 |
+| 9 | 56 | 14 | 0 | 0 | 2.130 | 11.195 |
+| 10 | 57 | 15 | 7 | 1 | 2.800 | 13.995 |
+| 15 | 91 | 25 | 12 | 0 | 4.050 | 31.195 |
+| 20 | 113 | 46 | 27 | 1 | 6.385 | 57.260 |
 
-**Perkiraan kapan senjata terbeli** (solo, tanpa belanja lain): shotgun di wave 2, rifle di wave 4, minigun di wave 7. Jika membeli upgrade damage atau HP, mundur beberapa wave.
+**Perkiraan kapan senjata terbeli** (solo, tanpa belanja lain): shotgun di wave 1, rifle di wave 3, minigun di wave 6. Jika membeli upgrade damage atau HP, mundur beberapa wave.
+
+### Musuh lebih tipis, wave lebih deras (23 Des 2026, sore)
+
+**Permintaan:** musuh jangan terlalu tebal, tapi jumlah dan kecepatan munculnya ditingkatkan lagi. Angka di bagian ini menggantikan angka "Sesudah" di bagian berikutnya.
+
+| Hal | Sebelum | Sesudah |
+|---|---|---|
+| HP Imp / Anjing / Ksatria | 100 / 65 / 220 | 60 / 40 / 130 |
+| HP Raja Iblis (wave 10, solo) | 1.200 | 800 |
+| Kenaikan HP per wave | 6% | 2,5% |
+| Peluru pistol untuk satu Imp (wave 1) | 3 | 2 |
+| Iblis biasa solo wave 1 / 5 / 10 / 20 / 30 | 8 / 25 / 52 / 120 / 208 | 12 / 38 / 79 / 186 / 326 |
+| Jeda muncul solo wave 1 / 10 / 20 | 1,1 / 0,43 / 0,15 dtk | 0,80 / 0,23 / 0,09 dtk |
+| Keluar sekaligus | 1 sampai 4 | 2 sampai 6 |
+| Maksimal di layar | 48 | 56 |
+| Total koin solo sampai wave 10 | 9.975 | 13.995 |
+
+**Tidak berubah:** kecepatan dan damage iblis, koin per iblis, harga senjata.
+
+**Uji:** 96 aturan, 40 alur, 35 lobby, LAN 2 proses, lobby LAN 4 proses, uji tahan 6 pertandingan lulus; build Windows jalan tanpa error skrip.
+
+**Performa dengan 56 iblis di PC uji:** 50 FPS (Seimbang), 54 FPS (Lancar). Waktu hitung per langkah p95 4,5 ms (48 iblis: sekitar 4 ms), sesekali satu lonjakan 14–16 ms. Angka p95 dari `tests/load_test.gd` naik turun (7,7 sampai 33 ms) karena metrik Godot itu hanya diperbarui sekali per detik; ukuran langsung per langkah lebih bisa dipercaya.
+
+**Perlu dicek saat bermain**
+- [ ] Wave 1 kini 12 iblis: masih nyaman dengan pistol atau tidak
+- [ ] Minigun terbeli di wave 6: terlalu cepat atau tidak
+- [ ] Co-op 8 pemain, wave 30: 1.467 iblis, kemungkinan terlalu panjang
 
 ### Pengerjaan wave makin ramai (23 Des 2026)
 
@@ -269,9 +364,7 @@ Hitungan dari rumus game, bila semua iblis dibunuh sendiri.
 
 **Perlu dicek saat bermain**
 - [ ] Wave 10 ke atas solo masih bisa dimenangkan atau terlalu berat
-- [ ] Minigun terbeli di wave 7: terlalu cepat atau tidak
 - [ ] Lama satu wave di wave 20 ke atas (120+ iblis) masih nyaman
-- [ ] Co-op 8 pemain: wave 30 berisi 936 iblis, kemungkinan terlalu panjang
 
 ### Senjata 4 tahap dan toko
 Semua senjata **otomatis selama tombol ditahan**, peluru **tak terbatas**. Koin didapat dari membunuh iblis (dan bonus wave). Upgrade bisa dilakukan **kapan saja saat bermain** (tombol Q / UPGRADE, di HP tombol NAIK), berurutan:
@@ -295,7 +388,7 @@ Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
 ## 3. Hasil pengujian terakhir (23 Des 2026)
 
-Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan ulang 23 Desember setelah perubahan iblis dan wave. Lobby LAN 4 proses dan beban terakhir dijalankan 22 Desember.
+Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan ulang 23 Desember setelah perombakan tampilan. Lobby LAN 4 proses dan beban juga diulang 23 Desember.
 
 | Tes | Hasil |
 |---|---|
@@ -305,7 +398,7 @@ Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan u
 | LAN 2 proses | host dan client lulus, termasuk client menerima efek tembakan |
 | Lobby LAN 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 48 NPC | physics p95 5,5–8,8 ms |
+| Beban 8 peserta, wave 30, 56 iblis | p50 4,0 ms, p95 7,3 ms per langkah |
 | Build Windows | jalan 300 frame tanpa error skrip |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
@@ -319,6 +412,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | Lobby 2D tanpa render 3D | lobby 3D satu layar |
 | Arena bengkel Foundry | peta pemakaman |
 | Tidak ada skip wave | ada |
+| Musuh zombie | musuh iblis |
 
 ## 5. Keputusan teknis
 - Aturan pertandingan di `scripts/match_sim.gd`, dipakai sama oleh solo dan host
@@ -340,6 +434,10 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/gate.gd`, `occluder.gd` | gerbang dan bangunan tembus pandang |
 | `scripts/topdown.gd` | kamera atas |
 | `scripts/build.gd`, `audio.gd` | bentuk dasar dan suara sintetis |
+| `scripts/look.gd`, `shaders/` | bahan dan shader arena, iblis, pemain |
+| `scripts/crowd.gd` | menggambar semua iblis sekaligus |
+| `scripts/ui/combat_panel.gd` | panel HUD saat bertempur |
+| `tools/`, `assets/` | pembuat tekstur dan cahaya, beserta hasilnya |
 | `scripts/effects.gd` | semua efek tempur dan bayangan karakter |
 | `scripts/profile_store.gd` | rekor dan setelan (JSON dengan cadangan) |
 | `scripts/ui/hud.gd`, `reticle.gd` | layar saat bermain dan panel |
@@ -365,15 +463,15 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
 - [ ] Animasi masih sederhana
 - [ ] Model iblis buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
-- [ ] Uji berat 43–46 FPS di PC uji, belum 60; belum diukur di HP
+- [ ] Uji berat di PC uji: Seimbang 54 FPS (belum 60), Lancar 62, Hemat 69; belum diukur di HP
 - [ ] Kotak kena tidak mengikuti bentuk baru (tanduk, sayap, moncong tidak bisa ditembak)
-- [ ] Muat awal game beberapa detik (membuat model dan tekstur)
+- [ ] Muat awal game sekitar 3 detik di PC uji (membuat model)
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
 - [ ] Ikon bawaan Godot; nama paket Android masih contoh `id.contoh.everhostile`
 
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
-2. Playtest tampilan iblis: mudah dibedakan atau tidak, lalu suara lingkungan pemakaman
+2. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu suara lingkungan pemakaman
 3. Uji LAN dengan dua komputer
 4. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
 5. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
@@ -393,6 +491,8 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **23 Des 2026** — Tampilan seluruh game dirombak atas permintaan agar lebih realistis dan lebih ringan: tanah, cahaya, tekstur, iblis, dan HUD baru. Draw call turun dari sekitar 560 ke 264. Belum diukur di HP.
+- **23 Des 2026** — HP semua iblis diturunkan sekitar 35–40% dan naik lebih pelan per wave; jumlah, kecepatan muncul, dan ukuran kelompok dinaikkan lagi atas permintaan; batas di layar 48 → 56.
 - **23 Des 2026** — Atas permintaan, makin lama wave makin ramai: jumlah iblis bertambah makin cepat, jeda muncul turun lebih tajam, keluar berkelompok sampai 4, dan batas hidup bersamaan naik lebih cepat ke 48. Wave 1 tetap. Koin yang didapat ikut bertambah sehingga senjata lebih cepat terbeli; belum diseimbangkan lewat playtest.
 - **23 Des 2026** — Musuh diganti dari zombie menjadi iblis atas permintaan: Imp, Anjing Neraka, Ksatria Neraka, Raja Iblis, dengan model dan animasi baru, suara geraman lebih berat, serta efek mati terbakar. Peta, senjata, dan angka permainan tidak berubah. Ini menggantikan tema zombie di catatan desain.
 - **23 Des 2026** — Diperbaiki: game membeku 350–600 ms setiap bangunan menjadi tembus pandang. Penyebabnya material transparan dibuat lalu dibuang lagi sehingga shader dikompilasi ulang. Sekarang material disimpan dan disiapkan saat persiapan; hasil ukur di PC uji 23–47 ms (frame biasa ±23 ms).

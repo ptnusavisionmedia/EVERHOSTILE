@@ -101,6 +101,22 @@ godot --headless --path . --export-debug Android ../build/android/EVERHOSTILE-de
 
 Nama paket `id.contoh.everhostile` masih contoh. Ganti sebelum rilis.
 
+## Membuat ulang tekstur dan cahaya
+
+Hanya perlu bila tekstur, tata letak, lentera, atau arah bulan berubah. Butuh Python dengan numpy dan Pillow untuk tekstur.
+
+```powershell
+python tools/make_textures.py
+```
+
+```powershell
+godot --headless --path . -s tools/bake_arena.gd
+```
+
+```powershell
+godot --headless --path . --import
+```
+
 ## Struktur
 
 | Folder | Isi |
@@ -112,12 +128,14 @@ Nama paket `id.contoh.everhostile` masih contoh. Ganti sebelum rilis.
 | `scripts/*.gd` lain | arena pemakaman, gerbang, pemain, iblis, audio, profil |
 | `scripts/ui/` | HUD, menu lobby, halaman dan model 3D, latihan, kontrol sentuh, toko, hasil |
 | `scenes/` | scene (geometri dibangun lewat script) |
+| `shaders/`, `assets/` | shader, tekstur, dan cahaya arena yang sudah dihitung |
+| `tools/` | pembuat tekstur dan cahaya |
 | `tests/` | tes logika, alur penuh, beban, LAN, screenshot |
 
 ## Keputusan desain
 
 - Lobby adalah antarmuka (tidak ada ruang untuk berjalan); adegan 3D hanya latar pajangan. Avatar dibuat untuk peserta yang dikunci saat persiapan dan dihapus setelah pertandingan.
-- Peta: pemakaman malam (`scripts/cemetery_kit.gd`). Bangunan tinggi menjadi tembus pandang bila menutupi pemain atau iblis dekat (`scripts/occluder.gd`). Grafis "hemat" mematikan bayangan, rumput dan daun.
+- Peta: pemakaman malam (`scripts/cemetery_kit.gd`). Bangunan tinggi menjadi tembus pandang bila menutupi pemain atau iblis dekat (`scripts/occluder.gd`). Grafis "hemat" mematikan rumput dan daun.
 - Kamera miring 62° dari atas. Dinding dan mesin hanya **digambar** rendah (1.5 m) agar tidak menutupi pandangan; collider tetap, jadi peluru dan iblis masih terhalang. Atur di `scripts/topdown.gd`.
 
 - Navigasi memakai `AStarGrid2D` 0.5 m dengan jarak aman 0.62 m (cukup untuk Raja Iblis).
@@ -137,4 +155,4 @@ Nama paket `id.contoh.everhostile` masih contoh. Ganti sebelum rilis.
 
 ## Preset grafis
 
-Seimbang memakai bayangan bangunan. Lancar mematikan bayangan bangunan untuk FPS lebih tinggi. Hemat juga mengurangi rumput, semak, daun, dan partikel. Ganti di Setelan.
+Bayangan bangunan ada di semua preset karena sudah dihitung lebih dulu. Seimbang menambah pendar cahaya di PC. Lancar tanpa pendar. Hemat juga mengurangi rumput, semak, daun, dan partikel. Ganti di Setelan.

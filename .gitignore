@@ -4,3 +4,4 @@
 build/
 .obsidian/workspace*.json
 *.tmp
+__pycache__/

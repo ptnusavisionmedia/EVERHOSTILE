@@ -70,9 +70,10 @@ Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (
 ## 6. Suasana dan teknik
 
 - Malam: cahaya bulan kebiruan, 4 lampu jingga hangat, kabut jauh, pendar pada jendela dan lilin
-- Tekstur buatan kode dengan normal map: rumput, tanah, batu berlumut, bata, sirap, batu jalan, kulit kayu, marmer
+- Cahaya lentera, jendela, dan bayangan bulan dihitung lebih dulu (`assets/arena_light.png`), bukan saat bermain
+- Tekstur buatan kode dengan relief: rumput, tanah, batu, batu gelap, bata, sirap, batu jalan, kulit kayu, marmer
 - Bangunan **tembus pandang** bila menutupi pemain atau iblis yang dekat. Tampilan transparannya disiapkan sebelum wave supaya tidak membuat game membeku
-- Grafis **Hemat** mematikan bayangan, rumput, semak, dan daun
+- Grafis **Hemat** mematikan rumpun rumput, semak, dan daun; bayangan tetap ada karena sudah tersimpan
 - Latar 3D lobby memakai pemakaman yang sama: kapel, mausoleum, kubah, pagar, nisan, lentera, bulan, kunang-kunang
 
 ![[15_pemakaman_main.png]]
@@ -84,13 +85,14 @@ Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (
 |---|---|
 | `scripts/cemetery.gd`, `scenes/Cemetery.tscn` | tata letak arena, penghalang, navigasi iblis |
 | `scripts/cemetery_kit.gd` | model bangunan, nisan, pagar, pohon, lentera, tekstur |
+| `tools/bake_arena.gd` | menghitung cahaya dan bayangan; jalankan ulang bila tata letak berubah |
 | `scripts/occluder.gd` | bangunan tembus pandang |
 | `scripts/gate.gd` | gerbang |
 | `scripts/ui/stage3d.gd` | latar lobby |
 
 ## 8. Performa (PC uji: Intel HD 4600, 1280 × 720)
 
-Bayangan bulan memakai satu peta 2048. Preset **Seimbang** memakai bayangan bangunan; **Lancar** dan **Hemat** tidak. Angka pertempuran penuh ada di [[16 Progres Pengembangan]].
+Bayangan bangunan sudah tersimpan sebagai gambar, jadi tampil di semua preset tanpa beban tambahan. Angka pertempuran penuh ada di [[16 Progres Pengembangan]].
 
 Di HP belum diukur.
 
