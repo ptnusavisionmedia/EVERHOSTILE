@@ -19,7 +19,9 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Senjata | 4 tahap (pistol, shotgun, rifle, minigun) + pisau |
 | Musuh | 4 jenis iblis: Imp, Anjing Neraka, Ksatria Neraka, Raja Iblis |
 | Mata uang | koin, hanya berlaku dalam satu pertandingan |
-| Bahasa | Indonesia |
+| Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
+| Peluru | menembus iblis, berhenti di tembok |
+| Tampilan | UI logam gelap, huruf Oswald (dirombak 23 Des 2026) |
 
 ![[14_pemakaman.png]]
 
@@ -30,7 +32,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | M0 Fondasi | proyek, kamera, karakter, input sentuh, setelan | Teruji di PC | APK di HP |
 | M1 Lobby | lobby 3D satu layar | Teruji di PC | uji di HP |
 | M2 Solo lengkap | iblis, senjata, wave, kalah, reset | Teruji otomatis | playtest manusia |
-| M3 Variasi | latihan, shotgun, rifle, upgrade, gerbang, 4 jenis iblis | Selesai ditulis | tembakan shotgun/rifle di dunia 3D belum diuji khusus |
+| M3 Variasi | latihan, shotgun, rifle, upgrade, gerbang, 4 jenis iblis | Selesai ditulis | rifle dan minigun di dunia 3D belum diuji khusus (pistol dan shotgun sudah) |
 | M4 LAN | host, join, sinkronisasi, revive, penonton, putus | Teruji 2–4 proses di 1 komputer | 2 perangkat, 8 pemain sungguhan |
 | M5 Presentasi | model, peta, audio, setelan, rekor, editor sentuh | Versi dasar | animasi lebih halus, ikon, getaran |
 | M6 Kandidat rilis | profil performa, ekspor | Ekspor Windows jadi | ekspor Android, profil di HP |
@@ -61,15 +63,17 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - Atas tengah: nomor wave dan sisa iblis
 - Kanan atas: waktu dan jumlah koin
 - Kiri atas (co-op): nama, HP, dan status tiap rekan
+- Garis kecil di bawah nomor wave: seberapa banyak iblis wave ini yang sudah habis
 - Kiri bawah: HP (dengan jejak HP yang baru hilang) dan stamina; di layar sentuh pindah ke tengah bawah
 - Kanan bawah: nama, gambar, dan tahap senjata; di layar sentuh pindah ke kanan atas
 - Bawah tengah: tombol upgrade (menyala bila koin cukup)
 - Tengah atas: tombol skip wave dan pesan kejadian
 - Panah ancaman, penanda kena, dan cincin revive
+- Tepi layar memerah saat terluka dan saat HP 30 ke bawah
 
 ### Lobby 3D
 - [x] Latar pemakaman malam, operator di panggung bercahaya (bisa diseret untuk memutar), rekan tim berdiri di sampingnya sampai 8 orang
-- [x] Kiri atas: nama dan rekor. Kiri: menu berikon Beranda, Senjata, Latihan, Rekor
+- [x] Atas: logo, tab Beranda, Senjata, Latihan, Rekor, lalu nama dan rekor, bahasa, dan pengaturan
 - [x] Kanan bawah: panel tim, pilihan Solo/LAN, tombol Siap besar
 - [x] Senjata: kamera meluncur ke model 3D berputar dan batang statistik
 - [x] Latihan: jalur tembak tanpa hadiah untuk semua senjata termasuk minigun. Rekor: dua piala
@@ -102,7 +106,7 @@ Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 p
 Kecepatan pemain: jalan 4,2 • lari 6,0 • merangkak saat down 0,9 (m/dtk).
 
 ### Setelan yang bisa diubah
-Nama pemain, sensitivitas, jarak kamera (14–28), volume utama/musik/efek, guncangan kamera, kurangi kilatan, preset grafis (Hemat, Seimbang, Lancar), skala UI (80–140%), transparansi tombol sentuh, tata letak kidal, kontras tinggi, dan beberapa pilihan kontrol sentuh.
+Bahasa (Indonesia, English), nama pemain, sensitivitas, jarak kamera (14–28), volume utama/musik/efek, guncangan kamera, kurangi kilatan, preset grafis (Hemat, Seimbang, Lancar), skala UI (80–140%), transparansi tombol sentuh, tata letak kidal, kontras tinggi, dan beberapa pilihan kontrol sentuh.
 
 ### Karakter dan senjata
 - [x] Operator: seragam loreng, rompi, ransel, helm, wajah, sarung tangan, sepatu bot; warna berbeda tiap pemain; senjata di tangan ikut berganti
@@ -341,6 +345,35 @@ Suara sintetis lama diganti rekaman berlisensi CC0 (bebas dipakai, juga komersia
 - Pengaruh ke FPS: tidak ada yang terukur (tempur 74 FPS, sebelumnya 75)
 - Diperiksa dengan merekam keluaran game lalu mengukur keras, arah, dan puncaknya. **Belum dinilai dengan telinga manusia**, jadi rasa dan keseimbangannya perlu dicoba
 
+### Dua bahasa (23 Des 2026, malam)
+
+Pemain bisa memilih **Indonesia** atau **English**. Bawaannya Indonesia.
+
+- **Cara mengganti:** tombol `ID` / `EN` di kanan atas lobby, atau baris pertama di Pengaturan. Semua layar berganti saat itu juga, tanpa memulai ulang, dan pilihannya tersimpan.
+- **Kalimat ditulis ulang**, termasuk yang Indonesia, supaya luwes dan tidak kaku. Contoh: "Host keluar. Kembali ke lobby lokal." menjadi "Host mengakhiri sesi. Kamu kembali ke lobby."
+- Kata yang sudah lazim di kalangan pemain dibiarkan: wave, damage, upgrade, skip wave, host, lobby.
+- **LAN:** host mengirim kode pesan, bukan kalimat jadi. Host berbahasa Indonesia dan teman berbahasa Inggris membaca pesan yang sama dalam bahasanya masing-masing. Karena bentuk pesannya berubah, nomor protokol naik dari 2 ke 3: semua pemain harus memakai versi game yang sama.
+- **Tombol sentuh:** teks panjang mengecil sendiri agar tetap di dalam lingkaran.
+- "Kembalikan ke Pengaturan Awal" tidak mengubah bahasa.
+
+**Menambah atau mengubah teks:** semua ada di `scripts/txt.gd`, satu baris per kalimat: `"kunci": ["Indonesia", "English"]`. Dipanggil dengan `Txt.t("kunci", [isi])`. Tes `tests/language_test.gd` gagal bila ada kalimat yang belum lengkap, isian yang berbeda, kunci yang tidak dipakai, teks yang belum diterjemahkan, atau teks yang keluar layar.
+
+### UI baru (23 Des 2026, malam)
+
+Semua layar memakai satu sistem desain di `scripts/ui/ui_kit.gd`: warna, huruf, panel, tombol, dan ikon.
+
+- **Bahan:** panel dan tombol logam gelap berserat halus dengan sudut terpotong dan tepi yang menangkap cahaya. Teksturnya dibuat `tools/make_ui.py`.
+- **Huruf:** judul, angka, dan tombol memakai Oswald (lisensi OFL, disertakan di `assets/fonts`).
+- **Lobby:** menu pindah menjadi tab di atas sehingga karakter dan senjata lebih lega.
+- **HUD:** angka lebih besar, garis kemajuan wave, siluet senjata, dan tepi layar merah saat HP kritis.
+- **Tombol sentuh:** memakai ikon dengan label kecil. UPGRADE menyala bila koin cukup.
+- **Pengaturan:** dibagi menjadi Umum, Suara, Tampilan, dan Kontrol.
+- **Toko dan hasil:** toko berupa baris berikon dengan harga; hasil menampilkan tiga angka utama.
+- **Beban** (PC uji, layar penuh, Seimbang, versi lama → baru): lobby 67 → 65 FPS, arena kosong 75 → 75, tempur 75 → 72. Sempat turun ke 66 karena titik bidikan dibangun ulang tiap frame; sudah diperbaiki. Belum diukur di HP.
+
+![[23_toko.png]]
+![[24_hasil.png]]
+
 ### Bug yang diperbaiki
 - Pemain LAN yang bergabung tidak melihat peluru, percikan, atau kilatan sama sekali
 - Pemain lain tidak menunjukkan hentakan senjata
@@ -502,6 +535,8 @@ Pisau (45 damage) selalu tersedia sebagai senjata samping. Pistol tetap bisa dip
 
 Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
+**Peluru tembus (23 Des 2026).** Peluru semua senjata api menembus iblis dan hanya berhenti di tembok atau gerbang. Iblis pertama kena damage penuh; tiap iblis berikutnya 15% lebih sedikit, paling rendah separuh, sampai 12 iblis per peluru. Contoh pistol pada enam Imp sebaris: 34, 29, 25, 21, 18, 17. Angkanya ada di `scripts/config.gd` (`PIERCE_KEEP`, `PIERCE_LOWEST`, `PIERCE_MAX`). Pisau tetap mengenai satu iblis. Permainan jadi lebih mudah dan koin lebih cepat terkumpul; belum diseimbangkan lewat playtest.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -515,12 +550,15 @@ Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan u
 | Tes | Hasil |
 |---|---|
 | Aturan (`tests/run_tests.gd`) | 100 / 100 lulus |
+| Dua bahasa (`tests/language_test.gd`) | sekitar 3.500 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
+| Peluru tembus (`tests/pierce_test.gd`) | 5 / 5 lulus |
+| LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
 | Lobby (`tests/lobby_test.gd`) | 35 / 35 lulus |
 | LAN 2 proses | host dan client lulus, termasuk client menerima efek tembakan |
 | Lobby LAN 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 56 iblis | p50 3,2 ms, p95 5,9 ms per langkah |
+| Beban 8 peserta, wave 30, 56 iblis | p50 3,0 ms, p95 5,2 ms per langkah |
 | Build Windows | jalan 300 frame tanpa error skrip |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
@@ -564,10 +602,13 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `tools/`, `assets/` | pembuat tekstur dan cahaya, beserta hasilnya |
 | `scripts/effects.gd` | semua efek tempur dan bayangan karakter |
 | `scripts/profile_store.gd` | rekor dan setelan (JSON dengan cadangan) |
+| `scripts/txt.gd` | semua teks game dalam dua bahasa |
 | `scripts/ui/hud.gd`, `reticle.gd` | layar saat bermain dan panel |
 | `scripts/ui/touch.gd` | kontrol sentuh |
 | `scripts/ui/shop_panel.gd`, `results_panel.gd` | toko dan hasil |
-| `scripts/ui/lobby_screen.gd`, `pages.gd`, `nav_icon.gd`, `ui_kit.gd` | tampilan menu |
+| `scripts/ui/lobby_screen.gd`, `pages.gd` | tampilan menu |
+| `scripts/ui/ui_kit.gd`, `glyph.gd` | sistem desain UI dan ikon |
+| `tools/make_ui.py` | membuat tekstur panel dan tombol di `assets/ui` |
 | `scripts/ui/stage3d.gd`, `view3d.gd` | latar 3D lobby |
 | `scripts/ui/models3d.gd`, `model_kit.gd` | model operator dan senjata |
 | `scripts/ui/training_panel.gd` | latihan |
@@ -583,11 +624,12 @@ godot --headless --path . -s tests/run_tests.gd
 ## 7. Batasan yang diketahui
 - [ ] APK belum dibuat (ditunda atas permintaan)
 - [ ] Belum ada tes di HP dan multi-sentuh asli
-- [ ] Belum playtest manusia yang dicatat; tanpa isi ulang game menjadi lebih mudah dan perlu diseimbangkan
+- [ ] Belum playtest manusia yang dicatat; tanpa isi ulang dan dengan peluru tembus game menjadi lebih mudah dan perlu diseimbangkan
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
 - [ ] Animasi masih sederhana
+- [ ] Teks Inggris belum dibaca penutur asli
 - [ ] Model iblis buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
-- [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 75 FPS, Lancar 79, Hemat 84; belum diukur di HP
+- [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 72 FPS saat tempur dengan UI baru; Lancar 79 dan Hemat 84 diukur sebelum UI baru; belum diukur di HP
 - [ ] Kotak kena tidak mengikuti bentuk baru (tanduk, sayap, moncong tidak bisa ditembak)
 - [ ] Muat awal game sekitar 3 detik di PC uji (membuat model)
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
@@ -595,10 +637,11 @@ godot --headless --path . -s tests/run_tests.gd
 
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
-2. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya: ada yang terlalu keras, pelan, atau tidak cocok
-3. Uji LAN dengan dua komputer
-4. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
-5. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
+2. Nilai peluru tembus: terlalu mudah atau pas, koin terlalu cepat atau tidak
+3. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya: ada yang terlalu keras, pelan, atau tidak cocok
+4. Uji LAN dengan dua komputer
+5. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
+6. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
 
 ## 9. Letak berkas
 - Repositori: https://github.com/ptnusavisionmedia/EVERHOSTILE
@@ -615,6 +658,8 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **23 Des 2026** — Atas permintaan, peluru menembus iblis dan seluruh UI dirombak: panel logam gelap, huruf Oswald, tab di atas, tombol sentuh berikon, pengaturan per bagian. Belum dicoba di HP.
+- **23 Des 2026** — Game punya dua bahasa, Indonesia dan Inggris, atas permintaan; seluruh kalimat ditulis ulang agar luwes dan profesional. Pesan LAN tampil dalam bahasa tiap pemain. Belum dibaca oleh penutur asli bahasa Inggris.
 - **23 Des 2026** — Semua suara diganti rekaman CC0: senjata asli, iblis, langkah, lonceng, angin malam, dan musik. Belum didengar langsung oleh penguji.
 - **23 Des 2026** — Dioptimasi lagi karena masih terasa berat: diukur di layar penuh, tempur 34 → 75 FPS dan lobby 29 → 65 FPS di PC uji. Belum diukur di HP.
 - **23 Des 2026** — Tampilan seluruh game dirombak atas permintaan agar lebih realistis dan lebih ringan: tanah, cahaya, tekstur, iblis, dan HUD baru. Draw call turun dari sekitar 560 ke 264. Belum diukur di HP.

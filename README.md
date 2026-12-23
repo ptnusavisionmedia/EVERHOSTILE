@@ -27,7 +27,7 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Menu | Esc | MENU / tombol Kembali Android |
 | Ganti target penonton | panah kiri / kanan | < > |
 
-Kontrol sentuh dapat dicoba di PC lewat Setelan → "Tampilkan kontrol sentuh" (hanya satu jari dengan mouse).
+Kontrol sentuh dapat dicoba di PC lewat Pengaturan → "Tampilkan kontrol sentuh di PC" (hanya satu jari dengan mouse).
 
 Khusus build debug: **F9** membunuh semua iblis yang hidup, **F10** kebal.
 
@@ -40,7 +40,7 @@ Khusus build debug: **F9** membunuh semua iblis yang hidup, **F10** kebal.
 | Senjata | kamera meluncur ke etalase: model 3D senjata dan batang statistik (tidak memberi barang) |
 | Latihan | jalur tembak 3D, tanpa hadiah; tahan TEMBAK |
 | Rekor | rekor Solo dan Co-op |
-| Setelan | audio, grafis, kamera, kontrol sentuh, nama |
+| Pengaturan | bahasa, audio, grafis, kamera, kontrol sentuh, nama |
 | Tonton | muncul bila arena sedang dipakai orang lain; "Kembali ke Menu" untuk berhenti |
 
 Beranda, Senjata, Latihan dan Rekor adalah halaman yang bergeser; panel tim dan tombol Siap tetap terlihat. "Kurangi kilatan dan animasi" mematikan geseran dan putaran.
@@ -73,6 +73,14 @@ godot --headless --path . -s tests/load_test.gd
 
 ```powershell
 godot --headless --path . -s tests/lobby_test.gd
+```
+
+```powershell
+godot --headless --path . -s tests/language_test.gd
+```
+
+```powershell
+godot --headless --path . -s tests/pierce_test.gd
 ```
 
 LAN, di dua terminal (host dulu):
@@ -130,6 +138,7 @@ godot --headless --path . --import
 | `scenes/` | scene (geometri dibangun lewat script) |
 | `shaders/`, `assets/` | shader, tekstur, dan cahaya arena yang sudah dihitung |
 | `tools/` | pembuat tekstur dan cahaya |
+| `scripts/txt.gd` | semua teks, Indonesia dan Inggris (ganti lewat tombol ID/EN di lobby) |
 | `tests/` | tes logika, alur penuh, beban, LAN, screenshot |
 
 ## Keputusan desain
@@ -155,4 +164,4 @@ godot --headless --path . --import
 
 ## Preset grafis
 
-Bayangan bangunan ada di semua preset karena sudah dihitung lebih dulu. Tinggi gambar 3D dibatasi 720 baris (Seimbang), 600 (Lancar), atau 480 (Hemat) dan turun otomatis bila perangkat tidak kuat; teks dan tombol tetap tajam. Hemat juga mengurangi rumput, semak, daun, dan partikel. Ganti di Setelan.
+Bayangan bangunan ada di semua preset karena sudah dihitung lebih dulu. Tinggi gambar 3D dibatasi 720 baris (Seimbang), 600 (Lancar), atau 480 (Hemat) dan turun otomatis bila perangkat tidak kuat; teks dan tombol tetap tajam. Hemat juga mengurangi rumput, semak, daun, dan partikel. Ganti di Pengaturan.

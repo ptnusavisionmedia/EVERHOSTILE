@@ -1,0 +1,332 @@
+class_name Txt
+## Semua teks yang dibaca pemain, dalam Bahasa Indonesia dan Inggris.
+##
+## Txt.t("kunci", [isi]) mengembalikan teks dalam bahasa aktif.
+## Pesan yang lewat jaringan dikirim sebagai [kunci, isi] lalu dibaca dengan Txt.say(),
+## sehingga tiap pemain LAN melihat bahasanya sendiri.
+
+const LANGS := {"id": "Indonesia", "en": "English"}
+const GROUP := "i18n"
+## Node yang menyusun teksnya sendiri lewat fungsi retranslate().
+const LIVE := "i18n_live"
+
+static var lang := "id"
+
+## kunci: [Indonesia, Inggris]
+const T := {
+	# Umum
+	"cancel": ["Batal", "Cancel"],
+	"settings": ["Pengaturan", "Settings"],
+	"loading": ["Memuat...", "Loading..."],
+	"coop": ["Co-op", "Co-op"],
+	"solo": ["Solo", "Solo"],
+	"lan": ["LAN", "LAN"],
+
+	# Senjata dan musuh
+	"weapon.knife": ["Pisau", "Knife"],
+	"weapon.pistol": ["Pistol", "Pistol"],
+	"weapon.shotgun": ["Shotgun", "Shotgun"],
+	"weapon.rifle": ["Rifle", "Rifle"],
+	"weapon.minigun": ["Minigun", "Minigun"],
+	"boss": ["RAJA IBLIS", "DEMON KING"],
+	"gate.G1": ["utara", "north"],
+	"gate.G2": ["selatan", "south"],
+	"gate.G3": ["timur", "east"],
+	"gate.G4": ["barat", "west"],
+
+	# Lobby
+	"nav.home": ["BERANDA", "HOME"],
+	"nav.weapons": ["SENJATA", "WEAPONS"],
+	"nav.training": ["LATIHAN", "TRAINING"],
+	"nav.records": ["REKOR", "RECORDS"],
+	"home.mode": ["ENDLESS SURVIVAL", "ENDLESS SURVIVAL"],
+	"home.map": ["PEMAKAMAN", "GRAVEYARD"],
+	"home.tag": ["Seberapa lama kamu bisa bertahan?", "How long can you survive?"],
+	"lobby.retry": ["Coba Lagi", "Try Again"],
+	"lobby.leave": ["Keluar Sesi", "Leave Session"],
+	"lobby.record_none": ["Belum ada rekor", "No record yet"],
+	"lobby.record_time": ["Rekor: wave %d • %s", "Best: wave %d • %s"],
+	"lobby.ready": ["Siap", "Ready"],
+	"lobby.unready": ["Batal Siap", "Not Ready"],
+	"lobby.updating": ["Sebentar...", "One moment..."],
+	"lobby.offline": ["OFFLINE", "OFFLINE"],
+	"lobby.connecting": ["Menghubungkan...", "Connecting..."],
+	"lobby.session_host": ["LAN • Host", "LAN • Host"],
+	"lobby.session_joined": ["LAN • Terhubung", "LAN • Connected"],
+	"lobby.lan_title": ["Sesi LAN", "LAN Session"],
+	"lobby.loading": ["Memuat data sesi...", "Loading session..."],
+	"lobby.solo_title": ["Main Sendiri", "Solo Run"],
+	"lobby.solo_status": ["Tanpa koneksi internet", "No connection needed"],
+	"lobby.solo_info": ["Permainan dimulai 5 detik setelah kamu siap.", "The match starts 5 seconds after you ready up."],
+	"lobby.team": ["TIM", "SQUAD"],
+	"lobby.running": ["%d bermain • %d di lobby", "%d playing • %d in lobby"],
+	"lobby.ready_count": ["%d pemain siap", "%d ready"],
+	"lobby.state_ready": ["Siap", "Ready"],
+	"lobby.state_waiting": ["Menunggu", "Waiting"],
+	"lobby.state_playing": ["Bermain", "Playing"],
+	"lobby.state_watching": ["Menonton", "Watching"],
+	"lobby.state_lobby": ["Di lobby", "In lobby"],
+	"lobby.tag_host": ["Host", "Host"],
+	"lobby.tag_me": ["Kamu", "You"],
+	"lobby.host_ip": ["IP host: %s • port %d", "Host IP: %s • port %d"],
+	"lobby.starts": ["Mulai dalam %s", "Starting in %s"],
+	"lobby.busy": ["Sedang berlangsung • %s", "In progress • %s"],
+	"lobby.stage_prepare": ["Persiapan", "Getting ready"],
+	"lobby.stage_wave": ["Wave %d", "Wave %d"],
+	"lobby.stage_results": ["Hasil akhir", "Final results"],
+	"lobby.wait_end": ["Menunggu Tim Selesai", "Waiting for Squad"],
+	"lobby.wait_players": ["Menunggu Pemain", "Waiting for Players"],
+	"lobby.watch": ["Tonton", "Spectate"],
+
+	# Halaman senjata, rekor, latihan
+	"stat.damage": ["Damage", "Damage"],
+	"stat.rate": ["Laju tembak", "Fire rate"],
+	"stat.range": ["Jangkauan", "Range"],
+	"stat.per_sec": ["%.1f/dtk", "%.1f/s"],
+	"weapons.side": ["SENJATA CADANGAN", "BACKUP WEAPON"],
+	"weapons.first": ["TAHAP 1 • SENJATA AWAL", "TIER 1 • STARTER"],
+	"weapons.tier": ["TAHAP %d • %d KOIN", "TIER %d • %d COINS"],
+	"records.title": ["REKOR TERBAIKMU", "YOUR BEST RUNS"],
+	"records.solo": ["SOLO", "SOLO"],
+	"records.coop": ["CO-OP", "CO-OP"],
+	"records.wave": ["WAVE %d", "WAVE %d"],
+	"records.none": ["BELUM ADA", "NONE YET"],
+	"records.time": ["Bertahan %s", "Survived %s"],
+	"train.title": ["LATIHAN MENEMBAK", "SHOOTING RANGE"],
+	"train.fire": ["TEMBAK (tahan)", "FIRE (hold)"],
+	"train.reset": ["Ulangi", "Reset"],
+	"train.info": ["Sasaran %.1f m • %s\nDamage terakhir: %d", "Target at %.1f m • %s\nLast hit: %d damage"],
+	"train.ammo": ["peluru tanpa batas", "unlimited ammo"],
+	"train.melee": ["serangan jarak dekat", "melee attack"],
+
+	# Kontrol sentuh
+	"touch.fire": ["TEMBAK", "FIRE"],
+	"touch.ads": ["BIDIK", "AIM"],
+	"touch.interact": ["TOLONG", "REVIVE"],
+	"touch.sprint": ["LARI", "RUN"],
+	"touch.knife": ["PISAU", "KNIFE"],
+	"touch.pistol": ["PISTOL", "PISTOL"],
+	"touch.primary": ["UTAMA", "MAIN"],
+	"touch.shop": ["TOKO", "SHOP"],
+	"touch.ready": ["SIAP", "READY"],
+	"touch.skip": ["SKIP", "SKIP"],
+	"touch.stop": ["STOP", "STOP"],
+	"touch.upgrade": ["UPGRADE", "UPGRADE"],
+	"touch.menu": ["MENU", "MENU"],
+
+	# Layar bermain
+	"hud.wave": ["WAVE", "WAVE"],
+	"hud.left": ["IBLIS TERSISA", "DEMONS LEFT"],
+	"hud.prepare": ["BERSIAP • %d", "GET READY • %d"],
+	"hud.cleared": ["WAVE %d SELESAI", "WAVE %d CLEARED"],
+	"hud.finished": ["PERMAINAN SELESAI", "GAME OVER"],
+	"hud.shop": ["Waktu belanja %d detik", "Shop closes in %d seconds"],
+	"hud.shop_key": ["Waktu belanja %d detik  —  tekan B", "Shop closes in %d seconds  —  press B"],
+	"hud.gate_east": ["GERBANG TIMUR TERBUKA DALAM %d", "EAST GATE OPENS IN %d"],
+	"hud.gate_west": ["GERBANG BARAT TERBUKA DALAM %d", "WEST GATE OPENS IN %d"],
+	"hud.rush": ["SKIP WAVE AKTIF • iblis datang tanpa jeda", "SKIP WAVE ON • demons keep coming"],
+	"hud.skip": ["SKIP WAVE  [G]", "SKIP WAVE  [G]"],
+	"hud.skip_stop": ["HENTIKAN SKIP WAVE  [G]", "STOP SKIP WAVE  [G]"],
+	"hud.max": ["SENJATA SUDAH MAKSIMAL", "WEAPON MAXED OUT"],
+	"hud.upgrade": ["UPGRADE KE %s  •  %d koin  [Q]", "UPGRADE TO %s  •  %d coins  [Q]"],
+	"hud.down_short": ["TUMBANG %d", "DOWN %d"],
+	"hud.dead_short": ["GUGUR", "DEAD"],
+	"hud.down": ["TUMBANG • tunggu bantuan, %d detik lagi", "DOWN • hold on for help, %d seconds left"],
+	"hud.helped": ["Rekanmu sedang menolong", "A teammate is reviving you"],
+	"hud.helping": ["Menolong... %.1f detik", "Reviving... %.1f seconds"],
+	"hud.help": ["Tahan untuk menolong %s", "Hold to revive %s"],
+	"hud.help_key": ["[E] Tahan untuk menolong %s", "[E] Hold to revive %s"],
+	"hud.dead": ["Kamu gugur dan akan kembali saat jeda • Menonton %s", "You died and will return at the next break • Watching %s"],
+	"hud.watching": ["Menonton %s", "Watching %s"],
+	"hud.watch_wave": ["WAVE %d", "WAVE %d"],
+	"hud.watch_prepare": ["PERSIAPAN", "GETTING READY"],
+	"hud.watch_break": ["JEDA", "BREAK"],
+	"hud.back": ["Kembali ke Menu", "Back to Menu"],
+	"hud.coins": ["+%d koin", "+%d coins"],
+
+	# Kejadian dalam pertandingan (juga dikirim lewat LAN)
+	"say.wave_start": ["Wave %d dimulai!", "Wave %d has begun!"],
+	"say.wave_next": ["Wave %d datang!", "Wave %d incoming!"],
+	"say.wave_passed": ["Wave %d terlewati • bonus %d koin", "Wave %d survived • %d bonus coins"],
+	"say.wave_cleared": ["Wave %d selesai • bonus %d koin", "Wave %d cleared • %d bonus coins"],
+	"say.rush_on": ["%s menyalakan Skip Wave. Iblis akan terus berdatangan!", "%s turned on Skip Wave. Demons will keep coming!"],
+	"say.rush_off": ["Skip Wave dimatikan. Habisi sisa iblis untuk beristirahat.", "Skip Wave is off. Clear the remaining demons to take a break."],
+	"say.gate_east": ["Gerbang timur akan terbuka di wave berikutnya", "The east gate opens next wave"],
+	"say.gate_west": ["Gerbang barat akan terbuka di wave berikutnya", "The west gate opens next wave"],
+	"say.gate_forced": ["Iblis menerobos gerbang %s!", "Demons are breaking through the %s gate!"],
+	"say.boss": ["RAJA IBLIS muncul dari gerbang %s!", "THE DEMON KING is coming through the %s gate!"],
+	"say.down": ["%s tumbang!", "%s is down!"],
+	"say.dead": ["%s gugur", "%s has fallen"],
+	"say.revived": ["%s bangkit kembali", "%s is back up"],
+	"say.busy_help": ["Rekan lain sudah menolongnya", "Another teammate is already helping"],
+	"say.no_primary": ["Kamu belum punya senjata utama", "You don't have a main weapon yet"],
+	"say.short": ["Butuh %d koin lagi untuk %s", "You need %d more coins for the %s"],
+	"say.weapon_up": ["Senjata tahap %d didapat: %s", "Tier %d weapon unlocked: %s"],
+	"say.prepare": ["Bersiaplah! Iblis datang dari gerbang utara dan selatan.", "Get ready! Demons will come from the north and south gates."],
+	"say.shop": ["Saatnya belanja! Kamu punya 20 detik.", "Time to shop! You have 20 seconds."],
+	"say.back": ["Kamu kembali bertempur!", "You're back in the fight!"],
+	"end.team": ["Seluruh tim gugur", "Your squad was wiped out"],
+	"end.solo": ["Kamu gugur", "You were defeated"],
+	"end.error": ["Permainan dihentikan karena gangguan teknis", "The match was stopped by a technical problem"],
+
+	# Toko
+	"shop.title": ["TOKO", "SHOP"],
+	"shop.clock": ["%d detik", "%d sec"],
+	"shop.price": ["%d koin", "%d coins"],
+	"shop.hint": ["Pilih barang yang ingin kamu beli.", "Choose an item to buy."],
+	"shop.close": ["Tutup (B)", "Close (B)"],
+	"shop.buy": ["Beli", "Buy"],
+	"shop.bought": ["%s berhasil dibeli", "%s purchased"],
+	"shop.full": ["HP kamu masih penuh", "Your HP is already full"],
+	"shop.owned": ["Sudah kamu miliki", "Already owned"],
+	"shop.need1": ["Beli Upgrade I dulu", "Buy Upgrade I first"],
+	"shop.short": ["Kurang %d koin", "%d coins short"],
+	"shop.invalid": ["Pembelian tidak dapat diproses", "This purchase can't be processed"],
+	"shop.changed": ["Permainan sudah berganti", "The match has changed"],
+	"shop.closed": ["Waktu belanja sudah habis", "The shop has closed"],
+	"item.heal": ["Pulihkan 40 HP", "Restore 40 HP"],
+	"item.upgrade1": ["Upgrade I", "Upgrade I"],
+	"item.upgrade2": ["Upgrade II", "Upgrade II"],
+	"info.heal": ["Menambah 40 HP, hingga maksimal 100", "Heals 40 HP, up to 100"],
+	"info.upgrade1": ["Damage semua senjata api naik 20%", "All guns deal 20% more damage"],
+	"info.upgrade2": ["Bonus damage semua senjata api menjadi 40%", "Raises the damage bonus of all guns to 40%"],
+
+	# Hasil
+	"res.title": ["PERMAINAN SELESAI", "GAME OVER"],
+	"res.waves": ["Wave selesai", "Waves cleared"],
+	"res.time": ["Waktu bertahan", "Time survived"],
+	"res.kills": ["Iblis dikalahkan", "Demons slain"],
+	"res.score": ["%d kill • %d assist", "%d kills • %d assists"],
+	"res.best": ["Rekor terbaik: wave %d • %s", "Personal best: wave %d • %s"],
+	"res.new": ["REKOR BARU!", "NEW RECORD!"],
+	"res.return": ["Kembali ke lobby dalam %d detik", "Returning to the lobby in %d seconds"],
+	"res.retry": ["Simpan Ulang", "Try Saving Again"],
+	"res.back": ["Kembali ke Lobby", "Back to Lobby"],
+
+	# Jeda dan keluar
+	"pause.title": ["JEDA", "PAUSED"],
+	"pause.resume": ["Lanjutkan", "Resume"],
+	"pause.lan": ["Main Bersama (LAN)", "Play Together (LAN)"],
+	"pause.lobby": ["Kembali ke Lobby", "Back to Lobby"],
+	"pause.quit": ["Keluar dari Game", "Quit Game"],
+	"quit.title": ["Keluar dari EVERHOSTILE?", "Quit EVERHOSTILE?"],
+	"quit.yes": ["Ya, Keluar", "Yes, Quit"],
+	"leave.title": ["Keluar dari sesi LAN?", "Leave the LAN session?"],
+	"leave.host": ["Kamu adalah host. Jika kamu keluar, semua pemain akan terputus.", "You are the host. Leaving will disconnect everyone."],
+	"leave.client": ["Kamu akan kembali ke mode Solo.", "You will return to Solo mode."],
+	"leave.yes": ["Ya, Keluar Sesi", "Yes, Leave"],
+
+	# Pengaturan
+	"set.title": ["PENGATURAN", "SETTINGS"],
+	"set.tab_general": ["Umum", "General"],
+	"set.tab_audio": ["Suara", "Audio"],
+	"set.tab_view": ["Tampilan", "Display"],
+	"set.tab_controls": ["Kontrol", "Controls"],
+	"set.language": ["Bahasa", "Language"],
+	"set.cam_distance": ["Jarak kamera", "Camera distance"],
+	"set.master": ["Volume utama", "Master volume"],
+	"set.music": ["Volume musik", "Music volume"],
+	"set.effects": ["Volume efek suara", "Sound effects volume"],
+	"set.camera_shake": ["Guncangan kamera", "Camera shake"],
+	"set.touch_opacity": ["Kejelasan tombol sentuh", "Touch button opacity"],
+	"set.ui_scale": ["Ukuran tampilan", "Interface size"],
+	"set.reduce_flashes": ["Kurangi kilatan dan animasi", "Reduce flashes and motion"],
+	"set.left_handed": ["Mode kidal", "Left-handed layout"],
+	"set.left_fire": ["Tombol tembak tambahan di kiri", "Extra fire button on the left"],
+	"set.floating_stick": ["Joystick mengikuti jari", "Joystick follows your thumb"],
+	"set.hold_ads": ["Tahan tombol untuk membidik", "Hold to aim"],
+	"set.tap_revive": ["Cukup ketuk untuk menolong rekan", "Tap instead of hold to revive"],
+	"set.high_contrast": ["Kontras tinggi", "High contrast"],
+	"set.force_touch": ["Tampilkan kontrol sentuh di PC", "Show touch controls on PC"],
+	"set.preset": ["Kualitas grafis", "Graphics quality"],
+	"set.hemat": ["Hemat", "Low"],
+	"set.seimbang": ["Seimbang", "Balanced"],
+	"set.lancar": ["Lancar", "Smooth"],
+	"set.preset_used": ["Kualitas grafis: %s", "Graphics quality: %s"],
+	"set.name": ["Nama pemain", "Player name"],
+	"set.layout": ["Atur Posisi Tombol Sentuh", "Customize Touch Buttons"],
+	"set.reset": ["Kembalikan ke Pengaturan Awal", "Restore Defaults"],
+	"set.apply": ["Simpan & Kembali", "Save & Return"],
+	"edit.done": ["Selesai", "Done"],
+	"edit.reset": ["Kembalikan Posisi", "Reset Layout"],
+
+	# LAN
+	"lan.title": ["MAIN BERSAMA (LAN)", "PLAY TOGETHER (LAN)"],
+	"lan.ip_hint": ["IP host, misalnya 192.168.1.10", "Host IP, e.g. 192.168.1.10"],
+	"lan.port_hint": ["Port (biasanya %d)", "Port (default %d)"],
+	"lan.create": ["Buat Sesi", "Host Game"],
+	"lan.join": ["Gabung", "Join"],
+	"lan.paste": ["Tempel IP", "Paste IP"],
+	"lan.check": ["Cek IP", "Check IP"],
+	"lan.connecting": ["Menghubungkan ke %s:%d...", "Connecting to %s:%d..."],
+	"lan.host_ok": ["Sesi aktif • IP %s • port %d • %d/%d pemain", "Session is live • IP %s • port %d • %d/%d players"],
+	"lan.host_no_ip": ["Sesi aktif, tetapi perangkat ini belum tersambung ke Wi-Fi atau LAN", "Session is live, but this device isn't on Wi-Fi or LAN yet"],
+	"lan.joined": ["Terhubung ke %s:%d", "Connected to %s:%d"],
+	"lan.solo_ip": ["Kamu sedang bermain solo. IP perangkat ini: %s", "You're playing solo. This device's IP: %s"],
+	"lan.solo_no_ip": ["Kamu sedang bermain solo. Sambungkan perangkat ke Wi-Fi atau LAN untuk main bersama.", "You're playing solo. Connect to Wi-Fi or LAN to play together."],
+	"lan.created": ["Sesi LAN siap! Bagikan IP %s dan port %d ke temanmu.", "LAN session ready! Share IP %s and port %d with your friends."],
+	"lan.no_ip": ["Belum tersambung ke Wi-Fi atau LAN", "Not connected to Wi-Fi or LAN"],
+	"lan.connected": ["Berhasil terhubung", "Connected"],
+	"lan.cancelled": ["Sambungan dibatalkan", "Connection cancelled"],
+	"lan.peer_joined": ["%s bergabung", "%s joined"],
+	"lan.peer_left": ["%s keluar", "%s left"],
+	"lan.lobby_only": ["Kembali ke lobby dan batalkan status siap untuk berganti mode", "Return to the lobby and un-ready to switch modes"],
+	"lan.left": ["Kamu keluar dari sesi", "You left the session"],
+	"lan.back_solo": ["Kembali ke mode Solo", "Back in Solo mode"],
+	"lan.ready_lost": ["Status siapmu belum diterima host. Coba lagi.", "The host hasn't received your ready status. Try again."],
+	"lan.no_match": ["Belum ada permainan untuk ditonton", "There's no match to watch yet"],
+	"net.fail": ["Tidak dapat terhubung ke host", "Couldn't connect to the host"],
+	"net.host_left": ["Host mengakhiri sesi. Kamu kembali ke lobby.", "The host ended the session. You're back in the lobby."],
+	"net.port": ["Port %d tidak dapat dibuka. Coba port lain.", "Port %d couldn't be opened. Try another port."],
+	"net.bad_ip": ["Alamat IP tidak valid", "Invalid IP address"],
+	"net.no_reach": ["Host tidak dapat dihubungi. Periksa jaringan dan izin aplikasi.", "Couldn't reach the host. Check your network and app permissions."],
+	"net.timeout": ["Host tidak merespons. Periksa IP dan jaringan.", "The host didn't respond. Check the IP and your network."],
+	"net.version": ["Versi game kamu berbeda dengan host. Gunakan versi yang sama.", "Your game version doesn't match the host. Use the same version."],
+	"net.full": ["Sesi sudah penuh", "This session is full"],
+
+	# Profil
+	"profile.broken": ["Data pemain rusak, jadi cadangannya dipakai. Berkas lama tetap disimpan.", "Your player data was damaged, so a backup was loaded. The old file was kept."],
+	"profile.newer": ["Data pemain berasal dari versi game yang lebih baru dan tidak akan diubah.", "Your player data is from a newer version of the game and won't be changed."],
+	"profile.unsaved": ["Rekor belum tersimpan", "Your record hasn't been saved"],
+}
+
+
+static func set_language(value: String) -> void:
+	lang = value if LANGS.has(value) else "id"
+
+
+## Isi berupa Array dianggap pesan [kunci, isi] dan ikut diterjemahkan.
+static func t(key: String, args: Array = []) -> String:
+	if not T.has(key):
+		return key
+	var text: String = T[key][1 if lang == "en" else 0]
+	if args.is_empty():
+		return text
+	return text % args.map(func(a): return say(a) if a is Array else a)
+
+
+## Baca pesan: [kunci, isi] diterjemahkan, teks biasa (misalnya nama pemain) tidak diubah.
+static func say(message) -> String:
+	if message is Array:
+		if message.is_empty():
+			return ""
+		return t(str(message[0]), message[1] if message.size() > 1 and message[1] is Array else [])
+	return str(message)
+
+
+static func weapon(id: String) -> String:
+	return t("weapon." + id)
+
+
+## Pasang teks tetap pada sebuah node; ikut berganti saat bahasa diubah.
+static func bind(node: Node, key: String, property := "text", args: Array = []) -> void:
+	node.set_meta("i18n", [key, property, args])
+	node.add_to_group(GROUP)
+	node.set(property, t(key, args))
+
+
+static func refresh(tree: SceneTree) -> void:
+	tree.call_group(LIVE, "retranslate")
+	for node in tree.get_nodes_in_group(GROUP):
+		var m: Array = node.get_meta("i18n")
+		node.set(m[1], t(m[0], m[2]))

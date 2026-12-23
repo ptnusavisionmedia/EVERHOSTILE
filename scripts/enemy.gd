@@ -11,6 +11,7 @@ const LOOK := {
 	"crusher": {"scale": 1.4, "width": 0.85, "lean": 0.2},
 }
 
+var hit_rids: Array = []       # kotak kena: kepala dan badan
 var eid := 0
 var type := "walker"
 var hp_fraction := 1.0
@@ -78,6 +79,7 @@ func _ready() -> void:
 	torso.name = "TorsoHitbox"
 	torso.set_meta("eid", eid)
 	torso.set_meta("part", "torso")
+	hit_rids = [head.get_rid(), torso.get_rid()]
 	if type == "crusher":
 		var torus := TorusMesh.new()
 		torus.inner_radius = Cfg.CRUSHER_RADIUS - 0.25
@@ -86,7 +88,8 @@ func _ready() -> void:
 		_ring.scale.y = 0.1
 		_ring.top_level = true
 		_ring.visible = false
-		Build.label(self, "RAJA IBLIS", Vector3(0, 3.5, 0), 0.3, Color("ff5a3a"), 0.0, true)
+		var crown := Build.label(self, "", Vector3(0, 3.5, 0), 0.3, Color("ff5a3a"), 0.0, true)
+		Txt.bind(crown, "boss")
 	net_pos = global_position
 	_prev = global_position
 	last_pos = global_position

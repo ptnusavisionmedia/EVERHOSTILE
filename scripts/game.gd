@@ -15,6 +15,7 @@ const Models3D := preload("res://scripts/ui/models3d.gd")
 
 const ARENA_ORIGIN := Vector3(180, 0, 0)
 const TYPES := ["walker", "runner", "armored", "crusher"]
+const HIT_RANK := ["", "hit", "head", "kill"]
 const ARENA_PHASES := ["PREPARE", "WAVE", "SHOP", "RESULTS"]
 
 var mode := "solo"          # solo, host, client
@@ -49,7 +50,7 @@ var watching := false
 var spectate_target := 0
 var returned := false
 var connecting := false
-var net_error := ""
+var net_error := []           # pesan Txt
 var _ready_pending := -1      # -1 tidak ada, 0/1 nilai yang diminta
 var _ready_timeout := 0.0
 var _ready_lock := 0.0
@@ -106,7 +107,7 @@ func _ready() -> void:
 	apply_settings()
 	_new_solo()
 	if profile.status != "":
-		hud.toast(profile.status, 6.0)
+		hud.toast([profile.status], 6.0)
 
 
 func _register_actions() -> void:
@@ -227,10 +228,10 @@ func _new_solo() -> void:
 	view = sim.public_state(my_id)
 
 
-func go_solo(message: String, failed := false) -> void:
+func go_solo(message: Array, failed := false) -> void:
 	net.close()
 	_new_solo()
-	net_error = message if failed else ""
+	net_error = message if failed else []
 	hud.close()
 	hud.toast(message, 5.0)
 
@@ -238,18 +239,18 @@ func go_solo(message: String, failed := false) -> void:
 func host_lan(port: int) -> void:
 	if not _can_switch_mode():
 		return
-	var err: String = net.host(port)
-	if err != "":
+	var err: Array = net.host(port)
+	if not err.is_empty():
 		hud.toast(err, 5.0)
 		net_error = err
 		return
 	last_port = port
-	net_error = ""
+	net_error = []
 	_new_solo()
 	mode = "host"
 	hud.close()
 	var ip := _local_ip()
-	hud.toast("Sesi LAN dibuat. %s" % ("IP: %s  port %d" % [ip, port] if ip != "" else "Alamat LAN belum tersedia"), 8.0)
+	hud.toast(["lan.created", [ip, port]] if ip != "" else ["lan.host_no_ip"], 8.0)
 
 
 func join_lan(ip: String, port: int) -> void:
@@ -257,15 +258,15 @@ func join_lan(ip: String, port: int) -> void:
 		return
 	last_ip = ip
 	last_port = port
-	var err: String = net.join(ip, port)
-	if err != "":
+	var err: Array = net.join(ip, port)
+	if not err.is_empty():
 		hud.toast(err, 5.0)
 		net_error = err
 		return
-	net_error = ""
+	net_error = []
 	connecting = true
 	hud.close()
-	hud.toast("Menghubungkan ke %s:%d ..." % [ip, port], 10.0)
+	hud.toast(["lan.connecting", [ip, port]], 10.0)
 
 
 func cancel_connect() -> void:
@@ -273,7 +274,7 @@ func cancel_connect() -> void:
 		return
 	net.close()
 	connecting = false
-	hud.toast("Sambungan dibatalkan")
+	hud.toast(["lan.cancelled"])
 
 
 func on_joined() -> void:
@@ -281,12 +282,12 @@ func on_joined() -> void:
 	mode = "client"
 	my_id = multiplayer.get_unique_id()
 	hud.close()
-	hud.toast("Terhubung", 3.0)
+	hud.toast(["lan.connected"], 3.0)
 
 
 func on_peer_joined(id: int, player_name: String) -> void:
 	sim.add_peer(id, player_name if player_name != "" else "Operator %d" % sim.peers.size())
-	hud.toast("%s bergabung" % sim.peers[id]["name"])
+	hud.toast(["lan.peer_joined", [sim.peers[id]["name"]]])
 	_send_state()
 
 
@@ -294,7 +295,7 @@ func on_peer_left(id: int) -> void:
 	if sim == null:
 		return
 	if sim.peers.has(id):
-		hud.toast("%s keluar" % sim.peers[id]["name"])
+		hud.toast(["lan.peer_left", [sim.peers[id]["name"]]])
 	sim.remove_peer(id)
 	_remove_player(id)
 
@@ -303,7 +304,7 @@ func _can_switch_mode() -> bool:
 	if connecting:
 		return false
 	if view.get("phase", "LOBBY") != "LOBBY":
-		hud.toast("Ganti mode hanya dari lobby saat tidak siap")
+		hud.toast(["lan.lobby_only"])
 		return false
 	return true
 
@@ -331,17 +332,17 @@ func _find_local_ip() -> String:
 
 func connection_status() -> String:
 	if connecting:
-		return "Menghubungkan ke %s:%d ..." % [last_ip, last_port]
+		return Txt.t("lan.connecting", [last_ip, last_port])
 	match mode:
 		"host":
 			var ip := _local_ip()
 			if ip == "":
-				return "Host aktif, tetapi alamat LAN belum tersedia"
-			return "Host aktif • IP %s port %d • %d/%d pemain" % [ip, last_port, sim.peers.size(), Cfg.MAX_PLAYERS]
+				return Txt.t("lan.host_no_ip")
+			return Txt.t("lan.host_ok", [ip, last_port, sim.peers.size(), Cfg.MAX_PLAYERS])
 		"client":
-			return "Terhubung ke %s:%d" % [last_ip, last_port]
+			return Txt.t("lan.joined", [last_ip, last_port])
 	var mine := _local_ip()
-	return "Solo (offline). Port bawaan %d. %s" % [Cfg.PORT, "IP perangkat ini: %s" % mine if mine != "" else "Alamat LAN belum tersedia"]
+	return Txt.t("lan.solo_ip", [mine]) if mine != "" else Txt.t("lan.solo_no_ip")
 
 
 func leave_to_lobby() -> void:
@@ -349,7 +350,7 @@ func leave_to_lobby() -> void:
 		sim.reset_to_lobby()
 		hud.close()
 	else:
-		go_solo("Keluar dari sesi")
+		go_solo(["lan.left"])
 
 
 func quit_game() -> void:
@@ -501,7 +502,7 @@ func _check_transitions() -> void:
 		_seen_respawn = me["respawn_seq"]
 		if _seen_respawn > 0 and players.has(my_id):
 			players[my_id].place(ARENA_ORIGIN + ArenaScript.spawn_point(_spawn_index(my_id)), 0.0)
-			hud.toast("Kembali bertugas")
+			hud.toast(["say.back"])
 	if sim != null:
 		for id in view["players"]:
 			if id == my_id or not players.has(id):
@@ -546,7 +547,7 @@ func _on_phase(previous: String, phase: String) -> void:
 			if not my_data().is_empty():
 				watching = false
 				hud.close()
-				hud.toast("Persiapan. Gerbang G1 di atas, G2 di bawah.", 6.0)
+				hud.toast(["say.prepare"], 6.0)
 		"WAVE":
 			arena.set_wave(view["wave"])
 			if hud.modal_name == "shop":
@@ -558,7 +559,7 @@ func _on_phase(previous: String, phase: String) -> void:
 				# Checkpoint rekor setelah tiap wave.
 				if profile.submit(view["category"], view["completed"], int(view["active_time"] * 1000.0)):
 					new_record = true
-				hud.toast("Jeda belanja 20 detik (B)", 4.0)
+				hud.toast(["say.shop"], 4.0)
 		"RESULTS":
 			var r: Dictionary = view["results"]
 			if not r.is_empty() and r["players"].has(my_id):
@@ -939,7 +940,7 @@ func _tick_ready(delta: float) -> void:
 		_ready_pending = -1
 	elif _ready_timeout <= 0.0:
 		_ready_pending = -1
-		hud.toast("Status belum terkonfirmasi")
+		hud.toast(["lan.ready_lost"])
 
 
 func menu_action(action: String) -> void:
@@ -952,6 +953,8 @@ func menu_action(action: String) -> void:
 		return
 	audio.play("tick", "UI")
 	match action:
+		"language":
+			set_language("en" if Txt.lang == "id" else "id")
 		"watch":
 			toggle_spectate()
 		"solo":
@@ -1041,7 +1044,7 @@ func toggle_spectate() -> void:
 		stop_watching()
 		return
 	if _in_match() or not view.get("phase", "") in ["PREPARE", "WAVE", "SHOP"] or view.get("players", {}).is_empty():
-		hud.toast("Belum ada pertandingan")
+		hud.toast(["lan.no_match"])
 		return
 	watching = true
 
@@ -1303,43 +1306,58 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 	var muzzle_block := _ray(origin, muzzle, Build.WORLD)
 	var ends := PackedVector3Array()
 	var kinds := PackedByteArray()      # 0 meleset, 1 benda, 2 badan, 3 kepala
+	var wounds := PackedVector3Array()  # titik kena pada iblis yang ditembus
+	var wound_heads := PackedByteArray()
 	for i in def["pellets"]:
 		var d := _spread(dir, weapon, rng)
 		var end: Vector3 = origin + d * float(def["range"])
-		var mask := Build.WORLD | Build.HIT | Build.GATEBLOCK
-		var aim := _ray(origin, end, mask, [p.get_rid()])
-		var point: Vector3 = aim["position"] if not aim.is_empty() else end
-		var hit := aim
-		if not muzzle_block.is_empty():
-			hit = muzzle_block
-		else:
+		# Hanya tembok dan gerbang yang menghentikan peluru.
+		var wall := muzzle_block
+		if wall.is_empty():
+			wall = _ray(origin, end, Build.WORLD | Build.GATEBLOCK, [p.get_rid()])
+			var point: Vector3 = wall["position"] if not wall.is_empty() else end
 			var barrier := _ray(muzzle, point, Build.WORLD | Build.GATEBLOCK)
 			if not barrier.is_empty() and barrier["position"].distance_to(point) > 0.1:
-				hit = barrier
-		ends.append(end if hit.is_empty() else hit["position"])
-		kinds.append(0)
-		if hit.is_empty():
+				wall = barrier
+		var stop: Vector3 = wall["position"] if not wall.is_empty() else end
+		ends.append(stop)
+		kinds.append(0 if wall.is_empty() else 1)
+		if not muzzle_block.is_empty():
 			continue
-		var collider = hit["collider"]
-		if not collider.has_meta("eid"):
-			kinds[i] = 1
-			continue
-		var eid: int = collider.get_meta("eid")
-		if not sim.enemies.has(eid):
-			continue
-		var part: String = collider.get_meta("part")
-		var type: String = sim.enemies[eid]["type"]
-		totals[eid] = totals.get(eid, 0.0) + Cfg.pellet_damage(weapon, level, origin.distance_to(hit["position"]), part, type)
-		kinds[i] = 3 if part == "head" else 2
-		if part == "head":
-			head[eid] = true
-	var shot := {"id": id, "weapon": weapon, "dir": dir, "ends": ends, "kinds": kinds}
+		var last: Vector3 = origin + d * maxf(0.0, (stop - origin).dot(d))
+		var skip: Array = [p.get_rid()]
+		for depth in Cfg.PIERCE_MAX:
+			var hit := _ray(origin, last, Build.HIT, skip)
+			if hit.is_empty():
+				break
+			var eid: int = hit["collider"].get_meta("eid")
+			# Tiap iblis hanya kena sekali per peluru, jadi kepala dan badannya dilewati bersama.
+			skip.append(hit["rid"])
+			if enemies.has(eid):
+				skip.append_array(enemies[eid].hit_rids)
+			if not sim.enemies.has(eid):
+				continue
+			var part: String = hit["collider"].get_meta("part")
+			var at: Vector3 = hit["position"]
+			if not totals.has(eid) and wounds.size() < 14:
+				wounds.append(at)
+				wound_heads.append(1 if part == "head" else 0)
+			totals[eid] = totals.get(eid, 0.0) + Cfg.pierce_factor(depth) * Cfg.pellet_damage(weapon, level, origin.distance_to(at), part, sim.enemies[eid]["type"])
+			if part == "head":
+				head[eid] = true
+	var shot := {"id": id, "weapon": weapon, "dir": dir, "ends": ends, "kinds": kinds, "wounds": wounds, "heads": wound_heads}
 	show_shot(shot)
 	if mode == "host":
 		for peer in net.accepted:
 			net.shot.rpc_id(peer, shot)
+	# Satu tanda kena per tembakan, yang terpenting, walau banyak iblis tertembus.
+	var best := ""
 	for eid in totals:
-		_apply_hit(eid, id, int(round(totals[eid])), head.has(eid))
+		var kind := _apply_hit(eid, id, int(round(totals[eid])), head.has(eid))
+		if HIT_RANK.find(kind) > HIT_RANK.find(best):
+			best = kind
+	if best != "":
+		_deliver(id, "hit", {"kind": best})
 
 
 func _resolve_melee(id: int, p, origin: Vector3, dir: Vector3) -> void:
@@ -1359,7 +1377,9 @@ func _resolve_melee(id: int, p, origin: Vector3, dir: Vector3) -> void:
 		best_d = to.length()
 	if best != 0:
 		var amount := int(round(Cfg.pellet_damage("knife", 0, best_d, "torso", sim.enemies[best]["type"])))
-		_apply_hit(best, id, amount, false)
+		var kind := _apply_hit(best, id, amount, false)
+		if kind != "":
+			_deliver(id, "hit", {"kind": kind})
 		var hit_at := origin + flat * best_d
 		fx.blood(hit_at, flat)
 		if mode == "host":
@@ -1367,13 +1387,14 @@ func _resolve_melee(id: int, p, origin: Vector3, dir: Vector3) -> void:
 				net.shot.rpc_id(peer, {"id": id, "weapon": "knife", "dir": flat, "ends": PackedVector3Array([hit_at]), "kinds": PackedByteArray([2])})
 
 
-func _apply_hit(eid: int, attacker: int, amount: int, head: bool) -> void:
+## Mengembalikan "hit", "head", "kill", atau "" bila tidak ada damage.
+func _apply_hit(eid: int, attacker: int, amount: int, head: bool) -> String:
 	if enemies.has(eid):
 		enemies[eid].hit_flash()
 	var out := sim.damage_enemy(eid, attacker, amount)
 	if out["applied"] <= 0:
-		return
-	_deliver(attacker, "hit", {"kind": "kill" if out["killed"] else ("head" if head else "hit")})
+		return ""
+	return "kill" if out["killed"] else ("head" if head else "hit")
 
 
 ## Kirim efek ke pemain tertentu (lokal atau jarak jauh).
@@ -1398,7 +1419,7 @@ func _on_sim_event(kind: String, data: Dictionary) -> void:
 func show_fx(kind: String, data: Dictionary) -> void:
 	match kind:
 		"toast":
-			hud.toast(str(data.get("text", "")))
+			hud.toast(data.get("text", ""))
 			var sound := str(data.get("sound", ""))
 			if sound != "":
 				audio.play(sound, "Threats" if sound in ["siren", "down", "warn", "boss"] else "UI")
@@ -1411,12 +1432,12 @@ func show_fx(kind: String, data: Dictionary) -> void:
 			audio.play("hurt")
 		"cash":
 			audio.play("cash", "UI")
-			hud.toast("+%d koin" % int(data.get("amount", 0)), 1.2)
+			hud.toast(["hud.coins", [int(data.get("amount", 0))]], 1.2)
 		"purchase":
 			audio.play("buy" if data.get("ok", false) else "deny", "UI")
-			hud.toast(str(data.get("msg", "")))
+			hud.toast(data.get("msg", ""))
 			if hud.modal_name == "shop" and hud._modal_content:
-				hud._modal_content.show_message(str(data.get("msg", "")))
+				hud._modal_content.show_message(data.get("msg", ""))
 		"sound":
 			audio.play(str(data.get("key", "tick")), "Threats", float(data.get("db", 0.0)))
 
@@ -1452,6 +1473,12 @@ func show_shot(data: Dictionary) -> void:
 			fx.blood(end, dir, kinds[i] == 3)
 			if mode == "client":
 				_flash_enemy_at(end)
+	var wounds: PackedVector3Array = data.get("wounds", PackedVector3Array())
+	var heads: PackedByteArray = data.get("heads", PackedByteArray())
+	for i in mini(wounds.size(), heads.size()):
+		fx.blood(wounds[i], dir, heads[i] == 1)
+		if mode == "client":
+			_flash_enemy_at(wounds[i])
 
 
 func _flash_enemy_at(at: Vector3) -> void:
@@ -1499,14 +1526,14 @@ func _on_spawn_requested(slot: int, type: String) -> void:
 		if OS.is_debug_build():
 			push_warning("Tidak ada gerbang valid untuk slot %d" % slot)
 		if _route_fail >= 15.0:
-			sim.abort_match("Gangguan teknis: semua rute rusak")
+			sim.abort_match(["end.error"])
 		return
 	_route_fail = 0.0
 	var gate = fallback
 	var delay := 0.35
 	if open.is_empty():
 		delay = 2.0
-		sim.event.emit("toast", {"text": "Gerbang %s dijaga! Iblis menerobos" % gate.gate_id, "sound": "warn", "to": 0})
+		sim.event.emit("toast", {"text": ["say.gate_forced", [["gate." + gate.gate_id]]], "sound": "warn", "to": 0})
 	else:
 		open.sort_custom(func(a, b): return _gate_used.get(a.gate_id, 0) < _gate_used.get(b.gate_id, 0))
 		gate = open[0]
@@ -1516,7 +1543,7 @@ func _on_spawn_requested(slot: int, type: String) -> void:
 	_gate_used[gate.gate_id] = Time.get_ticks_msec()
 	if type == "crusher":
 		delay = 3.0
-		sim.event.emit("toast", {"text": "RAJA IBLIS datang dari %s!" % gate.gate_id, "sound": "boss", "to": 0})
+		sim.event.emit("toast", {"text": ["say.boss", [["gate." + gate.gate_id]]], "sound": "boss", "to": 0})
 	_marker_index += 1
 	_spawns.append({"slot": slot, "type": type, "gate": gate, "delay": delay, "marker": _marker_index, "match": sim.match_id})
 
@@ -1833,7 +1860,7 @@ func _hud_info(delta: float) -> Dictionary:
 	var touch = hud.touch
 	if phase == "COUNTDOWN":
 		var mine: bool = view["peers"].get(my_id, {}).get("ready", false)
-		info["overlay"] = {"time": "Mulai dalam %s" % format_time(left), "cancel": mine}
+		info["overlay"] = {"time": Txt.t("lobby.starts", [format_time(left)]), "cancel": mine}
 	if not watching and (not in_match or not players.has(my_id)):
 		info["menu"] = _menu_data()
 		touch.shown = {}
@@ -1841,8 +1868,8 @@ func _hud_info(delta: float) -> Dictionary:
 	var peers: Dictionary = view["peers"]
 	var me := my_data()
 	if watching:
-		info["wave"] = "ARENA • %s" % ("WAVE %d" % view["wave"] if phase == "WAVE" else ("PERSIAPAN" if phase == "PREPARE" else "JEDA"))
-		info["center"] = "Menonton %s" % peers.get(spectate_target, {}).get("name", "")
+		info["wave"] = Txt.t("hud.watch_wave", [view["wave"]]) if phase == "WAVE" else Txt.t("hud.watch_prepare" if phase == "PREPARE" else "hud.watch_break")
+		info["center"] = Txt.t("hud.watching", [peers.get(spectate_target, {}).get("name", "")])
 		info["watch_return"] = true
 		shown["spec_prev"] = true
 		shown["spec_next"] = true
@@ -1860,9 +1887,9 @@ func _hud_info(delta: float) -> Dictionary:
 			var d: Dictionary = view["players"][id]
 			var note := ""
 			if d["life"] == "down":
-				note = "TUMBANG %d" % int(ceil(d["down_left"]))
+				note = Txt.t("hud.down_short", [int(ceil(d["down_left"]))])
 			elif d["life"] == "dead":
-				note = "GUGUR"
+				note = Txt.t("hud.dead_short")
 			squad.append({"name": peers.get(id, {}).get("name", "?"), "hp": d["hp"], "note": note, "color": players[id].suit_color().lightened(0.25) if players.has(id) else Color.GRAY})
 		var panel := {"hp": me["hp"], "stamina": p.stamina, "squad": squad, "clock": format_time(view["active_time"]), "cash": me["cash"]}
 		info["panel"] = panel
@@ -1871,64 +1898,67 @@ func _hud_info(delta: float) -> Dictionary:
 			panel["left"] = view["remaining"]
 		match phase:
 			"PREPARE":
-				info["wave"] = "BERSIAP • %d" % left
+				info["wave"] = Txt.t("hud.prepare", [left])
 			"WAVE":
-				info["wave"] = "WAVE %d  •  %d TERSISA" % [view["wave"], view["remaining"]]
 				if view.get("rush", false):
-					info["banner"] = "SKIP WAVE AKTIF • iblis datang terus"
+					info["banner"] = Txt.t("hud.rush")
 			"SHOP":
-				info["wave"] = "WAVE %d BERSIH" % view["wave"]
-				info["banner"] = "Belanja %d dtk%s" % [left, "" if touch.enabled else "  —  tekan B"]
+				info["wave"] = Txt.t("hud.cleared", [view["wave"]])
+				info["banner"] = Txt.t("hud.shop" if touch.enabled else "hud.shop_key", [left])
 				if view["wave"] + 1 in [5, 10] and left <= 5:
-					info["banner"] = "GERBANG %s TERBUKA DALAM %d" % ["TIMUR G3" if view["wave"] + 1 == 5 else "BARAT G4", left]
+					info["banner"] = Txt.t("hud.gate_east" if view["wave"] + 1 == 5 else "hud.gate_west", [left])
 				shown["shop"] = true
 			"RESULTS":
-				info["wave"] = "SELESAI"
+				info["wave"] = Txt.t("hud.finished")
 		if view["boss_max"] > 0:
 			panel["boss"] = float(view["boss_hp"]) / view["boss_max"]
 		var weapon: String = me["slot"]
 		panel["title"] = info.get("wave", "")
-		panel["weapon"] = Cfg.WEAPONS[weapon]["name"]
+		panel["weapon"] = Txt.weapon(weapon)
+		panel["melee"] = weapon == "knife"
 		panel["tier_no"] = me.get("tier", 0)
 		panel["gun"] = maxi(0, Cfg.TIERS.find(weapon))
 		if phase in ["PREPARE", "WAVE", "SHOP"] and me["life"] == "active":
 			var tier: int = me.get("tier", 0)
 			var next := MatchSim.next_weapon(me)
 			if next == "":
-				info["upgrade"] = "SENJATA MAKSIMAL"
+				info["upgrade"] = Txt.t("hud.max")
 				info["upgrade_ok"] = false
 			else:
 				var price: int = Cfg.WEAPONS[next]["price"]
 				info["upgrade_ok"] = me["cash"] >= price
-				info["upgrade"] = "UPGRADE: %s  •  %d koin  [Q]" % [Cfg.WEAPONS[next]["name"], price]
+				info["upgrade"] = Txt.t("hud.upgrade", [Txt.weapon(next).to_upper(), price])
 				shown["upgrade"] = true
-				touch.labels["upgrade"] = "NAIK\n%d" % price if info["upgrade_ok"] else "%d" % price
+				touch.labels["upgrade"] = str(price)
+				touch.glowing["upgrade"] = info["upgrade_ok"]
 		if phase in ["WAVE", "SHOP"] and me["life"] == "active":
 			shown["skip"] = true
 			info["rush"] = view.get("rush", false)
-			touch.labels["skip"] = "STOP" if info["rush"] else "SKIP"
+			touch.glowing["skip"] = info["rush"]
+			touch.labels["skip"] = Txt.t("touch.stop" if info["rush"] else "touch.skip")
 		if me["life"] == "active":
 			info["crosshair"] = true
 			for key in ["fire", "ads", "knife", "pistol", "sprint"]:
 				shown[key] = true
 			if me["primary"] != "":
 				shown["primary"] = true
-				touch.labels["primary"] = Cfg.WEAPONS[me["primary"]]["name"].to_upper()
+				touch.primary_tier = maxi(0, Cfg.TIERS.find(me["primary"]))
+				touch.labels["primary"] = Txt.weapon(me["primary"]).to_upper()
 			var ally := _downed_ally()
 			if me["target"] != 0 and view["players"].has(me["target"]):
 				info["progress"] = view["players"][me["target"]]["revive_prog"] / Cfg.REVIVE_TIME
-				info["prompt"] = "Menolong... %.1f dtk" % (Cfg.REVIVE_TIME - view["players"][me["target"]]["revive_prog"])
+				info["prompt"] = Txt.t("hud.helping", [Cfg.REVIVE_TIME - view["players"][me["target"]]["revive_prog"]])
 				shown["interact"] = true
 			elif ally != 0:
-				info["prompt"] = "%sTahan untuk menolong %s" % ["" if touch.enabled else "[E] ", peers.get(ally, {}).get("name", "")]
+				info["prompt"] = Txt.t("hud.help" if touch.enabled else "hud.help_key", [peers.get(ally, {}).get("name", "")])
 				shown["interact"] = true
 		elif me["life"] == "down":
-			info["center"] = "TUMBANG • %d dtk" % int(ceil(me["down_left"]))
+			info["center"] = Txt.t("hud.down", [int(ceil(me["down_left"]))])
 			if me["helper"] != 0:
-				info["center"] = "Sedang ditolong"
+				info["center"] = Txt.t("hud.helped")
 				info["progress"] = me["revive_prog"] / Cfg.REVIVE_TIME
 		else:
-			info["center"] = "Gugur. Menonton %s • kembali saat jeda" % peers.get(spectate_target, {}).get("name", "")
+			info["center"] = Txt.t("hud.dead", [peers.get(spectate_target, {}).get("name", "")])
 			shown["spec_prev"] = true
 			shown["spec_next"] = true
 		# Panah untuk maksimal tiga musuh terakhir.
@@ -1955,13 +1985,14 @@ func _menu_data() -> Dictionary:
 	var lan: bool = mode != "solo" or connecting
 	var best_record: Dictionary = profile.data["best_solo"]
 	var d := {"lan": lan, "rows": [], "name": str(profile.data["settings"]["player_name"]),
-		"record": "Rekor %d wave%s" % [best_record["completed"], " • %s" % format_time(best_record["active_ms"] / 1000.0) if best_record["completed"] > 0 else ""], "primary": "Siap", "action": "ready", "style": "go", "enabled": true,
-		"error": net_error, "retry": net_error != "" and last_ip != "" and mode == "solo" and not connecting,
+		"record": Txt.t("lobby.record_time", [best_record["completed"], format_time(best_record["active_ms"] / 1000.0)]) if best_record["completed"] > 0 else Txt.t("lobby.record_none"),
+		"primary": Txt.t("lobby.ready"), "action": "ready", "style": "go", "enabled": true,
+		"error": Txt.say(net_error), "retry": not net_error.is_empty() and last_ip != "" and mode == "solo" and not connecting,
 		"cancel_connect": connecting, "leave": mode != "solo",
-		"session": "OFFLINE" if not lan else ("Menghubungkan..." if connecting else "LAN • %s" % ("Host" if mode == "host" else "Terhubung"))}
+		"session": Txt.t("lobby.offline" if not lan else ("lobby.connecting" if connecting else ("lobby.session_host" if mode == "host" else "lobby.session_joined")))}
 	if connecting or view.is_empty():
-		d.merge({"title": "Sesi LAN", "status": "Menghubungkan ke %s:%d" % [last_ip, last_port] if connecting else "Memuat data sesi...",
-			"primary": "Menghubungkan..." if connecting else "Memuat...", "enabled": false}, true)
+		d.merge({"title": Txt.t("lobby.lan_title"), "status": Txt.t("lan.connecting", [last_ip, last_port]) if connecting else Txt.t("lobby.loading"),
+			"primary": Txt.t("lobby.connecting" if connecting else "loading"), "enabled": false}, true)
 		d["cancel_connect"] = connecting
 		return d
 	var peers: Dictionary = view["peers"]
@@ -1981,49 +2012,49 @@ func _menu_data() -> Dictionary:
 		if peers[id]["ready"]:
 			count += 1
 	if not lan:
-		d["title"] = "Bermain sendiri"
-		d["status"] = "Offline"
-		d["info"] = "Mulai 5 detik setelah siap"
+		d["title"] = Txt.t("lobby.solo_title")
+		d["status"] = Txt.t("lobby.solo_status")
+		d["info"] = Txt.t("lobby.solo_info")
 	else:
-		d["title"] = "TIM"
+		d["title"] = Txt.t("lobby.team")
 		d["count"] = "%d / %d" % [peers.size(), Cfg.MAX_PLAYERS]
-		d["status"] = "%d bermain • %d di lobby" % [members.size(), peers.size() - members.size()] if running else "%d siap" % count
+		d["status"] = Txt.t("lobby.running", [members.size(), peers.size() - members.size()]) if running else Txt.t("lobby.ready_count", [count])
 		for id in ids:
 			var ok: bool = members.has(id) if running else peers[id]["ready"]
-			var state := "Siap" if ok else "Menunggu"
+			var state := "ready" if ok else "waiting"
 			if running:
-				state = "Bermain" if ok else ("Menonton" if id == my_id and watching else "Di lobby")
+				state = "playing" if ok else ("watching" if id == my_id and watching else "lobby")
 			var tags := PackedStringArray()
 			if id == 1:
-				tags.append("Host")
+				tags.append(Txt.t("lobby.tag_host"))
 			if id == my_id:
-				tags.append("Kamu")
-			d["rows"].append({"id": id, "name": peers[id]["name"], "tag": " • ".join(tags), "state": state, "ok": ok})
+				tags.append(Txt.t("lobby.tag_me"))
+			d["rows"].append({"id": id, "name": peers[id]["name"], "tag": " • ".join(tags), "state": Txt.t("lobby.state_" + state), "ok": ok})
 		if mode == "host":
 			var ip := _local_ip()
-			d["info"] = "IP host %s  port %d" % [ip, last_port] if ip != "" else "Alamat LAN belum tersedia"
+			d["info"] = Txt.t("lobby.host_ip", [ip, last_port]) if ip != "" else Txt.t("lan.no_ip")
 	if phase in ["LOBBY", "COUNTDOWN"]:
 		if phase == "COUNTDOWN":
-			d["countdown"] = "Mulai dalam %s" % format_time(ceil(view["time_left"]))
+			d["countdown"] = Txt.t("lobby.starts", [format_time(ceil(view["time_left"]))])
 		if _ready_pending != -1:
-			d["primary"] = "Memperbarui..."
+			d["primary"] = Txt.t("lobby.updating")
 			d["enabled"] = false
 		elif am_ready:
-			d["primary"] = "Batal Siap"
+			d["primary"] = Txt.t("lobby.unready")
 			d["style"] = "cancel"
 		return d
-	var stage := "Persiapan arena" if phase == "PREPARE" else ("Wave %d" % view["wave"] if phase != "RESULTS" else "Hasil pertandingan")
-	d["countdown"] = "Arena dipakai • %s" % stage
+	var stage := Txt.t("lobby.stage_prepare") if phase == "PREPARE" else (Txt.t("lobby.stage_wave", [view["wave"]]) if phase != "RESULTS" else Txt.t("lobby.stage_results"))
+	d["countdown"] = Txt.t("lobby.busy", [stage])
 	d["style"] = "cancel"
 	if returned and members.has(my_id):
-		d["primary"] = "Menunggu sesi selesai"
+		d["primary"] = Txt.t("lobby.wait_end")
 		d["enabled"] = false
 	elif phase != "RESULTS" and not members.is_empty():
-		d["primary"] = "Tonton"
+		d["primary"] = Txt.t("lobby.watch")
 		d["action"] = "watch"
 		d["style"] = "go"
 	else:
-		d["primary"] = "Menunggu pemain aktif"
+		d["primary"] = Txt.t("lobby.wait_players")
 		d["enabled"] = false
 	return d
 
@@ -2032,6 +2063,9 @@ func _menu_data() -> Dictionary:
 
 func apply_settings() -> void:
 	var s: Dictionary = profile.data["settings"]
+	if Txt.lang != s["language"]:
+		Txt.set_language(s["language"])
+		Txt.refresh(get_tree())
 	audio.apply_volumes(s["master"], s["music"], s["effects"])
 	touch_ui = DisplayServer.is_touchscreen_available() and OS.has_feature("mobile") or s["force_touch"]
 	Input.emulate_touch_from_mouse = s["force_touch"] and not OS.has_feature("mobile")
@@ -2063,9 +2097,20 @@ func save_settings() -> void:
 
 
 func reset_settings() -> void:
+	var language: String = profile.data["settings"]["language"]
 	profile.data["settings"] = ProfileStore.defaults()["settings"]
+	profile.data["settings"]["language"] = language
 	apply_settings()
 	hud.open("settings")
+
+
+## Ganti bahasa seketika dan simpan pilihannya.
+func set_language(value: String) -> void:
+	profile.data["settings"]["language"] = value if Txt.LANGS.has(value) else "id"
+	apply_settings()
+	profile.save()
+	if hud.modal_name == "settings":
+		hud.open("settings")
 
 
 func begin_layout_edit() -> void:

@@ -14,32 +14,33 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
-	multiplayer.connection_failed.connect(func(): game.go_solo("Gagal terhubung ke host", true))
-	multiplayer.server_disconnected.connect(func(): game.go_solo("Host keluar. Kembali ke lobby lokal.", true))
+	multiplayer.connection_failed.connect(func(): game.go_solo(["net.fail"], true))
+	multiplayer.server_disconnected.connect(func(): game.go_solo(["net.host_left"], true))
 
 
-func host(port: int) -> String:
+## Mengembalikan pesan galat, atau [] bila berhasil.
+func host(port: int) -> Array:
 	close()
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(port, Cfg.MAX_PLAYERS - 1)
 	if err != OK:
-		return "Tidak bisa membuka port %d (%s)" % [port, error_string(err)]
+		return ["net.port", [port]]
 	multiplayer.multiplayer_peer = peer
 	connected = true
-	return ""
+	return []
 
 
-func join(ip: String, port: int) -> String:
+func join(ip: String, port: int) -> Array:
 	close()
 	if not ip.is_valid_ip_address() and ip != "localhost":
-		return "Alamat IP tidak valid"
+		return ["net.bad_ip"]
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(ip, port)
 	if err != OK:
-		return "Tidak bisa menghubungi (%s). Periksa izin jaringan." % error_string(err)
+		return ["net.no_reach"]
 	multiplayer.multiplayer_peer = peer
 	_joining = JOIN_TIMEOUT
-	return ""
+	return []
 
 
 func close() -> void:
@@ -56,7 +57,7 @@ func _process(delta: float) -> void:
 	if _joining > 0.0:
 		_joining -= delta
 		if _joining <= 0.0:
-			game.go_solo("Waktu habis saat menghubungkan", true)
+			game.go_solo(["net.timeout"], true)
 
 
 func _on_peer_connected(_id: int) -> void:
@@ -79,9 +80,9 @@ func hello(protocol: int, build: String, player_name: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	var reason := ""
 	if protocol != Cfg.PROTOCOL or build != Cfg.BUILD:
-		reason = "Versi berbeda (host %s)" % Cfg.BUILD
+		reason = "net.version"
 	elif accepted.size() >= Cfg.MAX_PLAYERS - 1:
-		reason = "Sesi penuh"
+		reason = "net.full"
 	if reason != "":
 		reject.rpc_id(id, reason)
 		return
@@ -99,7 +100,7 @@ func welcome() -> void:
 
 @rpc("authority", "reliable")
 func reject(reason: String) -> void:
-	game.go_solo.call_deferred(reason, true)
+	game.go_solo.call_deferred([reason], true)
 
 
 @rpc("any_peer", "reliable")

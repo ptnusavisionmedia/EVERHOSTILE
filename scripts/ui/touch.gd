@@ -4,25 +4,27 @@ extends Control
 signal pressed(action: String)
 signal released(action: String)
 
-## posisi ternormalisasi dalam area aman, diameter dp, label
+## posisi ternormalisasi dalam area aman, diameter dp, kunci teks
 const DEFS := {
 	"stick": [Vector2(0.15, 0.74), 112.0, ""],
-	"fire": [Vector2(0.88, 0.68), 72.0, "TEMBAK"],
-	"fire_left": [Vector2(0.07, 0.40), 56.0, "TEMBAK"],
-	"ads": [Vector2(0.90, 0.43), 54.0, "BIDIK"],
-	"interact": [Vector2(0.73, 0.56), 58.0, "AKSI"],
-	"sprint": [Vector2(0.27, 0.52), 48.0, "LARI"],
-	"knife": [Vector2(0.39, 0.92), 48.0, "PISAU"],
-	"pistol": [Vector2(0.50, 0.92), 48.0, "PISTOL"],
-	"primary": [Vector2(0.61, 0.92), 48.0, "UTAMA"],
-	"shop": [Vector2(0.77, 0.27), 54.0, "BELANJA"],
-	"ready": [Vector2(0.50, 0.74), 72.0, "SIAP"],
+	"fire": [Vector2(0.88, 0.68), 72.0, "touch.fire"],
+	"fire_left": [Vector2(0.07, 0.40), 56.0, "touch.fire"],
+	"ads": [Vector2(0.90, 0.43), 54.0, "touch.ads"],
+	"interact": [Vector2(0.73, 0.56), 58.0, "touch.interact"],
+	"sprint": [Vector2(0.27, 0.52), 48.0, "touch.sprint"],
+	"knife": [Vector2(0.39, 0.92), 48.0, "touch.knife"],
+	"pistol": [Vector2(0.50, 0.92), 48.0, "touch.pistol"],
+	"primary": [Vector2(0.61, 0.92), 48.0, "touch.primary"],
+	"shop": [Vector2(0.77, 0.27), 54.0, "touch.shop"],
+	"ready": [Vector2(0.50, 0.74), 72.0, "touch.ready"],
 	"spec_prev": [Vector2(0.40, 0.78), 56.0, "<"],
 	"spec_next": [Vector2(0.60, 0.78), 56.0, ">"],
-	"skip": [Vector2(0.30, 0.08), 56.0, "SKIP"],
-	"upgrade": [Vector2(0.70, 0.08), 60.0, "NAIK"],
-	"menu": [Vector2(0.84, 0.07), 48.0, "MENU"],
+	"skip": [Vector2(0.30, 0.08), 56.0, "touch.skip"],
+	"upgrade": [Vector2(0.70, 0.08), 60.0, "touch.upgrade"],
+	"menu": [Vector2(0.84, 0.07), 48.0, "touch.menu"],
 }
+
+const UI := preload("res://scripts/ui/ui_kit.gd")
 
 var enabled := false
 var editing := false
@@ -34,6 +36,8 @@ var left_handed := false
 var floating_stick := false
 var safe := Rect2()
 var labels := {}                     # label kontekstual
+var glowing := {}                    # tombol yang sedang menyala
+var primary_tier := 1
 var shown := {"stick": true, "menu": true}
 
 var move_vector := Vector2.ZERO
@@ -211,7 +215,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if not enabled or blocked:
 		return
-	var font := get_theme_default_font()
+	var font := UI.font(false, 1)
 	for id in DEFS:
 		if not (shown.get(id, false) or editing):
 			continue
@@ -230,9 +234,25 @@ func _draw() -> void:
 			continue
 		var active: bool = held(id)
 		var main: bool = id.begins_with("fire")
-		draw_circle(c, r, Color(1.0, 0.68, 0.22, opacity) if active else (Color(0.62, 0.13, 0.10, opacity * 0.9) if main else Color(0.035, 0.045, 0.065, opacity * 0.85)), true, -1.0, true)
-		draw_arc(c, r, 0, TAU, 48, Color(1.0, 0.68, 0.22, opacity) if main else Color(1, 1, 1, opacity * 0.4), 3.0 if main else 1.5, true)
-		draw_arc(c, r * 0.88, -PI * 0.85, -PI * 0.15, 20, Color(1, 1, 1, opacity * 0.22), 2.0, true)
-		var text: String = labels.get(id, DEFS[id][2])
-		var fs := int(clampf(r * 0.34, 12.0, 26.0))
-		draw_string(font, c + Vector2(-r, fs * 0.36), text, HORIZONTAL_ALIGNMENT_CENTER, r * 2, fs, Color(1, 1, 1, minf(1.0, opacity + 0.3)))
+		var ready: bool = active or glowing.get(id, false)
+		var ink := Color(0.08, 0.09, 0.11, minf(1.0, opacity + 0.35)) if ready else Color(1, 1, 1, minf(1.0, opacity + 0.3))
+		draw_circle(c, r, Color(1.0, 0.69, 0.18, opacity) if ready else (Color(0.70, 0.13, 0.10, opacity * 0.9) if main else Color(0.05, 0.065, 0.085, opacity * 0.85)), true, -1.0, true)
+		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, opacity * (0.75 if main else 0.4)), 2.5 if main else 1.5, true)
+		draw_arc(c, r * 0.9, -PI * 0.85, -PI * 0.15, 20, Color(1, 1, 1, opacity * 0.2), 2.0, true)
+		var at := c - Vector2(0, r * 0.18)
+		match id:
+			"pistol":
+				UI.gun(self, at - Vector2(20, 11) * r / 38.0, 0, r / 38.0, ink)
+			"primary":
+				UI.gun(self, at - Vector2(43, 8) * r / 72.0, primary_tier, r / 72.0, ink)
+			"spec_prev", "spec_next":
+				UI.icon(self, id, c, r * 0.5, ink)
+				continue
+			_:
+				UI.icon(self, "fire" if main else ("stop" if id == "skip" and ready else id), at, r * (0.46 if main else 0.38), ink)
+		var text: String = labels.get(id, Txt.t(DEFS[id][2]))
+		var fs := int(clampf(r * 0.27, 11.0, 24.0))
+		# Teks panjang dikecilkan agar tetap di dalam lingkaran.
+		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var px := mini(fs, int(fs * r * 1.45 / maxf(1.0, wide)))
+		draw_string(font, c + Vector2(-r, r * 0.62), text, HORIZONTAL_ALIGNMENT_CENTER, r * 2, px, ink)

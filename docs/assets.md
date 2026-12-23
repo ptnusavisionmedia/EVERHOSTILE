@@ -7,9 +7,11 @@
 | Cahaya arena `assets/arena_*.png` | dihitung `tools/bake_arena.gd` | buatan sendiri |
 | Animasi | prosedural di script | buatan sendiri |
 | Suara `assets/sfx` dan musik `assets/music` | rekaman CC0, diolah `tools/make_sounds.py` | lihat tabel di bawah |
+| Panel dan tombol `assets/ui` | dibuat `tools/make_ui.py` | buatan sendiri |
 | Ikon tombol | digambar lewat script | buatan sendiri |
 | Ikon aplikasi `icon.svg` | ikon bawaan proyek baru Godot | logo Godot, ganti sebelum rilis |
-| Font | font bawaan Godot | mengikuti lisensi Godot |
+| Font judul dan tombol `assets/fonts/Oswald-*.ttf` | Oswald, The Oswald Project Authors; salinan yang sudah ada di PC pengembang (folder font Roblox), lisensi dibaca dari berkasnya | SIL OFL 1.1, teks lisensi disertakan |
+| Font isi | font bawaan Godot | mengikuti lisensi Godot |
 | Engine | Godot 4.7.2 | MIT |
 
 ## Sumber suara dan musik

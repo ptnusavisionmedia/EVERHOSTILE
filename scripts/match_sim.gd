@@ -47,7 +47,8 @@ func _set_phase(p: String, duration: float = 0.0) -> void:
 	phase_changed.emit(p)
 
 
-func _say(text: String, sound: String = "", to: int = 0) -> void:
+## Pesan dikirim sebagai [kunci, isi] agar tiap pemain membacanya dalam bahasanya sendiri.
+func _say(text: Array, sound: String = "", to: int = 0) -> void:
 	event.emit("toast", {"text": text, "sound": sound, "to": to})
 
 
@@ -154,7 +155,7 @@ func start_wave(number: int) -> void:
 	_wave_end = {wave: _spawned_total}
 	_spawn_timer = 0.5
 	_set_phase("WAVE")
-	_say("Wave %d dimulai" % wave, "wave")
+	_say(["say.wave_start", [wave]], "wave")
 
 
 func reset_to_lobby() -> void:
@@ -227,7 +228,7 @@ func _tick_down(delta: float) -> void:
 				players[pl["helper"]]["target"] = 0
 			pl["helper"] = 0
 			pl["life"] = "dead"
-			_say("%s gugur" % pl["name"], "down")
+			_say(["say.dead", [pl["name"]]], "down")
 	_check_defeat()
 
 
@@ -240,9 +241,9 @@ func set_rush(id: int, value: bool) -> bool:
 		return false
 	rush = value
 	if not rush:
-		_say("Skip wave dimatikan. Habisi sisa iblis untuk jeda", "clear")
+		_say(["say.rush_off"], "clear")
 		return true
-	_say("%s menyalakan SKIP WAVE: iblis datang terus!" % players[id]["name"], "siren")
+	_say(["say.rush_on", [players[id]["name"]]], "siren")
 	if phase == "SHOP":
 		start_wave(wave + 1)
 	elif wave <= completed + 1:
@@ -257,7 +258,7 @@ func _append_wave() -> void:
 	queue.append_array(more)
 	_spawned_total += more.size()
 	_wave_end[wave] = _spawned_total
-	_say("Wave %d datang" % wave, "wave")
+	_say(["say.wave_next", [wave]], "wave")
 
 
 ## Saat skip wave, wave lama dianggap bersih setelah iblis sejumlah itu mati.
@@ -267,7 +268,7 @@ func _pass_stacked_waves() -> void:
 		for id in players:
 			if players[id]["life"] == "dead":
 				_respawn(players[id])
-		_say("Wave %d lewat. Bonus +%d" % [completed, bonus], "clear")
+		_say(["say.wave_passed", [completed, bonus]], "clear")
 
 
 func _reward_wave(number: int) -> int:
@@ -356,7 +357,7 @@ func _check_defeat() -> bool:
 		return false
 	if not active_ids().is_empty():
 		return false
-	_end_match("Tim gugur")
+	_end_match(["end.team" if players.size() > 1 else "end.solo"])
 	return true
 
 
@@ -379,14 +380,14 @@ func _check_clear() -> void:
 		elif pl["life"] == "dead":
 			_respawn(pl)
 	_set_phase("SHOP", Cfg.SHOP_TIME)
-	_say("Wave %d bersih. Bonus +%d" % [wave, bonus], "clear")
+	_say(["say.wave_cleared", [wave, bonus]], "clear")
 	if wave + 1 == 5:
-		_say("Gerbang timur G3 terbuka pada wave berikutnya", "siren")
+		_say(["say.gate_east"], "siren")
 	elif wave + 1 == 10:
-		_say("Gerbang barat G4 terbuka pada wave berikutnya", "siren")
+		_say(["say.gate_west"], "siren")
 
 
-func _end_match(reason: String) -> void:
+func _end_match(reason: Array) -> void:
 	var rows := {}
 	for id in players:
 		rows[id] = {"name": players[id]["name"], "kills": players[id]["kills"], "assists": players[id]["assists"]}
@@ -402,7 +403,7 @@ func _end_match(reason: String) -> void:
 
 
 ## Gangguan teknis (semua rute rusak): kembali ke lobby tanpa menyentuh rekor.
-func abort_match(reason: String) -> void:
+func abort_match(reason: Array) -> void:
 	_say(reason, "deny")
 	reset_to_lobby()
 
@@ -464,7 +465,7 @@ func damage_player(id: int, amount: int) -> bool:
 			pl["down_left"] = Cfg.DOWN_TIME
 			pl["helper"] = 0
 			pl["revive_prog"] = 0.0
-			_say("%s tumbang!" % pl["name"], "down")
+			_say(["say.down", [pl["name"]]], "down")
 		_check_defeat()
 	return true
 
@@ -482,7 +483,7 @@ func start_revive(helper_id: int, target_id: int) -> bool:
 	if h["life"] != "active" or t["life"] != "down" or h["target"] != 0:
 		return false
 	if t["helper"] != 0:
-		_say("Sedang ditolong rekan lain", "deny", helper_id)
+		_say(["say.busy_help"], "deny", helper_id)
 		return false
 	t["helper"] = helper_id
 	t["revive_prog"] = 0.0
@@ -509,7 +510,7 @@ func _revive(t: Dictionary) -> void:
 	t["life"] = "active"
 	t["hp"] = 40
 	t["invuln"] = Cfg.REVIVE_INVULN
-	_say("%s bangkit" % t["name"], "revive")
+	_say(["say.revived", [t["name"]]], "revive")
 
 
 # --- Senjata ---------------------------------------------------------------
@@ -524,7 +525,7 @@ func switch_slot(id: int, slot: String) -> bool:
 	if slot == "primary":
 		weapon = pl["primary"]
 		if weapon == "":
-			_say("Belum punya senjata utama", "deny", id)
+			_say(["say.no_primary"], "deny", id)
 			return false
 	if weapon != "knife" and not pl["weapons"].has(weapon):
 		return false
@@ -566,7 +567,7 @@ func upgrade_weapon(id: int, from_tier: int) -> bool:
 		return false
 	var price: int = Cfg.WEAPONS[next]["price"]
 	if pl["cash"] < price:
-		_say("Koin kurang %d untuk %s" % [price - pl["cash"], Cfg.WEAPONS[next]["name"]], "deny", id)
+		_say(["say.short", [price - pl["cash"], ["weapon." + next]]], "deny", id)
 		return false
 	pl["cash"] -= price
 	pl["tier"] += 1
@@ -574,29 +575,29 @@ func upgrade_weapon(id: int, from_tier: int) -> bool:
 	pl["primary"] = next
 	pl["slot"] = next
 	pl["cd"] = Cfg.EQUIP_TIME
-	_say("Senjata naik ke tahap %d: %s" % [pl["tier"] + 1, Cfg.WEAPONS[next]["name"]], "buy", id)
+	_say(["say.weapon_up", [pl["tier"] + 1, ["weapon." + next]]], "buy", id)
 	return true
 
 
 # --- Toko ------------------------------------------------------------------
 
-## Mengembalikan alasan penolakan, atau "" bila boleh dibeli.
-static func buy_block(pl: Dictionary, item: String) -> String:
+## Mengembalikan pesan alasan penolakan, atau [] bila boleh dibeli.
+static func buy_block(pl: Dictionary, item: String) -> Array:
 	if item == "heal":
 		if pl["hp"] >= 100:
-			return "HP penuh"
+			return ["shop.full"]
 	elif item == "upgrade1":
 		if pl["upgrade"] >= 1:
-			return "Sudah dimiliki"
+			return ["shop.owned"]
 	elif item == "upgrade2":
 		if pl["upgrade"] >= 2:
-			return "Sudah dimiliki"
+			return ["shop.owned"]
 		if pl["upgrade"] < 1:
-			return "Butuh Upgrade I"
+			return ["shop.need1"]
 	var price := price_of(pl, item)
 	if pl["cash"] < price:
-		return "Kurang %d" % (price - pl["cash"])
-	return ""
+		return ["shop.short", [price - pl["cash"]]]
+	return []
 
 
 static func price_of(pl: Dictionary, item: String) -> int:
@@ -605,16 +606,16 @@ static func price_of(pl: Dictionary, item: String) -> int:
 
 func buy(id: int, item: String, request_id: String, for_match: int, for_seq: int) -> Dictionary:
 	if not players.has(id) or not Cfg.PRICES.has(item):
-		return {"ok": false, "msg": "Permintaan tidak sah"}
+		return {"ok": false, "msg": ["shop.invalid"]}
 	var pl: Dictionary = players[id]
 	if for_match != match_id:
-		return {"ok": false, "msg": "Sesi sudah berganti"}
+		return {"ok": false, "msg": ["shop.changed"]}
 	if pl["requests"].has(request_id):
 		return pl["requests"][request_id]
 	if phase != "SHOP" or for_seq != phase_seq or time_left <= 0.0:
-		return {"ok": false, "msg": "Waktu belanja habis"}
+		return {"ok": false, "msg": ["shop.closed"]}
 	var block := buy_block(pl, item)
-	if block != "":
+	if not block.is_empty():
 		return {"ok": false, "msg": block}
 	var price := price_of(pl, item)
 	pl["cash"] -= price
@@ -624,7 +625,7 @@ func buy(id: int, item: String, request_id: String, for_match: int, for_seq: int
 		pl["upgrade"] = 1
 	else:
 		pl["upgrade"] = 2
-	var result := {"ok": true, "msg": "%s dibeli" % Cfg.ITEM_NAMES[item] if price > 0 else "%s dipasang" % Cfg.ITEM_NAMES[item]}
+	var result := {"ok": true, "msg": ["shop.bought", [["item." + item]]]}
 	pl["requests"][request_id] = result
 	return result
 

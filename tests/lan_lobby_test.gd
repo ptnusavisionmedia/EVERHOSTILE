@@ -85,7 +85,7 @@ func run_host() -> void:
 		await wait(0.3)
 		check(not game.watching and game.hud.lobby.visible and game.sim.players.size() == 2, "LB10 host kembali ke menu")
 	await wait(10.0)
-	game.go_solo("selesai")
+	game.go_solo(["lan.left"])
 	await wait(0.5)
 
 

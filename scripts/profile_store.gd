@@ -6,7 +6,7 @@ const VERSION := 1
 
 var path := "user://profile.json"
 var data := {}
-var status := ""          # pesan untuk pemain bila ada masalah
+var status := ""          # kunci teks Txt untuk pemain bila ada masalah
 var read_only := false    # berkas dari versi lebih baru tidak ditimpa
 var dirty := false
 
@@ -22,6 +22,7 @@ static func defaults() -> Dictionary:
 			"touch_opacity": 0.6, "left_handed": false, "preset": "seimbang", "ui_scale": 1.0,
 			"high_contrast": false, "tap_revive": false, "hold_ads": false,
 			"left_fire": false, "floating_stick": false, "force_touch": false, "player_name": "Operator",
+			"language": "id",
 		},
 	}
 
@@ -37,12 +38,12 @@ func load_profile() -> void:
 	var parsed = _read(path)
 	if parsed == null:
 		DirAccess.copy_absolute(path, path + ".rusak")
-		status = "Profil rusak. Salinan disimpan, cadangan dipakai."
+		status = "profile.broken"
 		_apply(_read(path + ".bak"))
 		return
 	if int(parsed.get("version", 0)) > VERSION:
 		read_only = true
-		status = "Profil dari versi lebih baru. Tidak akan ditimpa."
+		status = "profile.newer"
 	_apply(parsed)
 
 
@@ -74,6 +75,8 @@ func _apply(src) -> void:
 			elif value != null and typeof(value) == typeof(current):
 				data["settings"][key] = value
 	var s: Dictionary = data["settings"]
+	if not Txt.LANGS.has(s["language"]):
+		s["language"] = "id"
 	s["look_sensitivity"] = clampf(s["look_sensitivity"], 0.1, 3.0)
 	s["ads_sensitivity"] = clampf(s["ads_sensitivity"], 0.1, 3.0)
 	s["fov"] = clampf(s["fov"], 60.0, 100.0)
@@ -96,19 +99,19 @@ func save() -> bool:
 	var file := FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
 		dirty = true
-		status = "Rekor belum tersimpan"
+		status = "profile.unsaved"
 		return false
 	file.store_string(JSON.stringify(data, "  "))
 	file.close()
 	if _read(tmp) == null:
 		dirty = true
-		status = "Rekor belum tersimpan"
+		status = "profile.unsaved"
 		return false
 	if _read(path) != null:
 		DirAccess.copy_absolute(path, path + ".bak")
 	if DirAccess.rename_absolute(tmp, path) != OK:
 		dirty = true
-		status = "Rekor belum tersimpan"
+		status = "profile.unsaved"
 		return false
 	dirty = false
 	status = ""

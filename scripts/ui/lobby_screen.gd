@@ -5,20 +5,17 @@ signal action(name: String)
 
 const Pages := preload("res://scripts/ui/pages.gd")
 const Stage := preload("res://scripts/ui/stage3d.gd")
-const Icon := preload("res://scripts/ui/nav_icon.gd")
+const UI := preload("res://scripts/ui/ui_kit.gd")
+const Glyph := preload("res://scripts/ui/glyph.gd")
 const View3D := preload("res://scripts/ui/view3d.gd")
 const TrainingPanel := preload("res://scripts/ui/training_panel.gd")
 
 const PAGES := ["home", "weapons", "training", "records"]
-const PAGE_NAMES := {"home": "Beranda", "weapons": "Senjata", "training": "Latihan", "records": "Rekor"}
 const SLIDE := 0.32
 
-const BASE := Color("101418")
-const PANEL := Color("1c242b")
-const LINE := Color("39444d")
-const WHITE := Color("f4f5f1")
-const SOFT := Color("bcc7cf")
-const AMBER := Color("ffae38")
+const WHITE := UI.WHITE
+const SOFT := UI.SOFT
+const AMBER := UI.AMBER
 const DARK_TEXT := Color("15191d")
 const OK := Color("9edcaf")
 const BAD := Color("ff9898")
@@ -39,7 +36,7 @@ var _margin: MarginContainer
 var _root: VBoxContainer
 var _header: HBoxContainer
 var _content: HBoxContainer
-var _nav: VBoxContainer
+var _nav: HBoxContainer
 var _side: VBoxContainer
 var _pager: Control
 var _panel: PanelContainer
@@ -57,7 +54,7 @@ var _notice := ""
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = _make_theme()
+	theme = UI.theme()
 	stage = Stage.new()
 	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(stage)
@@ -72,59 +69,65 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_margin.add_child(_root)
 
-	# Bilah atas: profil, logo, setelan.
+	# Bilah atas: logo, tab halaman, profil, bahasa, pengaturan.
 	_header = HBoxContainer.new()
 	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_header.add_theme_constant_override("separation", 10)
 	_root.add_child(_header)
+	var brand := HBoxContainer.new()
+	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	brand.add_theme_constant_override("separation", 10)
+	_header.add_child(brand)
+	var bar := ColorRect.new()
+	bar.color = UI.AMBER
+	bar.custom_minimum_size = Vector2(4, 30)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	brand.add_child(bar)
+	var logo := _label(brand, "logo", "EVERHOSTILE", 30, WHITE)
+	logo.add_theme_font_override("font", UI.font(true, 3))
+	logo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	logo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_nav = HBoxContainer.new()
+	_nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_nav.alignment = BoxContainer.ALIGNMENT_CENTER
+	_nav.add_theme_constant_override("separation", 2)
+	_header.add_child(_nav)
+	for id in PAGES:
+		var b := _button(_nav, id, "nav." + id)
+		for state in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(state, UI.flat(Color(1, 1, 1, 0.0 if state == "normal" else 0.08), 10))
+		b.set_meta("tab", true)
+		b.item_rect_changed.connect(_place_indicator.bind(false))
 	var profile := _button(_header, "profile", "")
-	profile.custom_minimum_size = Vector2(250, 60)
+	profile.add_theme_stylebox_override("normal", UI.box("glass", 8))
 	var badge := VBoxContainer.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-	badge.add_theme_constant_override("separation", -2)
+	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	badge.offset_left = 14
+	badge.alignment = BoxContainer.ALIGNMENT_CENTER
+	badge.add_theme_constant_override("separation", -3)
 	profile.add_child(badge)
-	_label(badge, "name", "", 19, WHITE).clip_text = true
-	_label(badge, "record", "", 13, AMBER)
-	var logo := _label(_header, "logo", "EVERHOSTILE", 30, WHITE)
-	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	logo.add_theme_color_override("font_shadow_color", AMBER.darkened(0.45))
-	logo.add_theme_constant_override("shadow_offset_y", 3)
-	var bold := FontVariation.new()
-	bold.base_font = ThemeDB.fallback_font
-	bold.variation_embolden = 1.1
-	bold.spacing_glyph = 3
-	logo.add_theme_font_override("font", bold)
-	var right := HBoxContainer.new()
-	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right.custom_minimum_size.x = 250
-	right.alignment = BoxContainer.ALIGNMENT_END
-	right.add_theme_constant_override("separation", 10)
-	_header.add_child(right)
-	_label(right, "session", "", 15, SOFT).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_button(right, "settings", "Setelan").custom_minimum_size.x = 120
+	var who := _label(badge, "name", "", 17, WHITE)
+	who.clip_text = true
+	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	who.add_theme_font_override("font", UI.font(false, 1))
+	var record := _label(badge, "record", "", 12, AMBER)
+	record.clip_text = true
+	record.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_button(_header, "language", "")
+	var gear := _button(_header, "settings", "")
+	Txt.bind(gear, "settings", "tooltip_text")
+	var glyph := Glyph.new("settings", 0, WHITE)
+	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	gear.add_child(glyph)
 
 	_content = HBoxContainer.new()
 	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override("separation", 16)
 	_root.add_child(_content)
-
-	# Menu samping dengan ikon.
-	_nav = VBoxContainer.new()
-	_nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_nav.alignment = BoxContainer.ALIGNMENT_CENTER
-	_nav.add_theme_constant_override("separation", 10)
-	_content.add_child(_nav)
-	for id in PAGES:
-		var b := _button(_nav, id, "")
-		b.custom_minimum_size = Vector2(92, 76)
-		b.tooltip_text = PAGE_NAMES[id]
-		var icon = Icon.new(id, PAGE_NAMES[id])
-		b.add_child(icon)
-		b.set_meta("icon", icon)
-		b.item_rect_changed.connect(_place_indicator.bind(false))
 
 	_pager = Control.new()
 	_pager.clip_contents = true
@@ -145,10 +148,13 @@ func _ready() -> void:
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 4)
 	_panel.add_child(_box)
+	_label(_box, "session", "", 13, AMBER)
 	var head := HBoxContainer.new()
 	_box.add_child(head)
-	_label(head, "title", "", 21, WHITE).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(head, "count", "", 21, AMBER)
+	var title := _label(head, "title", "", 24, WHITE)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_override("font", UI.font(true, 1))
+	_label(head, "count", "", 22, AMBER).add_theme_font_override("font", UI.font(true, 1))
 	_label(_box, "status", "", 15, SOFT)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -162,20 +168,22 @@ func _ready() -> void:
 	_label(_box, "error", "", 15, BAD, true)
 	var extra := HBoxContainer.new()
 	_box.add_child(extra)
-	for pair in [["cancel_connect", "Batal"], ["retry", "Coba Lagi"], ["leave", "Keluar Sesi"]]:
+	for pair in [["cancel_connect", "cancel"], ["retry", "lobby.retry"], ["leave", "lobby.leave"]]:
 		_button(extra, pair[0], pair[1]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var notice := _label(_side, "notice", "", 15, AMBER, true)
 	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	notice.max_lines_visible = 2
-	_label(_side, "countdown", "", 24, AMBER).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var countdown := _label(_side, "countdown", "", 26, AMBER)
+	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	countdown.add_theme_font_override("font", UI.font(false, 1))
 	var modes := HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 6)
 	_side.add_child(modes)
-	_button(modes, "solo", "Solo").size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(modes, "lan", "LAN").size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	primary = _button(_side, "primary", "Siap")
-	primary.add_theme_font_size_override("font_size", 30)
-	primary.add_theme_font_override("font", bold)
+	_button(modes, "solo", "solo").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(modes, "lan", "lan").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	primary = _button(_side, "primary", "")
+	primary.add_theme_font_size_override("font_size", 32)
+	primary.add_theme_font_override("font", UI.font(true, 2))
 
 	_indicator = ColorRect.new()
 	_indicator.color = AMBER
@@ -185,6 +193,16 @@ func _ready() -> void:
 	resized.connect(_relayout)
 	_relayout()
 	_tab("home", true)
+	add_to_group(Txt.LIVE)
+	retranslate()
+
+
+## Halaman yang menyusun teksnya sendiri disegarkan saat bahasa berganti.
+func retranslate() -> void:
+	buttons["language"].text = Txt.lang.to_upper()
+	buttons["language"].tooltip_text = Txt.t("set.language") + ": " + Txt.LANGS[Txt.lang]
+	if pages.has("records"):
+		pages["records"].update(game)
 
 
 ## Gradasi gelap di tepi layar agar teks terbaca di atas adegan 3D. Hanya menutupi
@@ -225,40 +243,6 @@ func _process(_delta: float) -> void:
 		stage.shift_px = (size.x * 0.5) - (_pager.global_position.x - global_position.x + _pager.size.x * 0.5)
 
 
-func _make_theme() -> Theme:
-	var t := Theme.new()
-	t.default_font_size = 18
-	t.set_color("font_color", "Label", WHITE)
-	t.set_constant("outline_size", "Label", 0)
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		var box := _box_style({"normal": Color(0.05, 0.07, 0.1, 0.72), "hover": Color(0.16, 0.19, 0.24, 0.85), "pressed": AMBER.darkened(0.25),
-			"focus": Color(0, 0, 0, 0), "disabled": Color(0.05, 0.06, 0.08, 0.7)}[state], Color(1, 1, 1, 0.16), 1)
-		if state == "focus":
-			box.border_color = WHITE
-			box.set_border_width_all(3)
-		t.set_stylebox(state, "Button", box)
-	t.set_color("font_color", "Button", WHITE)
-	t.set_color("font_disabled_color", "Button", SOFT.darkened(0.15))
-	var panel := _box_style(Color(0.05, 0.07, 0.1, 0.72), Color(1, 1, 1, 0.14), 1)
-	panel.border_width_top = 3
-	panel.border_color = Color(1.0, 0.68, 0.22, 0.55)
-	panel.shadow_color = Color(0, 0, 0, 0.4)
-	panel.shadow_size = 10
-	panel.set_content_margin_all(14)
-	t.set_stylebox("panel", "PanelContainer", panel)
-	return t
-
-
-func _box_style(color: Color, border: Color, width: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	box.border_color = border
-	box.set_border_width_all(width)
-	box.set_corner_radius_all(6)
-	box.set_content_margin_all(8)
-	return box
-
-
 func _label(parent: Node, id: String, text: String, font: int, color: Color, wrap := false) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -274,9 +258,10 @@ func _label(parent: Node, id: String, text: String, font: int, color: Color, wra
 	return l
 
 
-func _button(parent: Node, id: String, text: String) -> Button:
+func _button(parent: Node, id: String, key: String) -> Button:
 	var b := Button.new()
-	b.text = text
+	if key != "":
+		Txt.bind(b, key)
 	b.custom_minimum_size = Vector2(0, 48)
 	b.pressed.connect(func(): action.emit(_primary_action if id == "primary" else ("settings" if id == "profile" else id)))
 	parent.add_child(b)
@@ -303,8 +288,8 @@ func _place_indicator(animated: bool) -> void:
 	if _indicator == null or not buttons.has(page):
 		return
 	var b: Button = buttons[page]
-	var at: Vector2 = b.global_position - global_position + Vector2(-9, 12)
-	_indicator.size = Vector2(5, b.size.y - 24)
+	var at: Vector2 = b.global_position - global_position + Vector2(12, b.size.y - 4)
+	_indicator.size = Vector2(b.size.x - 24, 3)
 	if animated and not reduce_motion:
 		create_tween().tween_property(_indicator, "position", at, SLIDE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	else:
@@ -387,9 +372,14 @@ func _relayout() -> void:
 	_root.add_theme_constant_override("separation", 8 if compact else 14)
 	_side.custom_minimum_size.x = clampf(size.x * 0.28, 310.0, 380.0)
 	primary.custom_minimum_size.y = maxf(min_touch, 62.0 if compact else 80.0)
+	labels["logo"].add_theme_font_size_override("font_size", 22 if compact else 32)
+	buttons["profile"].custom_minimum_size = Vector2(130 if compact else 210, maxf(min_touch, 48.0 if compact else 58.0))
+	for id in ["language", "settings"]:
+		buttons[id].custom_minimum_size.x = maxf(min_touch, 48.0 if compact else 58.0)
 	for id in buttons:
 		if id in PAGES:
-			buttons[id].custom_minimum_size = Vector2(80 if compact else 96, maxf(min_touch, 66.0 if compact else 80.0))
+			buttons[id].custom_minimum_size = Vector2(0, maxf(min_touch, 48.0 if compact else 58.0))
+			buttons[id].add_theme_font_size_override("font_size", 16 if compact else 21)
 		elif not id in ["primary", "profile"]:
 			buttons[id].custom_minimum_size.y = min_touch
 
@@ -432,21 +422,14 @@ func render(d: Dictionary) -> void:
 
 func _tab(id: String, selected: bool) -> void:
 	var b: Button = buttons[id]
-	if b.has_meta("icon"):
-		b.get_meta("icon").set_selected(selected)
 	if b.get_meta("selected", false) == selected:
 		return
 	b.set_meta("selected", selected)
-	for state in ["normal", "hover"]:
-		if selected:
-			b.add_theme_stylebox_override(state, _box_style(AMBER, AMBER, 1) if not b.has_meta("icon") else _box_style(Color(0.2, 0.15, 0.05, 0.9), AMBER, 2))
-		else:
-			b.remove_theme_stylebox_override(state)
-	for key in ["font_color", "font_hover_color", "font_focus_color"]:
-		if selected:
-			b.add_theme_color_override(key, DARK_TEXT)
-		else:
-			b.remove_theme_color_override(key)
+	if not b.has_meta("tab"):
+		UI.paint(b, "on" if selected else "")
+		return
+	for key in ["font_color", "font_focus_color"]:
+		b.add_theme_color_override(key, AMBER if selected else WHITE)
 
 
 func _set_primary_style(style: String) -> void:
@@ -455,16 +438,8 @@ func _set_primary_style(style: String) -> void:
 	_primary_style = style
 	var go := style == "go"
 	for state in ["normal", "hover", "disabled"]:
-		var fill := Color("ffc21f") if go else Color(0.06, 0.07, 0.09, 0.85)
-		if state == "hover":
-			fill = fill.lightened(0.15)
-		elif state == "disabled":
-			fill = Color(0.12, 0.13, 0.15, 0.85)
-		var box := _box_style(fill, Color("fff0b0") if go else AMBER, 3)
-		box.skew = Vector2(0.18, 0)
-		box.shadow_color = Color(1.0, 0.62, 0.05, 0.45) if go and state != "disabled" else Color(0, 0, 0, 0.4)
-		box.shadow_size = 16
-		primary.add_theme_stylebox_override(state, box)
+		var kind := {"normal": "cta", "hover": "cta_hover", "disabled": "btn_off"} if go else {"normal": "btn_pick", "hover": "btn_hover", "disabled": "btn_off"}
+		primary.add_theme_stylebox_override(state, UI.box(kind[state]))
 	for key in ["font_color", "font_hover_color", "font_focus_color"]:
 		primary.add_theme_color_override(key, DARK_TEXT if go else AMBER)
 
@@ -518,7 +493,9 @@ func _make_row(id: int) -> Button:
 			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if i == 2:
 			l.add_theme_color_override("font_color", AMBER)
-			l.add_theme_font_size_override("font_size", 13)
+			l.add_theme_font_size_override("font_size", 12)
+		if i == 3:
+			l.add_theme_font_size_override("font_size", 14)
 		line.add_child(l)
 	_roster.add_child(b)
 	return b

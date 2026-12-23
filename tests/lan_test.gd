@@ -59,7 +59,12 @@ func phase() -> String:
 	return game.view.get("phase", "")
 
 
+func toast() -> String:
+	return game.hud._labels["toast"].text
+
+
 func run_host() -> void:
+	game.set_language("id")
 	game.host_lan(PORT)
 	check(game.mode == "host", "sesi dibuat")
 	check(await until(func(): return game.sim.peers.size() == 2, 20), "client bergabung")
@@ -70,6 +75,7 @@ func run_host() -> void:
 	check(game.sim.players.size() == 2, "2 peserta")
 	game.sim.time_left = 0.5
 	check(await until(func(): return phase() == "WAVE", 5), "wave 1")
+	check(await until(func(): return toast() == "Wave 1 dimulai!", 2), "host membaca pesan Indonesia")
 	check(game.sim.remaining() == 18, "18 musuh untuk 2 pemain")
 	game.sim.god_mode = true
 	await wait(5.0)
@@ -101,17 +107,20 @@ func run_host() -> void:
 	check(await until(func(): return game.sim.peers.size() == 2, 25), "pengunjung masuk di tengah wave")
 	check(game.sim.players.size() == 1, "pengunjung tidak jadi peserta")
 	await wait(4.0)
-	game.go_solo("Host selesai")
+	game.go_solo(["lan.left"])
 	await wait(1.0)
 
 
 func run_client() -> void:
+	# Bahasa client sengaja berbeda dari host.
+	game.set_language("en")
 	game.join_lan("127.0.0.1", PORT)
 	check(await until(func(): return game.mode == "client" and phase() != "", 15), "terhubung")
 	game.toggle_ready()
 	check(await until(func(): return phase() == "PREPARE", 30), "persiapan diterima")
 	check(await until(func(): return game.players.has(game.my_id) and game.players[game.my_id].global_position.x > 150.0, 3), "avatar dibuat di arena")
 	check(await until(func(): return phase() == "WAVE", 15), "wave 1 diterima")
+	check(await until(func(): return toast() == "Wave 1 has begun!", 2), "client membaca pesan yang sama dalam bahasa Inggris")
 	check(int(game.view["remaining"]) == 18, "sisa 18 sama dengan host")
 	check(await until(func(): return game.enemies.size() > 0, 10), "musuh tersinkron")
 	var p = game.players[game.my_id]
@@ -135,12 +144,13 @@ func run_client() -> void:
 	check(await until(func(): return phase() == "SHOP", 25), "toko diterima")
 	check(await until(func(): return int(game.my_data()["hp"]) == 50, 6), "HP diterima")
 	game.request_buy("heal")
+	check(await until(func(): return toast() == "Restore 40 HP purchased", 4), "pesan toko dari host tampil dalam bahasa Inggris")
 	check(await until(func(): return int(game.my_data()["hp"]) == 90, 6), "saldo dan HP diperbarui")
 	game.upgrade_weapon()
 	check(await until(func(): return int(game.my_data()["tier"]) == 1 and game.my_data()["slot"] == "shotgun", 6), "client naik tahap senjata")
 	check(await until(func(): return phase() == "WAVE", 15), "wave 2 diterima")
 	await wait(1.0)
-	game.go_solo("Putus")
+	game.go_solo(["lan.left"])
 	await wait(1.5)
 	check(game.mode == "solo" and phase() == "LOBBY", "bisa solo tanpa restart")
 	game.join_lan("127.0.0.1", PORT)

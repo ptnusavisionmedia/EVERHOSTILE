@@ -1,6 +1,6 @@
 extends SceneTree
 ## Ambil gambar beberapa layar (butuh jendela, bukan headless).
-## godot --path . -s tests/screenshots.gd -- <folder-keluaran>
+## godot --path . -s tests/screenshots.gd -- <folder-keluaran> [id|en]
 
 var game
 var out := "user://"
@@ -41,6 +41,8 @@ func _run() -> void:
 	game = load("res://scenes/Main.tscn").instantiate()
 	game.profile.path = "user://shot_profile.json"
 	root.add_child(game)
+	if OS.get_cmdline_user_args().size() > 1:
+		game.set_language(OS.get_cmdline_user_args()[1])
 	# Alamat contoh supaya IP komputer tidak ikut di screenshot.
 	game._ip_cache = "192.168.1.10"
 	game._ip_time = 1 << 60
@@ -96,7 +98,7 @@ func _run() -> void:
 	game.menu_action("watch")
 	await wait(0.6)
 	await shot("12_menonton")
-	game.go_solo("Kembali ke mode solo")
+	game.go_solo(["lan.back_solo"])
 	await wait(0.4)
 	game.toggle_ready()
 	await wait(5.6)
@@ -107,5 +109,27 @@ func _run() -> void:
 	game.apply_settings()
 	game._fire_queued = true
 	await shot("13_arena_sentuh")
+	game.profile.data["settings"]["force_touch"] = false
+	game.apply_settings()
+	await shot("21_arena_pc")
+	for i in 200:
+		for eid in game.sim.enemies.keys():
+			game.sim.damage_enemy(eid, 1, 99999)
+		if game.sim.phase == "SHOP":
+			break
+		await wait(0.1)
+	game.hud.open("shop")
+	await shot("22_toko")
+	game.hud.close()
+	game.hud.open("settings")
+	await shot("23_pengaturan")
+	game.hud.close()
+	game.sim.god_mode = false
+	game.sim.time_left = 0.1
+	await wait(0.5)
+	game.sim.players[1]["invuln"] = 0.0
+	game.sim.damage_player(1, 999)
+	await wait(0.6)
+	await shot("24_hasil")
 	DirAccess.remove_absolute("user://shot_profile.json")
 	quit()

@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## HUD tempur, dashboard lobby, toast dan semua panel modal.
 
+const UI := preload("res://scripts/ui/ui_kit.gd")
 const TouchScript := preload("res://scripts/ui/touch.gd")
 const Reticle := preload("res://scripts/ui/reticle.gd")
 const CombatPanel := preload("res://scripts/ui/combat_panel.gd")
@@ -9,17 +10,16 @@ const ResultsPanel := preload("res://scenes/ResultsPanel.tscn")
 const MobileHUD := preload("res://scenes/MobileHUD.tscn")
 const LobbyScreen := preload("res://scenes/ui/LobbyScreen.tscn")
 
-const INK := Color("101214")
-const STEEL := Color("292d32")
-const AMBER := Color("ff8a24")
-const WHITE := Color("e5e7e8")
-const GREEN := Color("a3d69c")
+const AMBER := UI.AMBER
+const WHITE := UI.WHITE
+const GREEN := UI.GREEN
 
 var game
 var safe_area: Control
 var reticle
 var touch
 var modal_name := ""
+var settings_tab := "general"
 
 var _labels := {}
 var combat_panel: Control
@@ -37,6 +37,7 @@ var _modal_body: VBoxContainer
 var _modal_content: Node
 var _down: ColorRect
 var _toast_time := 0.0
+var _toast_message = ""
 var _edit_bar: HBoxContainer
 var _resume_only := false
 
@@ -50,7 +51,7 @@ func _ready() -> void:
 	safe_area = Control.new()
 	safe_area.name = "SafeArea"
 	safe_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	safe_area.theme = _theme()
+	safe_area.theme = UI.theme()
 	add_child(safe_area)
 	_down = ColorRect.new()
 	_down.color = Color(0.35, 0.0, 0.0, 0.35)
@@ -63,24 +64,31 @@ func _ready() -> void:
 	combat_panel = CombatPanel.new()
 	safe_area.add_child(combat_panel)
 	_make_label("banner", Control.PRESET_CENTER_TOP, Vector2(-400, 74), Vector2(800, 30), 22, HORIZONTAL_ALIGNMENT_CENTER, AMBER)
-	_make_label("toast", Control.PRESET_CENTER_TOP, Vector2(-400, 106), Vector2(800, 30), 18, HORIZONTAL_ALIGNMENT_CENTER)
+	# Pesan singkat tampil dalam pil yang selebar teksnya.
+	var note := _make_label("toast", Control.PRESET_CENTER_TOP, Vector2(0, 104), Vector2.ZERO, 17, HORIZONTAL_ALIGNMENT_CENTER)
+	note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	var pill := UI.box("glass", 8)
+	pill.content_margin_left = 22
+	pill.content_margin_right = 22
+	note.add_theme_stylebox_override("normal", pill)
+	note.visible = false
 	_make_label("prompt", Control.PRESET_CENTER, Vector2(-300, 70), Vector2(600, 40), 20, HORIZONTAL_ALIGNMENT_CENTER, GREEN)
-	_make_label("center", Control.PRESET_CENTER, Vector2(-300, -130), Vector2(600, 40), 26, HORIZONTAL_ALIGNMENT_CENTER)
+	_make_label("center", Control.PRESET_CENTER, Vector2(-450, -130), Vector2(900, 40), 24, HORIZONTAL_ALIGNMENT_CENTER)
 	_make_label("wave", Control.PRESET_CENTER_TOP, Vector2(-320, 8), Vector2(640, 40), 28, HORIZONTAL_ALIGNMENT_CENTER)
-	_upgrade_button = _add_button(safe_area, "UPGRADE", func(): game.upgrade_weapon())
+	_upgrade_button = _add_button(safe_area, "", func(): game.upgrade_weapon())
 	_upgrade_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_upgrade_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_upgrade_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_upgrade_button.offset_bottom = -16
 	_upgrade_button.focus_mode = Control.FOCUS_NONE
 	_upgrade_button.visible = false
-	_skip_button = _add_button(safe_area, "SKIP WAVE  [G]", func(): game.toggle_rush())
+	_skip_button = _add_button(safe_area, "", func(): game.toggle_rush())
 	_skip_button.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_skip_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_skip_button.offset_top = 132
+	_skip_button.offset_top = 150
 	_skip_button.focus_mode = Control.FOCUS_NONE
 	_skip_button.visible = false
-	_return_button = _add_button(safe_area, "Kembali ke Menu", func(): game.stop_watching())
+	_return_button = _add_button(safe_area, "hud.back", func(): game.stop_watching())
 	_return_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_return_button.position = Vector2(16, 16)
 	_return_button.visible = false
@@ -90,6 +98,7 @@ func _ready() -> void:
 	lobby.action.connect(game.menu_action)
 	touch = MobileHUD.instantiate()
 	safe_area.add_child(touch)
+	add_to_group(Txt.LIVE)
 	_build_modal()
 	_edit_bar = HBoxContainer.new()
 	_edit_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -107,35 +116,11 @@ func _ready() -> void:
 	_overlay.add_child(row)
 	_overlay_time = Label.new()
 	row.add_child(_overlay_time)
-	_overlay_cancel = _add_button(row, "Batal Siap", func(): game.toggle_ready())
-	_add_button(_edit_bar, "Selesai", func(): game.end_layout_edit(false))
-	_add_button(_edit_bar, "Reset Tata Letak", func(): game.end_layout_edit(true))
+	_overlay_cancel = _add_button(row, "lobby.unready", func(): game.toggle_ready())
+	_add_button(_edit_bar, "edit.done", func(): game.end_layout_edit(false))
+	_add_button(_edit_bar, "edit.reset", func(): game.end_layout_edit(true))
 	get_viewport().size_changed.connect(update_safe_area)
 	update_safe_area()
-
-
-func _theme() -> Theme:
-	var t := Theme.new()
-	t.default_font_size = 18
-	t.set_color("font_color", "Label", WHITE)
-	t.set_color("font_outline_color", "Label", INK)
-	t.set_constant("outline_size", "Label", 5)
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = {"normal": Color(0.05, 0.065, 0.09, 0.86), "hover": Color(0.11, 0.13, 0.17, 0.94), "pressed": AMBER, "focus": Color(0, 0, 0, 0), "disabled": Color(0.04, 0.05, 0.07, 0.6)}[state]
-		box.border_color = AMBER if state in ["hover", "focus", "pressed"] else Color(1, 1, 1, 0.14)
-		box.set_border_width_all(1)
-		box.set_corner_radius_all(4)
-		box.set_content_margin_all(10)
-		t.set_stylebox(state, "Button", box)
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color(INK.r, INK.g, INK.b, 0.95)
-	panel.border_color = AMBER
-	panel.border_width_top = 4
-	panel.set_corner_radius_all(8)
-	panel.set_content_margin_all(18)
-	t.set_stylebox("panel", "PanelContainer", panel)
-	return t
 
 
 func _make_label(id: String, preset: int, offset: Vector2, size: Vector2, font: int, align: int, color: Color = WHITE) -> Label:
@@ -148,15 +133,20 @@ func _make_label(id: String, preset: int, offset: Vector2, size: Vector2, font: 
 	l.horizontal_alignment = align
 	l.add_theme_font_size_override("font_size", font)
 	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("shadow_outline_size", 6)
+	if id != "toast":
+		l.add_theme_font_override("font", UI.font(false, 1))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	safe_area.add_child(l)
 	_labels[id] = l
 	return l
 
 
-func _add_button(parent: Node, text: String, action: Callable) -> Button:
+func _add_button(parent: Node, key: String, action: Callable) -> Button:
 	var b := Button.new()
-	b.text = text
+	if key != "":
+		Txt.bind(b, key)
 	b.custom_minimum_size = Vector2(120, 48)
 	b.pressed.connect(func():
 		game.audio.play("tick", "UI")
@@ -185,9 +175,17 @@ func update_safe_area() -> void:
 
 # --- Pembaruan HUD ----------------------------------------------------------
 
-func toast(text: String, duration: float = 3.0) -> void:
-	_labels["toast"].text = text
+## Pesan berupa [kunci, isi] atau teks biasa seperti nama pemain.
+func toast(message, duration: float = 3.0) -> void:
+	_toast_message = message
+	_labels["toast"].text = Txt.say(message)
 	_toast_time = duration
+
+
+## Pesan yang masih tampil ikut berganti bahasa.
+func retranslate() -> void:
+	if _toast_time > 0.0:
+		_labels["toast"].text = Txt.say(_toast_message)
 
 
 func set_text(id: String, text: String) -> void:
@@ -199,6 +197,10 @@ func refresh(info: Dictionary) -> void:
 	_toast_time -= delta
 	if _toast_time <= 0.0:
 		_labels["toast"].text = ""
+	_labels["toast"].visible = _toast_time > 0.0 and info.get("menu") == null and _labels["toast"].text != ""
+	if _labels["toast"].visible:
+		_labels["toast"].reset_size()
+		_labels["toast"].position.x = (safe_area.size.x - _labels["toast"].size.x) * 0.5
 	for id in ["wave", "banner", "prompt", "center"]:
 		_labels[id].text = info.get(id, "")
 	var combat: bool = info.get("combat", false)
@@ -210,15 +212,20 @@ func refresh(info: Dictionary) -> void:
 	# Di layar sentuh tombolnya ada di kontrol sentuh.
 	_upgrade_button.visible = info.has("upgrade") and modal_name == "" and not touching
 	_upgrade_button.text = info.get("upgrade", "")
-	_upgrade_button.modulate = Color(1.0, 0.82, 0.35) if info.get("upgrade_ok", false) else Color(1, 1, 1, 0.65)
+	var can_upgrade: bool = info.get("upgrade_ok", false)
+	if can_upgrade != _upgrade_button.get_meta("on", false):
+		_upgrade_button.set_meta("on", can_upgrade)
+		UI.paint(_upgrade_button, "on" if can_upgrade else "")
+	_upgrade_button.modulate.a = 1.0 if can_upgrade else 0.8
 	_skip_button.visible = info.has("rush") and modal_name == "" and not touching
-	_skip_button.text = "STOP SKIP WAVE  [G]" if info.get("rush", false) else "SKIP WAVE  [G]"
+	_skip_button.text = Txt.t("hud.skip_stop" if info.get("rush", false) else "hud.skip")
 	if modal_name != "":
 		for id in ["prompt", "center"]:
 			_labels[id].text = ""
 	reticle.show_crosshair = info.get("crosshair", false) and modal_name == "" and not touching
 	reticle.arrows = info.get("arrows", [])
 	reticle.progress = info.get("progress", -1.0)
+	reticle.danger = combat and info.get("hp", 100) <= 30 and info.get("hp", 0) > 0
 	var menu = info.get("menu")
 	lobby.visible = menu != null and not touch.editing
 	if menu != null:
@@ -264,6 +271,7 @@ func _build_modal() -> void:
 func open(panel: String) -> void:
 	if modal_name == "":
 		_opener = get_viewport().gui_get_focus_owner()
+	var again := modal_name == panel
 	_clear_modal()
 	modal_name = panel
 	_modal.visible = true
@@ -285,23 +293,23 @@ func open(panel: String) -> void:
 		"lan":
 			_build_lan()
 		"leave":
-			_title("Keluar dari sesi LAN?")
-			_text("Semua pemain lain akan terputus." if game.mode == "host" else "Kamu akan kembali ke mode Solo.")
-			_add_button(_modal_body, "Ya, keluar sesi", func(): game.go_solo("Kembali ke mode solo"))
-			_add_button(_modal_body, "Batal", func(): close())
+			_title("leave.title")
+			_text("leave.host" if game.mode == "host" else "leave.client")
+			_add_button(_modal_body, "leave.yes", func(): game.go_solo(["lan.back_solo"]))
+			_add_button(_modal_body, "cancel", func(): close())
 		"pause":
-			_title("JEDA")
-			_add_button(_modal_body, "Lanjutkan", func(): close())
+			_title("pause.title")
+			UI.paint(_add_button(_modal_body, "pause.resume", func(): close()), "on")
 			if not _resume_only:
-				_add_button(_modal_body, "Setelan", func(): open("settings"))
-				_add_button(_modal_body, "LAN / Solo", func(): open("lan"))
-				_add_button(_modal_body, "Keluar ke Lobby", func(): game.leave_to_lobby())
-				_add_button(_modal_body, "Keluar dari Game", func(): open("quit"))
+				_add_button(_modal_body, "settings", func(): open("settings"))
+				_add_button(_modal_body, "pause.lan", func(): open("lan"))
+				_add_button(_modal_body, "pause.lobby", func(): game.leave_to_lobby())
+				_add_button(_modal_body, "pause.quit", func(): open("quit"))
 		"quit":
-			_title("Keluar dari EVERHOSTILE?")
-			_add_button(_modal_body, "Ya, keluar", func(): game.quit_game())
-			_add_button(_modal_body, "Batal", func(): close())
-	if not game.profile.data["settings"]["reduce_flashes"]:
+			_title("quit.title")
+			_add_button(_modal_body, "quit.yes", func(): game.quit_game())
+			_add_button(_modal_body, "cancel", func(): close())
+	if not again and not game.profile.data["settings"]["reduce_flashes"]:
 		_modal.modulate.a = 0.0
 		_modal.create_tween().tween_property(_modal, "modulate:a", 1.0, 0.16)
 	_focus_first.call_deferred()
@@ -309,7 +317,8 @@ func open(panel: String) -> void:
 
 
 func _focus_first() -> void:
-	if modal_name == "":
+	var owner_now := get_viewport().gui_get_focus_owner()
+	if modal_name == "" or (owner_now != null and _modal_body.is_ancestor_of(owner_now)):
 		return
 	for b in _modal_body.find_children("*", "Button", true, false):
 		if b.is_visible_in_tree() and not b.disabled and b.focus_mode != Control.FOCUS_NONE:
@@ -321,9 +330,9 @@ func resume_only() -> bool:
 	return _resume_only
 
 
-func _text(value: String) -> Label:
+func _text(key: String) -> Label:
 	var l := Label.new()
-	l.text = value
+	l.text = Txt.t(key)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_modal_body.add_child(l)
 	return l
@@ -357,11 +366,12 @@ func _clear_modal() -> void:
 	_modal.reset_size()
 
 
-func _title(text: String) -> Label:
+func _title(key: String) -> Label:
 	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 28)
-	l.add_theme_color_override("font_color", AMBER)
+	l.text = Txt.t(key)
+	l.add_theme_font_size_override("font_size", 32)
+	l.add_theme_font_override("font", UI.font(true, 1))
+	l.add_theme_color_override("font_color", WHITE)
 	_modal_body.add_child(l)
 	return l
 
@@ -378,98 +388,144 @@ func _scroll(height: float) -> VBoxContainer:
 	return box
 
 
+const SETTINGS := {
+	"general": ["language", "player_name", "preset", "ui_scale"],
+	"audio": ["master", "music", "effects"],
+	"view": ["cam_distance", "camera_shake", "reduce_flashes", "high_contrast"],
+	"controls": ["hold_ads", "tap_revive", "touch_opacity", "left_handed", "left_fire", "floating_stick", "force_touch", "layout"],
+}
+const RANGES := {"cam_distance": [14.0, 28.0, 1.0], "touch_opacity": [0.2, 1.0, 0.05], "ui_scale": [0.8, 1.4, 0.05]}
+
+
 func _build_settings(height: float) -> void:
-	_title("SETELAN")
-	var box := _scroll(height)
+	_title("set.title")
+	var tabs := HBoxContainer.new()
+	_modal_body.add_child(tabs)
+	for id in SETTINGS:
+		var b := _add_button(tabs, "set.tab_" + id, func():
+			settings_tab = id
+			open("settings"))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if id == settings_tab:
+			UI.paint(b, "on")
+			b.grab_focus.call_deferred()
+	var box := _scroll(minf(height - 60.0, 340.0))
+	for key: String in SETTINGS[settings_tab]:
+		_setting(box, key)
+	var foot := HBoxContainer.new()
+	_modal_body.add_child(foot)
+	for pair in [["set.reset", func(): game.reset_settings()], ["set.apply", func(): close()]]:
+		_add_button(foot, pair[0], pair[1]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+## Satu baris pengaturan: label di kiri, kendali di kanan.
+func _setting(box: Node, key: String) -> void:
 	var s: Dictionary = game.profile.data["settings"]
-	for row in [["cam_distance", "Jarak kamera", 14.0, 28.0, 1.0], ["master", "Volume utama", 0.0, 1.0, 0.05], ["music", "Musik", 0.0, 1.0, 0.05],
-			["effects", "Efek", 0.0, 1.0, 0.05], ["camera_shake", "Guncangan kamera", 0.0, 1.0, 0.05],
-			["touch_opacity", "Transparansi tombol", 0.2, 1.0, 0.05], ["ui_scale", "Skala UI", 0.8, 1.4, 0.05]]:
-		var h := HBoxContainer.new()
-		box.add_child(h)
-		var l := Label.new()
-		l.text = row[1]
-		l.custom_minimum_size = Vector2(240, 40)
-		h.add_child(l)
-		var slider := HSlider.new()
-		slider.min_value = row[2]
-		slider.max_value = row[3]
-		slider.step = row[4]
-		slider.value = s[row[0]]
-		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.custom_minimum_size = Vector2(200, 40)
-		h.add_child(slider)
-		var value := Label.new()
-		value.custom_minimum_size = Vector2(60, 0)
-		value.text = str(s[row[0]])
-		h.add_child(value)
-		var key: String = row[0]
-		slider.value_changed.connect(func(v: float):
-			s[key] = v
-			value.text = str(snappedf(v, 0.05))
-			game.apply_settings())
-	for row in [["reduce_flashes", "Kurangi kilatan dan animasi"], ["left_handed", "Tata letak kidal"], ["left_fire", "Tombol tembak kiri"],
-			["floating_stick", "Joystick mengikuti sentuhan"], ["hold_ads", "Tahan untuk membidik"], ["tap_revive", "Revive: ketuk mulai/batal"],
-			["high_contrast", "Kontras tinggi"], ["force_touch", "Tampilkan kontrol sentuh (uji di PC)"]]:
+	if key == "layout":
+		_add_button(box, "set.layout", func(): game.begin_layout_edit())
+		return
+	if s[key] is bool:
 		var check := CheckButton.new()
-		check.text = row[1]
-		check.button_pressed = s[row[0]]
+		check.text = Txt.t("set." + key)
+		check.button_pressed = s[key]
+		check.custom_minimum_size = Vector2(0, 48)
 		check.focus_mode = Control.FOCUS_NONE
 		check.mouse_filter = Control.MOUSE_FILTER_PASS
-		var key: String = row[0]
 		check.toggled.connect(func(v: bool):
 			s[key] = v
 			game.apply_settings())
 		box.add_child(check)
+		return
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UI.flat(Color(1, 1, 1, 0.045), 10))
+	frame.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.add_child(frame)
 	var h := HBoxContainer.new()
-	box.add_child(h)
-	var l := Label.new()
-	l.text = "Preset grafis"
-	l.custom_minimum_size = Vector2(240, 40)
-	h.add_child(l)
-	for preset in ["hemat", "seimbang", "lancar"]:
-		_add_button(h, preset.capitalize(), func():
-			s["preset"] = preset
-			game.apply_settings()
-			toast("Preset %s dipakai" % preset))
-	var name_edit := LineEdit.new()
-	name_edit.text = s["player_name"]
-	name_edit.max_length = 16
-	name_edit.placeholder_text = "Nama tampilan"
-	name_edit.text_changed.connect(func(t: String): s["player_name"] = t)
-	box.add_child(name_edit)
-	_add_button(box, "Atur posisi tombol sentuh", func(): game.begin_layout_edit())
-	_add_button(box, "Kembalikan default", func(): game.reset_settings())
-	_add_button(_modal_body, "Terapkan & Kembali", func(): close())
+	h.add_theme_constant_override("separation", 10)
+	frame.add_child(h)
+	var l := UI.text(h, Txt.t("set." + ("name" if key == "player_name" else key)), 16, WHITE)
+	l.custom_minimum_size = Vector2(230, 40)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	match key:
+		"language":
+			for code in Txt.LANGS:
+				_choice(h, Txt.LANGS[code], code == Txt.lang, func(): game.set_language(code))
+		"preset":
+			for preset in ["hemat", "seimbang", "lancar"]:
+				_choice(h, Txt.t("set." + preset), s["preset"] == preset, func():
+					s["preset"] = preset
+					game.apply_settings()
+					toast(["set.preset_used", [["set." + preset]]])
+					open("settings"))
+		"player_name":
+			var edit := LineEdit.new()
+			edit.text = s["player_name"]
+			edit.max_length = 16
+			edit.placeholder_text = Txt.t("set.name")
+			edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			edit.text_changed.connect(func(t: String): s["player_name"] = t)
+			h.add_child(edit)
+		_:
+			var limits: Array = RANGES.get(key, [0.0, 1.0, 0.05])
+			var slider := HSlider.new()
+			slider.min_value = limits[0]
+			slider.max_value = limits[1]
+			slider.step = limits[2]
+			slider.value = s[key]
+			slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			slider.custom_minimum_size = Vector2(200, 40)
+			h.add_child(slider)
+			var show_value := func(v: float) -> String: return "%d m" % int(v) if key == "cam_distance" else "%d%%" % int(round(v * 100.0))
+			var value := UI.text(h, show_value.call(s[key]), 18, UI.AMBER, true)
+			value.custom_minimum_size = Vector2(60, 40)
+			value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			slider.value_changed.connect(func(v: float):
+				s[key] = v
+				value.text = show_value.call(v)
+				game.apply_settings())
+
+
+func _choice(parent: Node, text: String, on: bool, action: Callable) -> void:
+	var b := _add_button(parent, "", action)
+	b.text = text
+	b.custom_minimum_size = Vector2(80, 48)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if on:
+		UI.paint(b, "on")
 
 
 func _build_lan() -> void:
-	_title("LAN")
+	_title("lan.title")
 	var status := Label.new()
 	status.text = game.connection_status()
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_modal_body.add_child(status)
 	var ip := LineEdit.new()
-	ip.placeholder_text = "IP host, mis. 192.168.1.10"
+	ip.placeholder_text = Txt.t("lan.ip_hint")
 	ip.text = game.last_ip
 	ip.custom_minimum_size = Vector2(0, 48)
 	ip.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
 	_modal_body.add_child(ip)
 	var port := LineEdit.new()
 	port.text = str(game.last_port)
-	port.placeholder_text = "Port (bawaan %d)" % Cfg.PORT
+	port.placeholder_text = Txt.t("lan.port_hint", [Cfg.PORT])
 	port.custom_minimum_size = Vector2(0, 48)
 	port.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 	_modal_body.add_child(port)
 	var row := HBoxContainer.new()
 	_modal_body.add_child(row)
-	_add_button(row, "Buat Sesi", func(): game.host_lan(port.text.to_int()))
-	_add_button(row, "Gabung", func(): game.join_lan(ip.text.strip_edges(), port.text.to_int()))
-	_add_button(row, "Tempel IP", func(): ip.text = DisplayServer.clipboard_get().strip_edges())
+	row.add_theme_constant_override("separation", 6)
+	_add_button(row, "lan.create", func(): game.host_lan(port.text.to_int()))
+	_add_button(row, "lan.join", func(): game.join_lan(ip.text.strip_edges(), port.text.to_int()))
+	_add_button(row, "lan.paste", func(): ip.text = DisplayServer.clipboard_get().strip_edges())
 	if game.mode != "solo":
-		_add_button(row, "Keluar Sesi", func(): open("leave"))
-	_add_button(row, "Periksa IP", func(): status.text = game.connection_status())
-	_add_button(row, "Batal", func(): close())
+		_add_button(row, "lobby.leave", func(): open("leave"))
+	_add_button(row, "lan.check", func(): status.text = game.connection_status())
+	_add_button(row, "cancel", func(): close())
+	for b in row.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.x = 90
 
 
 func begin_edit() -> void:

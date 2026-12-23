@@ -2,7 +2,7 @@ class_name Cfg
 extends RefCounted
 ## Satu sumber konfigurasi: senjata, musuh, harga dan rumus wave.
 
-const PROTOCOL := 2
+const PROTOCOL := 3
 const BUILD := "0.2.0"
 const PORT := 24580
 const MAX_PLAYERS := 8
@@ -28,18 +28,18 @@ const ACCEL := 24.0
 const DECEL := 30.0
 
 const WEAPONS := {
-	"knife": {"name": "Pisau", "damage": 45, "pellets": 1, "range": 1.5, "cooldown": 0.45, "auto": true, "price": 0, "head": 1.0, "ads_fov": 70.0},
-	"pistol": {"name": "Pistol", "damage": 34, "pellets": 1, "range": 75.0, "cooldown": 0.115, "auto": true, "price": 0, "head": 2.0, "ads_fov": 62.0},
-	"shotgun": {"name": "Shotgun", "damage": 16, "pellets": 8, "range": 18.0, "cooldown": 0.33, "auto": true, "price": 400, "head": 1.5, "ads_fov": 65.0},
-	"rifle": {"name": "Rifle", "damage": 27, "pellets": 1, "range": 75.0, "cooldown": 0.065, "auto": true, "price": 1200, "head": 2.0, "ads_fov": 55.0},
-	"minigun": {"name": "Minigun", "damage": 32, "pellets": 1, "range": 75.0, "cooldown": 0.045, "auto": true, "price": 3000, "head": 1.5, "ads_fov": 60.0},
+	"knife": {"damage": 45, "pellets": 1, "range": 1.5, "cooldown": 0.45, "auto": true, "price": 0, "head": 1.0, "ads_fov": 70.0},
+	"pistol": {"damage": 34, "pellets": 1, "range": 75.0, "cooldown": 0.115, "auto": true, "price": 0, "head": 2.0, "ads_fov": 62.0},
+	"shotgun": {"damage": 16, "pellets": 8, "range": 18.0, "cooldown": 0.33, "auto": true, "price": 400, "head": 1.5, "ads_fov": 65.0},
+	"rifle": {"damage": 27, "pellets": 1, "range": 75.0, "cooldown": 0.065, "auto": true, "price": 1200, "head": 2.0, "ads_fov": 55.0},
+	"minigun": {"damage": 32, "pellets": 1, "range": 75.0, "cooldown": 0.045, "auto": true, "price": 3000, "head": 1.5, "ads_fov": 60.0},
 }
 
 const ENEMIES := {
-	"walker": {"name": "Imp", "hp": 60, "speed": 2.4, "damage": 15, "windup": 0.5, "cooldown": 1.6, "cash": 25, "radius": 0.35},
-	"runner": {"name": "Anjing Neraka", "hp": 40, "speed": 5.1, "damage": 10, "windup": 0.35, "cooldown": 1.2, "cash": 35, "radius": 0.32},
-	"armored": {"name": "Ksatria Neraka", "hp": 130, "speed": 2.1, "damage": 25, "windup": 0.7, "cooldown": 2.0, "cash": 50, "radius": 0.4},
-	"crusher": {"name": "Raja Iblis", "hp": 800, "speed": 2.7, "damage": 40, "windup": 1.5, "cooldown": 4.0, "cash": 250, "radius": 0.55},
+	"walker": {"hp": 60, "speed": 2.4, "damage": 15, "windup": 0.5, "cooldown": 1.6, "cash": 25, "radius": 0.35},
+	"runner": {"hp": 40, "speed": 5.1, "damage": 10, "windup": 0.35, "cooldown": 1.2, "cash": 35, "radius": 0.32},
+	"armored": {"hp": 130, "speed": 2.1, "damage": 25, "windup": 0.7, "cooldown": 2.0, "cash": 50, "radius": 0.4},
+	"crusher": {"hp": 800, "speed": 2.7, "damage": 40, "windup": 1.5, "cooldown": 4.0, "cash": 250, "radius": 0.55},
 }
 
 const ATTACK_RANGE := 1.2
@@ -50,8 +50,6 @@ const CRUSHER_RADIUS := 3.0
 const TIERS := ["pistol", "shotgun", "rifle", "minigun"]
 const SHOP := ["heal", "upgrade1", "upgrade2"]
 const PRICES := {"heal": 100, "upgrade1": 600, "upgrade2": 1200}
-const ITEM_NAMES := {"heal": "Pulihkan 40 HP", "upgrade1": "Upgrade I (+20% damage)", "upgrade2": "Upgrade II (+40% total)"}
-const ITEM_INFO := {"heal": "Menambah 40 HP, maksimal 100.", "upgrade1": "Damage semua senjata api +20%.", "upgrade2": "Damage semua senjata api total +40%. Butuh Upgrade I."}
 
 
 static func wave_regular(w: int, p: int) -> int:
@@ -136,6 +134,16 @@ static func distance_factor(weapon: String, dist: float) -> float:
 	if dist > 18.0:
 		return 0.0
 	return lerpf(1.0, 0.3, (dist - 5.4) / (18.0 - 5.4))
+
+
+## Peluru menembus iblis: tiap iblis yang ditembus mengurangi damage 15%, paling rendah separuh.
+const PIERCE_KEEP := 0.85
+const PIERCE_LOWEST := 0.5
+const PIERCE_MAX := 12
+
+
+static func pierce_factor(passed: int) -> float:
+	return maxf(PIERCE_LOWEST, pow(PIERCE_KEEP, passed))
 
 
 ## Damage satu pelet, belum dibulatkan. part = "head" | "torso".

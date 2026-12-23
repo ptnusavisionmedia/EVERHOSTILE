@@ -3,6 +3,7 @@ extends VBoxContainer
 
 const DISTANCES := [3.6, 7.2, 10.8]
 const ORDER := ["pistol", "shotgun", "rifle", "minigun", "knife"]
+const UI := preload("res://scripts/ui/ui_kit.gd")
 const View3D := preload("res://scripts/ui/view3d.gd")
 
 var game
@@ -30,14 +31,15 @@ func setup(owner_game) -> void:
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	var title := Label.new()
-	title.text = "LATIHAN • Simulasi • tanpa hadiah"
-	title.add_theme_font_size_override("font_size", 22)
+	Txt.bind(title, "train.title")
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_override("font", UI.font(true, 1))
 	title.add_theme_color_override("font_color", Color("ffae38"))
 	add_child(title)
 	var weapons := HBoxContainer.new()
 	add_child(weapons)
 	for id in ORDER:
-		_weapon_buttons[id] = _button(weapons, Cfg.WEAPONS[id]["name"], func(): choose(id))
+		_weapon_buttons[id] = _button(weapons, "", func(): choose(id))
 	var ranges := HBoxContainer.new()
 	add_child(ranges)
 	for d in DISTANCES:
@@ -73,17 +75,24 @@ func _ready() -> void:
 	add_child(_info)
 	var row := HBoxContainer.new()
 	add_child(row)
-	fire_button = _button(row, "TEMBAK (tahan)", func(): pass)
+	fire_button = _button(row, "", func(): pass)
+	Txt.bind(fire_button, "train.fire")
 	fire_button.custom_minimum_size.y = 60
+	UI.paint(fire_button, "on")
 	fire_button.button_down.connect(func():
 		holding = true
 		fire())
 	fire_button.button_up.connect(func(): holding = false)
-	_button(row, "Reset", reset)
+	Txt.bind(_button(row, "", reset), "train.reset")
 	reset()
 	choose(weapon)
 	_cd = 0.0
 	fire_button.grab_focus.call_deferred()
+	add_to_group(Txt.LIVE)
+
+
+func retranslate() -> void:
+	_refresh()
 
 
 func _button(parent: Node, text: String, action: Callable) -> Button:
@@ -152,10 +161,10 @@ func _refresh() -> void:
 	if _info == null:
 		return
 	for id in _weapon_buttons:
-		_weapon_buttons[id].text = ("▶ " if id == weapon else "") + Cfg.WEAPONS[id]["name"]
+		_weapon_buttons[id].text = ("▶ " if id == weapon else "") + Txt.weapon(id)
 	for d in _distance_buttons:
 		_distance_buttons[d].disabled = weapon == "knife"
 		_distance_buttons[d].text = ("▶ " if d == distance and weapon != "knife" else "") + "%.1f m" % d
-	var ammo := "tanpa peluru" if weapon == "knife" else "peluru tak terbatas"
-	_info.text = "Sasaran %.1f m • %s\nDamage terakhir: %d (damage maksimum pada sasaran)" % [target_distance(), ammo, last_damage]
+	var ammo := Txt.t("train.melee" if weapon == "knife" else "train.ammo")
+	_info.text = Txt.t("train.info", [target_distance(), ammo, last_damage])
 	_dummy.position.z = -target_distance() + 0.6
