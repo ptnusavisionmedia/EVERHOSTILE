@@ -128,7 +128,11 @@ func _register_actions() -> void:
 			InputMap.action_add_event(pair[0], ev)
 
 
+## Tinggi gambar 3D (piksel) tiap preset grafis.
+const LINES := {"hemat": 480, "lancar": 600, "seimbang": 720}
+
 var environment: Environment
+var render        # render_view.gd: gambar 3D beresolusi terbatas
 
 
 func _build_world() -> void:
@@ -145,9 +149,6 @@ func _build_world() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 1.25
 	e.tonemap_white = 2.2
-	e.glow_intensity = 0.55
-	e.glow_bloom = 0.02
-	e.glow_hdr_threshold = 0.9
 	environment = e
 	env.environment = e
 	world.add_child(env)
@@ -174,6 +175,10 @@ func _build_world() -> void:
 	world.add_child(spectator_cam)
 	spectator_cam.current = true
 	TopDown.place_camera(spectator_cam, ARENA_ORIGIN, 20.0)
+	render = preload("res://scripts/render_view.gd").new()
+	render.name = "RenderView"
+	add_child(render)
+	render.setup(spectator_cam)
 	arena.set_wave(0)
 	TopDown.cutaway(arena)
 	var line := BoxMesh.new()
@@ -1484,6 +1489,9 @@ func _tick_spawns(delta: float) -> void:
 		gate.play(audio.streams["runner" if type == "runner" else "gate"])
 
 
+var _crowd_at := PackedVector2Array()
+
+
 func _tick_enemies(delta: float) -> void:
 	if view.get("phase", "") != "WAVE" or enemies.is_empty():
 		return
@@ -1492,6 +1500,11 @@ func _tick_enemies(delta: float) -> void:
 	if _groan_timer <= 0.0:
 		_groan_timer = randf_range(2.0, 4.0)
 		audio.play("groan", "Threats", -10.0, 0.3)
+	_crowd_at.resize(enemies.size())
+	var i := 0
+	for e in enemies.values():
+		_crowd_at[i] = Vector2(e.global_position.x, e.global_position.z)
+		i += 1
 	for eid in enemies.keys():
 		if not enemies.has(eid) or sim.phase != "WAVE":
 			return
@@ -1562,21 +1575,30 @@ func _think(e, targets: Array, delta: float) -> void:
 				move = _follow(e, target.global_position)
 	# Pemisahan antar-NPC.
 	if move != Vector3.ZERO:
-		var push := Vector3.ZERO
-		for other in enemies.values():
-			if other == e:
-				continue
-			var away: Vector3 = e.global_position - other.global_position
-			var d2 := away.length_squared()
-			if d2 > 0.0001 and d2 < 0.64:
-				push += away.normalized() * (0.8 - sqrt(d2))
-		move = (move + push * 1.2).normalized()
+		e.push_turn += 1
+		if e.push_turn % 4 == 0:
+			e.push = _separation(e)
+		move = (move + e.push * 1.2).normalized()
 		e.rotation.y = lerp_angle(e.rotation.y, atan2(-move.x, -move.z), minf(1.0, delta * 8.0))
 	e.velocity = move * float(def["speed"])
 	if move != Vector3.ZERO:
 		e.move_and_slide()
 		e.global_position.y = 0.0
 	_check_stuck(e, delta)
+
+
+## Dorongan menjauh dari iblis lain. Tiap iblis menghitungnya sekali per 4 langkah
+## (15 kali per detik), bergiliran, memakai daftar posisi yang dikumpulkan sekali.
+func _separation(e) -> Vector3:
+	var here := Vector2(e.global_position.x, e.global_position.z)
+	var push := Vector2.ZERO
+	for at in _crowd_at:
+		var away := here - at
+		var d2 := away.length_squared()
+		if d2 < 0.64 and d2 > 0.0001:
+			var d := sqrt(d2)
+			push += away / d * (0.8 - d)
+	return Vector3(push.x, 0, push.y)
 
 
 func _follow(e, goal: Vector3) -> Vector3:
@@ -1742,6 +1764,7 @@ func _process(delta: float) -> void:
 		return
 	_tick_ready(delta)
 	world.visible = watching or _in_match()
+	render.set_active(world.visible)
 	_sync_wave()
 	_update_occlusion()
 	_update_effects()
@@ -1976,14 +1999,11 @@ func apply_settings() -> void:
 	hud.lobby.reduce_motion = s["reduce_flashes"]
 	if get_tree().current_scene == self:
 		get_window().content_scale_factor = s["ui_scale"]
-		var scale_3d := 0.7 if s["preset"] == "hemat" else 0.85
-		get_viewport().scaling_3d_scale = scale_3d if OS.has_feature("mobile") else 1.0
 		Engine.max_fps = 60 if s["preset"] == "lancar" or not OS.has_feature("mobile") else 30
 	arena.set_detail(s["preset"] == "hemat")
-	# Glow layar penuh mahal di HP; di sana cukup pendar lentera.
-	environment.glow_enabled = s["preset"] == "seimbang" and not OS.has_feature("mobile")
 	fx.low = s["preset"] == "hemat"
-	hud.vignette_on = not fx.low
+	hud.lobby.stage.set_shadows(s["preset"] == "seimbang")
+	render.configure(LINES[s["preset"]], not fx.low)
 	fx.reduce_flashes = s["reduce_flashes"]
 	hud.update_safe_area()
 

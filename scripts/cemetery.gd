@@ -89,6 +89,8 @@ func _ground() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(96, 84)
 	_place(plane).material_override = Look.ground()
+	# Digambar setelah bangunan, jadi piksel yang tertutup tidak dihitung dua kali.
+	Look.ground().render_priority = 1
 	# Rumpun rumput dibagi per petak supaya yang di luar layar tidak digambar.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -138,24 +140,12 @@ func _tuft() -> ArrayMesh:
 
 ## Pendar lembut di sekitar lentera: pengganti murah untuk efek glow layar penuh.
 func _halos() -> void:
-	var ramp := GradientTexture2D.new()
-	ramp.fill = GradientTexture2D.FILL_RADIAL
-	ramp.fill_from = Vector2(0.5, 0.5)
-	ramp.fill_to = Vector2(1.0, 0.5)
-	ramp.width = 64
-	ramp.height = 64
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 1))
-	g.set_color(1, Color(1, 1, 1, 0))
-	g.add_point(0.25, Color(1, 1, 1, 0.34))
-	g.add_point(0.6, Color(1, 1, 1, 0.07))
-	ramp.gradient = g
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.albedo_texture = ramp
+	m.albedo_texture = Look.halo()
 	m.albedo_color = Color(1.0, 0.5, 0.18, 0.6)
 	m.disable_fog = true
 	var quad := QuadMesh.new()

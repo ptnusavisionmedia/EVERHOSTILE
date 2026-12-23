@@ -56,7 +56,7 @@ func _ready() -> void:
 	_suit = Color.from_hsv(fmod(0.2 + pid * 0.17, 1.0), 0.45, 0.55)
 	_body = Node3D.new()
 	visual.add_child(_body)
-	var torso := _piece(Models3D.body_mesh(_suit))
+	var torso := _piece(Look.slim(Models3D.body_mesh(_suit)))
 	torso.name = "Torso"
 	_arms = _piece(null)
 	_gun = _piece(null)
@@ -90,7 +90,7 @@ func _marker() -> StandardMaterial3D:
 func _piece(mesh: Mesh) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
-	Look.dress(node, 2.2)
+	Look.dress(node, 1.4)
 	# Bayangan memakai bulatan murah dari Effects.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_body.add_child(node)
@@ -98,11 +98,11 @@ func _piece(mesh: Mesh) -> MeshInstance3D:
 
 
 func _dress() -> void:
-	_arms.mesh = Models3D.arms_mesh(weapon, _suit)
-	_gun.mesh = Models3D.weapon_mesh(weapon)
+	_arms.mesh = Look.slim(Models3D.arms_mesh(weapon, _suit))
+	_gun.mesh = Look.slim(Models3D.weapon_mesh(weapon))
 	_gun.transform = Models3D.gun_pose(weapon, true)
 	for node in [_arms, _gun]:
-		Look.dress(node, 2.2)
+		Look.dress(node, 1.4)
 
 
 func suit_color() -> Color:

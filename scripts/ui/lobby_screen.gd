@@ -187,19 +187,31 @@ func _ready() -> void:
 	_tab("home", true)
 
 
-## Gradasi gelap di tepi layar agar teks terbaca di atas adegan 3D.
+## Gradasi gelap di tepi layar agar teks terbaca di atas adegan 3D. Hanya menutupi
+## bagian yang memang gelap; lapisan bening selebar layar tetap membebani GPU.
 func _shade(from: Vector2, to: Vector2, strength: float) -> void:
 	var gradient := Gradient.new()
 	gradient.colors = PackedColorArray([Color(0.02, 0.03, 0.05, strength), Color(0.02, 0.03, 0.05, 0.0)])
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
-	texture.fill_from = from
-	texture.fill_to = to
+	var across := absf(to.x - from.x) > absf(to.y - from.y)
+	texture.width = 64 if across else 4
+	texture.height = 4 if across else 64
+	var forward: bool = to.x > from.x if across else to.y > from.y
+	var axis := Vector2.RIGHT if across else Vector2.DOWN
+	texture.fill_from = Vector2.ZERO if forward else axis
+	texture.fill_to = axis if forward else Vector2.ZERO
 	var rect := TextureRect.new()
 	rect.texture = texture
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if across:
+		rect.anchor_left = minf(from.x, to.x)
+		rect.anchor_right = maxf(from.x, to.x)
+	else:
+		rect.anchor_top = minf(from.y, to.y)
+		rect.anchor_bottom = maxf(from.y, to.y)
 	add_child(rect)
 
 

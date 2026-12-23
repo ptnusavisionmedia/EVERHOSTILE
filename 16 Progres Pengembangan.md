@@ -201,11 +201,11 @@ Belum 60 FPS stabil pada keadaan paling berat di PC ini. Belum diukur di HP.
 
 | Preset | Isi |
 |---|---|
-| Seimbang | semua hiasan; pendar cahaya hanya di PC |
-| Lancar | semua hiasan, tanpa pendar |
-| Hemat | tanpa rumpun rumput, semak, daun, dan gelap pinggir layar; partikel dikurangi |
+| Seimbang | semua hiasan, bayangan karakter di lobby, gambar 3D 720 baris |
+| Lancar | semua hiasan, gambar 3D 600 baris |
+| Hemat | tanpa rumpun rumput, semak, daun, dan gelap pinggir layar; partikel dikurangi; gambar 3D 480 baris |
 
-Di HP, preset Hemat dan Seimbang dibatasi 30 FPS dan Lancar 60 FPS. Resolusi 3D juga diturunkan di HP. Aturan ini sudah ditulis tetapi belum pernah dicoba di HP.
+Di HP, preset Hemat dan Seimbang dibatasi 30 FPS dan Lancar 60 FPS. Aturan ini sudah ditulis tetapi belum pernah dicoba di HP.
 
 #### Masalah yang ditemukan selama pengerjaan
 
@@ -218,6 +218,37 @@ Di HP, preset Hemat dan Seimbang dibatasi 30 FPS dan Lancar 60 FPS. Resolusi 3D 
 | Panel menutupi SKIP, UPGRADE, dan MENU di layar sentuh | panel dipersempit dan digeser |
 
 > Bila letak bangunan, lentera, atau arah bulan diubah, jalankan ulang `tools/bake_arena.gd`. Kalau tidak, bayangan tidak cocok.
+
+### Optimasi layar penuh (23 Des 2026, malam)
+
+> **Koreksi:** semua angka FPS di atas diukur pada jendela 1280 × 720. Di layar penuh 1920 × 1080 versi itu hanya 34 FPS saat bertempur dan sekitar 30 FPS di lobby. Tabel di bawah diukur di layar penuh.
+
+| Keadaan (PC uji Intel HD 4600, 1920 × 1080, vsync mati) | Sebelum | Sesudah |
+|---|---:|---:|
+| Lobby, Seimbang | 29–30 FPS | 65 FPS |
+| Arena tanpa iblis, 8 pemain, Seimbang | 36 FPS | 75 FPS |
+| Tempur 56 iblis, 8 pemain, minigun, Seimbang | 34 FPS | 75 FPS |
+| Tempur yang sama, Lancar / Hemat | tidak diukur | 79 / 84 FPS |
+| Segitiga di layar saat tempur | 288 ribu | 147 ribu |
+| Hitungan permainan per langkah (p50 / p95) | 4,0 / 7,3 ms | 3,2 / 5,9 ms |
+
+| Penyebab berat | Perbaikan |
+|---|---|
+| 3D digambar penuh sebesar layar | gambar 3D dibatasi 720 / 600 / 480 baris (Seimbang / Lancar / Hemat) lalu dibesarkan; teks dan tombol tetap tajam (`scripts/render_view.gd`) |
+| Resolusi tetap walau perangkat lemah | turun otomatis bila frame terlambat, sampai 60%; berhenti turun bila tidak menolong |
+| Lampu dihitung per piksel | bulan, lentera, dan kilatan dihitung per titik sudut; relief tanah sudah ada di tekstur `*_lit` |
+| Pendar layar penuh | dihapus; pendar lentera dan gerbang memakai gambar kecil |
+| Lampu kilatan dan lampu gerbang | diganti dua nilai global di shader dan satu bidang cahaya di tanah |
+| Segitiga karakter terlalu rapat | disederhanakan otomatis: badan 7.808 → 2.270, iblis sekitar separuhnya |
+| Banyak permukaan per pemain | warna polos digabung menjadi satu |
+| Arena tetap digambar saat di lobby | dimatikan |
+| Tiga gradasi selebar layar di lobby | hanya menutupi bagian tepi |
+| Tiap iblis memeriksa semua iblis lain tiap langkah | bergiliran, 15 kali per detik |
+
+- Skala 3D bawaan Godot ternyata memperlambat di PC ini (29 → 70 ms per frame), padahal sebelumnya dipakai untuk HP. Sekarang tidak dipakai lagi
+- Yang dikorbankan: di layar 1080p tepi benda di arena sedikit kurang tajam, dan tepi benda di lobby sedikit bergerigi karena penghalusnya dimatikan
+- Sentakan terburuk saat tempur sekitar 28 ms, sebelumnya sekitar 41 ms
+- **HP tetap belum diukur**
 
 ### Bug yang diperbaiki
 - Pemain LAN yang bergabung tidak melihat peluru, percikan, atau kilatan sama sekali
@@ -392,13 +423,13 @@ Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan u
 
 | Tes | Hasil |
 |---|---|
-| Aturan (`tests/run_tests.gd`) | 96 / 96 lulus |
+| Aturan (`tests/run_tests.gd`) | 100 / 100 lulus |
 | Alur penuh (`tests/integration.gd`) | 40 / 40 lulus |
 | Lobby (`tests/lobby_test.gd`) | 35 / 35 lulus |
 | LAN 2 proses | host dan client lulus, termasuk client menerima efek tembakan |
 | Lobby LAN 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 56 iblis | p50 4,0 ms, p95 7,3 ms per langkah |
+| Beban 8 peserta, wave 30, 56 iblis | p50 3,2 ms, p95 5,9 ms per langkah |
 | Build Windows | jalan 300 frame tanpa error skrip |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
@@ -435,6 +466,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/topdown.gd` | kamera atas |
 | `scripts/build.gd`, `audio.gd` | bentuk dasar dan suara sintetis |
 | `scripts/look.gd`, `shaders/` | bahan dan shader arena, iblis, pemain |
+| `scripts/render_view.gd` | gambar 3D beresolusi terbatas dan otomatis |
 | `scripts/crowd.gd` | menggambar semua iblis sekaligus |
 | `scripts/ui/combat_panel.gd` | panel HUD saat bertempur |
 | `tools/`, `assets/` | pembuat tekstur dan cahaya, beserta hasilnya |
@@ -463,7 +495,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
 - [ ] Animasi masih sederhana
 - [ ] Model iblis buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
-- [ ] Uji berat di PC uji: Seimbang 54 FPS (belum 60), Lancar 62, Hemat 69; belum diukur di HP
+- [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 75 FPS, Lancar 79, Hemat 84; belum diukur di HP
 - [ ] Kotak kena tidak mengikuti bentuk baru (tanduk, sayap, moncong tidak bisa ditembak)
 - [ ] Muat awal game sekitar 3 detik di PC uji (membuat model)
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
@@ -491,6 +523,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **23 Des 2026** — Dioptimasi lagi karena masih terasa berat: diukur di layar penuh, tempur 34 → 75 FPS dan lobby 29 → 65 FPS di PC uji. Belum diukur di HP.
 - **23 Des 2026** — Tampilan seluruh game dirombak atas permintaan agar lebih realistis dan lebih ringan: tanah, cahaya, tekstur, iblis, dan HUD baru. Draw call turun dari sekitar 560 ke 264. Belum diukur di HP.
 - **23 Des 2026** — HP semua iblis diturunkan sekitar 35–40% dan naik lebih pelan per wave; jumlah, kecepatan muncul, dan ukuran kelompok dinaikkan lagi atas permintaan; batas di layar 48 → 56.
 - **23 Des 2026** — Atas permintaan, makin lama wave makin ramai: jumlah iblis bertambah makin cepat, jeda muncul turun lebih tajam, keluar berkelompok sampai 4, dan batas hidup bersamaan naik lebih cepat ke 48. Wave 1 tetap. Koin yang didapat ikut bertambah sehingga senjata lebih cepat terbeli; belum diseimbangkan lewat playtest.

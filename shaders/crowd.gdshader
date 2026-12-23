@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode specular_disabled;
+render_mode unshaded;
 // Iblis: satu mesh per jenis, anggota badan digerakkan di GPU.
 // CUSTOM0 = sendi (xyz) dan nomor bagian: 0 badan, 1-2 kaki, 3-4 tangan, 5-6 sayap.
 // INSTANCE_CUSTOM = ayunan kaki, tangan, badan/sayap, kilat kena tembak (negatif = terbakar).
@@ -10,7 +10,10 @@ uniform float lean = 0.0;
 uniform float hound = 0.0;
 uniform vec3 ember : source_color = vec3(1.0, 0.25, 0.05);
 
-varying vec3 lit;
+varying vec3 light;
+varying vec3 edge_lit;
+varying vec3 skin;
+varying float fire;
 varying vec3 at;
 varying vec3 face;
 varying flat vec2 state;
@@ -55,30 +58,27 @@ void vertex() {
 	}
 	VERTEX = v;
 	NORMAL = n;
-	wpos = (MODEL_MATRIX * vec4(v, 1.0)).xyz;
-	lit = arena_at(MODEL_MATRIX[3].xz);
+	vec3 p = (MODEL_MATRIX * vec4(v, 1.0)).xyz;
+	vec3 lit = arena_at(MODEL_MATRIX[3].xz);
+	float moon = mix(lit.g, 1.0, 0.3);
 	state = vec2(max(pose.w, 0.0), max(-pose.w, 0.0));
+	float facing = max(dot(normalize(mat3(MODEL_MATRIX) * n), MOON_DIR), 0.0);
+	light = SHADE + MOON * moon * facing + WARM * lit.r * 1.9 + flash_at(p);
+	edge_lit = (vec3(0.20, 0.27, 0.45) * moon + WARM * lit.r * 0.6 + ember * 0.16) * (1.0 - state.y);
+	// Kulit alami: lebih kusam dan bergradasi, bukan warna mainan.
+	fire = COLOR.a < 0.5 ? 1.0 : 0.0;
+	vec3 base = pow(COLOR.rgb, vec3(2.2));
+	float pulse = 0.8 + 0.25 * sin(TIME * 5.0 + p.x * 2.0 + p.z);
+	skin = mix(mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, 0.86) * mix(0.55, 1.0, smoothstep(0.0, 0.8, p.y)),
+		base * 2.6 * pulse * (1.0 - state.y), fire);
 }
 
 void fragment() {
 	vec2 uv = face.y > max(face.x, face.z) ? at.xz : (face.x > face.z ? at.zy : at.xy);
 	vec3 d = texture(detail_map, uv * 1.6).rgb;
-	vec3 base = pow(COLOR.rgb, vec3(2.2));
-	float fire = COLOR.a < 0.5 ? 1.0 : 0.0;
-	// Kulit alami: lebih kusam dan bergradasi, bukan warna mainan.
-	float grey = dot(base, vec3(0.3, 0.55, 0.15));
-	base = mix(mix(vec3(grey), base, 0.86) * 0.98, base, fire);
-	vec3 col = base * (0.95 + 1.1 * d.r) * (1.0 - 0.45 * d.b) * mix(0.55, 1.0, smoothstep(0.0, 0.8, wpos.y));
-	col = mix(col, vec3(0.012), state.y);
-	ALBEDO = col * (1.0 - fire);
-	gloss = UV.x;
-	moon = mix(lit.g, 1.0, 0.3);
-	gloss *= 0.6;
-	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
-	vec3 rim = (vec3(0.20, 0.27, 0.45) * moon + WARM * lit.r * 0.6 + ember * 0.16) * edge * (1.0 - state.y);
-	float pulse = 0.8 + 0.25 * sin(TIME * 5.0 + wpos.x * 2.0 + wpos.z);
-	EMISSION = col * WARM * lit.r * 1.9 + rim + base * fire * 2.6 * pulse * (1.0 - state.y);
-	EMISSION += ember * d.b * (0.10 + state.y * (1.0 - state.y) * 9.0);
-	EMISSION += vec3(1.0, 0.75, 0.6) * state.x * 1.1;
+	vec3 col = mix(skin * (0.95 + 1.1 * d.r) * (1.0 - 0.45 * d.b), vec3(0.012), state.y);
+	float edge = 1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
+	col = mix(col * light, skin, fire) + edge_lit * edge * edge;
+	col += ember * d.b * (0.10 + state.y * (1.0 - state.y) * 9.0);
+	ALBEDO = col + vec3(1.0, 0.75, 0.6) * state.x * 1.1;
 }
-#include "arena_light.gdshaderinc"

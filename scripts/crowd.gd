@@ -111,5 +111,6 @@ static func mesh_of(kind: String) -> ArrayMesh:
 	mat.set_shader_parameter("lean", 0.0 if kind == "runner" else float(look["lean"]))
 	mat.set_shader_parameter("ember", EMBER[kind])
 	result.surface_set_material(0, mat)
+	result = Look.lean(result, 0.085)
 	_meshes[kind] = result
 	return result

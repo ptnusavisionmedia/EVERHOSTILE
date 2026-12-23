@@ -28,6 +28,7 @@ func _init() -> void:
 	test_assist_down_revive()
 	test_defeat_and_queue()
 	test_boss_wave()
+	test_auto_resolution()
 	test_profile()
 	print("%d pemeriksaan, %d gagal" % [checks, failures])
 	quit(1 if failures > 0 else 0)
@@ -307,3 +308,22 @@ func test_profile() -> void:
 	check(not store.save(), "versi baru tidak ditimpa")
 	for suffix in ["", ".bak", ".rusak", ".tmp"]:
 		DirAccess.remove_absolute(store.path + suffix)
+
+
+## Resolusi 3D turun bila frame terlambat, dan berhenti turun bila itu tidak menolong.
+func test_auto_resolution() -> void:
+	var view = load("res://scripts/render_view.gd").new()
+	var run := func(ms: float, seconds: float):
+		for i in int(seconds * 1000.0 / ms):
+			view._adapt(ms / 1000.0)
+	run.call(16.0, 5.0)
+	eq(view.scale_now, 1.0, "resolusi tetap saat lancar")
+	run.call(30.0, 1.7)
+	check(view.scale_now < 1.0, "resolusi turun saat berat")
+	run.call(16.0, 5.0)
+	check(is_equal_approx(view.scale_now, 0.87) and view.auto, "bertahan setelah lancar")
+	view.scale_now = 1.0
+	view._before = 0.0
+	run.call(30.0, 5.0)
+	check(view.scale_now == 1.0 and not view.auto, "dikembalikan bila resolusi bukan penyebabnya")
+	view.free()

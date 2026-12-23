@@ -16,6 +16,7 @@ const SPOTS := {
 
 var viewport: SubViewport
 var camera: Camera3D
+var _key: DirectionalLight3D
 var reduce_motion := false
 var spot := "home"
 var shift_px := 0.0           # geser gambar agar karakter di tengah area kosong
@@ -41,7 +42,6 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	viewport = SubViewport.new()
 	viewport.own_world_3d = true
-	viewport.msaa_3d = Viewport.MSAA_2X
 	viewport.gui_disable_input = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	add_child(viewport)
@@ -66,6 +66,10 @@ func _spot_transform(id: String) -> Transform3D:
 	return Transform3D(Basis.looking_at(at - from), from)
 
 
+func set_shadows(value: bool) -> void:
+	_key.shadow_enabled = value
+
+
 # --- Adegan -----------------------------------------------------------------
 
 func _build_light() -> void:
@@ -87,9 +91,6 @@ func _build_light() -> void:
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_white = 1.5
-	e.glow_enabled = true
-	e.glow_intensity = 0.7
-	e.glow_bloom = 0.04
 	e.fog_enabled = true
 	e.fog_mode = Environment.FOG_MODE_DEPTH
 	e.fog_light_color = Color("1c2748")
@@ -102,6 +103,7 @@ func _build_light() -> void:
 	key.light_color = Color("cdd8ff")
 	key.light_energy = 1.0
 	key.shadow_enabled = true
+	_key = key
 	key.directional_shadow_max_distance = 25.0
 	_world.add_child(key)
 	var rim := DirectionalLight3D.new()
@@ -126,6 +128,8 @@ func _add(mesh: Mesh, pos := Vector3.ZERO, yaw := 0.0, scale := 1.0) -> void:
 	node.position = pos
 	node.rotation.y = yaw
 	node.scale = Vector3.ONE * scale
+	# Latar tidak menerima bayangan, jadi hanya karakter dan panggung yang menggambarnya.
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_world.add_child(node)
 
 
@@ -133,14 +137,20 @@ func _add(mesh: Mesh, pos := Vector3.ZERO, yaw := 0.0, scale := 1.0) -> void:
 func _build_set() -> void:
 	var ground := PlaneMesh.new()
 	ground.size = Vector2(60, 34)
+	ground.subdivide_width = 59     # kolam cahaya dihitung per titik sudut
+	ground.subdivide_depth = 33
 	ground.material = Look.surface("grass", true)
 	_add(ground, Vector3(0, -0.14, -6))
 	var path := PlaneMesh.new()
 	path.size = Vector2(36, 2.6)
+	path.subdivide_width = 47
+	path.subdivide_depth = 3
 	path.material = Look.surface("cobble", true)
 	_add(path, Vector3(0, -0.134, 0.3))
 	var walk := PlaneMesh.new()
 	walk.size = Vector2(2.6, 7.0)
+	walk.subdivide_width = 3
+	walk.subdivide_depth = 9
 	walk.material = Look.surface("cobble", true)
 	_add(walk, Vector3(0, -0.132, -4.5))
 

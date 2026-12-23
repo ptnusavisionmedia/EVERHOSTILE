@@ -4,12 +4,12 @@ Tanggal 2026-12-23 • Windows 11 • Godot 4.7.2 • Intel HD 4600.
 
 | Berkas | Hasil |
 |---|---|
-| tests/run_tests.gd | 96 pemeriksaan, 0 gagal |
+| tests/run_tests.gd | 100 pemeriksaan, 0 gagal |
 | tests/integration.gd (scene Main) | 40 pemeriksaan, 0 gagal |
 | tests/lobby_test.gd | 35 pemeriksaan, 0 gagal |
 | tests/lan_lobby_test.gd (3 dan 4 proses) | semua proses 0 gagal |
 | tests/lan_test.gd (2 proses, 127.0.0.1) | host dan client, 0 gagal |
-| tests/load_test.gd | 8 peserta, wave 30, 56 iblis: p50 4,0 ms; p95 7,3 ms (metrik per detik, pernah naik sampai 33 ms) |
+| tests/load_test.gd | 8 peserta, wave 30, 56 iblis: p50 3,2 ms; p95 5,9 ms (metrik per detik, pernah naik sampai 33 ms) |
 | tests/screenshots.gd | diperiksa mata; 3 cacat UI ditemukan dan diperbaiki |
 | Ekspor Windows release | jadi, berjalan 300 frame tanpa error; belum dimainkan |
 | Ekspor Android | belum dilakukan (tidak ada JDK/SDK) |

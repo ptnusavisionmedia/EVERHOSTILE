@@ -135,8 +135,10 @@ var _blood: Layer
 var _stains: Layer
 var _rings: Layer
 var _blobs: MultiMeshInstance3D
-var _lights: Array[OmniLight3D] = []
-var _light_time := PackedFloat32Array([0.0, 0.0, 0.0])
+## Kilatan menerangi sekitar lewat dua uniform global, bukan lampu (lihat arena.gdshaderinc).
+const FLASH := [&"flash_a", &"flash_b"]
+var _light_at := [Vector3.ZERO, Vector3.ZERO]
+var _light_time := [0.0, 0.0]
 var _light_next := 0
 var _layers: Array = []
 var _rng := RandomNumberGenerator.new()
@@ -201,16 +203,6 @@ func _ready() -> void:
 	_blobs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_blobs.custom_aabb = AABB(Vector3(-100, -5, -100), Vector3(400, 20, 200))
 	add_child(_blobs)
-
-	for i in 3:
-		var light := OmniLight3D.new()
-		light.light_color = Color("ffb45a")
-		light.omni_range = 5.5
-		light.omni_attenuation = 1.3
-		light.light_energy = 0.0
-		light.visible = false
-		add_child(light)
-		_lights.append(light)
 
 
 func _layer(mesh: Mesh, material: Material, count: int) -> Layer:
@@ -309,19 +301,18 @@ func _process(delta: float) -> void:
 		return
 	for layer in _layers:
 		layer.step(delta)
-	for i in _lights.size():
+	for i in FLASH.size():
 		if _light_time[i] > 0.0:
-			_light_time[i] -= delta
-			_lights[i].light_energy = maxf(0.0, _light_time[i] / 0.07) * 2.6
-			_lights[i].visible = _light_time[i] > 0.0
+			_light_time[i] = maxf(0.0, _light_time[i] - delta)
+			_set_flash(i)
 
 
 func clear() -> void:
 	for layer in _layers:
 		layer.clear()
-	for i in _lights.size():
+	for i in FLASH.size():
 		_light_time[i] = 0.0
-		_lights[i].visible = false
+		_set_flash(i)
 	_blobs.multimesh.visible_instance_count = 0
 
 
@@ -367,11 +358,15 @@ func fire(weapon: String, muzzle: Vector3, dir: Vector3) -> void:
 
 
 func _flash_light(at: Vector3) -> void:
-	_light_next = (_light_next + 1) % _lights.size()
-	_lights[_light_next].global_position = at
-	_lights[_light_next].light_energy = 2.6
-	_lights[_light_next].visible = true
+	_light_next = (_light_next + 1) % FLASH.size()
+	_light_at[_light_next] = at
 	_light_time[_light_next] = 0.07
+	_set_flash(_light_next)
+
+
+func _set_flash(i: int) -> void:
+	var at: Vector3 = _light_at[i]
+	RenderingServer.global_shader_parameter_set(FLASH[i], Vector4(at.x, at.y, at.z, _light_time[i] / 0.07 * 1.3))
 
 
 ## Peluru terlihat melesat dari laras ke titik akhir.

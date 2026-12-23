@@ -92,7 +92,7 @@ Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (
 
 ## 8. Performa (PC uji: Intel HD 4600, 1280 × 720)
 
-Bayangan bangunan sudah tersimpan sebagai gambar, jadi tampil di semua preset tanpa beban tambahan. Angka pertempuran penuh ada di [[16 Progres Pengembangan]].
+Bayangan bangunan sudah tersimpan sebagai gambar, jadi tampil di semua preset tanpa beban tambahan. Semua cahaya di arena sudah dihitung lebih dulu atau dihitung per titik sudut, jadi tidak ada lampu waktu nyata. Angka pertempuran penuh ada di [[16 Progres Pengembangan]].
 
 Di HP belum diukur.
 

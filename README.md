@@ -155,4 +155,4 @@ godot --headless --path . --import
 
 ## Preset grafis
 
-Bayangan bangunan ada di semua preset karena sudah dihitung lebih dulu. Seimbang menambah pendar cahaya di PC. Lancar tanpa pendar. Hemat juga mengurangi rumput, semak, daun, dan partikel. Ganti di Setelan.
+Bayangan bangunan ada di semua preset karena sudah dihitung lebih dulu. Tinggi gambar 3D dibatasi 720 baris (Seimbang), 600 (Lancar), atau 480 (Hemat) dan turun otomatis bila perangkat tidak kuat; teks dan tombol tetap tajam. Hemat juga mengurangi rumput, semak, daun, dan partikel. Ganti di Setelan.

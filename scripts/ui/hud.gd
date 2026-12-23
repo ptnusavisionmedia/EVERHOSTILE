@@ -23,8 +23,6 @@ var modal_name := ""
 
 var _labels := {}
 var combat_panel: Control
-var vignette_on := true
-var _vignette: TextureRect
 var lobby: Control
 var _backdrop: ColorRect
 var _skip_button: Button
@@ -60,13 +58,6 @@ func _ready() -> void:
 	_down.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_down.visible = false
 	safe_area.add_child(_down)
-	_vignette = TextureRect.new()
-	_vignette.texture = _vignette_texture()
-	_vignette.stretch_mode = TextureRect.STRETCH_SCALE
-	_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	safe_area.add_child(_vignette)
 	reticle = Reticle.new()
 	safe_area.add_child(reticle)
 	combat_panel = CombatPanel.new()
@@ -163,22 +154,6 @@ func _make_label(id: String, preset: int, offset: Vector2, size: Vector2, font: 
 	return l
 
 
-## Pinggir layar sedikit gelap supaya mata tertuju ke tengah.
-func _vignette_texture() -> GradientTexture2D:
-	var g := Gradient.new()
-	g.set_color(0, Color(0, 0, 0, 0))
-	g.set_color(1, Color(0.0, 0.004, 0.02, 0.62))
-	g.add_point(0.55, Color(0, 0, 0, 0))
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.08, 1.08)
-	t.width = 128
-	t.height = 72
-	return t
-
-
 func _add_button(parent: Node, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -229,7 +204,6 @@ func refresh(info: Dictionary) -> void:
 	var combat: bool = info.get("combat", false)
 	var touching: bool = touch.enabled
 	combat_panel.feed(info.get("panel", {}) if combat and modal_name == "" else {}, touching, delta)
-	_vignette.visible = vignette_on and info.get("menu") == null
 	if combat:
 		_labels["wave"].text = ""
 	_down.visible = info.get("down", false)

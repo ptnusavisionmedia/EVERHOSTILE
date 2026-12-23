@@ -179,6 +179,19 @@ def detail():
     Image.fromarray((np.clip(np.dstack([skin, fog, crack]), 0, 1) * 255).astype(np.uint8)).resize((256, 256), Image.LANCZOS).save(f"{OUT}/detail.png", optimize=True)
 
 
+def moonlit(name):
+    """Tekstur tanah dengan relief bulan yang sudah dihitung: shader tak perlu normal map.
+    Arah bulan sama dengan MOON_DIR di shaders/arena.gdshaderinc."""
+    c = np.asarray(Image.open(f"{OUT}/{name}.png").convert("RGBA"), float) / 255
+    n = np.asarray(Image.open(f"{OUT}/{name}_n.png").convert("RGB"), float) / 255
+    sx, sy = n[..., 0] * 2 - 1, n[..., 1] * 2 - 1
+    nl = np.clip(sx * 0.6496 + 0.6428 + sy * 0.4059, 0, None) / np.sqrt(sx ** 2 + 1 + sy ** 2)
+    nl /= nl.mean()          # relief saja; terang rata-rata tidak berubah
+    glint = np.clip(nl - 1.15, 0, 1) * n[..., 2] * 0.16
+    out = np.clip(c[..., :3] ** 2.2 * (0.22 + 0.78 * nl)[..., None] + glint[..., None], 0, 1) ** (1 / 2.2)
+    Image.fromarray((np.dstack([out, c[..., 3]]) * 255).round().astype(np.uint8)).save(f"{OUT}/{name}_lit.png", optimize=True)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     grass(); soil(); cobble(); slate(); bark(); detail()
@@ -186,3 +199,5 @@ if __name__ == "__main__":
     plain("stone", "7d807c", "a09f94", 0.65, 1.0, 0.2)
     plain("stone_dark", "4d5254", "6b6d69", 0.6, 1.0, 0.25)
     plain("marble", "a9a89f", "cfcdc2", 0.25, 0.5, 0.5, 0.25)
+    for kind in ("grass", "soil", "cobble"):
+        moonlit(kind)

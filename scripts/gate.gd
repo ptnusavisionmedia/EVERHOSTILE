@@ -14,7 +14,8 @@ var active := false
 var warning := false
 
 var _door: Node3D
-var _lamp: OmniLight3D
+var _lamp: MeshInstance3D
+var _glow: StandardMaterial3D
 var _bulb: MeshInstance3D
 var _sound: AudioStreamPlayer3D
 var _time := 0.0
@@ -71,7 +72,20 @@ func _ready() -> void:
 	_door.add_child(door_mesh)
 	Build.label(self, gate_id, Vector3(0, 4.3, 0.25), 0.7, Color("e5e7e8"))
 	_bulb = Build.vbox(self, Vector3(0.5, 0.25, 0.25), Vector3(0, 3.9, 0.3), Color("d93636"), 2.0)
-	_lamp = Build.lamp(self, Vector3(0, 3.6, 1.2), Color("d93636"), 0.0, 8.0)
+	# Cahaya merah di tanah: satu bidang pendar, jauh lebih murah dari lampu sungguhan.
+	_glow = StandardMaterial3D.new()
+	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_glow.albedo_texture = Look.halo()
+	var pool := PlaneMesh.new()
+	pool.size = Vector2(9, 9)
+	pool.material = _glow
+	_lamp = MeshInstance3D.new()
+	_lamp.mesh = pool
+	_lamp.position = Vector3(0, 0.07, 1.2)
+	_lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_lamp)
 	_sound = AudioStreamPlayer3D.new()
 	_sound.name = "AudioStreamPlayer3D"
 	_sound.bus = "Threats"
@@ -113,5 +127,6 @@ func mouth_world() -> Vector3:
 func _process(delta: float) -> void:
 	_time += delta
 	var blink := warning and fmod(_time, 0.5) < 0.25
-	_lamp.light_energy = 2.0 if blink else (0.5 if active else 0.0)
+	_lamp.visible = blink or active
+	_glow.albedo_color = Color(0.85, 0.12, 0.08, 0.8 if blink else 0.28)
 	_bulb.visible = blink or active

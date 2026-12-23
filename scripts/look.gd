@@ -42,9 +42,7 @@ static func ground() -> ShaderMaterial:
 		if ResourceLoader.exists(MASK):
 			m.set_shader_parameter("arena_mask", load(MASK))
 		for kind in ["grass", "soil", "cobble"]:
-			m.set_shader_parameter(kind + "_c", load(TEX % kind))
-			if kind != "soil":
-				m.set_shader_parameter(kind + "_n", load(TEX % (kind + "_n")))
+			m.set_shader_parameter(kind + "_c", load(TEX % (kind + "_lit")))
 		_mats["ground"] = m
 	return _mats["ground"]
 
@@ -89,10 +87,9 @@ static func swap(source: Material, rim := 0.0) -> Material:
 		return null
 	if not std.vertex_color_use_as_albedo and std.albedo_texture == null:
 		return null
-	var key := "swap%d|%.1f" % [std.get_instance_id(), rim]
+	var key := ("swap%d|%.1f" % [std.get_instance_id(), rim]) if std.albedo_texture else "flat|%.1f" % rim
 	if not _mats.has(key):
 		var m := _shader("figure")
-		m.set_shader_parameter("shine", clampf(1.0 - std.roughness + std.metallic * 0.35, 0.05, 0.9))
 		m.set_shader_parameter("rim", rim)
 		if std.albedo_texture != null:
 			m.set_shader_parameter("tex_c", std.albedo_texture)
@@ -110,3 +107,92 @@ static func dress(node: MeshInstance3D, rim := 0.0) -> void:
 		var m := swap(node.mesh.surface_get_material(i), rim)
 		if m != null:
 			node.set_surface_override_material(i, m)
+
+
+static var _slim := {}
+
+
+## Gabungkan semua permukaan polos menjadi satu supaya cukup satu perintah gambar.
+static func slim(mesh: ArrayMesh) -> ArrayMesh:
+	if mesh == null:
+		return null
+	if _slim.has(mesh):
+		return _slim[mesh]
+	var out := ArrayMesh.new()
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var index := PackedInt32Array()
+	var flat: Material = null
+	for i in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(i)
+		var std := mesh.surface_get_material(i) as StandardMaterial3D
+		if swap(std) == null or std.albedo_texture != null or arrays[Mesh.ARRAY_COLOR] == null:
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			out.surface_set_material(out.get_surface_count() - 1, mesh.surface_get_material(i))
+			continue
+		var base := v.size()
+		v.append_array(arrays[Mesh.ARRAY_VERTEX])
+		n.append_array(arrays[Mesh.ARRAY_NORMAL])
+		c.append_array(arrays[Mesh.ARRAY_COLOR])
+		for k in arrays[Mesh.ARRAY_INDEX]:
+			index.append(base + k)
+		flat = std
+	if flat != null:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = v
+		arrays[Mesh.ARRAY_NORMAL] = n
+		arrays[Mesh.ARRAY_COLOR] = c
+		arrays[Mesh.ARRAY_INDEX] = index
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(out.get_surface_count() - 1, flat)
+	out = lean(out, 0.04)
+	_slim[mesh] = out
+	return out
+
+
+## Kurangi segitiga selama bentuknya tidak bergeser lebih dari `error` meter.
+## Karakter hanya setinggi puluhan piksel dari kamera atas, jadi tidak terlihat bedanya.
+static func lean(mesh: ArrayMesh, error: float) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	var before := 0
+	var after := 0
+	for i in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(i)
+		var flags := mesh.surface_get_format(i)
+		var tool := ImporterMesh.new()
+		tool.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", flags)
+		tool.generate_lods(60.0, 25.0, [])
+		before += arrays[Mesh.ARRAY_INDEX].size() / 3
+		for k in tool.get_surface_lod_count(0):
+			if tool.get_surface_lod_size(0, k) <= error:
+				arrays[Mesh.ARRAY_INDEX] = tool.get_surface_lod_indices(0, k)
+		after += arrays[Mesh.ARRAY_INDEX].size() / 3
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT))
+		out.surface_set_material(i, mesh.surface_get_material(i))
+	print_verbose("Look.lean: %d -> %d segitiga" % [before, after])
+	return out
+
+
+static var _halo: GradientTexture2D
+
+
+## Pendar bulat yang memudar ke tepi, untuk lentera dan lampu gerbang.
+static func halo() -> Texture2D:
+	if _halo:
+		return _halo
+	var ramp := GradientTexture2D.new()
+	ramp.fill = GradientTexture2D.FILL_RADIAL
+	ramp.fill_from = Vector2(0.5, 0.5)
+	ramp.fill_to = Vector2(1.0, 0.5)
+	ramp.width = 64
+	ramp.height = 64
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.25, Color(1, 1, 1, 0.34))
+	g.add_point(0.6, Color(1, 1, 1, 0.07))
+	ramp.gradient = g
+	_halo = ramp
+	return _halo
