@@ -141,7 +141,7 @@ godot --headless --path . --import
 - Navigasi memakai `AStarGrid2D` 0.5 m dengan jarak aman 0.62 m (cukup untuk Raja Iblis).
 - Lorong gerbang 10 m dengan dua sekat berselang; titik spawn 8.5 m dari mulut gerbang.
 - Client memprediksi gerak sendiri; host mensimulasikan input yang sama dan mengoreksi bila melenceng.
-- Gambar, suara dan musik dibuat oleh kode. Lihat [docs/assets.md](docs/assets.md).
+- Gambar dibuat oleh kode; suara dan musik dari rekaman CC0. Lihat [docs/assets.md](docs/assets.md).
 
 ## Batasan saat ini
 

@@ -1,0 +1,218 @@
+"""Mengolah rekaman CC0 menjadi suara game di assets/sfx dan assets/music.
+
+Sumber dan izin tiap paket ada di docs/assets.md. Unduh paketnya ke satu folder
+(arsip diekstrak ke ex/<nama>), lalu:
+    python tools/make_sounds.py <folder>
+Butuh numpy, scipy, dan ffmpeg. Hasilnya sudah ikut di repo; alat ini hanya
+diperlukan bila suara ingin diubah.
+"""
+import glob, os, subprocess, sys, wave
+import numpy as np
+from scipy.signal import butter, sosfilt, sosfiltfilt
+
+SR = 44100
+SRC = sys.argv[1] if len(sys.argv) > 1 else "."
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
+_cache = {}
+
+
+def load(name, channels=1):
+    key = (name, channels)
+    if key not in _cache:
+        hits = glob.glob(os.path.join(SRC, "dl", name)) + glob.glob(os.path.join(SRC, "ex", "**", name), recursive=True)
+        hits = [h for h in hits if not os.path.basename(h).startswith("._")]
+        if not hits:
+            raise SystemExit("Tidak ditemukan: " + name)
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", hits[0], "-ac", str(channels), "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+        x = np.frombuffer(raw, np.float32).astype(np.float64)
+        _cache[key] = x.reshape(-1, channels) if channels > 1 else x
+    return _cache[key]
+
+
+def cut(name, start=0.0, length=None):
+    x = load(name)
+    a = max(0, int(start * SR))
+    return x[a:a + int(length * SR) if length else None].copy()
+
+
+def onset(x, level=0.08):
+    """Buang bagian kosong di depan; sisakan 2 ms."""
+    i = int(np.argmax(np.abs(x) > np.abs(x).max() * level))
+    return x[max(0, i - int(0.002 * SR)):]
+
+
+def fade(x, out=0.05, into=0.001):
+    x = x.copy()
+    a, b = min(len(x), int(into * SR)), min(len(x), int(out * SR))
+    if a:
+        x[:a] *= np.linspace(0, 1, a)
+    if b:
+        x[-b:] *= np.cos(np.linspace(0, np.pi / 2, b)) ** 2
+    return x
+
+
+def pitch(x, factor):
+    """factor < 1 = lebih rendah dan lebih panjang."""
+    n = int(len(x) / factor)
+    return np.interp(np.arange(n) * factor, np.arange(len(x)), x)
+
+
+def high(x, hz): return sosfilt(butter(2, hz, "high", fs=SR, output="sos"), x)
+def low(x, hz): return sosfilt(butter(2, hz, "low", fs=SR, output="sos"), x)
+
+
+def bass(x, hz, gain):
+    return x + sosfiltfilt(butter(1, hz, "low", fs=SR, output="sos"), x) * gain
+
+
+def level(x, target, drive=1.0):
+    """Samakan keras terkuat per 50 ms, lalu batasi puncak dengan halus."""
+    x = x / max(1e-9, np.abs(x).max())
+    if drive > 1.0:
+        x = np.tanh(x * drive) / np.tanh(drive)
+    w = min(len(x), int(0.05 * SR))
+    rms = np.sqrt(np.convolve(x ** 2, np.ones(w) / w, "valid").max())
+    x = x * target / max(1e-9, rms)
+    over = np.abs(x) > 0.7
+    x[over] = np.sign(x[over]) * (0.7 + 0.25 * np.tanh((np.abs(x[over]) - 0.7) / 0.25))
+    return x
+
+
+def mix(*parts):
+    """(suara, detik mulai, kuat) ..."""
+    out = np.zeros(max(int(at * SR) + len(x) for x, at, _ in parts))
+    for x, at, gain in parts:
+        i = int(at * SR)
+        out[i:i + len(x)] += x / max(1e-9, np.abs(x).max()) * gain
+    return out
+
+
+def save(key, *variants):
+    for i, x in enumerate(variants):
+        data = (np.clip(x, -1, 1) * 32000).astype("<i2")
+        with wave.open(os.path.join(OUT, "sfx", "%s_%d.wav" % (key, i)), "wb") as f:
+            f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes(data.tobytes())
+
+
+def gun(name, at, body, drive, low_gain):
+    x = onset(cut(name, at - 0.03, body + 0.05))[:int(body * SR)]
+    return level(fade(bass(high(x, 35), 160, low_gain), body * 0.55), 0.34, drive)
+
+
+def tail(name, at, skip, length, target):
+    return level(fade(high(cut(name, at + skip, length), 60), length * 0.8, 0.03), target)
+
+
+def guns():
+    save("pistol", *[gun("A_42P.wav", t, 0.3, 3.0, 0.9) for t in (0.94, 5.0)])
+    save("pistol_tail", tail("A_42P.wav", 0.94, 0.14, 1.5, 0.1))
+    save("shotgun", *[gun("N_26P.wav", t, 0.5, 3.5, 1.2) for t in (0.78, 4.57, 7.94)])
+    rack = level(onset(cut("Rack.mp3", 0.6, 0.45)), 0.16)
+    save("shotgun_tail", *[mix((tail("N_26P.wav", t, 0.2, 1.8, 0.13), 0, 0.5), (rack, 0.22, 0.42)) for t in (0.78, 4.57)])
+    save("rifle", *[gun("D_32P.wav", t, 0.2, 3.0, 0.8) for t in (0.70, 5.64)])
+    save("rifle_tail", tail("D_32P.wav", 0.70, 0.1, 1.7, 0.12))
+    save("minigun", *[gun("C_28P.wav", t, 0.17, 4.0, 1.6) for t in (0.61, 3.25, 6.02, 9.15)])
+    save("minigun_tail", *[tail("C_28P.wav", t, 0.1, 2.0, 0.15) for t in (0.61, 6.02)])
+    save("shell", *[level(fade(high(pitch(onset(load(n)), p), 1500), 0.08), 0.1) for n, p in (("sfx100v2_metal_hit_02.ogg", 1.15), ("metal_hit_02.ogg", 1.2), ("sfx100v2_metal_hit_02.ogg", 1.4))])
+    save("knife", *[level(high(load("swish-%d.wav" % i), 120), 0.22) for i in (3, 4, 9)])
+    save("equip", level(fade(onset(cut("reload.wav", 1.0, 0.4))), 0.2))
+
+
+def bodies():
+    def wet(n, at, length):
+        return onset(cut("impactsplat0%d.mp3.flac" % n, at, length))
+    save("hit", *[level(fade(wet(n, t, 0.16), 0.09), 0.2) for n, t in ((3, 0.09), (4, 0.17), (7, 0.05), (2, 0.15))])
+    save("head", *[level(fade(mix((onset(cut("Deep Break %d.wav" % b, 0.04, 0.16)), 0, 0.8), (wet(n, t, 0.2), 0.01, 0.7)), 0.1), 0.26) for b, n, t in ((1, 3, 0.09), (4, 7, 0.05), (9, 4, 0.17))])
+    save("kill", *[level(fade(mix((wet(n, t, 0.45), 0, 0.9), (onset(cut("Deep Break %d.wav" % b, 0.05, 0.35)), 0.03, 0.6)), 0.25), 0.26) for n, t, b in ((3, 0.09, 2), (5, 0.1, 7), (2, 0.15, 3))])
+    save("hurt", *[level(fade(onset(cut("slightscream-%02d.flac" % i)), 0.08), 0.24) for i in (1, 3, 6, 8, 11, 14)])
+    thud = level(low(onset(load("stomp_01.ogg")), 900), 0.25)
+    save("down", *[level(fade(mix((cut("pain.wav", t, d), 0, 0.9), (thud, d * 0.7, 0.8)), 0.2), 0.26) for t, d in ((0.48, 1.3), (14.43, 1.6), (35.95, 1.25))])
+    save("revive", level(fade(mix((onset(load("cloth2.ogg")), 0, 0.5), (onset(load("clothBelt.ogg")), 0.18, 0.5), (load("breath.ogg"), 0.35, 0.8)), 0.1), 0.2))
+    save("heart", level(fade(cut("heart.wav", 0.27, 0.75), 0.1, 0.01) + 0, 0.3, 3.0))
+    save("step_grass", *[level(fade(low(load("Fantozzi-Sand%s.flac" % s), 5500), 0.06), 0.12) for s in ("L1", "R1", "L2", "R2", "L3", "R3")])
+    save("step_stone", *[level(fade(low(load("Fantozzi-Stone%s.flac" % s), 6500), 0.06), 0.12) for s in ("L1", "R1", "L2", "R2", "L3", "R3")])
+
+
+def demons():
+    def seg(name, at, length, p=1.0, hz=60):
+        return level(fade(high(pitch(cut(name, at, length), p), hz), 0.15, 0.015), 0.24)
+    # Imp: geraman pendek serak.
+    save("growl_walker", *[seg("monster-%d.wav" % i, 0, None, 0.9) for i in (1, 2, 7, 10)], seg("troll-roars.ogg", 0.03, 0.95, 1.12), seg("troll-roars.ogg", 3.6, 0.85, 1.12))
+    save("attack_walker", *[seg("monster-snarl-attack.ogg", t, d, 0.95) for t, d in ((0.07, 0.8), (6.74, 0.85), (10.56, 0.9))])
+    save("die_walker", *[seg("troll-roars.ogg", t, d, p) for t, d, p in ((1.85, 1.0, 1.05), (5.35, 0.9, 1.1), (9.37, 0.75, 0.95))], seg("Dieing Beast.wav", 0, 1.2, 0.9))
+    # Anjing neraka: geraman anjing asli dan sentakan gigitan.
+    save("growl_runner", seg("dog-growl.ogg", 0, None, 0.72), seg("dog-growl.ogg", 0, None, 0.85), seg("monster-snarl-5.ogg", 2.0, 1.2), seg("monster-snarl-5.ogg", 13.07, 1.2))
+    save("attack_runner", *[seg("monster-snarl-attack.ogg", t, d, 1.1) for t, d in ((3.4, 0.7), (5.18, 0.75), (8.77, 0.9))])
+    save("die_runner", *[seg("monster-snarl-attack.ogg", t, 0.75, 1.25) for t in (12.62, 14.25, 16.5)])
+    # Ksatria neraka: berat dan rendah.
+    save("growl_armored", seg("Beast Growl 2.wav", 0.1, 1.7, 0.95, 45), seg("troll-idle.ogg", 6.92, 1.5, 0.9, 45), seg("troll-idle.ogg", 16.82, 1.8, 0.9, 45))
+    clank = onset(load("metal_08.ogg"))
+    save("attack_armored", *[level(fade(mix((cut("troll-roars.ogg", t, d), 0, 0.9), (clank, 0.25, 0.35)), 0.15), 0.26) for t, d in ((0.03, 0.95), (7.06, 1.3))])
+    save("die_armored", *[level(fade(mix((pitch(cut("troll-roars.ogg", t, d), 0.78), 0, 0.9), (onset(load("metal_falling_01.ogg")), 0.45, 0.3)), 0.3), 0.26) for t, d in ((1.85, 1.05), (7.06, 1.6))])
+    # Raja iblis: raungan panjang dan dalam.
+    save("growl_crusher", seg("troll-idle.ogg", 0.14, 2.6, 0.7, 35), seg("troll-idle.ogg", 8.75, 2.8, 0.7, 35))
+    roar = pitch(cut("roar.wav", 0.1, 4.6), 1.15)
+    save("boss", level(fade(bass(high(roar, 35), 300, 0.4) + 0.5 * np.pad(pitch(cut("troll-roars.ogg", 7.06, 1.6), 0.6), (int(0.15 * SR), len(roar)))[:len(roar)], 1.2, 0.03), 0.34, 2.0))
+    save("warn", level(fade(high(pitch(cut("troll-roars.ogg", 7.06, 1.61), 0.72), 40), 0.4, 0.02), 0.3, 1.6))
+    save("die_crusher", level(fade(high(pitch(cut("roar.wav", 0.4, 3.2), 0.95), 35), 1.4, 0.02), 0.34, 2.0))
+    # Raungan jauh untuk skip wave dan gerbang baru.
+    save("siren", level(fade(high(cut("Demon Call.wav", 0.0, 4.5), 50), 2.2, 0.3), 0.24))
+    boom = cut("boom.wav", 0, 1.6)
+    save("slam", level(fade(mix((boom, 0, 0.9), (onset(load("slam_02.ogg")), 0, 0.9), (onset(load("explosion.ogg")), 0.01, 0.5), (onset(load("stones_03.ogg")), 0.12, 0.45)), 0.7), 0.36, 1.8))
+
+
+def world():
+    hinge = level(high(load("iron_door.ogg"), 80), 0.2)
+    save("gate", level(fade(mix((hinge, 0, 0.6), (onset(load("metal_slam_01.ogg")), 0.28, 0.7)), 0.25), 0.24), level(fade(mix((pitch(hinge, 0.85), 0, 0.6), (onset(load("metal_09.ogg")), 0.35, 0.7)), 0.25), 0.24))
+    bell = cut("glocke.ogg", 0.99, 9.0)
+    toll = level(fade(pitch(bell, 0.42)[:int(5.5 * SR)], 3.5), 0.2)
+    save("wave", level(mix((toll, 0, 0.9), (toll[:int(4.2 * SR)] * np.linspace(1, 0, int(4.2 * SR)), 1.3, 0.75)), 0.24))
+    save("clear", level(fade(pitch(bell, 0.63)[:int(4.0 * SR)], 3.0), 0.2))
+    save("crow", *[level(fade(low(cut("crows.ogg", t, d), 5000), 0.3, 0.05), 0.12) for t, d in ((0.5, 1.6), (3.3, 1.9), (6.4, 2.2))])
+    save("creak", level(fade(cut("tree.ogg", 0.1, 1.8), 0.3, 0.05), 0.12), level(fade(cut("tree.ogg", 2.2, 1.3), 0.3, 0.05), 0.12))
+    save("howl", level(fade(low(cut("Demon Call One Voice.wav", 0.2, 4.0), 1400), 2.0, 0.5), 0.12))
+
+
+def interface():
+    save("tick", level(fade(onset(load("switch_01.ogg"))[:int(0.12 * SR)], 0.05), 0.16))
+    save("cash", *[level(fade(onset(load("item_coins_0%d.ogg" % i))[:int(0.4 * SR)], 0.12), 0.13) for i in (1, 2, 3)])
+    save("buy", level(fade(mix((onset(load("handleCoins2.ogg")), 0, 0.6), (onset(cut("reload.wav", 1.0, 0.45)), 0.28, 0.8)), 0.1), 0.2))
+    save("deny", level(fade(onset(load("lock_02.ogg"))[:int(0.3 * SR)], 0.1), 0.16))
+
+
+def loop(x, seam):
+    """Ujung akhir dilebur ke awal supaya sambungan tidak terdengar."""
+    n = int(seam * SR)
+    t = np.linspace(0, np.pi / 2, n)[:, None]
+    out = x[:-n].copy()
+    out[:n] = x[:n] * np.sin(t) + x[-n:] * np.cos(t)
+    return out
+
+
+def ogg(name, x, quality):
+    p = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", str(quality), os.path.join(OUT, "music", name)], input=np.clip(x, -1, 1).astype("<f4").tobytes())
+    p.check_returncode()
+
+
+def beds():
+    def rms(x, target):
+        x = x * target / np.sqrt((x ** 2).mean())
+        return np.tanh(x)
+    wind = load("arwen.flac", 2)[int(14 * SR):int(82 * SR)]
+    wind = np.stack([high(wind[:, c], 70) for c in (0, 1)], 1)
+    night = loop(rms(wind, 0.07), 4.0)
+    chirp = load("crickets.mp3", 2)
+    chirp = loop(chirp[int(0.1 * SR):-int(0.1 * SR)], 0.4)
+    chirp = np.tile(chirp, (len(night) // len(chirp) + 2, 1))[:len(night) + 2 * SR]
+    ogg("night.ogg", night + loop(rms(chirp, 0.010), 2.0)[:len(night)], 2)
+    ogg("lobby.ogg", rms(load("Kokopelli's Graveyard.wav", 2), 0.09), 3)
+    deep = load("dark_cavern_ambient_002.ogg", 2)
+    deep = np.stack([high(deep[:, c], 45) for c in (0, 1)], 1)
+    ogg("battle.ogg", rms(deep, 0.11), 1)
+
+
+if __name__ == "__main__":
+    for d in ("sfx", "music"):
+        os.makedirs(os.path.join(OUT, d), exist_ok=True)
+    guns(); bodies(); demons(); world(); interface(); beds()
+    print(len(glob.glob(os.path.join(OUT, "sfx", "*.wav"))), "suara,", sum(os.path.getsize(f) for f in glob.glob(os.path.join(OUT, "*", "*.wav")) + glob.glob(os.path.join(OUT, "music", "*.ogg"))) // 1024, "KB")

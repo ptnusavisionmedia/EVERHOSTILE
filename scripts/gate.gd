@@ -17,7 +17,6 @@ var _door: Node3D
 var _lamp: MeshInstance3D
 var _glow: StandardMaterial3D
 var _bulb: MeshInstance3D
-var _sound: AudioStreamPlayer3D
 var _time := 0.0
 
 
@@ -86,12 +85,6 @@ func _ready() -> void:
 	_lamp.position = Vector3(0, 0.07, 1.2)
 	_lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_lamp)
-	_sound = AudioStreamPlayer3D.new()
-	_sound.name = "AudioStreamPlayer3D"
-	_sound.bus = "Threats"
-	_sound.max_distance = 60.0
-	_sound.position = Vector3(0, 2, 0)
-	add_child(_sound)
 	for m in MARKERS:
 		var marker := Marker3D.new()
 		marker.position = m
@@ -109,11 +102,6 @@ func set_active(value: bool) -> void:
 	active = value
 	_door.position.y = 3.0 if value else 0.0
 	_door.visible = not value
-
-
-func play(stream: AudioStream) -> void:
-	_sound.stream = stream
-	_sound.play()
 
 
 func marker_world(index: int) -> Vector3:

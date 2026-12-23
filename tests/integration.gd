@@ -173,6 +173,17 @@ func _run() -> void:
 		await physics_frame
 	check(boss_near, "Raja Iblis keluar lorong dan mendekat")
 
+	for i in 60 * 12:
+		if game.audio.played.has("slam"):
+			break
+		await physics_frame
+	game._mouse_fire = true
+	await wait(1.0)
+	game._mouse_fire = false
+	await wait(1.5)
+	for eid in game.sim.enemies.keys():
+		game.sim.damage_enemy(eid, 1, 99999)
+
 	# Kalah dan reset.
 	game.sim.god_mode = false
 	game.sim.damage_player(1, 999)
@@ -196,6 +207,18 @@ func _run() -> void:
 	await wait(3.0)
 	var after: int = game.world.find_children("*", "", true, false).size()
 	check(after <= baseline + 5, "P01 jumlah node kembali (%d -> %d)" % [baseline, after])
+
+	# Suara: semua berkas ada dan kejadian utama benar-benar berbunyi.
+	var audio = game.audio
+	var empty: Array = audio.RULES.keys().filter(func(k): return audio.sounds[k].is_empty())
+	check(empty.is_empty(), "semua suara punya berkas %s" % [empty])
+	for key in ["pistol", "pistol_tail", "gate", "wave", "hurt", "growl_walker", "attack_walker", "die_walker", "warn", "slam", "boss", "die_crusher"]:
+		check(audio.played.has(key), "suara %s berbunyi" % key)
+	for i in 400:
+		audio.play("minigun")
+	check(audio.active_count() <= audio.FLAT_VOICES + audio.WORLD_VOICES and audio.get_child_count() == audio.FLAT_VOICES + audio.WORLD_VOICES + 3, "pemutar suara tidak bertambah")
+	audio.play("tidak_ada")
+	check(not audio.played.has("tidak_ada"), "kunci suara asing diabaikan")
 
 	print("%d pemeriksaan, %d gagal" % [checks, failures])
 	quit(1 if failures > 0 else 0)

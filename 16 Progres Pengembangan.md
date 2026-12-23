@@ -312,6 +312,35 @@ Resolusi yang sudah turun tidak naik lagi sendiri selama preset tidak diganti.
 - Lampu Godot biasa **tidak berpengaruh** pada arena, iblis, dan pemain. Cahaya baru harus lewat panggangan, shader, atau bidang pendar
 - Mengukur FPS harus di layar penuh, bukan jendela kecil
 
+### Suara (23 Des 2026, malam)
+
+Suara sintetis lama diganti rekaman berlisensi CC0 (bebas dipakai, juga komersial). Asal tiap berkas ada di `docs/assets.md`.
+
+| Bagian | Suara |
+|---|---|
+| Pistol | rekaman Colt 1911 |
+| Shotgun | rekaman Mossberg, ditutup bunyi kokang |
+| Rifle | rekaman AR-15 |
+| Minigun | rekaman AK-47 yang diberi bas dan diputar sangat rapat |
+| Berhenti menembak | gema tembakan memudar, selongsong berdenting |
+| Peluru kena | daging; kepala dan kematian ditambah tulang retak |
+| Imp | geraman pendek, serangan, dan jeritan mati |
+| Anjing Neraka | geraman anjing asli dan sentakan gigitan |
+| Ksatria Neraka | geraman rendah, logam jatuh saat mati |
+| Raja Iblis | raungan saat datang, peringatan sebelum menghantam, dentuman |
+| Pemain | kesakitan, tumbang, bangkit, detak jantung saat HP 30 ke bawah |
+| Langkah | berbeda di rumput dan jalan batu |
+| Wave | lonceng tua dua kali saat mulai, sekali saat bersih |
+| Lingkungan | angin malam, jangkrik, sesekali gagak, dahan berderit, lolongan jauh |
+| Musik | tema kuburan di lobby, gemuruh gelap saat wave |
+
+- Suara iblis, gerbang, dan rekan datang dari arah dan jaraknya
+- Di LAN semua pemain mendengar iblis dan gerbang; sebelumnya hanya host
+- Jumlah suara dibatasi (44 pemutar tetap), jadi saat ramai tidak menumpuk atau pecah
+- Volume musik dan efek di Setelan tetap berlaku; suara lingkungan mengikuti volume efek
+- Pengaruh ke FPS: tidak ada yang terukur (tempur 74 FPS, sebelumnya 75)
+- Diperiksa dengan merekam keluaran game lalu mengukur keras, arah, dan puncaknya. **Belum dinilai dengan telinga manusia**, jadi rasa dan keseimbangannya perlu dicoba
+
 ### Bug yang diperbaiki
 - Pemain LAN yang bergabung tidak melihat peluru, percikan, atau kilatan sama sekali
 - Pemain lain tidak menunjukkan hentakan senjata
@@ -486,7 +515,7 @@ Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan u
 | Tes | Hasil |
 |---|---|
 | Aturan (`tests/run_tests.gd`) | 100 / 100 lulus |
-| Alur penuh (`tests/integration.gd`) | 40 / 40 lulus |
+| Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
 | Lobby (`tests/lobby_test.gd`) | 35 / 35 lulus |
 | LAN 2 proses | host dan client lulus, termasuk client menerima efek tembakan |
 | Lobby LAN 4 proses | lulus |
@@ -510,7 +539,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 ## 5. Keputusan teknis
 - Aturan pertandingan di `scripts/match_sim.gd`, dipakai sama oleh solo dan host
 - Angka balancing di `scripts/config.gd`
-- Semua model, tekstur, dan suara dibuat lewat kode, tanpa aset luar
+- Semua model dan tekstur dibuat lewat kode; suara dan musik dari rekaman CC0
 - Client memprediksi geraknya sendiri, host mengoreksi
 
 ## 6. Susunan berkas proyek
@@ -526,7 +555,8 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/cemetery.gd`, `cemetery_kit.gd` | peta dan model bangunan |
 | `scripts/gate.gd`, `occluder.gd` | gerbang dan bangunan tembus pandang |
 | `scripts/topdown.gd` | kamera atas |
-| `scripts/build.gd`, `audio.gd` | bentuk dasar dan suara sintetis |
+| `scripts/build.gd`, `audio.gd` | bentuk dasar; pemutar suara dan aturan volumenya |
+| `tools/make_sounds.py` | mengolah rekaman menjadi `assets/sfx` dan `assets/music` |
 | `scripts/look.gd`, `shaders/` | bahan dan shader arena, iblis, pemain |
 | `scripts/render_view.gd` | gambar 3D beresolusi terbatas dan otomatis |
 | `scripts/crowd.gd` | menggambar semua iblis sekaligus |
@@ -565,7 +595,7 @@ godot --headless --path . -s tests/run_tests.gd
 
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
-2. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu suara lingkungan pemakaman
+2. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya: ada yang terlalu keras, pelan, atau tidak cocok
 3. Uji LAN dengan dua komputer
 4. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
 5. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
@@ -585,6 +615,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **23 Des 2026** — Semua suara diganti rekaman CC0: senjata asli, iblis, langkah, lonceng, angin malam, dan musik. Belum didengar langsung oleh penguji.
 - **23 Des 2026** — Dioptimasi lagi karena masih terasa berat: diukur di layar penuh, tempur 34 → 75 FPS dan lobby 29 → 65 FPS di PC uji. Belum diukur di HP.
 - **23 Des 2026** — Tampilan seluruh game dirombak atas permintaan agar lebih realistis dan lebih ringan: tanah, cahaya, tekstur, iblis, dan HUD baru. Draw call turun dari sekitar 560 ke 264. Belum diukur di HP.
 - **23 Des 2026** — HP semua iblis diturunkan sekitar 35–40% dan naik lebih pelan per wave; jumlah, kecepatan muncul, dan ukuran kelompok dinaikkan lagi atas permintaan; batas di layar 48 → 56.

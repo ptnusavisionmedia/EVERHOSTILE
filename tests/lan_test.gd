@@ -125,6 +125,7 @@ func run_client() -> void:
 		game._fire_queued = true
 		await wait(0.4)
 	check(game.shots_shown > 0, "client menerima efek tembakan")
+	check(game.audio.played.has("gate") and game.audio.played.has("growl_walker"), "client mendengar gerbang dan iblis")
 	check(await until(func(): return game.view["players"].get(1, {}).get("life") == "down", 15), "melihat host tumbang")
 	p.global_position = game.players[1].global_position + Vector3(1.0, 0, 0)
 	await wait(0.4)

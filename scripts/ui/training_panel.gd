@@ -133,7 +133,7 @@ func fire() -> bool:
 	_cd = Cfg.WEAPONS[weapon]["cooldown"]
 	last_damage = volley_damage()
 	_flash = 0.08
-	game.audio.play(weapon, "Effects", -6.0)
+	game.audio.shot(0, weapon, Vector3.ZERO, true)
 	_refresh()
 	return true
 

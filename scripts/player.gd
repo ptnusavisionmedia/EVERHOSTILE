@@ -28,6 +28,7 @@ var _suit: Color
 var head_pivot: Node3D
 var name_tag: Label3D
 var shake := 0.0
+var step_from := Vector3.ZERO      # titik langkah kaki terakhir
 var _kick := 0.0
 var _bob := 0.0
 var _swing := 0.0

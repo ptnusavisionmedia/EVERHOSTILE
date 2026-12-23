@@ -99,7 +99,7 @@ Di HP belum diukur.
 ## 9. Yang masih kurang
 
 - [ ] Model dan tekstur buatan kode, belum sefotorealistis aset seniman
-- [ ] Belum ada suara lingkungan (angin, gagak, lonceng)
+- [x] Suara lingkungan: angin, jangkrik, gagak, dahan berderit, lonceng
 - [ ] Belum ada cuaca (hujan, angin)
 - [ ] Model iblis belum disesuaikan dengan tema kuburan
 - [ ] Belum dimainkan manusia; letak nisan belum diseimbangkan

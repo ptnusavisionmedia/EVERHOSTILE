@@ -73,8 +73,7 @@ var _net_timer := 0.0
 var _state_timer := 0.0
 var _last_count := -1
 var _layout_editing := false
-var _groan_timer := 3.0
-var _step_timer := 0.0
+var _growl_timer := 1.0
 var _mouse_fire := false
 var _wave_seen := Vector2i.ZERO
 var _mouse_ads := false
@@ -175,6 +174,9 @@ func _build_world() -> void:
 	world.add_child(spectator_cam)
 	spectator_cam.current = true
 	TopDown.place_camera(spectator_cam, ARENA_ORIGIN, 20.0)
+	audio.listener = AudioListener3D.new()
+	world.add_child(audio.listener)
+	audio.listener.make_current()
 	render = preload("res://scripts/render_view.gd").new()
 	render.name = "RenderView"
 	add_child(render)
@@ -353,6 +355,9 @@ func leave_to_lobby() -> void:
 func quit_game() -> void:
 	net.close()
 	profile.save()
+	audio.silence()
+	# Beri waktu pemutar suara berhenti supaya keluar dengan bersih.
+	await get_tree().create_timer(0.1).timeout
 	get_tree().quit()
 
 
@@ -379,6 +384,7 @@ func _add_enemy(eid: int, type: String, pos: Vector3):
 	enemies_root.add_child(e)
 	e.net_pos = pos
 	enemies[eid] = e
+	audio.play_at("gate", pos + Vector3(0, 1.0, 0))
 	return e
 
 
@@ -399,6 +405,7 @@ func _remove_enemy(eid: int, killed: bool) -> void:
 	e.reparent(effects_root)
 	e.set_process(false)
 	fx.death(e.global_position, e.type == "crusher")
+	audio.play_at("die_" + e.type, e.global_position)
 	_corpses = _corpses.filter(func(c): return is_instance_valid(c) and not c.is_queued_for_deletion())
 	_corpses.append(e)
 	if _corpses.size() > MAX_CORPSES:
@@ -413,6 +420,7 @@ func _remove_enemy(eid: int, killed: bool) -> void:
 
 func _clear_effects() -> void:
 	fx.clear()
+	audio.clear()
 	for c in _corpses:
 		if is_instance_valid(c):
 			c.queue_free()
@@ -820,6 +828,54 @@ func _update_effects() -> void:
 	fx.set_blobs(list)
 
 
+## Langkah kaki dan suara iblis. Dihitung dari yang terlihat di layar, jadi host dan
+## client LAN mendengar hal yang sama tanpa pesan jaringan tambahan.
+func _update_sounds(delta: float) -> void:
+	audio.in_arena = world.visible
+	audio.in_wave = view.get("phase", "") == "WAVE"
+	var me := my_data()
+	var well: bool = not me.is_empty() and me["life"] == "active"
+	audio.health = clampf(float(me["hp"]) / 100.0, 0.0, 1.0) if well else 1.0
+	if not world.visible or paused:
+		return
+	audio.listener.global_position = _focus + Vector3(0, 1.0, 0)
+	for id in players:
+		var p = players[id]
+		var at: Vector3 = p.global_position
+		var moved: float = Vector2(at.x - p.step_from.x, at.z - p.step_from.z).length()
+		if moved > 4.0 or p.down or not p.visual.visible:
+			p.step_from = at
+		elif moved >= 1.5:
+			p.step_from = at
+			var local := at - ARENA_ORIGIN
+			var stone := ArenaScript.PATHS.any(func(r: Rect2): return r.has_point(Vector2(local.x, local.z)))
+			var key := "step_stone" if stone else "step_grass"
+			if id == my_id:
+				audio.play(key)
+			else:
+				audio.play_at(key, at, "Effects")
+	for e in enemies.values():
+		if e.anim == e.heard:
+			continue
+		if e.anim == 1:
+			audio.play_at("warn" if e.type == "crusher" else "attack_" + e.type, e.global_position)
+		elif e.anim == 2 and e.type == "crusher":
+			audio.play_at("slam", e.global_position)
+		e.heard = e.anim
+	_growl_timer -= delta
+	if _growl_timer > 0.0 or enemies.is_empty():
+		return
+	# Makin ramai makin sering, tetapi tidak pernah menjadi dengung.
+	_growl_timer = randf_range(0.7, 1.3) * clampf(4.0 / sqrt(enemies.size()), 0.55, 2.5)
+	var all := enemies.values()
+	var near = all.pick_random()
+	for i in 2:
+		var other = all.pick_random()
+		if other.global_position.distance_squared_to(_focus) < near.global_position.distance_squared_to(_focus):
+			near = other
+	audio.play_at("growl_" + near.type, near.global_position)
+
+
 func upgrade_weapon() -> void:
 	var me := my_data()
 	if me.is_empty() or hud.modal_name != "" or not _in_match():
@@ -1049,6 +1105,8 @@ func _tick_local(delta: float) -> void:
 		ads = false
 
 	var weapon: String = me["slot"]
+	if weapon != p.weapon:
+		audio.play("equip")
 	p.set_weapon(weapon)
 
 	# Serangan
@@ -1065,10 +1123,6 @@ func _tick_local(delta: float) -> void:
 
 	# Visual dan kamera
 	var speed := Vector2(p.velocity.x, p.velocity.z).length()
-	_step_timer -= delta * speed
-	if _step_timer <= 0.0 and speed > 1.0:
-		_step_timer = 2.2
-		audio.play("step", "Effects", -10.0)
 	p.animate(delta, speed)
 	_update_camera(delta, p, in_match, dead)
 	_aim_line.visible = not frozen and not p.down and not attacking
@@ -1133,7 +1187,7 @@ func _try_fire(p, weapon: String) -> void:
 	var origin: Vector3 = p.global_position + Vector3(0, 1.1, 0)
 	var dir: Vector3 = Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
 	p.kick(weapon, profile.data["settings"]["camera_shake"])
-	audio.play(weapon, "Effects", -4.0)
+	audio.shot(my_id, weapon, p.global_position, true)
 	if mode == "client":
 		# Kilatan langsung tampil; jejak dan kena datang dari host.
 		fx.fire(weapon, p.muzzle_world(), dir)
@@ -1234,7 +1288,7 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 	if weapon == "":
 		return
 	if id != my_id:
-		audio.play(weapon, "Effects", -10.0)
+		audio.shot(id, weapon, p.global_position, false)
 	if weapon == "knife":
 		_resolve_melee(id, p, origin, dir)
 		return
@@ -1347,7 +1401,7 @@ func show_fx(kind: String, data: Dictionary) -> void:
 			hud.toast(str(data.get("text", "")))
 			var sound := str(data.get("sound", ""))
 			if sound != "":
-				audio.play(sound, "Threats" if sound in ["siren", "down", "warn"] else "UI")
+				audio.play(sound, "Threats" if sound in ["siren", "down", "warn", "boss"] else "UI")
 		"hit":
 			var k := str(data.get("kind", "hit"))
 			hud.reticle.mark(k)
@@ -1378,7 +1432,7 @@ func show_shot(data: Dictionary) -> void:
 	var dir: Vector3 = data.get("dir", Vector3.FORWARD)
 	var muzzle: Vector3 = p.muzzle_world()
 	if mode == "client" and id != my_id:
-		audio.play(weapon, "Effects", -10.0)
+		audio.shot(id, weapon, p.global_position, false)
 		p.kick(weapon, 0.0)
 	elif mode != "client" and id != my_id:
 		p.kick(weapon, 0.0)
@@ -1462,7 +1516,7 @@ func _on_spawn_requested(slot: int, type: String) -> void:
 	_gate_used[gate.gate_id] = Time.get_ticks_msec()
 	if type == "crusher":
 		delay = 3.0
-		sim.event.emit("toast", {"text": "RAJA IBLIS datang dari %s!" % gate.gate_id, "sound": "siren", "to": 0})
+		sim.event.emit("toast", {"text": "RAJA IBLIS datang dari %s!" % gate.gate_id, "sound": "boss", "to": 0})
 	_marker_index += 1
 	_spawns.append({"slot": slot, "type": type, "gate": gate, "delay": delay, "marker": _marker_index, "match": sim.match_id})
 
@@ -1486,7 +1540,6 @@ func _tick_spawns(delta: float) -> void:
 		e.exit_point = gate.mouth_world()
 		e.path_timer = 0.0
 		e.think_timer = randf() * 0.5
-		gate.play(audio.streams["runner" if type == "runner" else "gate"])
 
 
 var _crowd_at := PackedVector2Array()
@@ -1496,10 +1549,6 @@ func _tick_enemies(delta: float) -> void:
 	if view.get("phase", "") != "WAVE" or enemies.is_empty():
 		return
 	var targets := _targets()
-	_groan_timer -= delta
-	if _groan_timer <= 0.0:
-		_groan_timer = randf_range(2.0, 4.0)
-		audio.play("groan", "Threats", -10.0, 0.3)
 	_crowd_at.resize(enemies.size())
 	var i := 0
 	for e in enemies.values():
@@ -1570,7 +1619,6 @@ func _think(e, targets: Array, delta: float) -> void:
 					if e.type == "crusher":
 						e.slam_center = target.global_position
 						e.show_ring(e.slam_center, true)
-						audio.play("warn", "Threats")
 			else:
 				move = _follow(e, target.global_position)
 	# Pemisahan antar-NPC.
@@ -1622,7 +1670,6 @@ func _enemy_strike(e, targets: Array) -> void:
 	var def: Dictionary = Cfg.ENEMIES[e.type]
 	if e.type == "crusher":
 		e.show_ring(e.slam_center, false)
-		audio.play("slam", "Threats")
 		fx.slam(e.slam_center)
 		for t in targets:
 			var flat: Vector3 = t.global_position - e.slam_center
@@ -1768,6 +1815,7 @@ func _process(delta: float) -> void:
 	_sync_wave()
 	_update_occlusion()
 	_update_effects()
+	_update_sounds(delta)
 	if world.visible:
 		crowd.draw(enemies.values() + _corpses)
 	hud.refresh(_hud_info(delta))
