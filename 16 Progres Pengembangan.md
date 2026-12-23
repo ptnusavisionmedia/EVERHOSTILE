@@ -179,11 +179,20 @@ Belum 60 FPS stabil pada keadaan paling berat di PC ini. Belum diukur di HP.
 | Ksatria Neraka | berzirah, helm bermata bara, pedang besar, jubah robek (dada tahan 35%) | 220 | 2,1 | 25 / 2 dtk | 50 |
 | Raja Iblis | raksasa ungu bertanduk mahkota, sayap lebar, inti api di dada | 1200 × skala | 2,7 | 40 / 4 dtk, area 3 m | 250 |
 
-- Jumlah iblis biasa per wave (dibulatkan ke atas): (6 + 2 × wave) × (1 + 0,5 × (pemain − 1))
+- Jumlah iblis biasa per wave: (8 + 4 × (wave − 1) + (wave − 1)² ÷ 10) × (1 + 0,5 × (pemain − 1)); pembagian dibulatkan ke bawah, hasil akhir ke atas
+- Hidup bersamaan: 16 + 4 × (pemain − 1) + 2 × (wave − 1), paling banyak 48
+- Keluar sekaligus: 1 di wave 1–5, lalu 2, 3, dan 4 (mulai wave 16)
 - Anjing Neraka mulai wave 5, Ksatria mulai wave 10, Raja Iblis tiap kelipatan 10
-- HP naik 6% per wave; maksimal hidup bersamaan 48
+- HP naik 6% per wave
 - Bonus selesai wave: 150 + 10 × wave, paling banyak 400 koin
-- Jeda muncul makin cepat: 1,2 dtk di wave 1, sekitar 0,72 dtk di wave 20 (solo), paling cepat 0,22 dtk
+- Jeda muncul: 1,1 dtk di wave 1, turun 10% tiap wave (solo), paling cepat 0,12 dtk
+
+| Wave (solo) | 1 | 5 | 10 | 15 | 20 | 30 |
+|---|---:|---:|---:|---:|---:|---:|
+| Iblis biasa | 8 | 25 | 52 | 83 | 120 | 208 |
+| Jeda muncul (dtk) | 1,10 | 0,72 | 0,43 | 0,25 | 0,15 | 0,12 |
+| Keluar sekaligus | 1 | 1 | 2 | 3 | 4 | 4 |
+| Hidup bersamaan | 16 | 24 | 34 | 44 | 48 | 48 |
 - Saat mati, iblis terbakar jadi bara dan abu lalu meninggalkan bekas hangus
 - Model dibuat lewat kode (`scripts/demon_models.gd`), ±1.400–2.600 segitiga per iblis; kotak kena sama dengan sebelumnya, jadi keseimbangan tidak berubah
 - Hasil ukur uji berat (8 pemain, 48 iblis, minigun): 43 FPS preset Seimbang, 46 FPS preset Lancar (dengan iblis sebelumnya 46–54)
@@ -222,19 +231,47 @@ Hitungan dari rumus game, bila semua iblis dibunuh sendiri.
 | Wave | Imp | Anjing | Ksatria | Raja | Koin wave ini | Total koin |
 |---:|---:|---:|---:|---:|---:|---:|
 | 1 | 8 | 0 | 0 | 0 | 360 | 360 |
-| 2 | 10 | 0 | 0 | 0 | 420 | 780 |
-| 3 | 12 | 0 | 0 | 0 | 480 | 1.260 |
-| 4 | 14 | 0 | 0 | 0 | 540 | 1.800 |
-| 5 | 13 | 3 | 0 | 0 | 630 | 2.430 |
-| 6 | 15 | 3 | 0 | 0 | 690 | 3.120 |
-| 7 | 16 | 4 | 0 | 0 | 760 | 3.880 |
-| 8 | 18 | 4 | 0 | 0 | 820 | 4.700 |
-| 9 | 20 | 4 | 0 | 0 | 880 | 5.580 |
-| 10 | 19 | 5 | 2 | 1 | 1.250 | 6.830 |
-| 15 | 26 | 7 | 3 | 0 | 1.345 | 12.880 |
-| 20 | 29 | 11 | 6 | 1 | 2.010 | 20.975 |
+| 2 | 12 | 0 | 0 | 0 | 470 | 830 |
+| 3 | 16 | 0 | 0 | 0 | 580 | 1.410 |
+| 4 | 20 | 0 | 0 | 0 | 690 | 2.100 |
+| 5 | 20 | 5 | 0 | 0 | 875 | 2.975 |
+| 6 | 24 | 6 | 0 | 0 | 1.020 | 3.995 |
+| 7 | 28 | 7 | 0 | 0 | 1.165 | 5.160 |
+| 8 | 32 | 8 | 0 | 0 | 1.310 | 6.470 |
+| 9 | 37 | 9 | 0 | 0 | 1.480 | 7.950 |
+| 10 | 37 | 10 | 5 | 1 | 2.025 | 9.975 |
+| 15 | 59 | 16 | 8 | 0 | 2.735 | 21.655 |
+| 20 | 72 | 30 | 18 | 1 | 4.350 | 39.145 |
 
 **Perkiraan kapan senjata terbeli** (solo, tanpa belanja lain): shotgun di wave 2, rifle di wave 4, minigun di wave 7. Jika membeli upgrade damage atau HP, mundur beberapa wave.
+
+### Pengerjaan wave makin ramai (23 Des 2026)
+
+**Permintaan:** semakin lama wave-nya, musuh semakin banyak dan semakin cepat muncul.
+
+| Hal | Sebelum | Sesudah |
+|---|---|---|
+| Iblis biasa (solo) wave 1 / 5 / 10 / 20 / 30 | 8 / 16 / 26 / 46 / 66 | 8 / 25 / 52 / 120 / 208 |
+| Jeda muncul (solo) wave 1 / 10 / 20 | 1,2 / 0,98 / 0,73 dtk | 1,1 / 0,43 / 0,15 dtk |
+| Jeda paling cepat | 0,22 dtk | 0,12 dtk |
+| Keluar sekaligus | selalu 1 | 1, naik tiap 5 wave sampai 4 |
+| Hidup bersamaan (solo) wave 1 / 10 / 30 | 16 / 19 / 26 | 16 / 34 / 48 |
+| Total koin solo sampai wave 10 | 6.830 | 9.975 |
+
+**Berkas yang diubah**
+- `scripts/config.gd`: rumus jumlah, batas hidup, jeda, dan fungsi baru `spawn_batch`
+- `scripts/match_sim.gd`: satu giliran muncul bisa mengeluarkan beberapa iblis, tetap dibatasi sisa tempat dan antrean
+- `tests/run_tests.gd`: angka harapan disesuaikan; tambah pemeriksaan bahwa tiap wave 1–40 lebih ramai dan tidak lebih lambat
+
+**Yang tidak berubah:** wave 1, HP dan damage iblis, harga senjata, bonus wave, batas 48 di layar.
+
+**Uji:** 96 aturan, 40 alur, 35 lobby, LAN 2 proses, uji tahan 6 pertandingan lulus; build Windows jalan tanpa error skrip. Uji berat 48 iblis: 50 FPS di PC uji (preset Seimbang). Angka ini beda dari uji sebelumnya (43 FPS) walau model tidak diubah, jadi anggap variasi ukur, bukan peningkatan.
+
+**Perlu dicek saat bermain**
+- [ ] Wave 10 ke atas solo masih bisa dimenangkan atau terlalu berat
+- [ ] Minigun terbeli di wave 7: terlalu cepat atau tidak
+- [ ] Lama satu wave di wave 20 ke atas (120+ iblis) masih nyaman
+- [ ] Co-op 8 pemain: wave 30 berisi 936 iblis, kemungkinan terlalu panjang
 
 ### Senjata 4 tahap dan toko
 Semua senjata **otomatis selama tombol ditahan**, peluru **tak terbatas**. Koin didapat dari membunuh iblis (dan bonus wave). Upgrade bisa dilakukan **kapan saja saat bermain** (tombol Q / UPGRADE, di HP tombol NAIK), berurutan:
@@ -258,11 +295,11 @@ Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
 ## 3. Hasil pengujian terakhir (23 Des 2026)
 
-Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan ulang 23 Desember setelah perubahan iblis. Lobby LAN 4 proses dan beban terakhir dijalankan 22 Desember.
+Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan ulang 23 Desember setelah perubahan iblis dan wave. Lobby LAN 4 proses dan beban terakhir dijalankan 22 Desember.
 
 | Tes | Hasil |
 |---|---|
-| Aturan (`tests/run_tests.gd`) | 95 / 95 lulus |
+| Aturan (`tests/run_tests.gd`) | 96 / 96 lulus |
 | Alur penuh (`tests/integration.gd`) | 40 / 40 lulus |
 | Lobby (`tests/lobby_test.gd`) | 35 / 35 lulus |
 | LAN 2 proses | host dan client lulus, termasuk client menerima efek tembakan |
@@ -356,6 +393,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **23 Des 2026** — Atas permintaan, makin lama wave makin ramai: jumlah iblis bertambah makin cepat, jeda muncul turun lebih tajam, keluar berkelompok sampai 4, dan batas hidup bersamaan naik lebih cepat ke 48. Wave 1 tetap. Koin yang didapat ikut bertambah sehingga senjata lebih cepat terbeli; belum diseimbangkan lewat playtest.
 - **23 Des 2026** — Musuh diganti dari zombie menjadi iblis atas permintaan: Imp, Anjing Neraka, Ksatria Neraka, Raja Iblis, dengan model dan animasi baru, suara geraman lebih berat, serta efek mati terbakar. Peta, senjata, dan angka permainan tidak berubah. Ini menggantikan tema zombie di catatan desain.
 - **23 Des 2026** — Diperbaiki: game membeku 350–600 ms setiap bangunan menjadi tembus pandang. Penyebabnya material transparan dibuat lalu dibuang lagi sehingga shader dikompilasi ulang. Sekarang material disimpan dan disiapkan saat persiapan; hasil ukur di PC uji 23–47 ms (frame biasa ±23 ms).
 - **22 Des 2026** — Efek tembakan dibuat ulang dan game dioptimasi atas permintaan (rincian di bagian Efek tembakan, Optimasi, dan Bug yang diperbaiki). Proyek dikirim ke GitHub.

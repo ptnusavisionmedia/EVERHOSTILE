@@ -75,23 +75,27 @@ func clear_wave(sim: MatchSim, killer: int = 1) -> void:
 
 func test_waves() -> void:
 	eq(Cfg.wave_composition(1, 1), {"walker": 8, "runner": 0, "armored": 0, "crusher": 0}, "W1 solo")
-	eq(Cfg.wave_composition(5, 1), {"walker": 13, "runner": 3, "armored": 0, "crusher": 0}, "W5 solo")
-	eq(Cfg.wave_composition(10, 4), {"walker": 46, "runner": 13, "armored": 6, "crusher": 1}, "W10 P4")
-	eq(Cfg.wave_composition(20, 4), {"walker": 70, "runner": 28, "armored": 17, "crusher": 1}, "W20 P4")
-	eq(Cfg.wave_composition(30, 8), {"walker": 149, "runner": 89, "armored": 59, "crusher": 1}, "W30 P8")
+	eq(Cfg.wave_composition(5, 1), {"walker": 20, "runner": 5, "armored": 0, "crusher": 0}, "W5 solo")
+	eq(Cfg.wave_composition(10, 4), {"walker": 91, "runner": 26, "armored": 13, "crusher": 1}, "W10 P4")
+	eq(Cfg.wave_composition(20, 4), {"walker": 180, "runner": 75, "armored": 45, "crusher": 1}, "W20 P4")
+	eq(Cfg.wave_composition(30, 8), {"walker": 469, "runner": 280, "armored": 187, "crusher": 1}, "W30 P8")
 	eq(Cfg.alive_cap(1, 1), 16, "cap W1")
-	eq(Cfg.alive_cap(5, 1), 17, "cap W5")
-	eq(Cfg.alive_cap(10, 4), 31, "cap W10 P4")
-	eq(Cfg.alive_cap(20, 4), 34, "cap W20 P4")
+	eq(Cfg.alive_cap(5, 1), 24, "cap W5")
+	eq(Cfg.alive_cap(10, 4), 46, "cap W10 P4")
+	eq(Cfg.alive_cap(20, 4), 48, "cap W20 P4")
 	eq(Cfg.alive_cap(30, 8), 48, "cap W30 P8")
 	eq(Cfg.enemy_hp("crusher", 10, 4), 3360, "HP boss W10 P4")
 	eq(Cfg.enemy_hp("armored", 10, 1), 339, "HP armored W10")
 	eq(Cfg.wave_regular(1, 3), 16, "3 peserta W1")
 	eq(Cfg.wave_regular(1, 2), 12, "2 peserta W1")
+	for w in range(1, 40):
+		if Cfg.wave_regular(w + 1, 1) <= Cfg.wave_regular(w, 1) or Cfg.spawn_interval(w + 1, 1) > Cfg.spawn_interval(w, 1):
+			check(false, "wave %d harus lebih ramai dan tidak lebih lambat" % (w + 1))
+	eq([Cfg.spawn_batch(1), Cfg.spawn_batch(6), Cfg.spawn_batch(30)], [1, 2, 4], "keluar berkelompok")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var q := Cfg.wave_queue(10, 4, rng)
-	eq(q.find("crusher"), 22, "boss setelah sepertiga")
+	eq(q.find("crusher"), 44, "boss setelah sepertiga")
 
 
 func test_damage() -> void:
@@ -131,7 +135,7 @@ func test_solo_economy() -> void:
 	var sim := begin()
 	eq(sim.phase, "WAVE", "wave 1")
 	eq(sim.remaining(), 8, "8 walker")
-	for expected in [360, 780, 1260]:
+	for expected in [360, 830, 1410]:
 		clear_wave(sim)
 		eq(sim.phase, "SHOP", "toko")
 		eq(sim.players[1]["cash"], expected, "saldo")
@@ -145,9 +149,9 @@ func test_shop() -> void:
 	clear_wave(sim) if sim.phase == "WAVE" else sim.tick(20.01)
 	clear_wave(sim)
 	var pl: Dictionary = sim.players[1]
-	eq(pl["cash"], 780, "780")
+	eq(pl["cash"], 830, "830")
 	check(sim.upgrade_weapon(1, 0), "naik ke shotgun")
-	eq([pl["cash"], pl["tier"], pl["slot"]], [380, 1, "shotgun"], "tahap 2")
+	eq([pl["cash"], pl["tier"], pl["slot"]], [430, 1, "shotgun"], "tahap 2")
 	check(not sim.upgrade_weapon(1, 0), "tekanan ganda ditolak")
 	check(not sim.upgrade_weapon(1, 1), "koin kurang untuk rifle")
 	check(not sim.buy(1, "heal", "b", sim.match_id, sim.phase_seq)["ok"], "HP penuh ditolak")
@@ -163,7 +167,7 @@ func test_shop() -> void:
 	e3.tick(20.01)
 	clear_wave(e3)
 	var p3: Dictionary = e3.players[1]
-	eq(p3["cash"], 1260, "1260 koin setelah wave 3")
+	eq(p3["cash"], 1410, "1410 koin setelah wave 3")
 	p3["cash"] = 4600
 	check(e3.upgrade_weapon(1, 0) and e3.upgrade_weapon(1, 1) and e3.upgrade_weapon(1, 2), "4 tahap berurutan")
 	eq([p3["slot"], p3["tier"], p3["cash"]], ["minigun", 3, 0], "tahap 4: minigun")
@@ -267,9 +271,9 @@ func test_defeat_and_queue() -> void:
 func test_boss_wave() -> void:
 	var sim := begin(4)
 	sim.start_wave(10)
-	eq(sim.remaining(), 66, "66 musuh")
+	eq(sim.remaining(), 131, "131 musuh")
 	spawn_all(sim)
-	eq(sim.enemies.size(), 31, "31 hidup")
+	eq(sim.enemies.size(), 46, "46 hidup")
 	sim.players[1]["cash"] = 0
 	sim.god_mode = true
 	clear_wave(sim, 2)

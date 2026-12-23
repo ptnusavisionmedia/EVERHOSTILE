@@ -55,7 +55,10 @@ const ITEM_INFO := {"heal": "Menambah 40 HP, maksimal 100.", "upgrade1": "Damage
 
 
 static func wave_regular(w: int, p: int) -> int:
-	return int(ceil((6 + 2 * w) * (1.0 + 0.5 * (p - 1)) - 0.000001))
+	# Makin jauh wavenya, tambahannya makin besar: W1 8, W5 25, W10 52, W20 120 (solo).
+	@warning_ignore("integer_division")
+	var solo: int = 8 + 4 * (w - 1) + (w - 1) * (w - 1) / 10
+	return int(ceil(solo * (1.0 + 0.5 * (p - 1)) - 0.000001))
 
 
 static func wave_proportions(w: int) -> Vector2i:
@@ -98,12 +101,17 @@ static func wave_queue(w: int, p: int, rng: RandomNumberGenerator) -> Array:
 
 
 static func alive_cap(w: int, p: int) -> int:
-	@warning_ignore("integer_division")
-	return mini(12 + 4 * p + w / 3, 48)
+	return mini(16 + 4 * (p - 1) + 2 * (w - 1), 48)
 
 
 static func spawn_interval(w: int, p: int) -> float:
-	return maxf(0.22, (1.2 - 0.025 * (w - 1)) / (1.0 + 0.25 * (p - 1)))
+	return maxf(0.12, 1.1 * pow(0.9, w - 1) / (1.0 + 0.25 * (p - 1)))
+
+
+## Jumlah iblis yang keluar sekaligus: 1 di awal, tambah 1 tiap 5 wave, paling banyak 4.
+static func spawn_batch(w: int) -> int:
+	@warning_ignore("integer_division")
+	return mini(1 + (w - 1) / 5, 4)
 
 
 static func enemy_hp(type: String, w: int, p: int) -> int:

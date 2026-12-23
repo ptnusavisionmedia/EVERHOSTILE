@@ -4,7 +4,7 @@ Tanggal 2026-12-22 • Windows 11 • Godot 4.7.2 • Intel HD 4600.
 
 | Berkas | Hasil |
 |---|---|
-| tests/run_tests.gd | 95 pemeriksaan, 0 gagal |
+| tests/run_tests.gd | 96 pemeriksaan, 0 gagal |
 | tests/integration.gd (scene Main) | 40 pemeriksaan, 0 gagal |
 | tests/lobby_test.gd | 35 pemeriksaan, 0 gagal |
 | tests/lan_lobby_test.gd (3 dan 4 proses) | semua proses 0 gagal |

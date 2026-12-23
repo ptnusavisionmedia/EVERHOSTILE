@@ -298,12 +298,17 @@ func _tick_spawn(delta: float) -> void:
 	if _spawn_timer > 0.0:
 		return
 	_spawn_timer = Cfg.spawn_interval(wave, wave_players)
-	var item = queue.pop_front()
-	var slot := _next_slot
-	_next_slot += 1
-	pending[slot] = item
-	var type: String = item if item is String else item["type"]
-	spawn_requested.emit(slot, type)
+	var room := cap - enemies.size() - pending.size()
+	for i in mini(Cfg.spawn_batch(wave), mini(room, queue.size())):
+		# Permintaan yang gagal masuk antrean lagi, jadi antrean bisa berubah di tengah jalan.
+		if queue.is_empty():
+			break
+		var item = queue.pop_front()
+		var slot := _next_slot
+		_next_slot += 1
+		pending[slot] = item
+		var type: String = item if item is String else item["type"]
+		spawn_requested.emit(slot, type)
 
 
 func confirm_spawn(slot: int) -> int:
