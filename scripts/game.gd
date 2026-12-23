@@ -783,6 +783,12 @@ func _warm_up() -> void:
 			Models3D.weapon_mesh(weapon)
 	var at := ARENA_ORIGIN + Vector3(0, 0, 10)
 	fx.warm_up(at)
+	# Versi transparan bangunan juga disiapkan sekarang.
+	for node in arena.occluders:
+		var ghost: MeshInstance3D = node.warm_up_copy()
+		ghost.position = at + Vector3(0, -3.0, 0)
+		effects_root.add_child(ghost)
+		get_tree().create_timer(0.3).timeout.connect(ghost.queue_free)
 	for type in TYPES:
 		var dummy: Node3D = preload("res://scripts/enemy.gd").preview(type)
 		dummy.position = at + Vector3(0, -3.0, 0)

@@ -1,6 +1,6 @@
 # 17 — Peta Pemakaman
 
-> [!info] Peta yang dipakai per 22 Desember 2026
+> [!info] Peta yang dipakai per 23 Desember 2026
 > Pemakaman malam, 60 × 48 m. Ini **satu-satunya peta di game**. Peta bengkel Foundry sudah dihapus dari game ([[02 Arena Foundry]] tetap disimpan sebagai catatan desain lama).
 
 Terkait: [[16 Progres Pengembangan]] • [[09 Pembangunan Level]]
@@ -71,7 +71,7 @@ Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (
 
 - Malam: cahaya bulan kebiruan, 4 lampu jingga hangat, kabut jauh, pendar pada jendela dan lilin
 - Tekstur buatan kode dengan normal map: rumput, tanah, batu berlumut, bata, sirap, batu jalan, kulit kayu, marmer
-- Bangunan **tembus pandang** bila menutupi pemain atau zombie yang dekat
+- Bangunan **tembus pandang** bila menutupi pemain atau zombie yang dekat. Tampilan transparannya disiapkan sebelum wave supaya tidak membuat game membeku
 - Grafis **Hemat** mematikan bayangan, rumput, semak, dan daun
 - Latar 3D lobby memakai pemakaman yang sama: kapel, mausoleum, kubah, pagar, nisan, lentera, bulan, kunang-kunang
 

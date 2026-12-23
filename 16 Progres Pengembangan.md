@@ -1,6 +1,6 @@
 # 16 — Progres pengembangan EVERHOSTILE
 
-> [!info] Ringkasan per 22 Desember 2026
+> [!info] Ringkasan per 23 Desember 2026
 > Game **bisa dimainkan di PC** (F5 dan build Windows). Solo lengkap dan co-op LAN lulus tes otomatis. **APK Android belum ada** (ditunda, JDK dan Android SDK belum dipasang). Belum ada playtest manusia yang dicatat.
 
 Versi: 0.2.0 • Godot 4.7.2 stable • GDScript • renderer Compatibility
@@ -155,6 +155,18 @@ Belum 60 FPS stabil pada keadaan paling berat di PC ini. Belum diukur di HP.
 - Pemain LAN yang bergabung tidak melihat peluru, percikan, atau kilatan sama sekali
 - Pemain lain tidak menunjukkan hentakan senjata
 - Sentakan saat upgrade atau ganti senjata
+- Game membeku saat bangunan menjadi tembus pandang (rincian di bawah)
+
+### Perbaikan bangunan tembus pandang (23 Des 2026)
+
+| Hal | Isi |
+|---|---|
+| Gejala | game membeku sebentar tiap kali pemain tertutup bangunan |
+| Ukuran sebelum | 350–600 ms, terjadi setiap kali, bukan hanya pertama |
+| Penyebab | material transparan dibuat baru lalu dibuang saat bangunan normal lagi; shader ikut terhapus dan dikompilasi ulang |
+| Perbaikan | material transparan dibuat sekali dan disimpan; disiapkan saat persiapan wave (`scripts/occluder.gd`, `scripts/game.gd`) |
+| Ukuran sesudah | 23–47 ms (frame biasa di PC uji ±23 ms) |
+| Cakupan uji | 5 bangunan, masing-masing dua kali masuk-keluar, diulang dua kali; vsync mati. Belum diukur di HP |
 - Protokol LAN naik ke versi 2: semua perangkat harus memakai build yang sama
 
 ### Zombie
@@ -212,7 +224,9 @@ Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 - [x] Assist: minimal 20% HP target mendapat 40% nilai kill
 - [x] Cek versi, sesi penuh, host keluar → kembali ke solo
 
-## 3. Hasil pengujian terakhir (22 Des 2026)
+## 3. Hasil pengujian terakhir (23 Des 2026)
+
+Tes aturan, alur, lobby, dan build Windows dijalankan ulang 23 Desember. LAN, uji tahan, dan beban terakhir dijalankan 22 Desember.
 
 | Tes | Hasil |
 |---|---|
@@ -307,6 +321,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **23 Des 2026** — Diperbaiki: game membeku 350–600 ms setiap bangunan menjadi tembus pandang. Penyebabnya material transparan dibuat lalu dibuang lagi sehingga shader dikompilasi ulang. Sekarang material disimpan dan disiapkan saat persiapan; hasil ukur di PC uji 23–47 ms (frame biasa ±23 ms).
 - **22 Des 2026** — Efek tembakan dibuat ulang dan game dioptimasi atas permintaan (rincian di bagian Efek tembakan, Optimasi, dan Bug yang diperbaiki). Proyek dikirim ke GitHub.
 - **22 Des 2026** — Senjata dibuat 4 tahap atas permintaan: pistol → shotgun → rifle → minigun (senjata baru), dibeli dengan koin hasil membunuh zombie langsung saat bermain. Shotgun dan rifle tidak lagi dijual di toko; harga shotgun 750 → 400; "Cash" di layar menjadi "koin". Harga dan damage belum diseimbangkan lewat playtest.
 - **22 Des 2026** — Peta lama Foundry dihapus dari game atas permintaan: berkas arena diganti menjadi `cemetery.gd` / `Cemetery.tscn`, latar hanggar lobby diganti pemakaman, screenshot lama dibuang. Catatan peta lengkap dibuat di [[17 Peta Pemakaman]].
