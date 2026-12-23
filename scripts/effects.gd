@@ -401,7 +401,7 @@ func impact(at: Vector3, incoming: Vector3) -> void:
 		_smoke.emit(at + back * 0.1, back * 0.9 + Vector3(0, 0.5, 0), Vector3.ONE * 0.22, Color(0.55, 0.52, 0.48, 0.35), 0.5)
 
 
-## Peluru kena zombie.
+## Peluru kena iblis.
 func blood(at: Vector3, incoming: Vector3, head := false) -> void:
 	var forward := incoming.normalized()
 	var count := (3 if low else 7) + (5 if head else 0)
@@ -414,19 +414,28 @@ func blood(at: Vector3, incoming: Vector3, head := false) -> void:
 		_smoke.emit(at, forward * 0.7, Vector3.ONE * 0.22, Color(0.4, 0.02, 0.02, 0.45), 0.3)
 
 
-## Zombie mati: semburan dan genangan.
+## Iblis mati: terbakar jadi bara dan abu, meninggalkan bekas hangus.
 func death(at: Vector3, big := false) -> void:
 	var chest := at + Vector3(0, 1.0, 0)
-	for i in (5 if low else 16):
-		var v := Vector3(_rng.randf_range(-2.8, 2.8), _rng.randf_range(0.5, 4.2), _rng.randf_range(-2.8, 2.8))
-		var s := _rng.randf_range(0.05, 0.1) * (1.5 if big else 1.0)
-		_blood.emit(chest, v, Vector3(s, s, s * 2.0), Color(_rng.randf_range(0.45, 0.7), 0.012, 0.015, 1.0), 1.0)
-	_stain(at, (2.6 if big else 1.3) * _rng.randf_range(0.8, 1.2), Color(0.24, 0.008, 0.01, 0.85), 12.0)
-	for i in 3:
-		_stain(at + Vector3(_rng.randf_range(-0.7, 0.7), 0, _rng.randf_range(-0.7, 0.7)), _rng.randf_range(0.2, 0.5), Color(0.26, 0.01, 0.01, 0.8), 10.0)
+	var scale_up := 1.8 if big else 1.0
+	for i in (6 if low else 20):
+		var v := Vector3(_rng.randf_range(-2.0, 2.0), _rng.randf_range(1.5, 6.0), _rng.randf_range(-2.0, 2.0))
+		var s := _rng.randf_range(0.03, 0.06) * scale_up
+		_sparks.emit(chest, v, Vector3(s, s, s * 3.5), Color(1.0, _rng.randf_range(0.25, 0.7), 0.05, 1.0), _rng.randf_range(0.35, 0.8))
+	for i in (2 if low else 6):
+		var v := Vector3(_rng.randf_range(-2.0, 2.0), _rng.randf_range(0.5, 3.0), _rng.randf_range(-2.0, 2.0))
+		var s := _rng.randf_range(0.05, 0.09) * scale_up
+		_blood.emit(chest, v, Vector3(s, s, s * 2.0), Color(_rng.randf_range(0.3, 0.5), 0.02, 0.01, 1.0), 1.0)
+	_glows.emit(chest, Vector3.ZERO, Vector3.ONE * 2.2 * scale_up, Color(1.0, 0.35, 0.06, 0.75), 0.22)
+	if not low:
+		for i in 4:
+			_smoke.emit(chest + Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3)), Vector3(0, _rng.randf_range(0.8, 1.6), 0),
+				Vector3.ONE * 0.35 * scale_up, Color(0.12, 0.09, 0.09, 0.6), _rng.randf_range(0.5, 0.9))
+	_stain(at, 1.5 * scale_up * _rng.randf_range(0.8, 1.2), Color(0.04, 0.015, 0.01, 0.85), 12.0)
+	_stain(at, 0.7 * scale_up, Color(0.55, 0.14, 0.02, 0.7), 2.5)
 
 
-## Hantaman Crusher: cincin debu dan puing.
+## Hantaman raja iblis: cincin debu dan puing.
 func slam(at: Vector3) -> void:
 	_rings.emit(at + Vector3(0, 0.08, 0), Vector3.ZERO, Vector3(1.6, 1, 1.6), Color(1.0, 0.45, 0.2, 0.85), 0.45)
 	for i in (8 if low else 26):

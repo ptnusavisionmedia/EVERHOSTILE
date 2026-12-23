@@ -664,7 +664,7 @@ func _release_input() -> void:
 		_send_revive(false, 0)
 
 
-## Bidik: PC mengikuti kursor, sentuh mengikuti geseran atau zombie terdekat.
+## Bidik: PC mengikuti kursor, sentuh mengikuti geseran atau iblis terdekat.
 func _update_aim(p, move: Vector2, attacking: bool, armed: bool) -> void:
 	if hud.modal_name != "" or paused:
 		return
@@ -757,7 +757,7 @@ func _notification(what: int) -> void:
 
 # --- Aksi --------------------------------------------------------------------
 
-## Bangunan menjadi tembus pandang bila pemain atau zombie dekat berada di baliknya.
+## Bangunan menjadi tembus pandang bila pemain atau iblis dekat berada di baliknya.
 func _update_occlusion() -> void:
 	if not world.visible:
 		return
@@ -774,7 +774,7 @@ func _update_occlusion() -> void:
 				break
 	arena.update_occlusion(points)
 
-## Gambar semua jenis zombie dan efek sekali di awal agar tidak tersendat saat muncul.
+## Gambar semua jenis iblis dan efek sekali di awal agar tidak tersendat saat muncul.
 func _warm_up() -> void:
 	# Lengan dan senjata semua tahap disiapkan sekarang, bukan saat upgrade.
 	for id in players:
@@ -1349,7 +1349,7 @@ func show_fx(kind: String, data: Dictionary) -> void:
 			audio.play("hurt")
 		"cash":
 			audio.play("cash", "UI")
-			hud.toast("+%d Cash" % int(data.get("amount", 0)), 1.2)
+			hud.toast("+%d koin" % int(data.get("amount", 0)), 1.2)
 		"purchase":
 			audio.play("buy" if data.get("ok", false) else "deny", "UI")
 			hud.toast(str(data.get("msg", "")))
@@ -1444,7 +1444,7 @@ func _on_spawn_requested(slot: int, type: String) -> void:
 	var delay := 0.35
 	if open.is_empty():
 		delay = 2.0
-		sim.event.emit("toast", {"text": "Gerbang %s dijaga! Zombie menerobos" % gate.gate_id, "sound": "warn", "to": 0})
+		sim.event.emit("toast", {"text": "Gerbang %s dijaga! Iblis menerobos" % gate.gate_id, "sound": "warn", "to": 0})
 	else:
 		open.sort_custom(func(a, b): return _gate_used.get(a.gate_id, 0) < _gate_used.get(b.gate_id, 0))
 		gate = open[0]
@@ -1454,7 +1454,7 @@ func _on_spawn_requested(slot: int, type: String) -> void:
 	_gate_used[gate.gate_id] = Time.get_ticks_msec()
 	if type == "crusher":
 		delay = 3.0
-		sim.event.emit("toast", {"text": "CRUSHER datang dari %s!" % gate.gate_id, "sound": "siren", "to": 0})
+		sim.event.emit("toast", {"text": "RAJA IBLIS datang dari %s!" % gate.gate_id, "sound": "siren", "to": 0})
 	_marker_index += 1
 	_spawns.append({"slot": slot, "type": type, "gate": gate, "delay": delay, "marker": _marker_index, "match": sim.match_id})
 
@@ -1797,7 +1797,7 @@ func _hud_info(delta: float) -> Dictionary:
 			"WAVE":
 				info["wave"] = "WAVE %d  •  %d TERSISA" % [view["wave"], view["remaining"]]
 				if view.get("rush", false):
-					info["banner"] = "SKIP WAVE AKTIF • zombie datang terus"
+					info["banner"] = "SKIP WAVE AKTIF • iblis datang terus"
 			"SHOP":
 				info["wave"] = "WAVE %d BERSIH" % view["wave"]
 				info["banner"] = "Belanja %d dtk%s" % [left, "" if touch.enabled else "  —  tekan B"]

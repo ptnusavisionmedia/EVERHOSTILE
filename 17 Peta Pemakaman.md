@@ -37,11 +37,11 @@ wave 10                  +------------+                   [ G3 (30, 6) wave 5
 | Petak makam keluarga | 2 | (-19,8, 13,2) dan (-12, 13,2) | 4,2 × 7,2 m | pagar besi tempa, 4 pilar, lantai batu, 6 nisan per petak, kubur, lilin |
 | Teras makam batu | 2 | (12, 13,2) dan (20,4, 13,2) | 4,2 × 7,8 m | alas batu, 6 peti batu bertutup marmer bersalib per teras, nisan salib, lilin |
 
-Kelima kelompok ini **tidak bisa ditembus** pemain, zombie, maupun peluru. Ukurannya sama dengan penghalang peta lama, sehingga rute zombie tidak berubah.
+Kelima kelompok ini **tidak bisa ditembus** pemain, iblis, maupun peluru. Ukurannya sama dengan penghalang peta lama, sehingga rute iblis tidak berubah.
 
 ## 3. Makam dan nisan
 
-- **38 nisan berdiri** dalam deretan (z = -21 dan 18,6 sepanjang sisi kiri-kanan; z = -2,6 di dekat tembok barat dan timur). Menjadi penghalang rendah 0,6 × 0,3 m: pemain dan zombie memutarinya, peluru lewat di atasnya.
+- **38 nisan berdiri** dalam deretan (z = -21 dan 18,6 sepanjang sisi kiri-kanan; z = -2,6 di dekat tembok barat dan timur). Menjadi penghalang rendah 0,6 × 0,3 m: pemain dan iblis memutarinya, peluru lewat di atasnya.
 - **5 bentuk nisan:** kepala bulat, kepala lancip, salib batu, salib Celtic, obelisk kecil. Sebagian miring, berlumut, dan berukir salib.
 - **Kubur:** lempeng batu bersalib atau gundukan tanah bertepi batu, sebagian dengan bunga layu.
 - **Kubur datar tambahan** berplakat di lapangan antara bangunan dan jalan. Bisa dilangkahi.
@@ -55,7 +55,7 @@ Kelima kelompok ini **tidak bisa ditembus** pemain, zombie, maupun peluru. Ukura
 | G3 (timur) | (30, 6) | wave 5 |
 | G4 (barat) | (-30, -6) | wave 10 |
 
-Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (hilang saat aktif), lampu peringatan merah berkedip, lorong tanah 10 m dengan dua sekat batu. Zombie muncul di ujung lorong; pemain tidak bisa masuk lorong.
+Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (hilang saat aktif), lampu peringatan merah berkedip, lorong tanah 10 m dengan dua sekat batu. Iblis muncul di ujung lorong; pemain tidak bisa masuk lorong.
 
 ## 5. Hiasan dan lingkungan
 
@@ -71,7 +71,7 @@ Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (
 
 - Malam: cahaya bulan kebiruan, 4 lampu jingga hangat, kabut jauh, pendar pada jendela dan lilin
 - Tekstur buatan kode dengan normal map: rumput, tanah, batu berlumut, bata, sirap, batu jalan, kulit kayu, marmer
-- Bangunan **tembus pandang** bila menutupi pemain atau zombie yang dekat. Tampilan transparannya disiapkan sebelum wave supaya tidak membuat game membeku
+- Bangunan **tembus pandang** bila menutupi pemain atau iblis yang dekat. Tampilan transparannya disiapkan sebelum wave supaya tidak membuat game membeku
 - Grafis **Hemat** mematikan bayangan, rumput, semak, dan daun
 - Latar 3D lobby memakai pemakaman yang sama: kapel, mausoleum, kubah, pagar, nisan, lentera, bulan, kunang-kunang
 
@@ -82,7 +82,7 @@ Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (
 
 | Berkas | Fungsi |
 |---|---|
-| `scripts/cemetery.gd`, `scenes/Cemetery.tscn` | tata letak arena, penghalang, navigasi zombie |
+| `scripts/cemetery.gd`, `scenes/Cemetery.tscn` | tata letak arena, penghalang, navigasi iblis |
 | `scripts/cemetery_kit.gd` | model bangunan, nisan, pagar, pohon, lentera, tekstur |
 | `scripts/occluder.gd` | bangunan tembus pandang |
 | `scripts/gate.gd` | gerbang |
@@ -99,5 +99,5 @@ Di HP belum diukur.
 - [ ] Model dan tekstur buatan kode, belum sefotorealistis aset seniman
 - [ ] Belum ada suara lingkungan (angin, gagak, lonceng)
 - [ ] Belum ada kabut tanah dan cuaca
-- [ ] Model zombie belum disesuaikan dengan tema kuburan
+- [ ] Model iblis belum disesuaikan dengan tema kuburan
 - [ ] Belum dimainkan manusia; letak nisan belum diseimbangkan

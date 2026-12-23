@@ -12,12 +12,12 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 
 | Bagian | Keadaan |
 |---|---|
-| Jenis game | FPS-survival zombie tanpa akhir, kini dengan tampilan atas 2.5D |
+| Jenis game | FPS-survival iblis tanpa akhir, kini dengan tampilan atas 2.5D |
 | Platform | Windows bisa dimainkan; Android belum dibuat |
 | Mode | Solo (offline) dan co-op LAN 2–8 pemain |
 | Peta | 1 peta: pemakaman malam ([[17 Peta Pemakaman]]) |
 | Senjata | 4 tahap (pistol, shotgun, rifle, minigun) + pisau |
-| Zombie | 4 jenis |
+| Iblis | 4 jenis |
 | Mata uang | koin, hanya berlaku dalam satu pertandingan |
 | Bahasa | Indonesia |
 
@@ -29,10 +29,10 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 |---|---|---|---|
 | M0 Fondasi | proyek, kamera, karakter, input sentuh, setelan | Teruji di PC | APK di HP |
 | M1 Lobby | lobby 3D satu layar | Teruji di PC | uji di HP |
-| M2 Solo lengkap | zombie, senjata, wave, kalah, reset | Teruji otomatis | playtest manusia |
-| M3 Variasi | latihan, shotgun, rifle, upgrade, gerbang, 4 jenis zombie | Selesai ditulis | tembakan shotgun/rifle di dunia 3D belum diuji khusus |
+| M2 Solo lengkap | iblis, senjata, wave, kalah, reset | Teruji otomatis | playtest manusia |
+| M3 Variasi | latihan, shotgun, rifle, upgrade, gerbang, 4 jenis iblis | Selesai ditulis | tembakan shotgun/rifle di dunia 3D belum diuji khusus |
 | M4 LAN | host, join, sinkronisasi, revive, penonton, putus | Teruji 2–4 proses di 1 komputer | 2 perangkat, 8 pemain sungguhan |
-| M5 Presentasi | model, peta, audio, setelan, rekor, editor sentuh | Versi dasar | animasi, model zombie, ikon, getaran |
+| M5 Presentasi | model, peta, audio, setelan, rekor, editor sentuh | Versi dasar | animasi, model iblis, ikon, getaran |
 | M6 Kandidat rilis | profil performa, ekspor | Ekspor Windows jadi | ekspor Android, profil di HP |
 
 ## 2. Fitur yang sudah ada
@@ -40,7 +40,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 ### Alur pertandingan
 - [x] Lobby → Siap → hitung mundur (20 dtk, 5 dtk bila semua siap) → persiapan 10 dtk
 - [x] Wave → toko 20 dtk → wave berikutnya; upgrade senjata kapan saja, tanpa batas
-- [x] **Skip Wave** (tombol G / SKIP): wave berikutnya langsung datang, zombie datang terus tanpa jeda sampai dimatikan; bonus dan rekor wave tetap dihitung; pemain gugur hidup lagi tiap satu wave lewat; di LAN berlaku untuk seluruh tim
+- [x] **Skip Wave** (tombol G / SKIP): wave berikutnya langsung datang, iblis datang terus tanpa jeda sampai dimatikan; bonus dan rekor wave tetap dihitung; pemain gugur hidup lagi tiap satu wave lewat; di LAN berlaku untuk seluruh tim
 - [x] Kalah → hasil (otomatis kembali 12 dtk) → lobby
 - [x] Rekor Solo dan Co-op terpisah
 - [x] Pengunjung bisa menonton dan kembali ke menu
@@ -48,8 +48,8 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 ### Cara bermain, urut dari awal
 1. Buka game: tampil lobby 3D. Pilih **Solo** atau **LAN**, tekan **Siap**.
 2. Hitung mundur, lalu 10 detik persiapan di tengah pemakaman.
-3. Zombie keluar dari gerbang G1 dan G2. Gerbang G3 terbuka di wave 5, G4 di wave 10.
-4. Tembak zombie untuk mendapat koin. Tekan **Q** / **UPGRADE** bila koin cukup untuk senjata berikutnya.
+3. Iblis keluar dari gerbang G1 dan G2. Gerbang G3 terbuka di wave 5, G4 di wave 10.
+4. Tembak iblis untuk mendapat koin. Tekan **Q** / **UPGRADE** bila koin cukup untuk senjata berikutnya.
 5. Wave habis: bonus koin, lalu toko 20 detik (HP dan upgrade damage). Pemain yang gugur hidup lagi.
 6. Ingin lebih menantang: **Skip Wave** (G / SKIP).
 7. HP habis: down 30 detik, bisa di-revive rekan. Semua tumbang = kalah.
@@ -58,7 +58,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 ![[13_arena_sentuh.png]]
 
 ### Layar saat bermain (HUD)
-- Atas tengah: nomor wave dan sisa zombie
+- Atas tengah: nomor wave dan sisa iblis
 - Kanan atas: waktu dan jumlah koin
 - Kiri bawah: HP dan stamina
 - Kanan bawah: tahap senjata, nama senjata, peluru ∞
@@ -82,7 +82,7 @@ Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 p
 ### Kamera dan kontrol
 - [x] Tampilan atas 2.5D (miring 62°, jarak bisa diatur)
 - [x] PC: WASD gerak, mouse bidik, klik kiri tahan untuk menembak, Shift lari, 1/2/3 senjata, E revive, B toko, G skip wave, Esc menu
-- [x] Sentuh: joystick, tembak sambil geser bidik (otomatis ke zombie terdekat), bidik, lari, slot, aksi, belanja, skip, menu
+- [x] Sentuh: joystick, tembak sambil geser bidik (otomatis ke iblis terdekat), bidik, lari, slot, aksi, belanja, skip, menu
 - [x] Tata letak kidal, tombol bisa dipindah, transparansi, skala UI, kontras tinggi
 
 | Aksi | PC | HP |
@@ -118,9 +118,9 @@ Nama pemain, sensitivitas, jarak kamera (14–28), volume utama/musik/efek, gunc
 | Selongsong | terlontar ke samping, jatuh, dan memantul; merah untuk shotgun |
 | Asap | kepulan tipis di mulut laras |
 | Kena batu atau besi | percikan api, kilat kecil, debu |
-| Kena zombie | semburan darah, lebih besar bila kena kepala |
-| Zombie mati | semburan dan genangan di tanah yang memudar |
-| Hantaman Crusher | cincin debu dan puing |
+| Kena iblis | semburan darah, lebih besar bila kena kepala |
+| Iblis mati | semburan dan genangan di tanah yang memudar |
+| Hantaman Raja Iblis | cincin debu dan puing |
 | Senjata | badan terdorong mundur, kamera berguncang sesuai senjata, pisau diayun |
 
 - Senjata operator kini diarahkan lurus ke depan saat bermain, searah peluru
@@ -132,16 +132,16 @@ Nama pemain, sensitivitas, jarak kamera (14–28), volume utama/musik/efek, gunc
 | Yang dikerjakan | Alasan |
 |---|---|
 | Efek memakai MultiMesh berkapasitas tetap, tanpa membuat objek saat menembak | minigun menembak ±22 kali per detik |
-| Zombie digambar dari mesh bersama dengan warna di vertex | jauh lebih sedikit draw call |
+| Iblis digambar dari mesh bersama dengan warna di vertex | jauh lebih sedikit draw call |
 | Material polos pada model digabung | sama |
-| Bayangan karakter diganti bulatan bayangan | bayangan asli tiap zombie mahal |
+| Bayangan karakter diganti bulatan bayangan | bayangan asli tiap iblis mahal |
 | Bayangan bulan: 1 peta 2048, bukan 4 pembagian 4096 | beban GPU |
 | Badan operator dipisah dari lengan dan senjata | upgrade senjata tidak lagi tersendat ±40–75 ms |
-| Model dan shader disiapkan saat persiapan | tidak tersendat di tembakan atau zombie pertama |
+| Model dan shader disiapkan saat persiapan | tidak tersendat di tembakan atau iblis pertama |
 | Alamat IP host disimpan sementara | sebelumnya dicari setiap frame |
 | Kamera orang pertama lama yang tidak terpakai dibuang | sisa kode |
 
-**Hasil ukur** (PC uji Intel HD 4600, 1280 × 720, 8 pemain, 48 zombie, minigun menembak terus, vsync mati):
+**Hasil ukur** (PC uji Intel HD 4600, 1280 × 720, 8 pemain, 48 iblis, minigun menembak terus, vsync mati):
 
 | Keadaan | FPS rata-rata | Draw call |
 |---|---:|---:|
@@ -169,25 +169,29 @@ Belum 60 FPS stabil pada keadaan paling berat di PC ini. Belum diukur di HP.
 | Cakupan uji | 5 bangunan, masing-masing dua kali masuk-keluar, diulang dua kali; vsync mati. Belum diukur di HP |
 - Protokol LAN naik ke versi 2: semua perangkat harus memakai build yang sama
 
-### Zombie
+### Iblis
+![[20_iblis.png]]
 
-| Jenis | HP dasar | Kecepatan | Damage / jeda serang | Cash |
-|---|---:|---:|---|---:|
-| Walker | 100 | 2,4 | 15 / 1,6 dtk | 25 |
-| Runner | 65 | 5,1 | 10 / 1,2 dtk | 35 |
-| Armored | 220 | 2,1 | 25 / 2 dtk (dada tahan 35%) | 50 |
-| Crusher | 1200 × skala | 2,7 | 40 / 4 dtk, area 3 m | 250 |
+| Jenis | Wujud | HP dasar | Kecepatan | Damage / jeda serang | Koin |
+|---|---|---:|---:|---|---:|
+| Imp | iblis merah kecil bertanduk, bersayap, berekor | 100 | 2,4 | 15 / 1,6 dtk | 25 |
+| Anjing Neraka | berkaki empat, surai dan retakan bara; mendongak lalu menerkam | 65 | 5,1 | 10 / 1,2 dtk | 35 |
+| Ksatria Neraka | berzirah, helm bermata bara, pedang besar, jubah robek (dada tahan 35%) | 220 | 2,1 | 25 / 2 dtk | 50 |
+| Raja Iblis | raksasa ungu bertanduk mahkota, sayap lebar, inti api di dada | 1200 × skala | 2,7 | 40 / 4 dtk, area 3 m | 250 |
 
-- Jumlah zombie biasa per wave (dibulatkan ke atas): (6 + 2 × wave) × (1 + 0,5 × (pemain − 1))
-- Runner mulai wave 5, Armored mulai wave 10, Crusher tiap kelipatan 10
+- Jumlah iblis biasa per wave (dibulatkan ke atas): (6 + 2 × wave) × (1 + 0,5 × (pemain − 1))
+- Anjing Neraka mulai wave 5, Ksatria mulai wave 10, Raja Iblis tiap kelipatan 10
 - HP naik 6% per wave; maksimal hidup bersamaan 48
 - Bonus selesai wave: 150 + 10 × wave, paling banyak 400 koin
-- Jeda muncul zombie makin cepat: 1,2 dtk di wave 1, sekitar 0,72 dtk di wave 20 (solo), paling cepat 0,22 dtk
+- Jeda muncul makin cepat: 1,2 dtk di wave 1, sekitar 0,72 dtk di wave 20 (solo), paling cepat 0,22 dtk
+- Saat mati, iblis terbakar jadi bara dan abu lalu meninggalkan bekas hangus
+- Model dibuat lewat kode (`scripts/demon_models.gd`), ±1.400–2.600 segitiga per iblis; kotak kena sama dengan sebelumnya, jadi keseimbangan tidak berubah
+- Hasil ukur uji berat (8 pemain, 48 iblis, minigun): 43 FPS preset Seimbang, 46 FPS preset Lancar (dengan iblis sebelumnya 46–54)
 
 ### Isi wave dan koin (solo)
-Hitungan dari rumus game, bila semua zombie dibunuh sendiri.
+Hitungan dari rumus game, bila semua iblis dibunuh sendiri.
 
-| Wave | Walker | Runner | Armored | Crusher | Koin wave ini | Total koin |
+| Wave | Imp | Anjing | Ksatria | Raja | Koin wave ini | Total koin |
 |---:|---:|---:|---:|---:|---:|---:|
 | 1 | 8 | 0 | 0 | 0 | 360 | 360 |
 | 2 | 10 | 0 | 0 | 0 | 420 | 780 |
@@ -205,7 +209,7 @@ Hitungan dari rumus game, bila semua zombie dibunuh sendiri.
 **Perkiraan kapan senjata terbeli** (solo, tanpa belanja lain): shotgun di wave 2, rifle di wave 4, minigun di wave 7. Jika membeli upgrade damage atau HP, mundur beberapa wave.
 
 ### Senjata 4 tahap dan toko
-Semua senjata **otomatis selama tombol ditahan**, peluru **tak terbatas**. Koin didapat dari membunuh zombie (dan bonus wave). Upgrade bisa dilakukan **kapan saja saat bermain** (tombol Q / UPGRADE, di HP tombol NAIK), berurutan:
+Semua senjata **otomatis selama tombol ditahan**, peluru **tak terbatas**. Koin didapat dari membunuh iblis (dan bonus wave). Upgrade bisa dilakukan **kapan saja saat bermain** (tombol Q / UPGRADE, di HP tombol NAIK), berurutan:
 
 | Tahap | Senjata | Damage | Jeda tembak | Jangkauan | Harga |
 |---:|---|---|---|---|---:|
@@ -261,11 +265,11 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 
 | Berkas | Tugas |
 |---|---|
-| `scripts/config.gd` | angka senjata, zombie, harga, rumus wave |
+| `scripts/config.gd` | angka senjata, iblis, harga, rumus wave |
 | `scripts/match_sim.gd` | aturan pertandingan, koin, upgrade, skip wave |
 | `scripts/game.gd` | dunia 3D, input, tembakan, AI, sinkronisasi |
 | `scripts/player.gd` | pemain dan gerak |
-| `scripts/enemy.gd` | zombie |
+| `scripts/enemy.gd`, `demon_models.gd` | iblis: perilaku, animasi, dan model |
 | `scripts/net.gd` | jaringan LAN |
 | `scripts/cemetery.gd`, `cemetery_kit.gd` | peta dan model bangunan |
 | `scripts/gate.gd`, `occluder.gd` | gerbang dan bangunan tembus pandang |
@@ -294,14 +298,14 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Belum ada tes di HP dan multi-sentuh asli
 - [ ] Belum playtest manusia yang dicatat; tanpa isi ulang game menjadi lebih mudah dan perlu diseimbangkan
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
-- [ ] Animasi masih sederhana; model zombie belum diperbarui
+- [ ] Animasi masih sederhana; model iblis belum diperbarui
 - [ ] Muat awal game beberapa detik (membuat model dan tekstur)
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
 - [ ] Ikon bawaan Godot; nama paket Android masih contoh `id.contoh.everhostile`
 
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
-2. Model zombie bertema kuburan dan suara lingkungan
+2. Model iblis bertema kuburan dan suara lingkungan
 3. Uji LAN dengan dua komputer
 4. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
 5. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
@@ -321,6 +325,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **23 Des 2026** — Musuh diganti dari zombie menjadi iblis atas permintaan: Imp, Anjing Neraka, Ksatria Neraka, Raja Iblis, dengan model dan animasi baru, suara geraman lebih berat, serta efek mati terbakar. Peta, senjata, dan angka permainan tidak berubah. Ini menggantikan tema zombie di catatan desain.
 - **23 Des 2026** — Diperbaiki: game membeku 350–600 ms setiap bangunan menjadi tembus pandang. Penyebabnya material transparan dibuat lalu dibuang lagi sehingga shader dikompilasi ulang. Sekarang material disimpan dan disiapkan saat persiapan; hasil ukur di PC uji 23–47 ms (frame biasa ±23 ms).
 - **22 Des 2026** — Efek tembakan dibuat ulang dan game dioptimasi atas permintaan (rincian di bagian Efek tembakan, Optimasi, dan Bug yang diperbaiki). Proyek dikirim ke GitHub.
 - **22 Des 2026** — Senjata dibuat 4 tahap atas permintaan: pistol → shotgun → rifle → minigun (senjata baru), dibeli dengan koin hasil membunuh zombie langsung saat bermain. Shotgun dan rifle tidak lagi dijual di toko; harga shotgun 750 → 400; "Cash" di layar menjadi "koin". Harga dan damage belum diseimbangkan lewat playtest.

@@ -36,10 +36,10 @@ const WEAPONS := {
 }
 
 const ENEMIES := {
-	"walker": {"name": "Walker", "hp": 100, "speed": 2.4, "damage": 15, "windup": 0.5, "cooldown": 1.6, "cash": 25, "radius": 0.35},
-	"runner": {"name": "Runner", "hp": 65, "speed": 5.1, "damage": 10, "windup": 0.35, "cooldown": 1.2, "cash": 35, "radius": 0.32},
-	"armored": {"name": "Armored", "hp": 220, "speed": 2.1, "damage": 25, "windup": 0.7, "cooldown": 2.0, "cash": 50, "radius": 0.4},
-	"crusher": {"name": "Crusher", "hp": 1200, "speed": 2.7, "damage": 40, "windup": 1.5, "cooldown": 4.0, "cash": 250, "radius": 0.55},
+	"walker": {"name": "Imp", "hp": 100, "speed": 2.4, "damage": 15, "windup": 0.5, "cooldown": 1.6, "cash": 25, "radius": 0.35},
+	"runner": {"name": "Anjing Neraka", "hp": 65, "speed": 5.1, "damage": 10, "windup": 0.35, "cooldown": 1.2, "cash": 35, "radius": 0.32},
+	"armored": {"name": "Ksatria Neraka", "hp": 220, "speed": 2.1, "damage": 25, "windup": 0.7, "cooldown": 2.0, "cash": 50, "radius": 0.4},
+	"crusher": {"name": "Raja Iblis", "hp": 1200, "speed": 2.7, "damage": 40, "windup": 1.5, "cooldown": 4.0, "cash": 250, "radius": 0.55},
 }
 
 const ATTACK_RANGE := 1.2

@@ -1,11 +1,14 @@
 extends CharacterBody3D
-## Zombie. Keputusan AI hanya berjalan di host/solo.
+## Iblis. Keputusan AI hanya berjalan di host/solo. Nama jenis internal tetap
+## walker/runner/armored/crusher (imp, anjing neraka, ksatria, raja iblis).
+
+const Demons := preload("res://scripts/demon_models.gd")
 
 const LOOK := {
-	"walker": {"skin": Color("7d9a6a"), "cloth": Color("4a4636"), "scale": 1.0, "width": 0.5, "lean": 0.35},
-	"runner": {"skin": Color("c2705a"), "cloth": Color("5a2b25"), "scale": 1.03, "width": 0.36, "lean": 0.55},
-	"armored": {"skin": Color("8a9a8a"), "cloth": Color("39414a"), "scale": 1.05, "width": 0.62, "lean": 0.12},
-	"crusher": {"skin": Color("7a5a86"), "cloth": Color("2b2233"), "scale": 1.4, "width": 0.85, "lean": 0.2},
+	"walker": {"scale": 1.0, "width": 0.5, "lean": 0.35},
+	"runner": {"scale": 1.03, "width": 0.36, "lean": 0.55},
+	"armored": {"scale": 1.05, "width": 0.62, "lean": 0.12},
+	"crusher": {"scale": 1.4, "width": 0.85, "lean": 0.2},
 }
 
 var eid := 0
@@ -29,6 +32,9 @@ var anim := 0                # 0 jalan, 1 bersiap, 2 memukul
 var _visual: Node3D
 var _arms: Array[Node3D] = []
 var _legs: Array[Node3D] = []
+var _wings: Array[Node3D] = []
+var _upper: Node3D
+var _beat := 0.0
 var _ring: MeshInstance3D
 var _walk_phase := 0.0
 var _prev := Vector3.ZERO
@@ -63,23 +69,10 @@ func _ready() -> void:
 	_visual.scale = Vector3.ONE * s
 	add_child(_visual)
 	var parts := _parts(type)
-	for side in [-1.0, 1.0]:
-		var hip := Node3D.new()
-		hip.position = Vector3(side * w * 0.28, 0.8, 0)
-		_visual.add_child(hip)
-		_add_piece(hip, parts["leg"])
-		_legs.append(hip)
-	var upper := Node3D.new()
-	upper.position.y = 0.8
-	upper.rotation.x = -float(look["lean"])
-	_visual.add_child(upper)
-	_add_piece(upper, parts["upper"])
-	for side in [-1.0, 1.0]:
-		var shoulder := Node3D.new()
-		shoulder.position = Vector3(side * (w * 0.5 + 0.09), 0.6, 0)
-		upper.add_child(shoulder)
-		_add_piece(shoulder, parts["arm"])
-		_arms.append(shoulder)
+	if type == "runner":
+		_build_hound(parts)
+	else:
+		_build_biped(parts, w, float(look["lean"]))
 	# Hitbox terpisah dari collider gerak.
 	var lean: float = look["lean"]
 	var head_shape := SphereShape3D.new()
@@ -104,10 +97,39 @@ func _ready() -> void:
 		_ring.scale.y = 0.1
 		_ring.top_level = true
 		_ring.visible = false
-		Build.label(self, "CRUSHER", Vector3(0, 2.9, 0), 0.3, Color("ff8a24"), 0.0, true)
+		Build.label(self, "RAJA IBLIS", Vector3(0, 3.5, 0), 0.3, Color("ff5a3a"), 0.0, true)
 	net_pos = global_position
 	_prev = global_position
 	last_pos = global_position
+
+
+func _pivot(parent: Node3D, pos: Vector3, mesh: ArrayMesh) -> Node3D:
+	var node := Node3D.new()
+	node.position = pos
+	parent.add_child(node)
+	_add_piece(node, mesh)
+	return node
+
+
+func _build_biped(parts: Dictionary, w: float, lean: float) -> void:
+	for side in [-1.0, 1.0]:
+		_legs.append(_pivot(_visual, Vector3(side * w * 0.28, 0.8, 0), parts["leg"]))
+	_upper = _pivot(_visual, Vector3(0, 0.8, 0), parts["upper"])
+	_upper.rotation.x = -lean
+	for side in [-1.0, 1.0]:
+		var mesh: ArrayMesh = parts["arm_l"] if side < 0.0 and parts.has("arm_l") else parts["arm"]
+		_arms.append(_pivot(_upper, Vector3(side * (w * 0.5 + 0.09), 0.6, 0), mesh))
+	if parts.has("wing_l"):
+		_wings.append(_pivot(_upper, Vector3(-0.1, 0.5, 0.17), parts["wing_l"]))
+		_wings.append(_pivot(_upper, Vector3(0.1, 0.5, 0.17), parts["wing_r"]))
+
+
+## Berkaki empat: "arms" dipakai sebagai kaki depan.
+func _build_hound(parts: Dictionary) -> void:
+	_upper = _pivot(_visual, Vector3(0, 0.72, 0), parts["upper"])
+	for side in [-1.0, 1.0]:
+		_legs.append(_pivot(_visual, Vector3(side * 0.16, 0.66, 0.3), parts["leg"]))
+		_arms.append(_pivot(_visual, Vector3(side * 0.19, 0.68, -0.26), parts["arm"]))
 
 
 func _add_piece(parent: Node3D, mesh: ArrayMesh) -> void:
@@ -119,64 +141,11 @@ func _add_piece(parent: Node3D, mesh: ArrayMesh) -> void:
 	_pieces.append(node)
 
 
-## Mesh bersama per jenis: warna disimpan di vertex, satu material untuk semua.
+## Mesh bersama per jenis.
 static func _parts(kind: String) -> Dictionary:
-	if _cache.has(kind):
-		return _cache[kind]
-	var look: Dictionary = LOOK[kind]
-	var w: float = look["width"]
-	var skin: Color = look["skin"]
-	var cloth: Color = look["cloth"]
-	var thick := 0.3 if kind == "crusher" else 0.14
-	var leg := [[Vector3(w * 0.34, 0.8, 0.22), Vector3(0, -0.4, 0), cloth],
-		[Vector3(w * 0.38, 0.12, 0.3), Vector3(0, -0.74, -0.04), cloth.darkened(0.5)]]
-	var upper := [[Vector3(w, 0.65, w * 0.55), Vector3(0, 0.34, 0), cloth],
-		[Vector3(0.3, 0.3, 0.3), Vector3(0, 0.84, 0), skin],
-		[Vector3(0.2, 0.07, 0.04), Vector3(0, 0.74, -0.15), Color("2a0808")],
-		[Vector3(w * 0.5, 0.16, 0.03), Vector3(w * 0.1, 0.42, -w * 0.285), skin.darkened(0.25)],
-		[Vector3(w * 0.22, 0.2, 0.03), Vector3(-w * 0.18, 0.18, -w * 0.285), Color("5c1410")]]
-	var glow := [[Vector3(0.07, 0.05, 0.02), Vector3(-0.07, 0.86, -0.155), Color("ffd23a")],
-		[Vector3(0.07, 0.05, 0.02), Vector3(0.07, 0.86, -0.155), Color("ffd23a")]]
-	var arm := [[Vector3(thick, 0.68, thick), Vector3(0, -0.3, 0), skin],
-		[Vector3(thick * 1.25, 0.2, thick * 1.25), Vector3(0, -0.04, 0), cloth],
-		[Vector3(thick * 1.15, 0.12, thick * 0.8), Vector3(0, -0.68, 0), skin.darkened(0.35)]]
-	if kind == "crusher":
-		arm.append([Vector3(0.42, 0.34, 0.42), Vector3(0, -0.7, 0), Color("4a3a55")])
-	if kind == "armored":
-		upper.append([Vector3(w + 0.1, 0.5, 0.12), Vector3(0, 0.36, -w * 0.3), Color("aab4bd")])
-		upper.append([Vector3(w * 0.5, 0.08, 0.14), Vector3(0, 0.45, -w * 0.32), Color("ff8a24")])
-	if kind == "runner":
-		upper.append([Vector3(w + 0.04, 0.1, w * 0.6), Vector3(0, 0.55, 0), Color("ff5a3a")])
-	_cache[kind] = {"leg": _merge(leg, []), "upper": _merge(upper, glow), "arm": _merge(arm, [])}
+	if not _cache.has(kind):
+		_cache[kind] = Demons.parts(kind)
 	return _cache[kind]
-
-
-static func _merge(solid: Array, glow: Array) -> ArrayMesh:
-	var mesh := ArrayMesh.new()
-	for group in [[solid, false], [glow, true]]:
-		if group[0].is_empty():
-			continue
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for b in group[0]:
-			var box := BoxMesh.new()
-			box.size = b[0]
-			var arrays := box.get_mesh_arrays()
-			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-			for i in arrays[Mesh.ARRAY_INDEX]:
-				st.set_color(b[2])
-				st.set_normal(normals[i])
-				st.add_vertex(verts[i] + (b[1] as Vector3))
-		var material := StandardMaterial3D.new()
-		material.vertex_color_use_as_albedo = true
-		material.vertex_color_is_srgb = true
-		material.roughness = 0.8
-		if group[1]:
-			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		st.set_material(material)
-		st.commit(mesh)
-	return mesh
 
 
 ## Model diam tanpa fisika, untuk menyiapkan shader.
@@ -208,13 +177,28 @@ func _process(delta: float) -> void:
 	var swing := sin(_walk_phase) * 0.6
 	_legs[0].rotation.x = swing
 	_legs[1].rotation.x = -swing
-	var arm := 1.2 + sin(_walk_phase * 0.7) * 0.2
-	if anim == 1:
-		arm = 2.7
-	elif anim == 2:
-		arm = 0.5
-	for a in _arms:
-		a.rotation.x = lerpf(a.rotation.x, arm, minf(1.0, delta * 12.0))
+	var blend := minf(1.0, delta * 12.0)
+	if type == "runner":
+		# Derap menyilang; bersiap = mendongak, memukul = menerkam.
+		var rear := 0.55 if anim == 1 else (-0.3 if anim == 2 else 0.0)
+		_upper.rotation.x = lerpf(_upper.rotation.x, rear, blend)
+		var lift := 1.1 if anim == 1 else (0.5 if anim == 2 else 0.0)
+		for i in 2:
+			var front := (-swing if i == 0 else swing) if lift == 0.0 else lift
+			_arms[i].rotation.x = lerpf(_arms[i].rotation.x, front, blend)
+	else:
+		var arm := 0.7 + sin(_walk_phase * 0.7) * 0.25
+		if anim == 1:
+			arm = 2.7
+		elif anim == 2:
+			arm = 0.4
+		for a in _arms:
+			a.rotation.x = lerpf(a.rotation.x, arm, blend)
+		if not _wings.is_empty():
+			_beat += delta * (9.0 if anim == 1 else 4.0)
+			var flap := sin(_beat + eid) * 0.35 + 0.35
+			_wings[0].rotation.y = flap
+			_wings[1].rotation.y = -flap
 	_flash = maxf(0.0, _flash - delta)
 	var lit := _flash > 0.0
 	if lit != _lit:

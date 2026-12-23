@@ -1,7 +1,7 @@
 class_name TopDown
 extends RefCounted
 ## Tampilan dari atas: kamera miring dan geometri tinggi dipotong rendah.
-## Collider tidak diubah, jadi peluru dan zombie tetap terhalang seperti semula.
+## Collider tidak diubah, jadi peluru dan iblis tetap terhalang seperti semula.
 
 const PITCH := 62.0          # derajat dari horizontal
 const FOV := 38.0

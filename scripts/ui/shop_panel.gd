@@ -53,7 +53,7 @@ func refresh() -> void:
 	var me: Dictionary = game.my_data()
 	if me.is_empty():
 		return
-	_balance.text = "TOKO — %d Cash — %d dtk" % [me["cash"], int(ceil(game.view.get("time_left", 0.0)))]
+	_balance.text = "TOKO — %d Koin — %d dtk" % [me["cash"], int(ceil(game.view.get("time_left", 0.0)))]
 	for item in Cfg.SHOP:
 		var block := MatchSim.buy_block(me, item)
 		var price := MatchSim.price_of(me, item)

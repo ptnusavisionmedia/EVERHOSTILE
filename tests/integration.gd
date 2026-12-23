@@ -116,7 +116,7 @@ func _run() -> void:
 	check(missing == 0, "A01 semua jalur terjangkau (gagal %d)" % missing)
 
 	check(await wait_phase("WAVE", 12.0), "wave 1 dimulai")
-	check(game.sim.remaining() == 8, "8 walker")
+	check(game.sim.remaining() == 8, "8 imp")
 	game.sim.god_mode = true
 	var reached := {}
 	for i in 60 * 60:
@@ -126,7 +126,7 @@ func _run() -> void:
 		if reached.size() >= 8:
 			break
 		await physics_frame
-	check(reached.size() == 8, "Walker keluar gerbang dan mencapai pemain (%d/8)" % reached.size())
+	check(reached.size() == 8, "Imp keluar gerbang dan mencapai pemain (%d/8)" % reached.size())
 
 	# Tembak lewat hitbox dengan pistol sampai bersih.
 	var shots := 0
@@ -171,7 +171,7 @@ func _run() -> void:
 		if boss_near:
 			break
 		await physics_frame
-	check(boss_near, "Crusher keluar lorong dan mendekat")
+	check(boss_near, "Raja Iblis keluar lorong dan mendekat")
 
 	# Kalah dan reset.
 	game.sim.god_mode = false
@@ -188,10 +188,10 @@ func _run() -> void:
 	check(cameras() == 1, "satu kamera")
 	check(not game.arena.gates[2].active and not game.arena.gates[3].active, "G3 dan G4 tertutup lagi")
 
-	# Pertandingan kedua: zombie benar-benar bisa mengalahkan pemain.
+	# Pertandingan kedua: iblis benar-benar bisa mengalahkan pemain.
 	game.toggle_ready()
 	check(await wait_phase("WAVE", 25.0), "pertandingan kedua")
-	check(await wait_phase("RESULTS", 90.0), "zombie mengalahkan pemain yang diam")
+	check(await wait_phase("RESULTS", 90.0), "iblis mengalahkan pemain yang diam")
 	check(await wait_phase("LOBBY", 15.0), "otomatis kembali 12 detik")
 	await wait(3.0)
 	var after: int = game.world.find_children("*", "", true, false).size()

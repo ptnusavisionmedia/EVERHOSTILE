@@ -1,6 +1,6 @@
 # EVERHOSTILE
 
-Zombie survival tanpa batas dengan tampilan dari atas (2.5D), solo atau co-op LAN 2–8 pemain. Diuji dengan **Godot 4.7.2 stable**, GDScript, renderer Compatibility.
+Game bertahan melawan gerombolan iblis tanpa batas dengan tampilan dari atas (2.5D), solo atau co-op LAN 2–8 pemain. Diuji dengan **Godot 4.7.2 stable**, GDScript, renderer Compatibility.
 
 ## Menjalankan
 
@@ -14,7 +14,7 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Aksi | PC | Sentuh |
 |---|---|---|
 | Bergerak | WASD (arah layar) | joystick kiri |
-| Arah bidik | arahkan kursor mouse | tahan TEMBAK: otomatis ke zombie terdekat; geser TEMBAK atau sisi kanan untuk mengarahkan |
+| Arah bidik | arahkan kursor mouse | tahan TEMBAK: otomatis ke iblis terdekat; geser TEMBAK atau sisi kanan untuk mengarahkan |
 | Lari | Shift | dorong stik penuh ke depan, atau LARI |
 | Tembak (tahan, otomatis) / bidik | klik kiri / klik kanan (kamera mengintip) | tahan TEMBAK / BIDIK |
 | Pistol / utama / pisau | 1 / 2 / 3 | tombol bawah |
@@ -23,13 +23,13 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Pindah tombol menu | Tab / Shift+Tab, Enter atau Spasi | ketuk |
 | Upgrade senjata (kapan saja, pakai koin) | Q atau tombol UPGRADE | NAIK |
 | Toko (saat jeda) | B | BELANJA |
-| Skip wave (zombie datang terus; tekan lagi untuk berhenti) | G atau tombol SKIP WAVE | SKIP |
+| Skip wave (iblis datang terus; tekan lagi untuk berhenti) | G atau tombol SKIP WAVE | SKIP |
 | Menu | Esc | MENU / tombol Kembali Android |
 | Ganti target penonton | panah kiri / kanan | < > |
 
 Kontrol sentuh dapat dicoba di PC lewat Setelan → "Tampilkan kontrol sentuh" (hanya satu jari dengan mouse).
 
-Khusus build debug: **F9** membunuh semua zombie yang hidup, **F10** kebal.
+Khusus build debug: **F9** membunuh semua iblis yang hidup, **F10** kebal.
 
 ## Menu lobby
 
@@ -109,7 +109,7 @@ Nama paket `id.contoh.everhostile` masih contoh. Ganti sebelum rilis.
 | `scripts/match_sim.gd` | aturan pertandingan (dipakai solo dan host) |
 | `scripts/game.gd` | dunia, input, AI, combat, sinkronisasi |
 | `scripts/net.gd` | ENet LAN |
-| `scripts/*.gd` lain | arena pemakaman, gerbang, pemain, zombie, audio, profil |
+| `scripts/*.gd` lain | arena pemakaman, gerbang, pemain, iblis, audio, profil |
 | `scripts/ui/` | HUD, menu lobby, halaman dan model 3D, latihan, kontrol sentuh, toko, hasil |
 | `scenes/` | scene (geometri dibangun lewat script) |
 | `tests/` | tes logika, alur penuh, beban, LAN, screenshot |
@@ -117,10 +117,10 @@ Nama paket `id.contoh.everhostile` masih contoh. Ganti sebelum rilis.
 ## Keputusan desain
 
 - Lobby adalah antarmuka (tidak ada ruang untuk berjalan); adegan 3D hanya latar pajangan. Avatar dibuat untuk peserta yang dikunci saat persiapan dan dihapus setelah pertandingan.
-- Peta: pemakaman malam (`scripts/cemetery_kit.gd`). Bangunan tinggi menjadi tembus pandang bila menutupi pemain atau zombie dekat (`scripts/occluder.gd`). Grafis "hemat" mematikan bayangan, rumput dan daun.
-- Kamera miring 62° dari atas. Dinding dan mesin hanya **digambar** rendah (1.5 m) agar tidak menutupi pandangan; collider tetap, jadi peluru dan zombie masih terhalang. Atur di `scripts/topdown.gd`.
+- Peta: pemakaman malam (`scripts/cemetery_kit.gd`). Bangunan tinggi menjadi tembus pandang bila menutupi pemain atau iblis dekat (`scripts/occluder.gd`). Grafis "hemat" mematikan bayangan, rumput dan daun.
+- Kamera miring 62° dari atas. Dinding dan mesin hanya **digambar** rendah (1.5 m) agar tidak menutupi pandangan; collider tetap, jadi peluru dan iblis masih terhalang. Atur di `scripts/topdown.gd`.
 
-- Navigasi memakai `AStarGrid2D` 0.5 m dengan jarak aman 0.62 m (cukup untuk Crusher).
+- Navigasi memakai `AStarGrid2D` 0.5 m dengan jarak aman 0.62 m (cukup untuk Raja Iblis).
 - Lorong gerbang 10 m dengan dua sekat berselang; titik spawn 8.5 m dari mulut gerbang.
 - Client memprediksi gerak sendiri; host mensimulasikan input yang sama dan mengoreksi bila melenceng.
 - Gambar, suara dan musik dibuat oleh kode. Lihat [docs/assets.md](docs/assets.md).

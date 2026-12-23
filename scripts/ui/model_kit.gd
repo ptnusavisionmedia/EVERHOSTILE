@@ -272,19 +272,21 @@ static func _merge_flat(groups: Dictionary) -> Dictionary:
 		var m := material as StandardMaterial3D
 		var ours := m != null and _flat.values().has(m)
 		if m == null or m.albedo_texture != null or m.normal_texture != null or m.emission_enabled or (m.vertex_color_use_as_albedo and not ours) \
-				or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED \
+				or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED \
 				or m.cull_mode != BaseMaterial3D.CULL_BACK:
 			out[material] = groups[material]
 			continue
 		var rough := snappedf(m.roughness, 0.3)
 		var metal := snappedf(m.metallic, 0.4)
-		var key := "%.2f|%.2f" % [rough, metal]
+		var flat_light := m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
+		var key := "%.2f|%.2f|%d" % [rough, metal, int(flat_light)]
 		if not _flat.has(key):
 			var shared := StandardMaterial3D.new()
 			shared.vertex_color_use_as_albedo = true
 			shared.vertex_color_is_srgb = true
 			shared.roughness = rough
 			shared.metallic = metal
+			shared.shading_mode = m.shading_mode
 			_flat[key] = shared
 		var target: Material = _flat[key]
 		if not out.has(target):
