@@ -2,7 +2,7 @@ class_name Cfg
 extends RefCounted
 ## Satu sumber konfigurasi: senjata, musuh, harga dan rumus wave.
 
-const PROTOCOL := 3
+const PROTOCOL := 4
 const BUILD := "0.2.0"
 const PORT := 24580
 const MAX_PLAYERS := 8

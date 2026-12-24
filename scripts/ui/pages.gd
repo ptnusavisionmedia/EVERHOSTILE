@@ -31,6 +31,9 @@ class Weapons extends Control:
 	var selected := "pistol"
 	var cards := {}
 	var stage
+	var game
+	var equip: Button
+	var _badges := {}
 	var reduce_motion := false
 	var _name: Label
 	var _price: Label
@@ -63,6 +66,13 @@ class Weapons extends Control:
 			bar.add_theme_stylebox_override("fill", _bar_style(AMBER))
 			info.add_child(bar)
 			_bars[key] = bar
+		var gap := Control.new()
+		gap.custom_minimum_size.y = 6
+		info.add_child(gap)
+		equip = Button.new()
+		equip.custom_minimum_size = Vector2(0, 48)
+		equip.pressed.connect(_equip)
+		info.add_child(equip)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -88,6 +98,11 @@ class Weapons extends Control:
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			Txt.bind(tag, "weapon." + id)
 			cards[id] = b
+			var badge := UI.text(b, "", 12, AMBER, true)
+			badge.position = Vector2(8, 4)
+			Txt.bind(badge, "weapons.badge")
+			_badges[id] = badge
+		selected = game.profile.data["settings"]["loadout"]
 		choose(selected)
 		add_to_group(Txt.LIVE)
 
@@ -114,7 +129,18 @@ class Weapons extends Control:
 			var on: bool = other == id
 			UI.paint(cards[other], "pick" if on else "")
 
+	func _equip() -> void:
+		game.set_loadout(selected)
+		_describe()
+
 	func _describe() -> void:
+		var loadout: String = game.profile.data["settings"]["loadout"]
+		for id in _badges:
+			_badges[id].visible = id == loadout
+		var free: bool = selected != "knife" and selected != loadout
+		equip.disabled = not free
+		equip.text = Txt.t("weapons.equip" if free else ("weapons.always" if selected == "knife" else "weapons.equipped"))
+		UI.paint(equip, "on" if free else "")
 		var w: Dictionary = Cfg.WEAPONS[selected]
 		_name.text = Txt.weapon(selected).to_upper()
 		_price.text = Txt.t("weapons.side") if selected == "knife" else (Txt.t("weapons.first") if w["price"] == 0 else Txt.t("weapons.tier", [Cfg.TIERS.find(selected) + 1, w["price"]]))

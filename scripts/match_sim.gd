@@ -55,7 +55,7 @@ func _say(text: Array, sound: String = "", to: int = 0) -> void:
 # --- Lobby -----------------------------------------------------------------
 
 func add_peer(id: int, player_name: String) -> void:
-	peers[id] = {"name": player_name, "ready": false}
+	peers[id] = {"name": player_name, "ready": false, "loadout": "pistol"}
 
 
 func remove_peer(id: int) -> void:
@@ -73,6 +73,12 @@ func remove_peer(id: int) -> void:
 				_check_defeat()
 	if phase == "COUNTDOWN":
 		_update_countdown()
+
+
+## Senjata awal pilihan pemain; berlaku saat pertandingan berikutnya dimulai.
+func set_loadout(id: int, weapon: String) -> void:
+	if peers.has(id) and Cfg.TIERS.has(weapon):
+		peers[id]["loadout"] = weapon
 
 
 func set_ready(id: int, value: bool) -> void:
@@ -107,9 +113,15 @@ func _update_countdown() -> void:
 # --- Fase ------------------------------------------------------------------
 
 func _new_player(id: int) -> Dictionary:
+	# Semua senjata sampai tahap yang dipilih di lobby ikut dibawa.
+	var first: String = peers[id]["loadout"]
+	var tier: int = Cfg.TIERS.find(first)
+	var owned := {}
+	for i in tier + 1:
+		owned[Cfg.TIERS[i]] = true
 	return {
 		"id": id, "name": peers[id]["name"], "life": "active", "hp": 100,
-		"weapons": {"pistol": true}, "primary": "", "slot": "pistol", "tier": 0,
+		"weapons": owned, "slot": first, "tier": tier,
 		"upgrade": 0, "cash": 0, "kills": 0, "assists": 0, "cd": 0.0,
 		"invuln": 0.0, "down_left": 0.0, "helper": 0, "revive_prog": 0.0, "target": 0,
 		"requests": {}, "respawn_seq": 0,
@@ -521,17 +533,13 @@ func switch_slot(id: int, slot: String) -> bool:
 	var pl: Dictionary = players[id]
 	if pl["life"] != "active":
 		return false
-	var weapon := slot
-	if slot == "primary":
-		weapon = pl["primary"]
-		if weapon == "":
-			_say(["say.no_primary"], "deny", id)
-			return false
-	if weapon != "knife" and not pl["weapons"].has(weapon):
+	if slot != "knife" and not pl["weapons"].has(slot):
+		if Cfg.TIERS.has(slot):
+			_say(["say.locked", [["weapon." + slot]]], "deny", id)
 		return false
-	if pl["slot"] == weapon:
+	if pl["slot"] == slot:
 		return false
-	pl["slot"] = weapon
+	pl["slot"] = slot
 	pl["cd"] = maxf(pl["cd"], Cfg.EQUIP_TIME)
 	return true
 
@@ -572,7 +580,6 @@ func upgrade_weapon(id: int, from_tier: int) -> bool:
 	pl["cash"] -= price
 	pl["tier"] += 1
 	pl["weapons"][next] = true
-	pl["primary"] = next
 	pl["slot"] = next
 	pl["cd"] = Cfg.EQUIP_TIME
 	_say(["say.weapon_up", [pl["tier"] + 1, ["weapon." + next]]], "buy", id)

@@ -302,8 +302,12 @@ func set_team(list: Array) -> void:
 		var id: int = entry["id"]
 		seen[id] = true
 		if not members.has(id):
-			members[id] = _make_member(id)
+			members[id] = _make_member(id, entry.get("weapon", "pistol"))
 		var m: Dictionary = members[id]
+		if m["weapon"] != entry.get("weapon", "pistol"):
+			# Senjata pilihan berubah: badan atas diganti, sisanya tetap.
+			m["weapon"] = entry.get("weapon", "pistol")
+			_arm(m, id)
 		var pos := Vector3.ZERO
 		var yaw := PI - 0.3
 		if not entry["me"]:
@@ -339,16 +343,24 @@ func set_team(list: Array) -> void:
 			go("home")
 
 
-func _make_member(id: int) -> Dictionary:
+func _suit(id: int) -> Color:
+	return Color.from_hsv(fmod(0.2 + id * 0.17, 1.0), 0.42, 0.33)
+
+
+func _make_member(id: int, weapon: String) -> Dictionary:
 	var root := Node3D.new()
 	_world.add_child(root)
-	var parts := Models3D.operator_parts("rifle", Color.from_hsv(fmod(0.2 + id * 0.17, 1.0), 0.42, 0.33))
+	var parts := Models3D.operator_parts(_suit(id))
 	var lower := MeshInstance3D.new()
 	lower.mesh = parts[0]
 	root.add_child(lower)
 	var upper := MeshInstance3D.new()
 	upper.mesh = parts[1]
 	root.add_child(upper)
+	var arms := MeshInstance3D.new()
+	upper.add_child(arms)
+	var gun := MeshInstance3D.new()
+	upper.add_child(gun)
 	var tag := Label3D.new()
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.pixel_size = 0.0022
@@ -356,7 +368,15 @@ func _make_member(id: int) -> Dictionary:
 	tag.outline_size = 14
 	tag.no_depth_test = true
 	root.add_child(tag)
-	return {"root": root, "upper": upper, "tag": tag, "base_yaw": PI - 0.3, "me": false}
+	var made := {"root": root, "upper": upper, "arms": arms, "gun": gun, "tag": tag, "base_yaw": PI - 0.3, "me": false, "weapon": weapon}
+	_arm(made, id)
+	return made
+
+
+func _arm(m: Dictionary, id: int) -> void:
+	m["arms"].mesh = Models3D.lobby_arms(m["weapon"], _suit(id))
+	m["gun"].mesh = Models3D.weapon_mesh(m["weapon"])
+	m["gun"].transform = Models3D.gun_pose(m["weapon"], false)
 
 
 # --- Kamera dan animasi -------------------------------------------------------

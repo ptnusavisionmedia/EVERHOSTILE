@@ -44,7 +44,7 @@ func feed(data: Dictionary, touch_mode: bool, delta: float) -> void:
 	_stamina = data.get("stamina", 0.0)
 	var low := target > 0.0 and target <= 30.0
 	var now := "%d|%d|%d|%s|%s|%s" % [int(_hp * 2), int(_ghost * 2), int(_stamina), size, touching, Txt.lang]
-	for key in ["wave_no", "left", "title", "clock", "cash", "weapon", "tier", "boss", "squad"]:
+	for key in ["wave_no", "left", "title", "clock", "cash", "weapon", "tier_no", "slot", "boss", "squad"]:
 		now += "|" + str(data.get(key, ""))
 	if low:
 		now += str(Time.get_ticks_msec() / 60)
@@ -117,7 +117,7 @@ func _draw() -> void:
 		draw_rect(Rect2(row.position + Vector2(12, 23), Vector2(163.0 * clampf(mate["hp"] / 100.0, 0, 1), 3)), UI.GREEN if mate["hp"] > 35 else RED)
 		y += 34.0
 	# HP dan stamina.
-	var life := Rect2(w * 0.5 - 160, h - 156, 320, 60) if touching else Rect2(12, h - 78, 340, 66)
+	var life := Rect2(w * 0.5 - 160, h * 0.863 - 64, 320, 60) if touching else Rect2(12, h - 78, 340, 66)
 	var low := _hp <= 30.0
 	draw_style_box(_glass, life)
 	var beat := 0.7 + 0.3 * sin(Time.get_ticks_msec() * 0.012) if low else 1.0
@@ -127,6 +127,8 @@ func _draw() -> void:
 	var line := life.position + Vector2(118, life.size.y * 0.5 - 13)
 	_bar(Rect2(line, Vector2(life.size.x - 138, 14)), _hp / 100.0, _ghost / 100.0, RED if low else Color("e9edf1"), 4)
 	_bar(Rect2(line + Vector2(0, 22), Vector2(life.size.x - 138, 4)), _stamina / 100.0, 0.0, AMBER, 1)
+	if not touching and info.has("owned"):
+		_rack(Rect2(w - 272, h - 122, 260, 38))
 	# Senjata.
 	var tier: int = info.get("tier_no", 0)
 	var arm := Rect2(w - 236, 104, 224, 60) if touching else Rect2(w - 272, h - 78, 260, 66)
@@ -137,7 +139,7 @@ func _draw() -> void:
 		var title: String = info["weapon"].to_upper()
 		var px := 24
 		# Nama panjang dikecilkan supaya tidak menabrak gambar senjata.
-		while px > 14 and _bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > arm.size.x - gun_wide - 46:
+		while px > 11 and _bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > arm.size.x - gun_wide - 46:
 			px -= 1
 		_text(arm.position + Vector2(18, 34), title, px, WHITE, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 		for i in 4:
@@ -147,3 +149,22 @@ func _draw() -> void:
 			UI.icon(self, "knife", at + Vector2(66, 9), 20.0, WHITE)
 		else:
 			UI.gun(self, at, shape, 1.0, WHITE)
+
+
+## Rak senjata di PC: nomor tombol, yang dimiliki terang, yang dipakai bergaris kuning.
+func _rack(area: Rect2) -> void:
+	var ids: Array = Cfg.TIERS + ["knife"]
+	var step := area.size.x / ids.size()
+	for i in ids.size():
+		var cell := Rect2(area.position + Vector2(step * i, 0), Vector2(step - 4, area.size.y))
+		var used: bool = info["slot"] == ids[i]
+		var has: bool = ids[i] == "knife" or info["owned"].has(ids[i])
+		var ink := AMBER if used else Color(1, 1, 1, 0.85 if has else 0.22)
+		draw_rect(cell, Color(0.05, 0.06, 0.08, 0.78 if has else 0.5))
+		if used:
+			draw_rect(Rect2(cell.position + Vector2(0, cell.size.y - 3), Vector2(cell.size.x, 3)), AMBER)
+		_text(cell.position + Vector2(4, 13), str(i + 1), 11, ink, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
+		if ids[i] == "knife":
+			UI.icon(self, "knife", cell.get_center() + Vector2(2, 1), 10.0, ink)
+		else:
+			UI.gun(self, cell.get_center() + Vector2(2.0 - UI.GUN_WIDTH[i] * 0.2, 0), i, 0.4, ink)

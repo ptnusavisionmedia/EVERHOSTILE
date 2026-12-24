@@ -48,10 +48,10 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - [x] Pengunjung bisa menonton dan kembali ke menu
 
 ### Cara bermain, urut dari awal
-1. Buka game: tampil lobby 3D. Pilih **Solo** atau **LAN**, tekan **Siap**.
+1. Buka game: tampil lobby 3D. Pilih senjata awal di halaman **Senjata** (tombol **Pakai**), pilih **Solo** atau **LAN**, lalu tekan **Siap**.
 2. Hitung mundur, lalu 10 detik persiapan di tengah pemakaman.
 3. Iblis keluar dari gerbang G1 dan G2. Gerbang G3 terbuka di wave 5, G4 di wave 10.
-4. Tembak iblis untuk mendapat koin. Tekan **Q** / **UPGRADE** bila koin cukup untuk senjata berikutnya.
+4. Tembak iblis untuk mendapat koin. Tekan **Q** / **UPGRADE** bila koin cukup untuk senjata berikutnya. Senjata lama tetap bisa dipakai lagi.
 5. Wave habis: bonus koin, lalu toko 20 detik (HP dan upgrade damage). Pemain yang gugur hidup lagi.
 6. Ingin lebih menantang: **Skip Wave** (G / SKIP).
 7. HP habis: down 30 detik, bisa di-revive rekan. Semua tumbang = kalah.
@@ -66,6 +66,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - Garis kecil di bawah nomor wave: seberapa banyak iblis wave ini yang sudah habis
 - Kiri bawah: HP (dengan jejak HP yang baru hilang) dan stamina; di layar sentuh pindah ke tengah bawah
 - Kanan bawah: nama, gambar, dan tahap senjata; di layar sentuh pindah ke kanan atas
+- Di atasnya (PC): rak lima senjata dengan nomor tombol. Di layar sentuh, tiap senjata punya tombol di bawah
 - Bawah tengah: tombol upgrade (menyala bila koin cukup)
 - Tengah atas: tombol skip wave dan pesan kejadian
 - Panah ancaman, penanda kena, dan cincin revive
@@ -75,7 +76,8 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - [x] Latar pemakaman malam, operator di panggung bercahaya (bisa diseret untuk memutar), rekan tim berdiri di sampingnya sampai 8 orang
 - [x] Atas: logo, tab Beranda, Senjata, Latihan, Rekor, lalu nama dan rekor, bahasa, dan pengaturan
 - [x] Kanan bawah: panel tim, pilihan Solo/LAN, tombol Siap besar
-- [x] Senjata: kamera meluncur ke model 3D berputar dan batang statistik
+- [x] Senjata: kamera meluncur ke model 3D berputar dan batang statistik; tombol Pakai memilih senjata awal
+- [x] Karakter memegang senjata pilihan pemainnya, termasuk rekan LAN
 - [x] Latihan: jalur tembak tanpa hadiah untuk kelima senjata. Rekor: dua piala
 
 ![[04_weapons.png]]
@@ -96,7 +98,7 @@ Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 p
 | Bidik | gerakkan mouse | geser dari tombol tembak |
 | Tembak (otomatis) | tahan klik kiri | tahan TEMBAK |
 | Lari | Shift | LARI |
-| Ganti senjata | 1 Duri Karang, 2 senjata utama, 3 Belati Hiu | tombol slot |
+| Ganti senjata | 1–4 senjata tahap 1–4, 5 Belati Hiu, atau roda mouse | satu tombol per senjata |
 | Upgrade senjata | Q | NAIK |
 | Revive | tahan E | tahan REVIVE |
 | Toko (saat jeda) | B | BELANJA |
@@ -607,11 +609,69 @@ Semua senjata **otomatis selama tombol ditahan**, peluru **tak terbatas**. Koin 
 | 3 | Tombak Leviathan | 27 | 0,065 dtk | 75 m | 1200 |
 | 4 | Pusaran Kraken | 32 | 0,045 dtk | 75 m | 3000 |
 
-Belati Hiu (45 damage) selalu tersedia sebagai senjata samping. Duri Karang tetap bisa dipilih (tombol 1), senjata tahap tertinggi di tombol 2. Tahap senjata kembali ke 1 setiap pertandingan baru.
+Belati Hiu (45 damage) selalu tersedia sebagai senjata samping.
+
+**Pilih senjata di lobby (24 Des 2026).** Di halaman Senjata, pilih salah satu dari empat senjata lalu tekan **Pakai**.
+- Pertandingan dimulai dengan senjata itu, dan semua senjata tahap di bawahnya ikut dibawa. Contoh: pilih Tombak Leviathan, maka Duri Karang dan Kerang Badai juga tersedia
+- Pilihan tersimpan, dan karakter di lobby memegang senjata yang dipilih. Di LAN, pilihan tiap pemain terlihat oleh semua
+- Semua senjata bisa dipilih gratis. Upgrade dengan koin tetap ada untuk tahap di atasnya
+- Mengubah pilihan saat pertandingan berjalan berlaku mulai pertandingan berikutnya
+
+**Ganti senjata saat bermain.** Senjata lama tidak hilang setelah upgrade. Di PC ada rak kecil di kanan bawah berisi nomor tombol; senjata yang belum dimiliki tampil redup. Senjata terkunci ditolak dengan pesan.
+
+> Memulai dengan Pusaran Kraken membuat awal permainan jauh lebih mudah, dan rekornya tercatat di tempat yang sama. Ini belum diseimbangkan. Versi LAN naik ke 4, jadi semua pemain harus memakai build terbaru.
 
 Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
 **Peluru tembus (23 Des 2026).** Peluru semua senjata tembak menembus iblis dan hanya berhenti di tembok atau gerbang. Iblis pertama kena damage penuh; tiap iblis berikutnya 15% lebih sedikit, paling rendah separuh, sampai 12 iblis per peluru. Contoh Duri Karang pada enam Imp sebaris: 34, 29, 25, 21, 18, 17. Angkanya ada di `scripts/config.gd` (`PIERCE_KEEP`, `PIERCE_LOWEST`, `PIERCE_MAX`). Belati Hiu tetap mengenai satu iblis. Permainan jadi lebih mudah dan koin lebih cepat terkumpul; belum diseimbangkan lewat playtest.
+
+### Pengerjaan pilih senjata (24 Des 2026)
+![[25_pilih_senjata.png]]
+![[26_rak_senjata.png]]
+
+**Permintaan:** semua senjata bisa dipilih di lobby, dan senjata sebelumnya bisa dipakai lagi saat bermain.
+
+| Bagian | Sebelum | Sesudah |
+|---|---|---|
+| Halaman Senjata | hanya melihat model dan angka | tombol Pakai, tanda DIPAKAI di kartu |
+| Senjata awal | selalu Duri Karang | sesuai pilihan, tersimpan di profil |
+| Karakter di lobby | selalu memegang Tombak Leviathan | memegang senjata pilihan |
+| Setelah upgrade | hanya senjata pertama dan terakhir | semua senjata yang dimiliki |
+| Tombol PC | 1, 2, 3 | 1–4 senjata, 5 Belati Hiu, roda mouse |
+| Tombol sentuh | Belati, Karang, Utama | satu tombol per senjata yang dimiliki |
+
+**Senjata yang dibawa**
+
+| Pilihan di lobby | Yang tersedia sejak awal | Upgrade berikutnya |
+|---|---|---|
+| Duri Karang | Duri Karang | Kerang Badai, 400 koin |
+| Kerang Badai | + Duri Karang | Tombak Leviathan, 1200 koin |
+| Tombak Leviathan | + Duri Karang, Kerang Badai | Pusaran Kraken, 3000 koin |
+| Pusaran Kraken | keempatnya | sudah tahap tertinggi |
+
+Belati Hiu selalu ada dan tidak perlu dipilih.
+
+**Cara kerjanya**
+- Aturan ada di `scripts/match_sim.gd` (`set_loadout`, `_new_player`, `switch_slot`), dipakai sama oleh solo dan host
+- Di LAN, client mengirim pilihannya dan host yang memeriksa. Nama senjata yang tidak sah diabaikan
+- Pilihan disimpan sebagai `loadout` di profil. Mengatur ulang Setelan tidak menghapusnya
+- `PROTOCOL` naik dari 3 ke 4, jadi versi lama ditolak dengan pesan
+
+**Masalah yang ditemukan dan diperbaiki**
+- Menekan Pakai tersendat ±75 ms karena seluruh badan karakter dibuat ulang; sekarang hanya lengan yang dibuat, ±22 ms
+- Nama Pusaran Kraken menabrak gambarnya di layar sentuh
+- Tombol senjata menutupi panel HP di layar 4:3
+
+**Pengujian**
+- 13 pemeriksaan aturan baru: pilihan sah dan tidak sah, senjata bawaan, senjata terkunci, upgrade, dan kembali ke senjata lama
+- Tes LAN ditambah: ganti ke senjata lama, senjata terkunci ditolak host, pilihan sampai ke host
+- Tombol 1–5, roda mouse, dan tombol sentuh dicoba lewat input buatan di game yang berjalan
+- FPS layar penuh: lobby 69, arena kosong 77, tempur 73
+
+**Yang perlu dicek saat bermain**
+- [ ] Letak tombol 1–5 terasa nyaman (Belati Hiu pindah dari 3 ke 5)
+- [ ] Lima tombol senjata di HP tidak terlalu rapat dan tidak salah tekan
+- [ ] Awal permainan dengan Pusaran Kraken masih seru atau terlalu mudah
 
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
@@ -625,7 +685,7 @@ Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan u
 
 | Tes | Hasil |
 |---|---|
-| Aturan (`tests/run_tests.gd`) | 100 / 100 lulus |
+| Aturan (`tests/run_tests.gd`) | 113 / 113 lulus, termasuk pilihan senjata |
 | Dua bahasa (`tests/language_test.gd`) | sekitar 3.500 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
 | Peluru tembus (`tests/pierce_test.gd`) | 5 / 5 lulus |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
@@ -710,19 +770,21 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Suara senjata laut belum didengar dan dinilai manusia
 - [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak; Duri Karang paling sederhana bentuknya
 - [ ] Model iblis buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
-- [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 74–75 FPS saat tempur dengan senjata laut; Lancar 79 dan Hemat 84 diukur sebelum UI baru dan senjata laut; belum diukur di HP
+- [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 73 FPS saat tempur setelah ada rak senjata (74–75 sebelumnya); Lancar 79 dan Hemat 84 diukur sebelum UI baru dan senjata laut; belum diukur di HP
 - [ ] Kotak kena tidak mengikuti bentuk baru (tanduk, sayap, moncong tidak bisa ditembak)
 - [ ] Muat awal game sekitar 3 detik di PC uji (membuat model)
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
+- [ ] Senjata awal bebas dipilih: tingkat kesulitan dan rekor belum disesuaikan
 - [ ] Ikon bawaan Godot; nama paket Android masih contoh `id.contoh.everhostile`
 
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
 2. Nilai peluru tembus: terlalu mudah atau pas, koin terlalu cepat atau tidak
-3. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama lima senjata laut: ada yang terlalu keras, pelan, atau tidak cocok
-4. Uji LAN dengan dua komputer
-5. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
-6. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
+3. Nilai pilihan senjata awal: terlalu mudah atau tidak. Bila ya, senjata bisa dibuka lewat rekor wave, atau rekor dipisah per senjata awal
+4. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama lima senjata laut: ada yang terlalu keras, pelan, atau tidak cocok
+5. Uji LAN dengan dua komputer
+6. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
+7. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
 
 ## 9. Letak berkas
 - Repositori: https://github.com/ptnusavisionmedia/EVERHOSTILE
@@ -739,6 +801,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **24 Des 2026** — Atas permintaan, senjata awal bisa dipilih di lobby dan semua senjata yang dimiliki bisa diganti kapan saja saat bermain (tombol 1–5, roda mouse, tombol sentuh)
 - **24 Des 2026** — Semua senjata diganti tema laut fantasy atas permintaan: model, nama, efek air, dan suara baru. Angka permainan tidak berubah. FPS tempur 74–75, sebelumnya 71–72
 - **23 Des 2026** — Atas permintaan, peluru menembus iblis dan seluruh UI dirombak: panel logam gelap, huruf Oswald, tab di atas, tombol sentuh berikon, pengaturan per bagian. Belum dicoba di HP.
 - **23 Des 2026** — Game punya dua bahasa, Indonesia dan Inggris, atas permintaan; seluruh kalimat ditulis ulang agar luwes dan profesional. Pesan LAN tampil dalam bahasa tiap pemain. Belum dibaca oleh penutur asli bahasa Inggris.

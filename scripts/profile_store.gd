@@ -22,7 +22,7 @@ static func defaults() -> Dictionary:
 			"touch_opacity": 0.6, "left_handed": false, "preset": "seimbang", "ui_scale": 1.0,
 			"high_contrast": false, "tap_revive": false, "hold_ads": false,
 			"left_fire": false, "floating_stick": false, "force_touch": false, "player_name": "Operator",
-			"language": "id",
+			"language": "id", "loadout": "pistol",
 		},
 	}
 
@@ -77,6 +77,8 @@ func _apply(src) -> void:
 	var s: Dictionary = data["settings"]
 	if not Txt.LANGS.has(s["language"]):
 		s["language"] = "id"
+	if not Cfg.TIERS.has(s["loadout"]):
+		s["loadout"] = "pistol"
 	s["look_sensitivity"] = clampf(s["look_sensitivity"], 0.1, 3.0)
 	s["ads_sensitivity"] = clampf(s["ads_sensitivity"], 0.1, 3.0)
 	s["fov"] = clampf(s["fov"], 60.0, 100.0)

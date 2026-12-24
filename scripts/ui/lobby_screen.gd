@@ -311,6 +311,7 @@ func show_page(id: String, instant := false) -> void:
 			"weapons":
 				made = Pages.Weapons.new()
 				made.stage = stage
+				made.game = game
 			"records":
 				made = Pages.Records.new()
 			"training":

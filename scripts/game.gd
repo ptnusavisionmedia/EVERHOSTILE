@@ -112,7 +112,7 @@ func _ready() -> void:
 
 func _register_actions() -> void:
 	var keys := {"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D, "sprint": KEY_SHIFT,
-		"slot_pistol": KEY_1, "slot_primary": KEY_2, "slot_knife": KEY_3, "interact": KEY_E,
+		"slot_pistol": KEY_1, "slot_shotgun": KEY_2, "slot_rifle": KEY_3, "slot_minigun": KEY_4, "slot_knife": KEY_5, "interact": KEY_E,
 		"ready_toggle": KEY_F, "skip_wave": KEY_G, "upgrade_weapon": KEY_Q, "shop": KEY_B, "menu": KEY_ESCAPE, "spectate_next": KEY_RIGHT, "spectate_prev": KEY_LEFT}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -225,6 +225,7 @@ func _new_solo() -> void:
 	my_id = 1
 	_make_sim()
 	sim.add_peer(1, str(profile.data["settings"]["player_name"]))
+	sim.set_loadout(1, str(profile.data["settings"]["loadout"]))
 	view = sim.public_state(my_id)
 
 
@@ -283,6 +284,7 @@ func on_joined() -> void:
 	my_id = multiplayer.get_unique_id()
 	hud.close()
 	hud.toast(["lan.connected"], 3.0)
+	_send_loadout()
 
 
 func on_peer_joined(id: int, player_name: String) -> void:
@@ -600,6 +602,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_fire_queued = true
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			_mouse_ads = event.pressed
+		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and hud.modal_name == "" and not paused:
+			cycle_weapon(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 		return
 	if event is InputEventKey and event.echo:
 		return
@@ -615,12 +619,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		upgrade_weapon()
 	elif event.is_action_pressed("skip_wave"):
 		toggle_rush()
-	elif event.is_action_pressed("slot_pistol"):
-		select_slot("pistol")
-	elif event.is_action_pressed("slot_primary"):
-		select_slot("primary")
-	elif event.is_action_pressed("slot_knife"):
-		select_slot("knife")
+	elif _slot_of(event) != "":
+		select_slot(_slot_of(event))
 	elif event.is_action_pressed("interact"):
 		interact_pressed()
 	elif event.is_action_released("interact"):
@@ -645,7 +645,7 @@ func _on_touch_pressed(action: String) -> void:
 			_fire_queued = true
 		"ads":
 			ads = true if profile.data["settings"]["hold_ads"] else not ads
-		"knife", "pistol", "primary":
+		"knife", "pistol", "shotgun", "rifle", "minigun":
 			select_slot(action)
 		"interact":
 			interact_pressed()
@@ -994,6 +994,42 @@ func request_buy(item: String) -> void:
 		handle_request(my_id, "buy", data)
 
 
+func _slot_of(event: InputEvent) -> String:
+	for id in Cfg.WEAPONS:
+		if event.is_action_pressed("slot_" + id):
+			return id
+	return ""
+
+
+## Roda mouse: berpindah di antara senjata yang dimiliki, lalu belati.
+func cycle_weapon(step: int) -> void:
+	var me := my_data()
+	if me.is_empty() or not _in_match():
+		return
+	var owned: Array = Cfg.TIERS.filter(func(id): return me["weapons"].has(id)) + ["knife"]
+	select_slot(owned[posmod(owned.find(me["slot"]) + step, owned.size())])
+
+
+## Senjata awal dari halaman Senjata di lobby.
+func set_loadout(weapon: String) -> void:
+	if not Cfg.TIERS.has(weapon):
+		return
+	profile.data["settings"]["loadout"] = weapon
+	profile.save()
+	audio.play("equip")
+	_send_loadout()
+
+
+func _send_loadout() -> void:
+	var weapon: String = profile.data["settings"]["loadout"]
+	if mode == "client":
+		net.request.rpc_id(1, "loadout", {"weapon": weapon})
+	elif sim != null:
+		sim.set_loadout(my_id, weapon)
+		if mode == "host":
+			_send_state()
+
+
 func select_slot(slot: String) -> void:
 	ads = false
 	if not _in_match():
@@ -1208,6 +1244,9 @@ func handle_request(id: int, kind: String, data: Dictionary) -> void:
 	match kind:
 		"ready":
 			sim.set_ready(id, bool(data.get("value", false)))
+		"loadout":
+			sim.set_loadout(id, str(data.get("weapon", "")))
+			_send_state()
 		"upgrade":
 			sim.upgrade_weapon(id, int(data.get("tier", -1)))
 		"rush":
@@ -1921,6 +1960,8 @@ func _hud_info(delta: float) -> Dictionary:
 		panel["weapon"] = Txt.weapon(weapon)
 		panel["melee"] = weapon == "knife"
 		panel["tier_no"] = me.get("tier", 0)
+		panel["slot"] = weapon
+		panel["owned"] = me["weapons"]
 		panel["gun"] = maxi(0, Cfg.TIERS.find(weapon))
 		if phase in ["PREPARE", "WAVE", "SHOP"] and me["life"] == "active":
 			var tier: int = me.get("tier", 0)
@@ -1942,12 +1983,12 @@ func _hud_info(delta: float) -> Dictionary:
 			touch.labels["skip"] = Txt.t("touch.stop" if info["rush"] else "touch.skip")
 		if me["life"] == "active":
 			info["crosshair"] = true
-			for key in ["fire", "ads", "knife", "pistol", "sprint"]:
+			for key in ["fire", "ads", "knife", "sprint"]:
 				shown[key] = true
-			if me["primary"] != "":
-				shown["primary"] = true
-				touch.primary_tier = maxi(0, Cfg.TIERS.find(me["primary"]))
-				touch.labels["primary"] = Txt.weapon(me["primary"]).to_upper()
+			for id in me["weapons"]:
+				shown[id] = true
+			for id in Cfg.WEAPONS:
+				touch.glowing[id] = weapon == id
 			var ally := _downed_ally()
 			if me["target"] != 0 and view["players"].has(me["target"]):
 				info["progress"] = view["players"][me["target"]]["revive_prog"] / Cfg.REVIVE_TIME
@@ -2005,7 +2046,8 @@ func _menu_data() -> Dictionary:
 	var order: Array = peers.keys()
 	order.sort()
 	for id in order:
-		team.append({"id": id, "name": peers[id]["name"], "ok": members.has(id) if phase in ARENA_PHASES else peers[id]["ready"], "me": id == my_id})
+		team.append({"id": id, "name": peers[id]["name"], "ok": members.has(id) if phase in ARENA_PHASES else peers[id]["ready"], "me": id == my_id,
+			"weapon": peers[id].get("loadout", "pistol")})
 	d["team"] = team
 	var running: bool = phase in ARENA_PHASES
 	var am_ready: bool = peers.get(my_id, {}).get("ready", false)
@@ -2102,8 +2144,10 @@ func save_settings() -> void:
 
 func reset_settings() -> void:
 	var language: String = profile.data["settings"]["language"]
+	var loadout: String = profile.data["settings"]["loadout"]
 	profile.data["settings"] = ProfileStore.defaults()["settings"]
 	profile.data["settings"]["language"] = language
+	profile.data["settings"]["loadout"] = loadout
 	apply_settings()
 	hud.open("settings")
 

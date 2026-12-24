@@ -69,12 +69,12 @@ static func operator_mesh(weapon_id: String, suit: Color, aiming := false) -> Ar
 
 
 ## [kaki, badan atas] untuk animasi bernapas.
-static func operator_parts(weapon_id: String, suit: Color) -> Array:
-	var key := "parts|%s|%s" % [weapon_id, suit.to_html()]
+static func operator_parts(suit: Color) -> Array:
+	var key := "parts|%s" % suit.to_html()
 	if _baked.has(key):
 		return _baked[key]
 	var all := Node3D.new()
-	_build_operator(all, weapon_id, suit)
+	_build_body(all, suit)
 	var lower := Node3D.new()
 	var upper := Node3D.new()
 	for child in all.get_children():
@@ -85,6 +85,17 @@ static func operator_parts(weapon_id: String, suit: Color) -> Array:
 		(upper if center.y > 0.98 else lower).add_child(child)
 	_baked[key] = [Kit.bake(lower), Kit.bake(upper)]
 	for n in [all, lower, upper]:
+		n.free()
+	return _baked[key]
+
+
+## Lengan pose santai di lobby, tanpa senjatanya; ganti senjata tidak membangun ulang badan.
+static func lobby_arms(weapon_id: String, suit: Color) -> ArrayMesh:
+	var key := "rest|%s|%s" % [weapon_id, suit.to_html()]
+	if not _baked.has(key):
+		var n := Node3D.new()
+		_build_hands(n, weapon_id, suit, false, false)
+		_baked[key] = Kit.bake(n)
 		n.free()
 	return _baked[key]
 

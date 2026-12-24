@@ -24,6 +24,7 @@ func _init() -> void:
 	test_solo_economy()
 	test_shop()
 	test_ammo_and_slots()
+	test_loadout()
 	test_skip_wave()
 	test_assist_down_revive()
 	test_defeat_and_queue()
@@ -185,7 +186,32 @@ func test_ammo_and_slots() -> void:
 			fired += 1
 	eq(fired, 500, "peluru tak terbatas tanpa isi ulang")
 	eq(sim.try_attack(1), "", "cooldown")
-	check(not sim.switch_slot(1, "primary"), "slot kosong")
+	check(not sim.switch_slot(1, "shotgun"), "senjata yang belum dimiliki ditolak")
+	check(sim.switch_slot(1, "knife") and sim.switch_slot(1, "pistol"), "belati dan kembali")
+
+
+func test_loadout() -> void:
+	var sim := make(2)
+	sim.set_loadout(1, "rifle")
+	sim.set_loadout(1, "bazooka")
+	sim.set_loadout(1, "knife")
+	eq(sim.peers[1]["loadout"], "rifle", "pilihan tidak sah diabaikan")
+	sim.set_ready(1, true)
+	sim.set_ready(2, true)
+	sim.tick(5.01)
+	var pl: Dictionary = sim.players[1]
+	eq([pl["slot"], pl["tier"], pl["weapons"].keys()], ["rifle", 2, ["pistol", "shotgun", "rifle"]], "mulai dengan senjata pilihan")
+	eq([sim.players[2]["slot"], sim.players[2]["tier"]], ["pistol", 0], "rekan tidak terpengaruh")
+	for id in ["shotgun", "pistol", "knife", "rifle"]:
+		check(sim.switch_slot(1, id), "pindah ke " + id)
+	check(not sim.switch_slot(1, "minigun"), "tahap 4 masih terkunci")
+	sim.switch_slot(1, "pistol")
+	pl["cash"] = 3000
+	check(sim.upgrade_weapon(1, 2), "upgrade tetap dari tahap tertinggi")
+	eq([pl["slot"], pl["cash"], pl["weapons"].size()], ["minigun", 0, 4], "senjata baru langsung dipakai")
+	check(sim.switch_slot(1, "shotgun"), "senjata lama tetap bisa dipakai")
+	sim.set_loadout(1, "pistol")
+	eq(pl["slot"], "shotgun", "mengubah pilihan tidak mengganggu pertandingan")
 
 
 func test_skip_wave() -> void:
