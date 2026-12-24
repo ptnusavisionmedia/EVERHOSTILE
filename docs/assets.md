@@ -16,14 +16,20 @@
 
 ## Sumber suara dan musik
 
-Semuanya CC0 menurut halaman sumbernya, diperiksa 23 Desember 2026. CC0 tidak mewajibkan kredit; daftar ini tetap dicatat supaya asalnya jelas. Rekaman dipotong, dicampur, dan disamakan kerasnya.
+Semuanya CC0 menurut halaman sumbernya, diperiksa 23 dan 24 Desember 2026. CC0 tidak mewajibkan kredit; daftar ini tetap dicatat supaya asalnya jelas. Rekaman dipotong, dicampur, dan disamakan kerasnya.
 
 | Dipakai untuk | Sumber |
 |---|---|
-| Tembakan semua senjata | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) |
-| Kokang shotgun | [Shotgun Reload Sound Effects](https://opengameart.org/content/shotgun-reload-sound-effects) |
-| Ganti senjata, beli | [Handgun Reload Sound Effect](https://opengameart.org/content/handgun-reload-sound-effect) |
-| Ayunan pisau | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) |
+| Hentakan Duri Karang, Tombak, Kraken | [Silencers (EmoPreben)](https://opengameart.org/content/silencers-by-emopreben) |
+| Cipratan dan gelembung semua senjata, beli | [40 CC0 Water, Splash, Slime SFX (rubberduck)](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) |
+| Cipratan Tombak dan kena tembok | [6 Short Water Splashes](https://opengameart.org/content/6-short-water-splashes) |
+| Ekor Duri Karang | [Bubble Sound Effects](https://opengameart.org/content/bubble-sound-effects) |
+| Ledakan air Kerang Badai, ekor Tombak dan Kraken | [Tiny Naval Battle Sounds (qubodup)](https://opengameart.org/content/tiny-naval-battle-sounds-set) |
+| Dentuman Kerang Badai | [Battle at Sea](https://opengameart.org/content/battle-at-sea) |
+| Ombak setelah Kerang Badai | [Beach Ocean Waves (jasinski)](https://opengameart.org/content/beach-ocean-waves) |
+| Buih | [Water Waves (transitking)](https://opengameart.org/content/water-waves) |
+| Tetes air, denting Tombak, ganti senjata | [Tinysized Fantasy SFX](https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx) |
+| Ayunan Belati Hiu | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) |
 | Peluru kena daging | [8 Wet Squish, Slurp Impacts (independent.nu)](https://opengameart.org/content/8-wet-squish-slurp-impacts) |
 | Tulang | [Deep Bone Crack/Break SFX](https://opengameart.org/content/deep-bone-crackbreak-sfx) |
 | Imp, serangan, ksatria | [Big Scary Troll Sounds dan Monster Snarls (Darsycho)](https://opengameart.org/content/big-scary-troll-sounds) |

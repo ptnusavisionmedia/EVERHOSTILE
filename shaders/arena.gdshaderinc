@@ -31,7 +31,7 @@ float flash_one(vec4 f, vec3 p) {
 }
 
 vec3 flash_at(vec3 p) {
-	return vec3(1.0, 0.456, 0.102) * (flash_one(flash_a, p) + flash_one(flash_b, p));
+	return vec3(0.10, 0.56, 1.0) * (flash_one(flash_a, p) + flash_one(flash_b, p));
 }
 
 // Di luar tembok makin gelap sampai menyatu dengan malam.

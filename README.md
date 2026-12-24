@@ -17,7 +17,7 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Arah bidik | arahkan kursor mouse | tahan TEMBAK: otomatis ke iblis terdekat; geser TEMBAK atau sisi kanan untuk mengarahkan |
 | Lari | Shift | dorong stik penuh ke depan, atau LARI |
 | Tembak (tahan, otomatis) / bidik | klik kiri / klik kanan (kamera mengintip) | tahan TEMBAK / BIDIK |
-| Pistol / utama / pisau | 1 / 2 / 3 | tombol bawah |
+| Duri Karang / senjata utama / Belati Hiu | 1 / 2 / 3 | tombol bawah |
 | Revive (tahan) | E | AKSI |
 | Siap / Batal Siap (di menu) | F atau tombol Siap | tombol Siap |
 | Pindah tombol menu | Tab / Shift+Tab, Enter atau Spasi | ketuk |

@@ -210,6 +210,63 @@ static func loft(rings: Array, segments := 20) -> ArrayMesh:
 	return mesh
 
 
+## Garis halus melalui titik kendali (Catmull-Rom).
+static func curve(control: Array, steps: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var last := control.size() - 1
+	for i in steps:
+		var t := float(i) / (steps - 1) * last
+		var k := mini(int(t), last - 1)
+		var a: Vector3 = control[maxi(0, k - 1)]
+		var d: Vector3 = control[mini(last, k + 2)]
+		out.append((control[k] as Vector3).cubic_interpolate(control[k + 1], a, d, t - k))
+	return out
+
+
+## Pipa berpenampang bulat mengikuti garis, tebalnya boleh berubah.
+static func sweep(path, radii: Array, sides := 8) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var index := PackedInt32Array()
+	var count: int = path.size()
+	var side := Vector3.ZERO
+	for i in count:
+		var forward: Vector3 = (path[mini(count - 1, i + 1)] - path[maxi(0, i - 1)]).normalized()
+		if i == 0:
+			side = forward.cross(Vector3.UP if absf(forward.y) < 0.9 else Vector3.RIGHT)
+		# Arah samping dibawa dari cincin sebelumnya supaya pipa tidak terpuntir.
+		side = (side - forward * side.dot(forward)).normalized()
+		var up := forward.cross(side)
+		for s in sides + 1:
+			var a := TAU * s / sides
+			var out := side * cos(a) + up * sin(a)
+			v.append(path[i] + out * float(radii[i]))
+			n.append(out)
+	var row := sides + 1
+	for i in count - 1:
+		for s in sides:
+			var k := i * row + s
+			index.append_array(PackedInt32Array([k, k + row, k + 1, k + 1, k + row, k + row + 1]))
+	for end in [0, count - 1]:
+		if float(radii[end]) < 0.002:
+			continue
+		var out: Vector3 = (path[0] - path[1] if end == 0 else path[count - 1] - path[count - 2]).normalized()
+		var start := v.size()
+		for s in sides:
+			v.append(v[end * row + s])
+			n.append(out)
+		for s in range(1, sides - 1):
+			index.append_array(PackedInt32Array([start, start + s, start + s + 1] if end == 0 else [start, start + s + 1, start + s]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
 ## Tungkai meruncing dari a ke b dengan sendi membulat.
 static func limb(parent: Node3D, a: Vector3, b: Vector3, r1: float, r2: float, material: Material) -> void:
 	var dir := b - a
@@ -264,6 +321,8 @@ static func bake(source: Node3D) -> ArrayMesh:
 		arrays[Mesh.ARRAY_INDEX] = g["i"]
 		if g.has("c"):
 			arrays[Mesh.ARRAY_COLOR] = g["c"]
+		if g.has("uv"):
+			arrays[Mesh.ARRAY_TEX_UV] = g["uv"]
 		if material != null and material.has_meta("unwrap"):
 			arrays = _unwrap(g)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -344,6 +403,12 @@ static func _collect(node3d: Node3D, xform: Transform3D, groups: Dictionary) -> 
 					var out_c: PackedColorArray = g["c"]
 					out_c.append_array(arrays[Mesh.ARRAY_COLOR])
 					g["c"] = out_c
+				if arrays[Mesh.ARRAY_TEX_UV] != null and material is ShaderMaterial and not material.has_meta("unwrap"):
+					if not g.has("uv"):
+						g["uv"] = PackedVector2Array()
+					var out_uv: PackedVector2Array = g["uv"]
+					out_uv.append_array(arrays[Mesh.ARRAY_TEX_UV])
+					g["uv"] = out_uv
 				var out_v: PackedVector3Array = g["v"]
 				var out_n: PackedVector3Array = g["n"]
 				var out_i: PackedInt32Array = g["i"]

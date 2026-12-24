@@ -23,11 +23,11 @@ const T := {
 	"lan": ["LAN", "LAN"],
 
 	# Senjata dan musuh
-	"weapon.knife": ["Pisau", "Knife"],
-	"weapon.pistol": ["Pistol", "Pistol"],
-	"weapon.shotgun": ["Shotgun", "Shotgun"],
-	"weapon.rifle": ["Rifle", "Rifle"],
-	"weapon.minigun": ["Minigun", "Minigun"],
+	"weapon.knife": ["Belati Hiu", "Shark Fang"],
+	"weapon.pistol": ["Duri Karang", "Coral Spine"],
+	"weapon.shotgun": ["Kerang Badai", "Storm Conch"],
+	"weapon.rifle": ["Tombak Leviathan", "Leviathan Lance"],
+	"weapon.minigun": ["Pusaran Kraken", "Kraken Maelstrom"],
 	"boss": ["RAJA IBLIS", "DEMON KING"],
 	"gate.G1": ["utara", "north"],
 	"gate.G2": ["selatan", "south"],
@@ -104,8 +104,8 @@ const T := {
 	"touch.ads": ["BIDIK", "AIM"],
 	"touch.interact": ["TOLONG", "REVIVE"],
 	"touch.sprint": ["LARI", "RUN"],
-	"touch.knife": ["PISAU", "KNIFE"],
-	"touch.pistol": ["PISTOL", "PISTOL"],
+	"touch.knife": ["BELATI", "FANG"],
+	"touch.pistol": ["KARANG", "CORAL"],
 	"touch.primary": ["UTAMA", "MAIN"],
 	"touch.shop": ["TOKO", "SHOP"],
 	"touch.ready": ["SIAP", "READY"],
@@ -188,8 +188,8 @@ const T := {
 	"item.upgrade1": ["Upgrade I", "Upgrade I"],
 	"item.upgrade2": ["Upgrade II", "Upgrade II"],
 	"info.heal": ["Menambah 40 HP, hingga maksimal 100", "Heals 40 HP, up to 100"],
-	"info.upgrade1": ["Damage semua senjata api naik 20%", "All guns deal 20% more damage"],
-	"info.upgrade2": ["Bonus damage semua senjata api menjadi 40%", "Raises the damage bonus of all guns to 40%"],
+	"info.upgrade1": ["Damage semua senjata tembak naik 20%", "All ranged weapons deal 20% more damage"],
+	"info.upgrade2": ["Bonus damage semua senjata tembak menjadi 40%", "Raises the damage bonus of all ranged weapons to 40%"],
 
 	# Hasil
 	"res.title": ["PERMAINAN SELESAI", "GAME OVER"],

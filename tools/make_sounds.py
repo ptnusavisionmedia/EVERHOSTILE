@@ -94,28 +94,41 @@ def save(key, *variants):
             f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes(data.tobytes())
 
 
-def gun(name, at, body, drive, low_gain):
-    x = onset(cut(name, at - 0.03, body + 0.05))[:int(body * SR)]
-    return level(fade(bass(high(x, 35), 160, low_gain), body * 0.55), 0.34, drive)
-
-
-def tail(name, at, skip, length, target):
-    return level(fade(high(cut(name, at + skip, length), 60), length * 0.8, 0.03), target)
+def burst(length, *parts, drive=2.4, low_gain=0.6, target=0.34):
+    """Satu tembakan senjata laut: hentakan tekanan + cipratan air. Semua bagian mulai serentak."""
+    x = mix(*[(fade(x[:int(length * SR)], length * 0.5), at, gain) for x, at, gain in parts])
+    return level(fade(bass(high(x[:int(length * SR)], 38), 170, low_gain), length * 0.5), target, drive)
 
 
 def guns():
-    save("pistol", *[gun("A_42P.wav", t, 0.3, 3.0, 0.9) for t in (0.94, 5.0)])
-    save("pistol_tail", tail("A_42P.wav", 0.94, 0.14, 1.5, 0.1))
-    save("shotgun", *[gun("N_26P.wav", t, 0.5, 3.5, 1.2) for t in (0.78, 4.57, 7.94)])
-    rack = level(onset(cut("Rack.mp3", 0.6, 0.45)), 0.16)
-    save("shotgun_tail", *[mix((tail("N_26P.wav", t, 0.2, 1.8, 0.13), 0, 0.5), (rack, 0.22, 0.42)) for t in (0.78, 4.57)])
-    save("rifle", *[gun("D_32P.wav", t, 0.2, 3.0, 0.8) for t in (0.70, 5.64)])
-    save("rifle_tail", tail("D_32P.wav", 0.70, 0.1, 1.7, 0.12))
-    save("minigun", *[gun("C_28P.wav", t, 0.17, 4.0, 1.6) for t in (0.61, 3.25, 6.02, 9.15)])
-    save("minigun_tail", *[tail("C_28P.wav", t, 0.1, 2.0, 0.15) for t in (0.61, 6.02)])
-    save("shell", *[level(fade(high(pitch(onset(load(n)), p), 1500), 0.08), 0.1) for n, p in (("sfx100v2_metal_hit_02.ogg", 1.15), ("metal_hit_02.ogg", 1.2), ("sfx100v2_metal_hit_02.ogg", 1.4))])
-    save("knife", *[level(high(load("swish-%d.wav" % i), 120), 0.22) for i in (3, 4, 9)])
-    save("equip", level(fade(onset(cut("reload.wav", 1.0, 0.4))), 0.2))
+    def punch(i, p=1.0): return pitch(onset(cut("Silencers - %d.wav" % i, 0, 0.6)), p)
+    def splash(i, p=1.0): return pitch(onset(load("splash_%02d.ogg" % i), 0.15), p)
+    def ezwa(i, p=1.0): return pitch(onset(load("water_splash-%02d.flac" % i), 0.15), p)
+    def blast(i, p=1.0): return pitch(onset(cut("WaterSurfaceExplosion%02d.wav" % i, 0, 2.6), 0.15), p)
+    def tone(i, p=1.0): return pitch(onset(load("water-drop-%02d.wav" % i), 0.15), p)
+    wave = [load("wave_0%d_cc0-18363__jasinski__alkaibeach.flac" % i) for i in (2, 3)]
+    foam = load("wave_03_cc0-11505__transitking__wavesound.flac")
+    # Duri Karang: semprotan bertekanan yang pendek, dengan tetes jernih.
+    save("pistol", *[burst(0.26, (punch(a), 0, 0.9), (splash(b, 1.1), 0.004, 0.55), (tone(c, 1.25), 0.012, 0.4)) for a, b, c in ((4, 9, 1), (7, 10, 2), (4, 14, 2))])
+    save("pistol_tail", level(fade(high(mix((foam[:int(0.9 * SR)], 0, 0.6), (load("bubbles-single2.wav"), 0.08, 0.5)), 90), 0.6, 0.03), 0.07))
+    # Kerang Badai: ledakan air besar dari corong, disusul ombak pecah.
+    boom = onset(load("cannon_fire_1.ogg"))
+    save("shotgun", *[burst(0.55, (boom[:int(0.5 * SR)], 0, 0.75), (blast(b), 0, 0.9), (splash(s), 0.015, 0.4), drive=3.0, low_gain=0.9) for b, s in ((3, 5), (6, 2), (8, 8))])
+    save("shotgun_tail", *[level(fade(high(w[int(0.35 * SR):int(2.1 * SR)], 70), 1.2, 0.08), 0.12) for w in wave])
+    # Tombak Leviathan: sentakan logam yang rapat, seperti tombak dilepas di dalam air.
+    ping = [high(onset(load("sword-clash-0%d.wav" % i)), 2200) for i in (1, 5)]
+    save("rifle", *[burst(0.19, (punch(a, 1.12), 0, 0.95), (ezwa(e), 0.002, 0.42), (p[:int(0.12 * SR)], 0.001, 0.16), drive=2.8) for a, e, p in ((8, 5, ping[0]), (3, 4, ping[1]), (7, 5, ping[1]))])
+    save("rifle_tail", level(fade(high(mix((blast(1)[int(0.25 * SR):int(1.7 * SR)], 0, 0.5), (foam[:int(1.3 * SR)], 0.05, 0.5)), 80), 1.0, 0.04), 0.09))
+    # Pusaran Kraken: denyut rendah dan basah yang menyatu saat ditembakkan terus.
+    save("minigun", *[burst(0.165, (punch(a, 0.86), 0, 0.95), (splash(b, 0.8), 0, 0.7), (tone(1, 0.7), 0.01, 0.4), drive=3.2, low_gain=0.7) for a, b in ((1, 10), (10, 14), (4, 9), (2, 14))])
+    churn = load("loop_bubbles_02.ogg")
+    save("minigun_tail", *[level(fade(high(mix((pitch(churn[int(t * SR):int((t + 1.5) * SR)], 0.8), 0, 0.6), (blast(4)[int(0.3 * SR):int(1.9 * SR)], 0, 0.6)), 50), 1.2, 0.03), 0.12) for t in (0.5, 3.0)])
+    # Tetes air jatuh setelah tembakan (menggantikan selongsong).
+    save("shell", *[level(fade(high(tone(i, p), 300), 0.1), 0.08) for i, p in ((1, 1.2), (2, 1.0), (3, 1.35))])
+    # Belati Hiu: ayunan bilah yang membelah air.
+    save("knife", *[level(fade(mix((high(load("swish-%d.wav" % i), 120), 0, 0.85), (splash(b, 1.15)[:int(0.3 * SR)], 0.05, 0.4)), 0.12), 0.22) for i, b in ((3, 6), (4, 15), (9, 8))])
+    save("equip", level(fade(mix((onset(load("seax-unsheathe-01.wav")), 0, 0.7), (onset(load("bubble_02.ogg")), 0.12, 0.6)), 0.12), 0.2))
+    save("splash", *[level(fade(high(x[:int(0.32 * SR)], 180), 0.2), 0.13) for x in (splash(14), splash(15), ezwa(2), splash(3))])
 
 
 def bodies():
@@ -176,7 +189,7 @@ def world():
 def interface():
     save("tick", level(fade(onset(load("switch_01.ogg"))[:int(0.12 * SR)], 0.05), 0.16))
     save("cash", *[level(fade(onset(load("item_coins_0%d.ogg" % i))[:int(0.4 * SR)], 0.12), 0.13) for i in (1, 2, 3)])
-    save("buy", level(fade(mix((onset(load("handleCoins2.ogg")), 0, 0.6), (onset(cut("reload.wav", 1.0, 0.45)), 0.28, 0.8)), 0.1), 0.2))
+    save("buy", level(fade(mix((onset(load("handleCoins2.ogg")), 0, 0.6), (onset(load("bubble_01.ogg")), 0.28, 0.6)), 0.1), 0.2))
     save("deny", level(fade(onset(load("lock_02.ogg"))[:int(0.3 * SR)], 0.1), 0.16))
 
 
@@ -214,5 +227,6 @@ def beds():
 if __name__ == "__main__":
     for d in ("sfx", "music"):
         os.makedirs(os.path.join(OUT, d), exist_ok=True)
-    guns(); bodies(); demons(); world(); interface(); beds()
+    for part in sys.argv[2:] or ["guns", "bodies", "demons", "world", "interface", "beds"]:
+        globals()[part]()
     print(len(glob.glob(os.path.join(OUT, "sfx", "*.wav"))), "suara,", sum(os.path.getsize(f) for f in glob.glob(os.path.join(OUT, "*", "*.wav")) + glob.glob(os.path.join(OUT, "music", "*.ogg"))) // 1024, "KB")

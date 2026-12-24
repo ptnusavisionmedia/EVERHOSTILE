@@ -4,6 +4,15 @@ extends Node3D
 
 const TRACER_SPEED := 120.0
 
+## Senjata laut: [kekuatan, warna air, gelembung di jejak].
+const SEA := {
+	"pistol": [0.9, Color(0.04, 0.66, 0.98), 2],
+	"shotgun": [1.65, Color(0.18, 0.74, 0.95), 1],
+	"rifle": [1.05, Color(0.0, 0.82, 0.62), 3],
+	"minigun": [1.3, Color(0.14, 0.34, 1.0), 1],
+}
+const FOAM := Color(0.86, 0.97, 1.0)
+
 
 ## Satu jenis partikel. Data disimpan dalam array paralel; yang mati ditukar ke ujung.
 class Layer extends MultiMeshInstance3D:
@@ -23,6 +32,7 @@ class Layer extends MultiMeshInstance3D:
 	var span := PackedFloat32Array()
 	var spin := PackedFloat32Array()
 	var tint := PackedColorArray()
+	var fresh := PackedByteArray()   # 1 = tempatnya di MultiMesh perlu ditulis ulang
 	var on_land := Callable()
 	var _next := 0
 
@@ -44,6 +54,7 @@ class Layer extends MultiMeshInstance3D:
 		span.resize(count)
 		spin.resize(count)
 		tint.resize(count)
+		fresh.resize(count)
 
 	func emit(at: Vector3, velocity: Vector3, scale3: Vector3, color: Color, duration: float, angle := 0.0) -> void:
 		var i := used
@@ -60,6 +71,7 @@ class Layer extends MultiMeshInstance3D:
 		life[i] = duration
 		span[i] = duration
 		spin[i] = angle
+		fresh[i] = 1
 
 	func clear() -> void:
 		used = 0
@@ -83,6 +95,7 @@ class Layer extends MultiMeshInstance3D:
 					life[i] = life[used]
 					span[i] = span[used]
 					spin[i] = spin[used]
+					fresh[i] = 1
 				continue
 			var v := vel[i]
 			var p := pos[i]
@@ -102,27 +115,40 @@ class Layer extends MultiMeshInstance3D:
 				vel[i] = v
 				pos[i] = p
 			var age := 1.0 - life[i] / span[i]
-			var scale3 := size[i] * (1.0 + grow * age)
-			var basis: Basis
-			if align and v.length_squared() > 0.01:
-				var forward := v.normalized()
-				var side := Vector3.UP.cross(forward)
-				side = side.normalized() if side.length_squared() > 0.001 else Vector3.RIGHT
-				basis = Basis(side, forward.cross(side), forward)
-			else:
-				basis = Basis(Vector3.UP, spin[i])
-			basis = basis * Basis.from_scale(scale3)
-			multimesh.set_instance_transform(i, Transform3D(basis, p))
-			var color := tint[i]
-			if fade:
-				color.a *= minf(1.0, (1.0 - age) * 1.8)
-			multimesh.set_instance_color(i, color)
+			# Yang diam (noda, kilau) tidak dikirim ulang ke GPU tiap frame.
+			var first := fresh[i] == 1
+			fresh[i] = 0
+			if first or grow != 0.0 or gravity != 0.0 or v != Vector3.ZERO:
+				var scale3 := size[i] * (1.0 + grow * age)
+				var basis: Basis
+				if align and v.length_squared() > 0.01:
+					var forward := v.normalized()
+					var side := Vector3(forward.z, 0.0, -forward.x)
+					side = side.normalized() if side.length_squared() > 0.001 else Vector3.RIGHT
+					basis = Basis(side * scale3.x, forward.cross(side) * scale3.y, forward * scale3.z)
+				elif spin[i] == 0.0:
+					basis = Basis.from_scale(scale3)
+				else:
+					basis = Basis(Vector3.UP, spin[i]) * Basis.from_scale(scale3)
+				multimesh.set_instance_transform(i, Transform3D(basis, p))
+			if fade and age > 0.44:
+				var color := tint[i]
+				color.a *= (1.0 - age) * 1.8
+				multimesh.set_instance_color(i, color)
+			elif first:
+				multimesh.set_instance_color(i, tint[i])
 			i += 1
 		multimesh.visible_instance_count = used
 
 
 var low := false             # preset hemat
 var reduce_flashes := false
+## Anggaran hiasan: setelah sekian efek dalam satu frame, atau saat partikel sudah banyak,
+## efek berikutnya memakai versi ringkas. Tembakan biasa tidak pernah mencapainya.
+const BUDGET := 6
+const CROWDED := 180
+var _spent := 0
+var _crowded := false
 var paused := false
 
 var _tracers: Layer
@@ -130,7 +156,9 @@ var _flashes: Layer
 var _glows: Layer
 var _sparks: Layer
 var _smoke: Layer
-var _casings: Layer
+var _drops: Layer
+var _bubbles: Layer
+var _slashes: Layer
 var _blood: Layer
 var _stains: Layer
 var _rings: Layer
@@ -149,11 +177,13 @@ func _ready() -> void:
 	box.size = Vector3.ONE
 	var soft := _radial(1.0)
 	var disc := _radial(2.6)
-	# Jejak peluru: balok tipis bergradasi, menyala.
-	_tracers = _layer(box, _material(true), 96)
-	_tracers.align = true
+	# Air memakai campuran biasa, bukan tambah cahaya, supaya birunya tetap terbaca di batu terang.
+	var bolt := ShaderMaterial.new()
+	bolt.shader = preload("res://shaders/water_bolt.gdshader")
+	_tracers = _layer(_strip_mesh(), bolt, 96)
 	_tracers.fade = false
-	_flashes = _layer(_star_mesh(), _material(true), 24)
+	_tracers.align = true
+	_flashes = _layer(_star_mesh(), _material(false), 32)
 	_flashes.grow = 0.5
 	_glows = _layer(_flat_quad(), _material(true, soft, true), 40)
 	_sparks = _layer(box, _material(true), 220)
@@ -165,17 +195,21 @@ func _ready() -> void:
 	_smoke = _layer(_flat_quad(), _material(false, soft, true), 70)
 	_smoke.grow = 2.4
 	_smoke.drag = 2.2
-	var brass := StandardMaterial3D.new()
-	brass.vertex_color_use_as_albedo = true
-	brass.metallic = 0.8
-	brass.roughness = 0.35
-	brass.emission_enabled = true
-	brass.emission = Color("6b4a14")
-	_casings = _layer(box, brass, 90)
-	_casings.gravity = 12.0
-	_casings.floor_y = 0.03
-	_casings.bounce = 0.4
-	_casings.fade = false
+	# Gelembung naik pelan lalu pecah; sabetan belati berbentuk sabit air.
+	_bubbles = _layer(_flat_quad(), _material(false, _bubble_texture(), true), 90)
+	_bubbles.gravity = -1.6
+	_bubbles.drag = 1.5
+	_bubbles.fade = false
+	_slashes = _layer(_crescent_mesh(), _material(false), 8)
+	_slashes.grow = 0.3
+	_drops = _layer(box, _material(false), 220)
+	_drops.align = true
+	_drops.gravity = 13.0
+	_drops.floor_y = 0.05
+	_drops.fade = false
+	_drops.on_land = func(at: Vector3):
+		if not low and _rng.randf() < 0.16:
+			_rings.emit(at + Vector3(0, 0.03, 0), Vector3.ZERO, Vector3(0.09, 1, 0.09), Color(0.7, 0.94, 1.0, 0.5), 0.35)
 	_blood = _layer(box, _material(false), 200)
 	_blood.align = true
 	_blood.gravity = 13.0
@@ -186,7 +220,7 @@ func _ready() -> void:
 	_blood.on_land = func(at: Vector3):
 		if _rng.randf() < 0.22:
 			_stain(at, _rng.randf_range(0.12, 0.3), Color(0.28, 0.01, 0.01, 0.8), 9.0)
-	_rings = _layer(_floor_quad(), _material(false, _ring_texture()), 8)
+	_rings = _layer(_floor_quad(), _material(false, _ring_texture()), 40)
 	_rings.grow = 3.0
 
 	# Bayangan bulat murah untuk karakter.
@@ -251,6 +285,51 @@ func _ring_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+## Gelembung: dinding tipis, isi hampir bening, satu titik pantulan.
+func _bubble_texture() -> ImageTexture:
+	var n := 32
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var at := Vector2(x + 0.5 - n / 2.0, y + 0.5 - n / 2.0) / (n / 2.0)
+			var d := at.length()
+			var a := clampf(1.0 - absf(d - 0.78) * 6.5, 0.0, 1.0) * 0.9 + (0.14 if d < 0.8 else 0.0)
+			a = maxf(a, clampf(1.0 - (at - Vector2(-0.3, -0.34)).length() * 5.0, 0.0, 1.0))
+			img.set_pixel(x, y, Color(1, 1, 1, minf(a, 1.0)))
+	return ImageTexture.create_from_image(img)
+
+
+## Bidang datar sepanjang Z; UV.y = 1 di ujung depan.
+func _strip_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for c in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+		st.set_color(Color.WHITE)
+		st.set_uv(c)
+		st.add_vertex(Vector3(c.x - 0.5, 0, c.y - 0.5))
+	return st.commit()
+
+
+## Sabit datar menghadap +Z: tajam di tepi luar, memudar ke dalam dan ke ujung.
+func _crescent_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 18
+	for i in steps:
+		var corner: Array = []
+		for k in [i, i + 1]:
+			var t: float = float(k) / steps
+			var a := lerpf(-1.25, 1.25, t)
+			var body := sin(t * PI)
+			var d := Vector3(sin(a), 0, cos(a))
+			corner.append([d * (1.0 - 0.42 * body), 0.0])
+			corner.append([d, body])
+		for c in [0, 1, 3, 0, 3, 2]:
+			st.set_color(Color(1, 1, 1, corner[c][1]))
+			st.add_vertex(corner[c][0])
+	return st.commit()
+
+
 ## Kuad menghadap kamera atas (kemiringan kamera tetap).
 func _flat_quad() -> ArrayMesh:
 	var tilt := Basis(Vector3.RIGHT, -deg_to_rad(TopDown.PITCH))
@@ -261,12 +340,12 @@ func _floor_quad() -> ArrayMesh:
 	return _quads([[Vector3(0.5, 0, 0), Vector3(0, 0, -0.5)]])
 
 
-## Kilatan laras: lidah api memanjang ke +Z dengan sayap pendek dan inti terang.
+## Semburan laras: lidah air memanjang ke +Z dengan sayap pendek dan inti terang.
 func _star_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tip := Color(1.0, 0.45, 0.05, 0.0)
-	var core := Color(1.0, 0.96, 0.75, 1.0)
+	var tip := Color(1.0, 1.0, 1.0, 0.0)
+	var core := Color(1.0, 1.0, 1.0, 1.0)
 	var points := [Vector3(0, 0, 1.0), Vector3(0.16, 0, 0.24), Vector3(0.46, 0, 0.3), Vector3(0.2, 0, 0.06), Vector3(0.14, 0, -0.04),
 		Vector3(-0.14, 0, -0.04), Vector3(-0.2, 0, 0.06), Vector3(-0.46, 0, 0.3), Vector3(-0.16, 0, 0.24)]
 	for plane in [Basis.IDENTITY, Basis(Vector3.BACK, PI / 2)]:
@@ -297,6 +376,8 @@ func _quads(list: Array) -> ArrayMesh:
 
 
 func _process(delta: float) -> void:
+	_spent = 0
+	_crowded = _drops.used + _blood.used + _smoke.used + _bubbles.used + _sparks.used > CROWDED
 	if paused:
 		return
 	for layer in _layers:
@@ -334,27 +415,59 @@ func set_blobs(list: Array) -> void:
 	mm.visible_instance_count = count
 
 
-## Kilatan, asap dan selongsong di mulut laras.
+func _lean() -> bool:
+	_spent += 1
+	return low or _crowded or _spent > BUDGET
+
+
+## Percikan air yang jatuh ke tanah.
+func _splash(at: Vector3, push: Vector3, count: int, color: Color) -> void:
+	for i in count:
+		var s := _rng.randf_range(0.028, 0.05)
+		_drops.emit(at, push * _rng.randf_range(0.6, 3.2) + Vector3(_rng.randf_range(-1.6, 1.6), _rng.randf_range(1.0, 3.4), _rng.randf_range(-1.6, 1.6)),
+			Vector3(s, s, s * 2.4), Color(color.lerp(FOAM, _rng.randf() * 0.7), 0.85), 0.9)
+
+
+func _bubble(at: Vector3, size := 0.1) -> void:
+	_bubbles.emit(at + Vector3(_rng.randf_range(-0.14, 0.14), _rng.randf_range(-0.1, 0.1), _rng.randf_range(-0.14, 0.14)),
+		Vector3(_rng.randf_range(-0.4, 0.4), 0.2, _rng.randf_range(-0.4, 0.4)), Vector3.ONE * size * _rng.randf_range(0.7, 1.7),
+		Color(0.75, 0.96, 1.0, 0.85), _rng.randf_range(0.35, 0.85))
+
+
+## Semburan air di mulut laras, atau sabetan air untuk belati.
 func fire(weapon: String, muzzle: Vector3, dir: Vector3) -> void:
-	var power: float = {"pistol": 0.8, "shotgun": 1.55, "rifle": 1.0, "minigun": 1.25}.get(weapon, 0.0)
-	if power == 0.0:
-		return
+	var lean := _lean()
 	var yaw := atan2(dir.x, dir.z)
-	var side := dir.cross(Vector3.UP).normalized()
+	if weapon == "knife":
+		var center := muzzle - dir * 0.55
+		_slashes.emit(center, dir * 1.2, Vector3(1.35, 1.0, 1.35), Color(0.05, 0.62, 0.95, 0.95), 0.2, yaw)
+		_slashes.emit(center + Vector3(0, 0.03, 0), dir * 1.2, Vector3(1.38, 1.0, 1.38), Color(FOAM, 0.5), 0.1, yaw)
+		var across := dir.cross(Vector3.UP)
+		for i in (2 if lean else 6):
+			var a := _rng.randf_range(-1.0, 1.0)
+			_splash(center + (dir * cos(a) + across * sin(a)) * 1.25, (dir * cos(a) + across * sin(a)), 1, SEA["pistol"][1])
+		return
+	if not SEA.has(weapon):
+		return
+	var power: float = SEA[weapon][0]
+	var color: Color = SEA[weapon][1]
 	if not reduce_flashes:
 		var length := 0.75 * power * _rng.randf_range(0.8, 1.2)
-		_flashes.emit(muzzle, Vector3.ZERO, Vector3(0.55 * power, 0.55 * power, length), Color.WHITE, 0.05, yaw)
-		_glows.emit(muzzle + dir * 0.15, Vector3.ZERO, Vector3.ONE * 1.3 * power, Color(1.0, 0.55, 0.15, 0.55), 0.06)
+		_flashes.emit(muzzle, Vector3.ZERO, Vector3(0.55 * power, 0.55 * power, length), Color(color, 0.9), 0.06, yaw)
+		_flashes.emit(muzzle, Vector3.ZERO, Vector3(0.26 * power, 0.26 * power, length * 0.7), FOAM, 0.045, yaw)
+		_glows.emit(muzzle + dir * 0.15, Vector3.ZERO, Vector3.ONE * 1.25 * power, Color(color, 0.42), 0.07)
 		if not low:
 			_flash_light(muzzle + dir * 0.25 + Vector3(0, 0.25, 0))
-	if not low:
-		for i in (3 if weapon == "shotgun" else 1):
-			_smoke.emit(muzzle + dir * 0.15, dir * _rng.randf_range(0.6, 1.8) + Vector3(_rng.randf_range(-0.3, 0.3), 0.5, _rng.randf_range(-0.3, 0.3)),
-				Vector3.ONE * 0.16 * power, Color(0.7, 0.7, 0.72, 0.22), _rng.randf_range(0.35, 0.6))
-	var brass := Color("c73a2a") if weapon == "shotgun" else Color("e0ac45")
-	var shell := Vector3(0.035, 0.035, 0.09) * (1.35 if weapon == "shotgun" else 1.0)
-	_casings.emit(muzzle - dir * 0.35, side * _rng.randf_range(1.2, 2.4) + Vector3(0, _rng.randf_range(1.6, 2.8), 0) - dir * _rng.randf_range(0.0, 0.6),
-		shell, brass, _rng.randf_range(1.0, 1.6), _rng.randf() * TAU)
+	if lean:
+		_splash(muzzle, dir, 1, color)
+		return
+	_splash(muzzle, dir * 1.3, 7 if weapon == "shotgun" else 2, color)
+	for i in (3 if weapon == "shotgun" else 1):
+		_smoke.emit(muzzle + dir * 0.15, dir * _rng.randf_range(0.8, 2.2) + Vector3(_rng.randf_range(-0.4, 0.4), 0.35, _rng.randf_range(-0.4, 0.4)),
+			Vector3.ONE * 0.15 * power, Color(0.66, 0.86, 0.95, 0.24), _rng.randf_range(0.3, 0.5))
+	if weapon == "shotgun":
+		# Cincin tekanan dari corong kerang.
+		_rings.emit(Vector3(muzzle.x, 0.09, muzzle.z) + dir * 0.4, dir * 2.0, Vector3(0.45, 1, 0.45), Color(0.6, 0.92, 1.0, 0.5), 0.28)
 
 
 func _flash_light(at: Vector3) -> void:
@@ -369,47 +482,60 @@ func _set_flash(i: int) -> void:
 	RenderingServer.global_shader_parameter_set(FLASH[i], Vector4(at.x, at.y, at.z, _light_time[i] / 0.07 * 1.3))
 
 
-## Peluru terlihat melesat dari laras ke titik akhir.
+## Panah air melesat dari laras ke titik akhir, meninggalkan gelembung.
 func tracer(weapon: String, from: Vector3, to: Vector3) -> void:
 	var delta := to - from
 	var distance := delta.length()
 	if distance < 0.5:
 		return
 	var dir := delta / distance
-	var streak := minf(distance * 0.6, 1.6 if weapon == "shotgun" else 3.2)
-	var width := 0.085 if weapon == "minigun" else 0.065
+	var streak := minf(distance * 0.75, {"shotgun": 3.2, "rifle": 8.0}.get(weapon, 5.5))
+	var width: float = {"shotgun": 0.2, "minigun": 0.3, "rifle": 0.2}.get(weapon, 0.24)
 	var duration := maxf(0.018, (distance - streak) / TRACER_SPEED)
-	var start := from + dir * streak * 0.5
-	var color := Color(1.0, 0.62, 0.2, 0.95) if weapon != "minigun" else Color(1.0, 0.45, 0.15, 0.95)
-	_tracers.emit(start, dir * TRACER_SPEED, Vector3(width, width, streak), color, duration)
-	_tracers.emit(start, dir * TRACER_SPEED, Vector3(width * 0.4, width * 0.4, streak * 0.8), Color(1.0, 0.97, 0.8, 1.0), duration)
+	var color: Color = SEA[weapon][1] if SEA.has(weapon) else FOAM
+	var lean := _lean()
+	# Satu bidang per tembakan: ekor, badan dan inti putih digambar shader yang sama.
+	_tracers.emit(from + dir * streak * 0.5, dir * TRACER_SPEED, Vector3(width, 1.0, streak), color, duration)
+	if lean or not SEA.has(weapon):
+		return
+	for i in int(SEA[weapon][2]):
+		_bubble(from + dir * _rng.randf_range(0.6, minf(distance, 9.0)), 0.1)
 
 
-## Peluru kena batu, tanah atau besi.
+## Panah air pecah di batu, tanah atau besi.
 func impact(at: Vector3, incoming: Vector3) -> void:
 	var back := -incoming.normalized()
-	for i in (3 if low else 8):
-		var v := (back * _rng.randf_range(1.0, 4.0) + Vector3(_rng.randf_range(-2.5, 2.5), _rng.randf_range(0.5, 3.5), _rng.randf_range(-2.5, 2.5)))
-		_sparks.emit(at, v, Vector3(0.035, 0.035, _rng.randf_range(0.14, 0.34)), Color(1.0, _rng.randf_range(0.6, 0.9), 0.3, 1.0), _rng.randf_range(0.12, 0.3))
-	_glows.emit(at + back * 0.08, Vector3.ZERO, Vector3.ONE * 0.5, Color(1.0, 0.7, 0.3, 0.6), 0.07)
-	if not low:
-		_smoke.emit(at + back * 0.1, back * 0.9 + Vector3(0, 0.5, 0), Vector3.ONE * 0.22, Color(0.55, 0.52, 0.48, 0.35), 0.5)
+	var lean := _lean()
+	_splash(at, back, 2 if lean else 7, SEA["pistol"][1])
+	for i in (1 if lean else 3):
+		var v := back * _rng.randf_range(1.0, 3.5) + Vector3(_rng.randf_range(-2.0, 2.0), _rng.randf_range(0.5, 3.0), _rng.randf_range(-2.0, 2.0))
+		_sparks.emit(at, v, Vector3(0.03, 0.03, _rng.randf_range(0.12, 0.26)), Color(0.3, 0.9, 1.0, 1.0), _rng.randf_range(0.12, 0.26))
+	_glows.emit(at + back * 0.08, Vector3.ZERO, Vector3.ONE * 0.55, Color(0.2, 0.75, 1.0, 0.5), 0.08)
+	if lean:
+		return
+	_smoke.emit(at + back * 0.1, back * 1.0 + Vector3(0, 0.6, 0), Vector3.ONE * 0.2, Color(0.7, 0.88, 0.96, 0.34), 0.42)
+	if _rng.randf() < 0.3:
+		_bubble(at + back * 0.15)
+		_stain(at + back * 0.3, _rng.randf_range(0.4, 0.7), Color(0.01, 0.03, 0.05, 0.5), 3.5)
 
 
 ## Peluru kena iblis.
 func blood(at: Vector3, incoming: Vector3, head := false) -> void:
 	var forward := incoming.normalized()
-	var count := (3 if low else 7) + (5 if head else 0)
+	var lean := _lean()
+	var count := (3 if lean else 7) + (5 if head else 0)
 	for i in count:
 		var v := forward * _rng.randf_range(0.8, 4.0) + Vector3(_rng.randf_range(-1.4, 1.4), _rng.randf_range(0.2, 3.0), _rng.randf_range(-1.4, 1.4))
 		var s := _rng.randf_range(0.04, 0.072)
 		_blood.emit(at, v, Vector3(s, s, s * 2.6), Color(_rng.randf_range(0.55, 0.8), 0.02, 0.02, 1.0), 0.8)
-	_glows.emit(at, Vector3.ZERO, Vector3.ONE * (1.1 if head else 0.75), Color(1.0, 0.08, 0.05, 0.75), 0.09)
-	if not low:
-		_smoke.emit(at, forward * 0.7, Vector3.ONE * 0.22, Color(0.4, 0.02, 0.02, 0.45), 0.3)
+	_glows.emit(at, Vector3.ZERO, Vector3.ONE * (1.1 if head else 0.75), Color(1.0, 0.08, 0.05, 0.6), 0.09)
+	_splash(at, forward, 0 if lean else 3, FOAM)
+	if not lean:
+		# Air mengenai iblis yang membara: mendesis menjadi uap.
+		_smoke.emit(at, forward * 0.6 + Vector3(0, 1.1, 0), Vector3.ONE * 0.2, Color(0.8, 0.88, 0.92, 0.34), _rng.randf_range(0.3, 0.5))
 
 
-## Iblis mati: terbakar jadi bara dan abu, meninggalkan bekas hangus.
+## Iblis mati: baranya padam disiram air, meledak jadi uap dan abu, meninggalkan bekas hangus.
 func death(at: Vector3, big := false) -> void:
 	var chest := at + Vector3(0, 1.0, 0)
 	var scale_up := 1.8 if big else 1.0
@@ -425,7 +551,9 @@ func death(at: Vector3, big := false) -> void:
 	if not low:
 		for i in 4:
 			_smoke.emit(chest + Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3)), Vector3(0, _rng.randf_range(0.8, 1.6), 0),
-				Vector3.ONE * 0.35 * scale_up, Color(0.12, 0.09, 0.09, 0.6), _rng.randf_range(0.5, 0.9))
+				Vector3.ONE * 0.35 * scale_up, Color(0.12, 0.09, 0.09, 0.6) if i % 2 == 0 else Color(0.72, 0.8, 0.85, 0.32), _rng.randf_range(0.5, 0.9))
+		for i in 3:
+			_bubble(chest, 0.09 * scale_up)
 	_stain(at, 1.5 * scale_up * _rng.randf_range(0.8, 1.2), Color(0.04, 0.015, 0.01, 0.85), 12.0)
 	_stain(at, 0.7 * scale_up, Color(0.55, 0.14, 0.02, 0.7), 2.5)
 

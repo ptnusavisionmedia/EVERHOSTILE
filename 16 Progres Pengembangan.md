@@ -1,6 +1,6 @@
 # 16 — Progres pengembangan EVERHOSTILE
 
-> [!info] Ringkasan per 23 Desember 2026
+> [!info] Ringkasan per 24 Desember 2026
 > Game **bisa dimainkan di PC** (F5 dan build Windows). Solo lengkap dan co-op LAN lulus tes otomatis. **APK Android belum ada** (ditunda, JDK dan Android SDK belum dipasang). Belum ada playtest manusia yang dicatat.
 
 Versi: 0.2.0 • Godot 4.7.2 stable • GDScript • renderer Compatibility
@@ -16,7 +16,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Platform | Windows bisa dimainkan; Android belum dibuat |
 | Mode | Solo (offline) dan co-op LAN 2–8 pemain |
 | Peta | 1 peta: pemakaman malam ([[17 Peta Pemakaman]]) |
-| Senjata | 4 tahap (pistol, shotgun, rifle, minigun) + pisau |
+| Senjata | 4 tahap bertema laut fantasy: Duri Karang, Kerang Badai, Tombak Leviathan, Pusaran Kraken, ditambah Belati Hiu |
 | Musuh | 4 jenis iblis: Imp, Anjing Neraka, Ksatria Neraka, Raja Iblis |
 | Mata uang | koin, hanya berlaku dalam satu pertandingan |
 | Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
@@ -96,7 +96,7 @@ Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 p
 | Bidik | gerakkan mouse | geser dari tombol tembak |
 | Tembak (otomatis) | tahan klik kiri | tahan TEMBAK |
 | Lari | Shift | LARI |
-| Ganti senjata | 1 pistol, 2 senjata utama, 3 pisau | tombol slot |
+| Ganti senjata | 1 Duri Karang, 2 senjata utama, 3 Belati Hiu | tombol slot |
 | Upgrade senjata | Q | NAIK |
 | Revive | tahan E | tahan REVIVE |
 | Toko (saat jeda) | B | BELANJA |
@@ -110,7 +110,7 @@ Bahasa (Indonesia, English), nama pemain, sensitivitas, jarak kamera (14–28), 
 
 ### Karakter dan senjata
 - [x] Operator: seragam loreng, rompi, ransel, helm, wajah, sarung tangan, sepatu bot; warna berbeda tiap pemain; senjata di tangan ikut berganti
-- [x] Pistol, shotgun, rifle, minigun (6 laras, kotak peluru), pisau dengan detail (rel, teropong, magasin, popor kayu, bilah bergerigi)
+- [x] Lima senjata laut fantasy (rincian di bagian Senjata laut)
 
 ### Efek tembakan
 ![[18_efek_tembakan.png]]
@@ -118,19 +118,50 @@ Bahasa (Indonesia, English), nama pemain, sensitivitas, jarak kamera (14–28), 
 
 | Efek | Isi |
 |---|---|
-| Kilatan laras | lidah api bercabang, pendar, dan cahaya sesaat yang menerangi sekitar; makin besar untuk shotgun dan minigun |
-| Jejak peluru | peluru terlihat melesat dari laras ke sasaran |
-| Selongsong | terlontar ke samping, jatuh, dan memantul; merah untuk shotgun |
-| Asap | kepulan tipis di mulut laras |
-| Kena batu atau besi | percikan api, kilat kecil, debu |
-| Kena iblis | semburan darah, lebih besar bila kena kepala |
-| Iblis mati | semburan dan genangan di tanah yang memudar |
+| Semburan laras | air menyembur bercabang, pendar, dan cahaya biru sesaat di sekitar; warnanya berbeda tiap senjata |
+| Panah air | inti putih, tepi halus, ekor memudar, meninggalkan gelembung yang naik |
+| Tetesan | jatuh dari laras; sebagian membuat riak saat menyentuh tanah |
+| Kabut air | kepulan tipis di mulut laras; Kerang Badai juga membuat cincin tekanan |
+| Kena batu atau besi | cipratan, kabut, dan kadang noda basah yang mengering |
+| Kena iblis | semburan darah, air, dan uap karena iblisnya membara |
+| Iblis mati | bara padam jadi uap dan gelembung, meninggalkan bekas yang memudar |
 | Hantaman Raja Iblis | cincin debu dan puing |
-| Senjata | badan terdorong mundur, kamera berguncang sesuai senjata, pisau diayun |
+| Senjata | badan terdorong mundur, kamera berguncang sesuai senjata; Belati Hiu meninggalkan sabetan air berbentuk sabit |
 
 - Senjata operator kini diarahkan lurus ke depan saat bermain, searah peluru
 - Garis bidik dibuat tipis dan hilang saat menembak
 - Opsi **kurangi kilatan** mematikan kilatan dan cahaya; preset **Hemat** mengurangi partikel
+
+### Senjata laut (24 Des 2026)
+![[04_weapons.png]]
+
+Semua senjata diganti satu tema: benda sihir dari dasar laut, berbahan perunggu tua, karang, tulang, mutiara, dan air bercahaya. **Damage, kecepatan, jangkauan, dan harga tidak berubah.**
+
+| Senjata lama | Nama (Inggris) | Bentuk | Suara |
+|---|---|---|---|
+| Pistol | Duri Karang (Coral Spine) | perunggu, karang merah, duri di laras, gagang mutiara | semprotan pendek dan tetes jernih |
+| Shotgun | Kerang Badai (Storm Conch) | corong kerang besar, rumah nautilus | meriam dan ledakan air, lalu ombak pecah |
+| Rifle | Tombak Leviathan (Leviathan Lance) | tulang rusuk naga laut, sisik, ekor ikan, ujung tombak | sentakan rapat dengan denting logam |
+| Minigun | Pusaran Kraken (Kraken Maelstrom) | laras berputar dililit tentakel | denyut basah yang rapat |
+| Pisau | Belati Hiu (Shark Fang) | bilah bergerigi gigi hiu | ayunan membelah air |
+
+- Nama, siluet di HUD, dan tombol sentuh ikut berganti dalam dua bahasa
+- Suara dari rekaman CC0; asalnya di `docs/assets.md`
+- Model dibuat lewat kode di `scripts/ui/sea_weapons.gd`; efek di `scripts/effects.gd`; panah air di `shaders/water_bolt.gdshader`
+
+**Supaya ringan**
+- Tiap senjata digabung jadi satu permukaan dan satu bahan (sebelumnya 4–6 di lobby)
+- Ada dua versi: detail untuk lobby (3.700–15.900 segitiga) dan ringkas untuk arena (430–2.000)
+- Panah air satu bidang per tembakan. Percobaan pertama memakai tiga balok dan membuat tempur turun ±2 FPS, jadi diganti
+- Efek punya anggaran per frame: saat sangat ramai, hiasan menipis sendiri
+
+| Layar penuh, preset Seimbang, diukur bergantian | Sebelum | Sesudah |
+|---|---:|---:|
+| Lobby | 67 FPS | 68 FPS |
+| Arena kosong | 77 FPS | 76 FPS |
+| Tempur 56 iblis, 8 pemain | 71–72 FPS | 74–75 FPS |
+
+Belum diukur di HP. Suara diperiksa lewat angka (keras, kecepatan serang, spektrum), **belum dinilai telinga manusia**.
 
 ### Optimasi
 
@@ -322,11 +353,8 @@ Suara sintetis lama diganti rekaman berlisensi CC0 (bebas dipakai, juga komersia
 
 | Bagian | Suara |
 |---|---|
-| Pistol | rekaman Colt 1911 |
-| Shotgun | rekaman Mossberg, ditutup bunyi kokang |
-| Rifle | rekaman AR-15 |
-| Minigun | rekaman AK-47 yang diberi bas dan diputar sangat rapat |
-| Berhenti menembak | gema tembakan memudar, selongsong berdenting |
+| Senjata | diganti suara laut pada 24 Des (lihat Senjata laut) |
+| Berhenti menembak | ombak, buih, atau gelembung memudar, lalu tetes air |
 | Peluru kena | daging; kepala dan kematian ditambah tulang retak |
 | Imp | geraman pendek, serangan, dan jeritan mati |
 | Anjing Neraka | geraman anjing asli dan sentakan gigitan |
@@ -526,12 +554,12 @@ Semua senjata **otomatis selama tombol ditahan**, peluru **tak terbatas**. Koin 
 
 | Tahap | Senjata | Damage | Jeda tembak | Jangkauan | Harga |
 |---:|---|---|---|---|---:|
-| 1 | Pistol | 34 | 0,115 dtk | 75 m | awal |
-| 2 | Shotgun | 8 × 16 | 0,33 dtk | 18 m | 400 |
-| 3 | Rifle | 27 | 0,065 dtk | 75 m | 1200 |
-| 4 | Minigun | 32 | 0,045 dtk | 75 m | 3000 |
+| 1 | Duri Karang | 34 | 0,115 dtk | 75 m | awal |
+| 2 | Kerang Badai | 8 × 16 | 0,33 dtk | 18 m | 400 |
+| 3 | Tombak Leviathan | 27 | 0,065 dtk | 75 m | 1200 |
+| 4 | Pusaran Kraken | 32 | 0,045 dtk | 75 m | 3000 |
 
-Pisau (45 damage) selalu tersedia sebagai senjata samping. Pistol tetap bisa dipilih (tombol 1), senjata tahap tertinggi di tombol 2. Tahap senjata kembali ke 1 setiap pertandingan baru.
+Belati Hiu (45 damage) selalu tersedia sebagai senjata samping. Duri Karang tetap bisa dipilih (tombol 1), senjata tahap tertinggi di tombol 2. Tahap senjata kembali ke 1 setiap pertandingan baru.
 
 Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
@@ -543,9 +571,9 @@ Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 - [x] Assist: minimal 20% HP target mendapat 40% nilai kill
 - [x] Cek versi, sesi penuh, host keluar → kembali ke solo
 
-## 3. Hasil pengujian terakhir (23 Des 2026)
+## 3. Hasil pengujian terakhir (24 Des 2026)
 
-Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan ulang 23 Desember setelah perombakan tampilan. Lobby LAN 4 proses dan beban juga diulang 23 Desember.
+Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan ulang 24 Desember setelah senjata laut, begitu juga lobby LAN 4 proses dan beban.
 
 | Tes | Hasil |
 |---|---|
@@ -573,6 +601,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | Arena bengkel Foundry | peta pemakaman |
 | Tidak ada skip wave | ada |
 | Musuh zombie | musuh iblis |
+| Senjata api modern | senjata laut fantasy |
 
 ## 5. Keputusan teknis
 - Aturan pertandingan di `scripts/match_sim.gd`, dipakai sama oleh solo dan host
@@ -610,7 +639,9 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/ui/ui_kit.gd`, `glyph.gd` | sistem desain UI dan ikon |
 | `tools/make_ui.py` | membuat tekstur panel dan tombol di `assets/ui` |
 | `scripts/ui/stage3d.gd`, `view3d.gd` | latar 3D lobby |
-| `scripts/ui/models3d.gd`, `model_kit.gd` | model operator dan senjata |
+| `scripts/ui/models3d.gd`, `model_kit.gd` | model operator dan alat pembentuk mesh |
+| `scripts/ui/sea_weapons.gd`, `shaders/relic*` | model dan bahan senjata laut |
+| `shaders/water_bolt.gdshader` | panah air |
 | `scripts/ui/training_panel.gd` | latihan |
 | `tests/` | tes aturan, alur, lobby, LAN, beban, screenshot |
 
@@ -658,6 +689,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **24 Des 2026** — Semua senjata diganti tema laut fantasy atas permintaan: model, nama, efek air, dan suara baru. Angka permainan tidak berubah. FPS tempur 74–75, sebelumnya 71–72
 - **23 Des 2026** — Atas permintaan, peluru menembus iblis dan seluruh UI dirombak: panel logam gelap, huruf Oswald, tab di atas, tombol sentuh berikon, pengaturan per bagian. Belum dicoba di HP.
 - **23 Des 2026** — Game punya dua bahasa, Indonesia dan Inggris, atas permintaan; seluruh kalimat ditulis ulang agar luwes dan profesional. Pesan LAN tampil dalam bahasa tiap pemain. Belum dibaca oleh penutur asli bahasa Inggris.
 - **23 Des 2026** — Semua suara diganti rekaman CC0: senjata asli, iblis, langkah, lonceng, angin malam, dan musik. Belum didengar langsung oleh penguji.

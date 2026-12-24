@@ -132,10 +132,16 @@ func _draw() -> void:
 	var arm := Rect2(w - 236, 104, 224, 60) if touching else Rect2(w - 272, h - 78, 260, 66)
 	draw_style_box(_glass, arm)
 	if info.get("weapon", "") != "":
-		_text(arm.position + Vector2(18, 34), info["weapon"].to_upper(), 24, WHITE, 120, HORIZONTAL_ALIGNMENT_LEFT, true)
+		var shape: int = clampi(info.get("gun", tier), 0, 3)
+		var gun_wide: float = 60.0 if info.get("melee", false) else UI.GUN_WIDTH[shape]
+		var title: String = info["weapon"].to_upper()
+		var px := 24
+		# Nama panjang dikecilkan supaya tidak menabrak gambar senjata.
+		while px > 14 and _bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > arm.size.x - gun_wide - 46:
+			px -= 1
+		_text(arm.position + Vector2(18, 34), title, px, WHITE, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 		for i in 4:
 			draw_rect(Rect2(arm.position + Vector2(18 + i * 25, 44), Vector2(21, 4)), AMBER if i <= tier else Color(1, 1, 1, 0.18))
-		var shape: int = clampi(info.get("gun", tier), 0, 3)
 		var at := arm.position + Vector2(arm.size.x - 18 - (88.0 if info.get("melee", false) else UI.GUN_WIDTH[shape]), arm.size.y * 0.5 - 9)
 		if info.get("melee", false):
 			UI.icon(self, "knife", at + Vector2(66, 9), 20.0, WHITE)

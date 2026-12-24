@@ -102,7 +102,8 @@ func _dress() -> void:
 	_arms.mesh = Look.slim(Models3D.arms_mesh(weapon, _suit))
 	_gun.mesh = Look.slim(Models3D.weapon_mesh(weapon))
 	_gun.transform = Models3D.gun_pose(weapon, true)
-	for node in [_arms, _gun]:
+	_gun.material_override = SeaWeapons.arena_material()
+	for node in [_arms]:
 		Look.dress(node, 1.4)
 
 

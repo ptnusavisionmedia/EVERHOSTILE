@@ -61,7 +61,7 @@ func test_dictionary() -> void:
 	for id in Cfg.SHOP:
 		check(Txt.T.has("item." + id) and Txt.T.has("info." + id), "barang " + id)
 	Txt.set_language("en")
-	check(Txt.say(["say.short", [50, ["weapon.knife"]]]) == "You need 50 more coins for the Knife", "nama di dalam pesan ikut diterjemahkan")
+	check(Txt.say(["say.short", [50, ["weapon.knife"]]]) == "You need 50 more coins for the Shark Fang", "nama di dalam pesan ikut diterjemahkan")
 	check(Txt.say("cancel") == "cancel", "nama pemain tidak diterjemahkan")
 	Txt.set_language("xx")
 	check(Txt.lang == "id", "bahasa tak dikenal kembali ke Indonesia")

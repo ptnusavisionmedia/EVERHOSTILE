@@ -1191,9 +1191,10 @@ func _try_fire(p, weapon: String) -> void:
 	var dir: Vector3 = Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
 	p.kick(weapon, profile.data["settings"]["camera_shake"])
 	audio.shot(my_id, weapon, p.global_position, true)
-	if mode == "client":
-		# Kilatan langsung tampil; jejak dan kena datang dari host.
+	if mode == "client" or weapon == "knife":
+		# Semburan langsung tampil; jejak dan kena datang dari host.
 		fx.fire(weapon, p.muzzle_world(), dir)
+	if mode == "client":
 		net.request.rpc_id(1, "attack", {"origin": origin, "dir": dir})
 	else:
 		handle_request(my_id, "attack", {"origin": origin, "dir": dir})
@@ -1293,6 +1294,8 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 	if id != my_id:
 		audio.shot(id, weapon, p.global_position, false)
 	if weapon == "knife":
+		if id != my_id:
+			fx.fire(weapon, p.muzzle_world(), dir)
 		_resolve_melee(id, p, origin, dir)
 		return
 	var def: Dictionary = Cfg.WEAPONS[weapon]
@@ -1469,6 +1472,7 @@ func show_shot(data: Dictionary) -> void:
 			fx.tracer(weapon, muzzle, end)
 		if kinds[i] == 1:
 			fx.impact(end, dir)
+			audio.play_at("splash", end, "Effects")
 		elif kinds[i] >= 2:
 			fx.blood(end, dir, kinds[i] == 3)
 			if mode == "client":
