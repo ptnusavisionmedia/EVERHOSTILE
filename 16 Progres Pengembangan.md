@@ -32,7 +32,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | M0 Fondasi | proyek, kamera, karakter, input sentuh, setelan | Teruji di PC | APK di HP |
 | M1 Lobby | lobby 3D satu layar | Teruji di PC | uji di HP |
 | M2 Solo lengkap | iblis, senjata, wave, kalah, reset | Teruji otomatis | playtest manusia |
-| M3 Variasi | latihan, shotgun, rifle, upgrade, gerbang, 4 jenis iblis | Selesai ditulis | rifle dan minigun di dunia 3D belum diuji khusus (pistol dan shotgun sudah) |
+| M3 Variasi | latihan, 5 senjata, upgrade, gerbang, 4 jenis iblis | Selesai ditulis | kelima senjata sudah ditembakkan dan difoto di arena; belum dimainkan manusia |
 | M4 LAN | host, join, sinkronisasi, revive, penonton, putus | Teruji 2–4 proses di 1 komputer | 2 perangkat, 8 pemain sungguhan |
 | M5 Presentasi | model, peta, audio, setelan, rekor, editor sentuh | Versi dasar | animasi lebih halus, ikon, getaran |
 | M6 Kandidat rilis | profil performa, ekspor | Ekspor Windows jadi | ekspor Android, profil di HP |
@@ -76,7 +76,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - [x] Atas: logo, tab Beranda, Senjata, Latihan, Rekor, lalu nama dan rekor, bahasa, dan pengaturan
 - [x] Kanan bawah: panel tim, pilihan Solo/LAN, tombol Siap besar
 - [x] Senjata: kamera meluncur ke model 3D berputar dan batang statistik
-- [x] Latihan: jalur tembak tanpa hadiah untuk semua senjata termasuk minigun. Rekor: dua piala
+- [x] Latihan: jalur tembak tanpa hadiah untuk kelima senjata. Rekor: dua piala
 
 ![[04_weapons.png]]
 ![[05_lan_penuh.png]]
@@ -160,6 +160,54 @@ Semua senjata diganti satu tema: benda sihir dari dasar laut, berbahan perunggu 
 | Lobby | 67 FPS | 68 FPS |
 | Arena kosong | 77 FPS | 76 FPS |
 | Tempur 56 iblis, 8 pemain | 71–72 FPS | 74–75 FPS |
+
+### Pengerjaan senjata laut (24 Des 2026)
+![[18_efek_tembakan.png]]
+
+**Bahan dan model**
+
+| Senjata | Segitiga di lobby | Segitiga di arena |
+|---|---:|---:|
+| Duri Karang | 7.132 | 428 |
+| Kerang Badai | 8.062 | 2.014 |
+| Tombak Leviathan | 9.678 | 1.206 |
+| Pusaran Kraken | 15.904 | 1.876 |
+| Belati Hiu | 3.668 | 458 |
+
+- Bahan punya tiga jenis: polos, logam berkarat hijau, dan mutiara; bagian air menyala sendiri
+- Di lobby senjata terkena cahaya sungguhan. Di arena cahayanya memakai gambar cahaya peta, jadi lebih murah
+- Muncul di lobby, halaman Senjata, Latihan, tangan operator, dan HUD
+
+**Warna dan ciri efek**
+
+| Senjata | Warna air | Ciri |
+|---|---|---|
+| Duri Karang | biru laut | satu panah, sedikit gelembung |
+| Kerang Badai | biru muda | semburan terbesar, beberapa panah menyebar, cincin tekanan |
+| Tombak Leviathan | hijau toska | panah terpanjang, gelembung terbanyak |
+| Pusaran Kraken | biru tua | panah terlebar, sangat rapat |
+| Belati Hiu | biru laut dan buih | sabit air di depan pemain |
+
+**Suara**: 3–4 variasi untuk tiap senjata supaya tidak terdengar berulang, ditambah gema saat berhenti menembak (kecuali Belati Hiu). Bunyi baru: air mengenai tembok. Ganti senjata, beli, dan tetes setelah tembakan ikut diganti. Panjang satu tembakan 0,17–0,55 detik.
+
+**Masalah yang ditemukan dan diperbaiki**
+- Duri dan tentakel tampak berlubang karena sisi permukaannya terbalik
+- Warna air pudar di batu terang karena memakai campuran cahaya; diganti campuran biasa
+- Satu variasi suara Pusaran Kraken jauh lebih nge-bas dari yang lain; dicampur ulang
+- Nama senjata panjang bisa menabrak gambar di HUD; hurufnya kini mengecil sendiri
+- Tempur sempat turun ke 69–70 FPS. Penyebabnya tiga balok transparan per tembakan; setelah diganti satu bidang naik ke 74–75
+
+**Batas efek** ada di `scripts/effects.gd`: `BUDGET` 6 efek penuh per frame dan `CROWDED` 180 partikel. Lewat dari itu, efek berikutnya memakai versi ringkas. Warna dan kekuatan tiap senjata ada di `SEA`.
+
+**Mengubah suara**: campurannya di `guns()` dalam `tools/make_sounds.py`. Rekaman mentahnya tidak disimpan di proyek; unduh lagi dari sumber di `docs/assets.md`.
+
+**Yang perlu dicek saat bermain**
+- [ ] Suara tiap senjata cocok, tidak terlalu keras, dan tidak melelahkan saat tombol ditahan lama
+- [ ] Panah air dan iblis tetap mudah dilihat saat ramai
+- [ ] Nama senjata mudah diingat, dan urutan tahapnya terasa makin kuat
+- [ ] Lancar di HP setelah APK dibuat
+
+Tersimpan di GitHub: commit `ba5ab3c` (24 Des 2026).
 
 Belum diukur di HP. Suara diperiksa lewat angka (keras, kecepatan serang, spektrum), **belum dinilai telinga manusia**.
 
@@ -494,7 +542,7 @@ Hitungan dari rumus game, bila semua iblis dibunuh sendiri.
 | 15 | 91 | 25 | 12 | 0 | 4.050 | 31.195 |
 | 20 | 113 | 46 | 27 | 1 | 6.385 | 57.260 |
 
-**Perkiraan kapan senjata terbeli** (solo, tanpa belanja lain): shotgun di wave 1, rifle di wave 3, minigun di wave 6. Jika membeli upgrade damage atau HP, mundur beberapa wave.
+**Perkiraan kapan senjata terbeli** (solo, tanpa belanja lain): Kerang Badai di wave 1, Tombak Leviathan di wave 3, Pusaran Kraken di wave 6. Jika membeli upgrade damage atau HP, mundur beberapa wave.
 
 ### Musuh lebih tipis, wave lebih deras (23 Des 2026, sore)
 
@@ -519,8 +567,8 @@ Hitungan dari rumus game, bila semua iblis dibunuh sendiri.
 **Performa dengan 56 iblis di PC uji:** 50 FPS (Seimbang), 54 FPS (Lancar). Waktu hitung per langkah p95 4,5 ms (48 iblis: sekitar 4 ms), sesekali satu lonjakan 14–16 ms. Angka p95 dari `tests/load_test.gd` naik turun (7,7 sampai 33 ms) karena metrik Godot itu hanya diperbarui sekali per detik; ukuran langsung per langkah lebih bisa dipercaya.
 
 **Perlu dicek saat bermain**
-- [ ] Wave 1 kini 12 iblis: masih nyaman dengan pistol atau tidak
-- [ ] Minigun terbeli di wave 6: terlalu cepat atau tidak
+- [ ] Wave 1 kini 12 iblis: masih nyaman dengan Duri Karang atau tidak
+- [ ] Pusaran Kraken terbeli di wave 6: terlalu cepat atau tidak
 - [ ] Co-op 8 pemain, wave 30: 1.467 iblis, kemungkinan terlalu panjang
 
 ### Pengerjaan wave makin ramai (23 Des 2026)
@@ -563,7 +611,7 @@ Belati Hiu (45 damage) selalu tersedia sebagai senjata samping. Duri Karang teta
 
 Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
-**Peluru tembus (23 Des 2026).** Peluru semua senjata api menembus iblis dan hanya berhenti di tembok atau gerbang. Iblis pertama kena damage penuh; tiap iblis berikutnya 15% lebih sedikit, paling rendah separuh, sampai 12 iblis per peluru. Contoh pistol pada enam Imp sebaris: 34, 29, 25, 21, 18, 17. Angkanya ada di `scripts/config.gd` (`PIERCE_KEEP`, `PIERCE_LOWEST`, `PIERCE_MAX`). Pisau tetap mengenai satu iblis. Permainan jadi lebih mudah dan koin lebih cepat terkumpul; belum diseimbangkan lewat playtest.
+**Peluru tembus (23 Des 2026).** Peluru semua senjata tembak menembus iblis dan hanya berhenti di tembok atau gerbang. Iblis pertama kena damage penuh; tiap iblis berikutnya 15% lebih sedikit, paling rendah separuh, sampai 12 iblis per peluru. Contoh Duri Karang pada enam Imp sebaris: 34, 29, 25, 21, 18, 17. Angkanya ada di `scripts/config.gd` (`PIERCE_KEEP`, `PIERCE_LOWEST`, `PIERCE_MAX`). Belati Hiu tetap mengenai satu iblis. Permainan jadi lebih mudah dan koin lebih cepat terkumpul; belum diseimbangkan lewat playtest.
 
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
@@ -659,8 +707,10 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
 - [ ] Animasi masih sederhana
 - [ ] Teks Inggris belum dibaca penutur asli
+- [ ] Suara senjata laut belum didengar dan dinilai manusia
+- [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak; Duri Karang paling sederhana bentuknya
 - [ ] Model iblis buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
-- [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 72 FPS saat tempur dengan UI baru; Lancar 79 dan Hemat 84 diukur sebelum UI baru; belum diukur di HP
+- [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 74–75 FPS saat tempur dengan senjata laut; Lancar 79 dan Hemat 84 diukur sebelum UI baru dan senjata laut; belum diukur di HP
 - [ ] Kotak kena tidak mengikuti bentuk baru (tanduk, sayap, moncong tidak bisa ditembak)
 - [ ] Muat awal game sekitar 3 detik di PC uji (membuat model)
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
@@ -669,7 +719,7 @@ godot --headless --path . -s tests/run_tests.gd
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
 2. Nilai peluru tembus: terlalu mudah atau pas, koin terlalu cepat atau tidak
-3. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya: ada yang terlalu keras, pelan, atau tidak cocok
+3. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama lima senjata laut: ada yang terlalu keras, pelan, atau tidak cocok
 4. Uji LAN dengan dua komputer
 5. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
 6. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
