@@ -624,9 +624,11 @@ Belati Hiu (45 damage) selalu tersedia sebagai senjata samping. Tabel ini berlak
 
 **Ganti senjata saat bermain.** Senjata lama tidak hilang setelah upgrade. Di PC ada rak kecil di kanan bawah berisi nomor tombol; senjata yang belum dimiliki tampil redup. Senjata terkunci ditolak dengan pesan.
 
-> Versi LAN sekarang 7, jadi semua pemain harus memakai build terbaru.
+> Versi LAN sekarang 8, jadi semua pemain harus memakai build terbaru.
 
 Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
+
+**Peluru pencari (25 Des 2026).** Tembakan yang nyaris kena berbelok sedikit ke iblis di dekat garis tembak. Lihat [[#Peluru pencari dan semburan minigun (25 Des 2026)]].
 
 **Peluru tembus (23 Des 2026).** Peluru semua senjata tembak menembus iblis dan hanya berhenti di tembok atau gerbang. Iblis pertama kena damage penuh; tiap iblis berikutnya 15% lebih sedikit, paling rendah separuh, sampai 12 iblis per peluru. Contoh Duri Karang pada enam Imp sebaris: 34, 29, 25, 21, 18, 17. Angkanya ada di `scripts/config.gd` (`PIERCE_KEEP`, `PIERCE_LOWEST`, `PIERCE_MAX`). Belati Hiu tetap mengenai satu iblis. Permainan jadi lebih mudah dan koin lebih cepat terkumpul; belum diseimbangkan lewat playtest.
 
@@ -911,6 +913,46 @@ Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
 - [ ] Lebar arah skill terasa pas saat membidik dengan sentuhan
 - [ ] Kecepatan mendapat koin sampai tahap 4 terasa pas
 
+### Peluru pencari dan semburan minigun (25 Des 2026)
+![[33_peluru_pencari.png]]
+*Diambil dalam gerak lambat. Atas ke bawah: Pusaran Kraken, Minigun, Tongkat Petir.*
+
+**Permintaan:** peluru semua senjata sedikit mengejar musuh seperti heat seeker, pemain tetap harus membidik, tembakan minigun tahap 4 lebih menyebar, dan tetap ringan.
+
+**Peluru pencari**
+- Berlaku untuk semua senjata tembak Klasik, Laut, dan Arkana. Pisau tidak berubah
+- Peluru yang meleset melengkung ke iblis terdekat dari garis tembak, lalu lurus lagi sampai 6 m dan tetap tembus
+- Tembakan yang sudah kena tidak dibelokkan
+- Belokan hanya kena badan. Headshot harus dibidik sendiri
+- Iblis di belakang pemain atau di balik tembok tidak dikejar
+
+| Jarak iblis | Bantuan paling jauh dari garis tembak ke tengah badan |
+|---:|---:|
+| 3 m | 0,8 m |
+| 5 m | 1,05 m |
+| 8 m | 1,4 m |
+| 10,5 m sampai 20 m | 1,7 m |
+| di atas 20 m | tidak ada |
+
+Kekuatannya diatur di `scripts/config.gd`: `SEEK_EDGE` (0,45), `SEEK_SLOPE` (0,12), `SEEK_MAX` (1,7), `SEEK_RANGE` (20), `SEEK_TAIL` (6).
+
+**Semburan minigun**
+- Tiap tembakan disertai sampai enam peluru tipis yang menyebar 1–9 derajat. Ini hanya tampilan, tanpa damage. Saat ramai atau di preset Hemat hanya dua
+- Peluru asli menyebar paling jauh 3,5 derajat (`MINIGUN_SPREAD`), dan lidah api laras ikut bergoyang
+- Uji 60 tembakan pada jarak 8 m: iblis di garis tembak kena 60, iblis 1,1 m di samping kena 46–53, iblis 2,6 m di samping kena 0
+
+**Optimasi**
+- Peluru kini berupa pita yang gerak dan belokannya dihitung GPU (`shaders/water_bolt.gdshader`, kelas `Ribbons` di `scripts/effects.gd`). CPU hanya menulis data saat menembak
+- Pemeriksaan tabrakan peluru memakai satu objek berulang
+- FPS layar penuh, Seimbang, sekitar 50 iblis, diukur bergantian pada hari yang sama: versi lama 67–72, versi baru 65–71
+- Biaya satu tembakan minigun naik dari sekitar 0,3 ke 0,4 ms. Frame di atas 22 ms pada saat paling ramai: 15–16 di versi lama, 16–20 di versi baru, dari sekitar 360 frame
+
+**Teknis:** host menghitung belokan, client hanya menggambar dari pesan tembakan. `PROTOCOL` naik dari 7 ke 8.
+
+**Yang perlu dicek**
+- [ ] Kekuatan bantuan terasa pas dengan mouse dan sentuhan, tidak terlalu mudah
+- [ ] FPS minigun di HP
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -919,13 +961,13 @@ Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
 
 ## 3. Hasil pengujian terakhir (25 Des 2026)
 
-Dijalankan ulang 25 Desember setelah skill searah tembakan dan upgrade bertahap, kecuali uji tahan, beban, dan FPS.
+Dijalankan ulang 25 Desember setelah peluru pencari dan semburan minigun, kecuali uji tahan dan beban.
 
 | Tes | Hasil |
 |---|---|
 | Aturan (`tests/run_tests.gd`) | 186 / 186 lulus, termasuk mulai dari tahap 1, upgrade bertahap, keluarga senjata, pembelian, dan tabungan |
 | Dua bahasa (`tests/language_test.gd`) | sekitar 3.700 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
-| Peluru tembus (`tests/pierce_test.gd`) | 5 / 5 lulus |
+| Peluru tembus (`tests/pierce_test.gd`) | 20 / 20 lulus, termasuk peluru pencari dan sebaran minigun |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
 | Skill (`tests/skill_test.gd`) | 147 / 147 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
@@ -1050,6 +1092,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, peluru semua senjata tembak sedikit mengejar iblis di dekat garis tembak, dan tembakan minigun tampil lebih menyebar. Versi LAN naik ke 8. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, skill tahap 4 keluar searah tembakan, dan semua pemain mulai dari senjata tahap 1 lalu upgrade bertahap. Versi LAN naik ke 7. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, dan Panen Arwah. Suara game dilengkapi, termasuk suara skill, benturan peluru, dan menu. Versi LAN naik ke 6. Belum dicoba di HP, dan suara baru belum didengar manusia
 - **25 Des 2026** — Atas permintaan, senjata sebelum tema laut dikembalikan sebagai keluarga Klasik, dan lima senjata Arkana baru bisa dibeli dengan koin tabungan. Semua senjata bisa dipilih dan dicampur per kelas. Versi LAN naik ke 5. Belum dicoba di HP

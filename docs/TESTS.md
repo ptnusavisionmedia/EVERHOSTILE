@@ -7,7 +7,7 @@ Tanggal 2026-12-25 • Windows 11 • Godot 4.7.2 • Intel HD 4600.
 | tests/run_tests.gd | 186 pemeriksaan, 0 gagal |
 | tests/integration.gd (scene Main) | 55 pemeriksaan, 0 gagal |
 | tests/language_test.gd | sekitar 3.700 pemeriksaan, 0 gagal: kamus lengkap, ganti bahasa di semua layar, teks muat di 1280×720 dan 960×540 dengan UI 125% |
-| tests/pierce_test.gd | 5 pemeriksaan, 0 gagal: peluru menembus enam iblis, berhenti di tembok |
+| tests/pierce_test.gd | 20 pemeriksaan, 0 gagal: peluru menembus enam iblis, berhenti di tembok, berbelok ke iblis yang nyaris kena, tetap meleset bila bidikan jauh |
 | tests/skill_test.gd | 147 pemeriksaan, 0 gagal: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, pesan rusak ditolak, semua berkas suara ada |
 | tests/lobby_test.gd | 45 pemeriksaan, 0 gagal |
 | tests/lan_lobby_test.gd (3 dan 4 proses) | semua proses 0 gagal |

@@ -11,6 +11,7 @@ const LOOK := {
 	"crusher": {"scale": 1.4, "width": 0.85, "lean": 0.2},
 }
 
+var torso: Area3D             # titik incar peluru pencari
 var hit_rids: Array = []       # kotak kena: kepala dan badan
 var eid := 0
 var type := "walker"
@@ -76,7 +77,7 @@ func _ready() -> void:
 	head.set_meta("part", "head")
 	var torso_shape := BoxShape3D.new()
 	torso_shape.size = Vector3(w + 0.22, 1.25, maxf(0.4, w * 0.7)) * s
-	var torso := Build.area(self, torso_shape, Vector3(0, 0.78, -0.34 * sin(lean)) * s, Build.HIT)
+	torso = Build.area(self, torso_shape, Vector3(0, 0.78, -0.34 * sin(lean)) * s, Build.HIT)
 	torso.name = "TorsoHitbox"
 	torso.set_meta("eid", eid)
 	torso.set_meta("part", "torso")

@@ -1373,17 +1373,23 @@ func _tick_remote_players(delta: float) -> void:
 
 # --- Combat ------------------------------------------------------------------
 
+var _query := PhysicsRayQueryParameters3D.new()
+
+
 func _ray(from: Vector3, to: Vector3, mask: int, exclude: Array = []) -> Dictionary:
-	var q := PhysicsRayQueryParameters3D.create(from, to, mask)
+	# Satu objek dipakai berulang: menembak tidak membuat sampah memori.
+	var q := _query
+	q.from = from
+	q.to = to
+	q.collision_mask = mask
 	q.collide_with_areas = true
-	var rids: Array[RID] = []
-	for r in exclude:
-		rids.append(r)
-	q.exclude = rids
+	q.exclude = Array(exclude, TYPE_RID, "", null)
 	return world.get_world_3d().direct_space_state.intersect_ray(q)
 
 
 func _spread(dir: Vector3, weapon: String, rng: RandomNumberGenerator) -> Vector3:
+	if Cfg.kind(weapon) == "minigun":
+		return dir.rotated(Vector3.UP, deg_to_rad(Cfg.MINIGUN_SPREAD) * (rng.randf() - rng.randf()))
 	if Cfg.kind(weapon) != "shotgun":
 		return dir
 	var side := dir.cross(Vector3.UP).normalized()
@@ -1391,6 +1397,49 @@ func _spread(dir: Vector3, weapon: String, rng: RandomNumberGenerator) -> Vector
 	var angle := rng.randf() * TAU
 	var radius := tan(deg_to_rad(5.0)) * sqrt(rng.randf())
 	return (dir + (side * cos(angle) + up * sin(angle)) * radius).normalized()
+
+
+## Iblis yang cukup dekat dengan garis tembak untuk dikejar peluru; dihitung sekali per tembakan.
+func _seek_list(from: Vector3, dir: Vector3, reach: float) -> Array:
+	var out: Array = []
+	for eid in enemies:
+		var e = enemies[eid]
+		if e.state == "exit" or not sim.enemies.has(eid):
+			continue
+		var to: Vector3 = e.torso.global_position - from
+		var along := to.dot(dir)
+		# Lebih longgar dari batas sebenarnya karena pelet menyebar.
+		if along > 1.0 and along < reach and Vector2(to.x - dir.x * along, to.z - dir.z * along).length() < Cfg.SEEK_MAX + along * 0.1:
+			out.append(e.torso.global_position + Vector3(0, 0.15, 0))
+	return out
+
+
+## Jalur melengkung ke iblis terdekat dari garis tembak, atau {} bila tidak ada yang pantas.
+func _seek(from: Vector3, dir: Vector3, reach: float, spots: Array) -> Dictionary:
+	var goal := Vector3.ZERO
+	var best := 1.0
+	for spot: Vector3 in spots:
+		var to := spot - from
+		var along := to.dot(dir)
+		if along < 1.0 or along > reach:
+			continue
+		var off := Vector2(to.x - dir.x * along, to.z - dir.z * along).length() / Cfg.seek_reach(along)
+		if off < best:
+			best = off
+			goal = spot
+	if goal == Vector3.ZERO:
+		return {}
+	var bend := from + dir * (goal - from).dot(dir) * 0.5
+	var path: Array = [from]
+	for t: float in [0.35, 0.7, 1.0]:
+		var at := from * (1.0 - t) * (1.0 - t) + bend * 2.0 * t * (1.0 - t) + goal * t * t
+		if not _ray(path.back(), at, Build.WORLD | Build.GATEBLOCK).is_empty():
+			return {}
+		path.append(at)
+	var end := goal + (goal - bend).normalized() * minf(Cfg.SEEK_TAIL, maxf(0.1, reach - from.distance_to(goal)))
+	var wall := _ray(goal, end, Build.WORLD | Build.GATEBLOCK)
+	path.append(end if wall.is_empty() else wall["position"])
+	return {"path": path, "bend": bend, "goal": goal, "wall": not wall.is_empty()}
 
 
 func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
@@ -1424,6 +1473,9 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 	var kinds := PackedByteArray()      # 0 meleset, 1 benda, 2 badan, 3 kepala
 	var wounds := PackedVector3Array()  # titik kena pada iblis yang ditembus
 	var wound_heads := PackedByteArray()
+	var bends := PackedVector3Array()   # dua titik per peluru: belokan dan sasaran; kosong bila semua lurus
+	var spots = null
+	var seek_range := minf(Cfg.SEEK_RANGE, def["range"])
 	for i in def["pellets"]:
 		var d := _spread(dir, weapon, rng)
 		var end: Vector3 = origin + d * float(def["range"])
@@ -1442,26 +1494,52 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 			continue
 		var last: Vector3 = origin + d * maxf(0.0, (stop - origin).dot(d))
 		var skip: Array = [p.get_rid()]
-		for depth in Cfg.PIERCE_MAX:
-			var hit := _ray(origin, last, Build.HIT, skip)
+		var path: Array = [origin, last]
+		var hit := _ray(origin, last, Build.HIT, skip)
+		if hit.is_empty():
+			# Meleset: kejar iblis di dekat garis tembak. Tembakan yang sudah kena tidak dibelokkan.
+			if spots == null:
+				spots = _seek_list(origin, dir, seek_range)
+			var curve := _seek(origin, d, seek_range, spots) if not spots.is_empty() else {}
+			if curve.is_empty():
+				continue
+			path = curve["path"]
+			ends[i] = path.back()
+			kinds[i] = 1 if curve["wall"] else 0
+			if bends.is_empty():
+				bends.resize(int(def["pellets"]) * 2)
+			bends[i * 2] = curve["bend"]
+			bends[i * 2 + 1] = curve["goal"]
+			hit = _ray(path[0], path[1], Build.HIT, skip)
+		var leg := 0
+		var depth := -1
+		while depth < Cfg.PIERCE_MAX - 1:
 			if hit.is_empty():
-				break
+				leg += 1
+				if leg >= path.size() - 1:
+					break
+				hit = _ray(path[leg], path[leg + 1], Build.HIT, skip)
+				continue
+			depth += 1
 			var eid: int = hit["collider"].get_meta("eid")
 			# Tiap iblis hanya kena sekali per peluru, jadi kepala dan badannya dilewati bersama.
 			skip.append(hit["rid"])
 			if enemies.has(eid):
 				skip.append_array(enemies[eid].hit_rids)
+			var part: String = hit["collider"].get_meta("part")
+			if not bends.is_empty() and bends[i * 2] != Vector3.ZERO:
+				part = "torso"
+			var at: Vector3 = hit["position"]
+			hit = _ray(path[leg], path[leg + 1], Build.HIT, skip) if depth < Cfg.PIERCE_MAX - 1 else {}
 			if not sim.enemies.has(eid):
 				continue
-			var part: String = hit["collider"].get_meta("part")
-			var at: Vector3 = hit["position"]
 			if not totals.has(eid) and wounds.size() < 14:
 				wounds.append(at)
 				wound_heads.append(1 if part == "head" else 0)
 			totals[eid] = totals.get(eid, 0.0) + Cfg.pierce_factor(depth) * Cfg.pellet_damage(weapon, level, origin.distance_to(at), part, sim.enemies[eid]["type"])
 			if part == "head":
 				head[eid] = true
-	var shot := {"id": id, "weapon": weapon, "dir": dir, "ends": ends, "kinds": kinds, "wounds": wounds, "heads": wound_heads}
+	var shot := {"id": id, "weapon": weapon, "dir": dir, "ends": ends, "kinds": kinds, "wounds": wounds, "heads": wound_heads, "bends": bends}
 	show_shot(shot)
 	if mode == "host":
 		for peer in net.accepted:
@@ -1606,12 +1684,18 @@ func show_shot(data: Dictionary) -> void:
 		fx.fire(weapon, muzzle, dir)
 	var ends: PackedVector3Array = data.get("ends", PackedVector3Array())
 	var kinds: PackedByteArray = data.get("kinds", PackedByteArray())
+	var bends: PackedVector3Array = data.get("bends", PackedVector3Array())
 	for i in mini(ends.size(), kinds.size()):
 		var end := ends[i]
 		var line := end - muzzle
 		# Sasaran menempel: tidak ada jejak ke belakang.
 		if line.dot(dir) > 0.0 and i < 6:
-			fx.tracer(weapon, muzzle, end)
+			if bends.size() >= i * 2 + 2:
+				fx.tracer(weapon, muzzle, end, bends[i * 2], bends[i * 2 + 1])
+			else:
+				fx.tracer(weapon, muzzle, end)
+			if Cfg.kind(weapon) == "minigun":
+				fx.spray(weapon, muzzle, dir, line.length())
 		if kinds[i] == 1:
 			fx.impact(end, dir, weapon)
 			audio.impact(weapon, end)
