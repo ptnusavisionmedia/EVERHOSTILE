@@ -2,7 +2,7 @@ class_name Cfg
 extends RefCounted
 ## Satu sumber konfigurasi: senjata, musuh, harga dan rumus wave.
 
-const PROTOCOL := 5
+const PROTOCOL := 6
 const BUILD := "0.2.0"
 const PORT := 24580
 const MAX_PLAYERS := 8
@@ -60,6 +60,14 @@ const CRUSHER_RADIUS := 3.0
 
 ## Urutan item di toko.
 ## Tahap senjata: dibeli berurutan dengan koin kapan saja saat bermain.
+## Skill senjata tahap 4. `by`: "shots" = tembakan, "kills" = iblis yang dibunuh senjata itu.
+const SKILLS := {
+	"classic_minigun": {"key": "rockets", "by": "shots", "need": 150, "count": 6, "damage": 110, "radius": 2.6},
+	"minigun": {"key": "kraken", "by": "kills", "need": 18, "count": 6, "damage": 28, "slam": 130, "radius": 4.5},
+	"arcane_minigun": {"key": "souls", "by": "kills", "need": 15, "count": 8, "damage": 130, "radius": 1.7},
+}
+const SKILL_RANGE := 17.0
+
 const TIERS := ["pistol", "shotgun", "rifle", "minigun"]
 const SLOTS := ["pistol", "shotgun", "rifle", "minigun", "knife"]
 const SHOP := ["heal", "upgrade1", "upgrade2"]

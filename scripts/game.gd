@@ -35,6 +35,9 @@ var players_root: Node3D
 var enemies_root: Node3D
 var effects_root: Node3D
 var fx
+var skills
+var _was_tired := false
+var _count_seen := -1
 var _corpses: Array = []
 var crowd: Node3D
 var shots_shown := 0        # jumlah efek tembakan yang digambar
@@ -173,6 +176,10 @@ func _build_world() -> void:
 	fx = EffectsScript.new()
 	fx.name = "Fx"
 	world.add_child(fx)
+	skills = preload("res://scripts/skills.gd").new()
+	skills.name = "Skills"
+	skills.game = self
+	world.add_child(skills)
 	spectator_cam = Camera3D.new()
 	world.add_child(spectator_cam)
 	spectator_cam.current = true
@@ -417,6 +424,7 @@ func _remove_enemy(eid: int, killed: bool) -> void:
 	e.set_process(false)
 	fx.death(e.global_position, e.type == "crusher")
 	audio.play_at("die_" + e.type, e.global_position)
+	audio.play_at("burn", e.global_position)
 	_corpses = _corpses.filter(func(c): return is_instance_valid(c) and not c.is_queued_for_deletion())
 	_corpses.append(e)
 	if _corpses.size() > MAX_CORPSES:
@@ -431,6 +439,7 @@ func _remove_enemy(eid: int, killed: bool) -> void:
 
 func _clear_effects() -> void:
 	fx.clear()
+	skills.clear()
 	audio.clear()
 	for c in _corpses:
 		if is_instance_valid(c):
@@ -494,6 +503,7 @@ func _physics_process(delta: float) -> void:
 	_check_transitions()
 	if not paused:
 		_tick_local(delta)
+		skills.step(delta)
 	if mode == "host":
 		_net_timer -= delta
 		if _net_timer <= 0.0:
@@ -544,6 +554,7 @@ func _on_phase(previous: String, phase: String) -> void:
 		"COUNTDOWN":
 			audio.play("tick", "UI")
 		"PREPARE":
+			audio.play("start", "UI")
 			returned = false
 			new_record = false
 			_seen_respawn = 0
@@ -580,6 +591,7 @@ func _on_phase(previous: String, phase: String) -> void:
 				if profile.submit(r["category"], r["completed"], r["active_ms"]):
 					new_record = true
 				hud.open("results")
+				audio.play("record" if new_record else "defeat", "UI")
 			arena.set_wave(0)
 		"LOBBY":
 			arena.set_wave(0)
@@ -816,6 +828,7 @@ func _warm_up() -> void:
 			Models3D.weapon_mesh(weapon)
 	var at := ARENA_ORIGIN + Vector3(0, 0, 10)
 	fx.warm_up(at)
+	skills.warm = 20
 	# Versi transparan bangunan juga disiapkan sekarang.
 	for node in arena.occluders:
 		var ghost: MeshInstance3D = node.warm_up_copy()
@@ -845,6 +858,12 @@ func _update_effects() -> void:
 ## client LAN mendengar hal yang sama tanpa pesan jaringan tambahan.
 func _update_sounds(delta: float) -> void:
 	audio.in_arena = world.visible
+	# Tiga detik terakhir sebelum mulai.
+	var left := int(ceil(view.get("time_left", 0.0))) if view.get("phase", "") in ["COUNTDOWN", "PREPARE"] else -1
+	if left != _count_seen:
+		_count_seen = left
+		if left >= 1 and left <= 3:
+			audio.play("count", "UI")
 	audio.in_wave = view.get("phase", "") == "WAVE"
 	var me := my_data()
 	var well: bool = not me.is_empty() and me["life"] == "active"
@@ -867,7 +886,19 @@ func _update_sounds(delta: float) -> void:
 				audio.play(key)
 			else:
 				audio.play_at(key, at, "Effects")
+	if players.has(my_id):
+		var tired: bool = players[my_id].exhausted
+		if tired and not _was_tired:
+			audio.play("pant")
+		_was_tired = tired
 	for e in enemies.values():
+		if e.type == "crusher" and e.anim == 0:
+			# Langkah raja iblis menggetarkan tanah.
+			var gone: float = e.global_position.distance_to(e.step_from)
+			if gone >= 1.9:
+				if gone < 5.0:
+					audio.play_at("step_crusher", e.global_position)
+				e.step_from = e.global_position
 		if e.anim == e.heard:
 			continue
 		if e.anim == 1:
@@ -935,7 +966,7 @@ func toggle_ready() -> void:
 	_ready_pending = int(value)
 	_ready_timeout = 3.0
 	_ready_lock = 0.25
-	audio.play("tick", "UI")
+	audio.play("ready" if value else "tick", "UI")
 	if mode == "client":
 		net.request.rpc_id(1, "ready", {"value": value})
 	else:
@@ -963,7 +994,7 @@ func menu_action(action: String) -> void:
 		var id := int(action.trim_prefix("name:"))
 		hud.toast(str(view.get("peers", {}).get(id, {}).get("name", "")))
 		return
-	audio.play("tick", "UI")
+	audio.play("page" if action in ["home", "weapons", "training", "records"] and hud.lobby.page != action else "tick", "UI")
 	match action:
 		"language":
 			set_language("en" if Txt.lang == "id" else "id")
@@ -1032,7 +1063,7 @@ func set_loadout(weapon: String) -> void:
 	if Cfg.TIERS.has(Cfg.kind(weapon)):
 		s["loadout"] = weapon
 	profile.save()
-	audio.play("equip")
+	audio.equip(weapon)
 	_send_loadout()
 
 
@@ -1041,7 +1072,7 @@ func buy_weapon(weapon: String) -> bool:
 	if not profile.buy(weapon):
 		audio.play("deny", "UI")
 		return false
-	audio.play("buy", "UI")
+	audio.play("unlock", "UI")
 	set_loadout(weapon)
 	return true
 
@@ -1186,7 +1217,7 @@ func _tick_local(delta: float) -> void:
 
 	var weapon := MatchSim.held(me)
 	if weapon != p.weapon:
-		audio.play("equip")
+		audio.equip(weapon)
 	p.set_weapon(weapon)
 
 	# Serangan
@@ -1436,12 +1467,19 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 			net.shot.rpc_id(peer, shot)
 	# Satu tanda kena per tembakan, yang terpenting, walau banyak iblis tertembus.
 	var best := ""
+	var fallen := Vector3.ZERO
 	for eid in totals:
+		var place: Vector3 = enemies[eid].global_position if enemies.has(eid) else p.global_position
 		var kind := _apply_hit(eid, id, int(round(totals[eid])), head.has(eid))
 		if HIT_RANK.find(kind) > HIT_RANK.find(best):
 			best = kind
+		if kind == "kill":
+			fallen = place
 	if best != "":
-		_deliver(id, "hit", {"kind": best})
+		var note := {"kind": best}
+		if best == "kill" and Cfg.SKILLS.get(weapon, {}).get("key", "") == "souls":
+			note["soul"] = fallen
+		_deliver(id, "hit", note)
 
 
 func _resolve_melee(id: int, p, weapon: String, origin: Vector3, dir: Vector3) -> void:
@@ -1469,6 +1507,22 @@ func _resolve_melee(id: int, p, weapon: String, origin: Vector3, dir: Vector3) -
 		if mode == "host":
 			for peer in net.accepted:
 				net.shot.rpc_id(peer, {"id": id, "weapon": weapon, "dir": flat, "ends": PackedVector3Array([hit_at]), "kinds": PackedByteArray([2])})
+
+
+## Damage dari skill; tidak mengisi skill berikutnya.
+func skill_hit(eid: int, attacker: int, amount: int) -> String:
+	if enemies.has(eid):
+		enemies[eid].hit_flash()
+	var out := sim.damage_enemy(eid, attacker, amount, true)
+	return "" if out["applied"] <= 0 else ("kill" if out["killed"] else "hit")
+
+
+## Host: keluarkan skill di layar sendiri dan di semua client.
+func cast_skill(data: Dictionary) -> void:
+	show_fx("skill", data)
+	if mode == "host":
+		for peer in net.accepted:
+			net.fx.rpc_id(peer, "skill", data)
 
 
 ## Mengembalikan "hit", "head", "kill", atau "" bila tidak ada damage.
@@ -1510,7 +1564,13 @@ func show_fx(kind: String, data: Dictionary) -> void:
 		"hit":
 			var k := str(data.get("kind", "hit"))
 			hud.reticle.mark(k)
+			if data.get("soul") is Vector3 and players.has(my_id):
+				skills.collect(data["soul"], my_id)
 			audio.play("kill" if k == "kill" else ("head" if k == "head" else "hit"), "UI")
+		"skill":
+			skills.start(data)
+			if int(data.get("id", 0)) == my_id and Cfg.SKILLS.has(data.get("weapon", "")):
+				hud.combat_panel.announce(Cfg.SKILLS[data["weapon"]]["key"])
 		"hurt":
 			hud.reticle.hurt_time = 0.5
 			audio.play("hurt")
@@ -1741,7 +1801,12 @@ func _think(e, targets: Array, delta: float) -> void:
 		move = (move + e.push * 1.2).normalized()
 		e.rotation.y = lerp_angle(e.rotation.y, atan2(-move.x, -move.z), minf(1.0, delta * 8.0))
 	e.velocity = move * float(def["speed"])
-	if move != Vector3.ZERO:
+	# Pusaran Kraken menyeret iblis; langkahnya sendiri hampir tidak berarti.
+	var grip: Vector3 = skills.grip(e)
+	if grip != Vector3.ZERO:
+		e.velocity = e.velocity * 0.2 + grip
+		e.stuck_time = 0.0
+	if e.velocity != Vector3.ZERO:
 		e.move_and_slide()
 		e.global_position.y = 0.0
 	_check_stuck(e, delta)
@@ -2008,6 +2073,10 @@ func _hud_info(delta: float) -> Dictionary:
 		touch.arsenal = me["arsenal"]
 		panel["owned"] = me["weapons"]
 		panel["gun"] = weapon
+		var skill: Dictionary = Cfg.SKILLS.get(weapon, {})
+		if not skill.is_empty():
+			panel["skill"] = skill["key"]
+			panel["charge"] = float(me.get("charge", 0)) / skill["need"]
 		if phase in ["PREPARE", "WAVE", "SHOP"] and me["life"] == "active":
 			var tier: int = me.get("tier", 0)
 			var next := MatchSim.next_weapon(me)

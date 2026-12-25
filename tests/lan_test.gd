@@ -81,6 +81,17 @@ func run_host() -> void:
 	game.sim.god_mode = true
 	await wait(5.0)
 	check(game.sim.players[other]["cd"] > 0.0 or game.sim.players[other]["invuln"] <= Cfg.HIT_INVULN, "tembakan client disahkan host")
+	# Skill senjata tahap 4 milik host harus terlihat di client.
+	var me: Dictionary = game.sim.players[1]
+	var kept := {"weapons": me["weapons"], "slot": me["slot"]}
+	me["weapons"] = Cfg.TIERS.duplicate()
+	me["slot"] = "minigun"
+	me["charge"] = 999
+	check(await until(func(): return game.skills.used.has("kraken"), 25), "skill host keluar")
+	me["slot"] = kept["slot"]
+	me["weapons"] = kept["weapons"]
+	game.sim.players[other]["charge"] = 7
+	await wait(1.0)
 	# Down dan revive oleh client.
 	game.sim.god_mode = false
 	game.sim.players[1]["invuln"] = 0.0
@@ -140,6 +151,8 @@ func run_client() -> void:
 		await wait(0.4)
 	check(game.shots_shown > 0, "client menerima efek tembakan")
 	check(game.audio.played.has("gate") and game.audio.played.has("growl_walker"), "client mendengar gerbang dan iblis")
+	check(await until(func(): return game.skills.used.has("kraken"), 35), "client melihat skill host")
+	check(await until(func(): return int(game.my_data()["charge"]) == 7, 5), "pengisi skill client tersinkron")
 	check(await until(func(): return game.view["players"].get(1, {}).get("life") == "down", 15), "melihat host tumbang")
 	p.global_position = game.players[1].global_position + Vector3(1.0, 0, 0)
 	await wait(0.4)

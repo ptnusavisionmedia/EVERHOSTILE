@@ -7,6 +7,9 @@ const AMBER := UI.AMBER
 const RED := UI.RED
 const SOFT := UI.SOFT
 const WHITE := UI.WHITE
+## Warna tiap skill, sama dengan cahaya senjatanya.
+const SKILL_TINT := {"rockets": Color("ff9a3c"), "kraken": Color("3cc8ff"), "souls": Color("b27bff")}
+const CALL_TIME := 1.5
 
 var info := {}
 var touching := false
@@ -18,6 +21,12 @@ var _hp := 0.0            # HP yang tergambar, menyusul nilai asli
 var _ghost := 0.0         # jejak HP yang baru hilang
 var _stamina := 0.0
 var _seen := ""
+## Nama skill dan pengisinya digambar terpisah supaya gerakannya tidak menggambar ulang seluruh HUD.
+var _banner: Control
+var _meter: Control
+var _call := ""            # skill yang namanya sedang ditampilkan besar
+var _call_time := 0.0
+var _meter_seen := ""
 
 
 func _ready() -> void:
@@ -25,6 +34,16 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bold = UI.font(true, 1)
 	_glass = UI.box("glass")
+	_meter = Control.new()
+	_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_meter.visible = false
+	_meter.draw.connect(_draw_meter)
+	add_child(_meter)
+	_banner = Control.new()
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.visible = false
+	_banner.draw.connect(_draw_banner)
+	add_child(_banner)
 
 
 func feed(data: Dictionary, touch_mode: bool, delta: float) -> void:
@@ -47,10 +66,70 @@ func feed(data: Dictionary, touch_mode: bool, delta: float) -> void:
 	for key in ["wave_no", "left", "title", "clock", "cash", "weapon", "tier_no", "slot", "arsenal", "boss", "squad"]:
 		now += "|" + str(data.get(key, ""))
 	if low:
-		now += str(Time.get_ticks_msec() / 60)
+		now += str(Time.get_ticks_msec() / 120)
 	if now != _seen:
 		_seen = now
 		queue_redraw()
+	_feed_skill(delta)
+
+
+func _feed_skill(delta: float) -> void:
+	_meter.visible = info.has("skill")
+	if _meter.visible:
+		var full: bool = info["charge"] >= 1.0
+		var now := "%s|%d|%s" % [info["skill"], int(info["charge"] * 60.0), Txt.lang]
+		if now != _meter_seen:
+			_meter_seen = now
+			_meter.queue_redraw()
+		_meter.position = Vector2(size.x - 236, 168) if touching else Vector2(size.x - 272, size.y - 156)
+		_meter.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.014) if full else 1.0
+	if _call_time > 0.0:
+		_call_time = maxf(0.0, _call_time - delta)
+		var t := CALL_TIME - _call_time
+		_banner.position = Vector2(size.x * 0.5, size.y * 0.335)
+		_banner.scale = Vector2.ONE * lerpf(1.35, 1.0, smoothstep(0.0, 0.16, t))
+		_banner.modulate.a = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(CALL_TIME - 0.4, CALL_TIME, t))
+		_banner.visible = _call_time > 0.0
+
+
+## Nama skill besar di atas layar saat skill keluar.
+func announce(key: String) -> void:
+	_call = key
+	_call_time = CALL_TIME
+	_banner.queue_redraw()
+
+
+func _line(on: Control, at: Vector2, text: String, px: int, color: Color, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT, bold := true) -> void:
+	var font: Font = _bold if bold else ThemeDB.fallback_font
+	on.draw_string(font, at + Vector2(1, 1.5), text, align, width, px, Color(0, 0, 0, 0.7))
+	on.draw_string(font, at, text, align, width, px, color)
+
+
+func _draw_meter() -> void:
+	if not info.has("skill"):
+		return
+	var r := Vector2(224 if touching else 256, 30)
+	var tint: Color = SKILL_TINT[info["skill"]]
+	var value: float = clampf(info["charge"], 0.0, 1.0)
+	var full := value >= 1.0
+	_meter.draw_rect(Rect2(Vector2.ZERO, r), Color(0.05, 0.06, 0.08, 0.8))
+	_meter.draw_rect(Rect2(0, 0, 3, r.y), tint)
+	_line(_meter, Vector2(12, 16), Txt.t("skill." + str(info["skill"])), 13, tint if full else WHITE)
+	_line(_meter, Vector2(0, 16), Txt.t("skill.ready") if full else "%d%%" % int(value * 100.0), 12, tint if full else SOFT, r.x - 10, HORIZONTAL_ALIGNMENT_RIGHT, full)
+	_meter.draw_rect(Rect2(12, 21, r.x - 22, 4), Color(1, 1, 1, 0.14))
+	_meter.draw_rect(Rect2(12, 21, (r.x - 22) * value, 4), tint)
+
+
+## Digambar sekali di sekitar titik nol; gerak dan pudarnya dari skala dan modulate.
+func _draw_banner() -> void:
+	if _call == "":
+		return
+	var tint: Color = SKILL_TINT[_call]
+	var label := Txt.t("skill." + _call).to_upper()
+	var half := _bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x * 0.5
+	for side in [-1.0, 1.0]:
+		_banner.draw_line(Vector2(side * (half + 18.0), -10), Vector2(side * (half + 88.0), -10), tint * Color(1, 1, 1, 0.8), 2.0)
+	_line(_banner, Vector2(-half, 0), label, 30, tint.lightened(0.35))
 
 
 func _text(at: Vector2, text: String, px: int, color: Color, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT, bold := false) -> void:

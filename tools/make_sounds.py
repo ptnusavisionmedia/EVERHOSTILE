@@ -244,6 +244,75 @@ def interface():
     save("deny", level(fade(onset(load("lock_02.ogg"))[:int(0.3 * SR)], 0.1), 0.16))
 
 
+def skills():
+    """Skill senjata tahap 4 dan pemanasan laras."""
+    boom = cut("boom.wav", 0, 2.2)
+    metal = lambda n, p=1.0: pitch(onset(load(n)), p)
+    stones = [metal("stones_01.ogg"), metal("sfx100v2_stones_02.ogg", 0.9), metal("stones_03.ogg")]
+    # Hujan Roket: peluncur mengunci, roket mendesis pergi, ledakan dengan batu berjatuhan.
+    save("pod", level(fade(mix((metal("metal_close_01.ogg"), 0, 0.8), (metal("handcuffs-metal-lock-01.wav"), 0.14, 0.45), (metal("switch_02.ogg", 0.8), 0.3, 0.5)), 0.1), 0.24))
+    def rocket(shot, i, p):
+        hiss = pitch(onset(load("sfx100v2_air_0%d.ogg" % i)), p)[:int(0.9 * SR)]
+        flame = pitch(onset(load("spell_fire_03.ogg"), 0.2), 0.75)[:int(0.8 * SR)]
+        return level(fade(high(mix((onset(cut("Silencers - %d.wav" % shot, 0, 0.5)), 0, 0.9), (low(hiss, 6500), 0.01, 0.75), (flame, 0.02, 0.6)), 60), 0.6), 0.28, 2.0)
+    save("rocket", rocket(1, 2, 0.8), rocket(4, 1, 0.9), rocket(10, 2, 0.7))
+    def blast(gun, at, stone, p):
+        body = pitch(onset(cut(gun, at - 0.03, 1.5)), p)
+        return level(fade(bass(high(mix((boom, 0, 0.9), (body, 0, 0.9), (metal("ExplosionMetal.wav", 0.8), 0.0, 0.4), (stone, 0.22, 0.28)), 32), 140, 0.8), 1.1), 0.36, 2.6)
+    save("rocket_boom", blast("N_26P.wav", 0.78, stones[0], 0.7), blast("N_26P.wav", 4.57, stones[1], 0.62), blast("C_28P.wav", 6.02, stones[2], 0.6))
+    # Amukan Kraken: air pecah, pusaran bergemuruh, hantaman tentakel basah.
+    def surf(i, p): return pitch(onset(cut("WaterSurfaceExplosion%02d.wav" % i, 0, 2.6), 0.15), p)
+    moan = high(pitch(cut("troll-idle.ogg", 8.75, 2.0), 0.5), 35)
+    save("kraken_rise", level(fade(bass(mix((surf(3, 0.75), 0, 0.95), (moan[:int(2.4 * SR)], 0.1, 0.6), (pitch(load("swim.wav"), 0.8), 0.15, 0.5)), 160, 0.6), 1.0), 0.32, 2.0))
+    rush = load("loop_water_02.ogg")
+    churn = mix((low(pitch(rush[:int(2.6 * SR)], 0.8), 4500), 0, 0.8), (pitch(load("loop_bubbles_02.ogg")[:int(2.4 * SR)], 0.6), 0, 0.6), (low(load("sfx100v2_loop_water_01.ogg")[:int(3.1 * SR)], 900), 0, 0.7))[:int(3.1 * SR)]
+    swell = 0.55 + 0.45 * np.sin(np.arange(len(churn)) / SR * 2 * np.pi * 1.3 - 1.5)
+    save("kraken_churn", level(fade(bass(high(churn * swell, 40), 200, 0.7), 0.35, 0.35), 0.2))
+    slap = pitch(onset(load("slam_02.ogg")), 0.75)
+    save("kraken_slam", *[level(fade(bass(mix((boom, 0, 0.8), (slap, 0, 0.8), (surf(i, 0.85), 0.01, 0.95), (pitch(onset(load("slime_08.ogg")), 0.7), 0.0, 0.5)), 150, 0.8), 1.0), 0.36, 2.4) for i in (6, 8)])
+    # Panen Arwah: helaan arwah, jerit yang lewat, pecah menjadi abu.
+    shout, spirit = load("Spirit Shout.wav"), load("Children Spirit Sounds.wav")
+    save("soul_rise", level(fade(high(mix((pitch(shout, 0.62), 0, 0.8), (pitch(spirit[int(5.6 * SR):int(6.85 * SR)], 0.8), 0.05, 0.45), (pitch(onset(load("spell_01.ogg")), 0.45), 0, 0.5)), 90), 0.8, 0.06), 0.24))
+    save("soul_fly", *[level(fade(high(mix((pitch(shout, p)[int(a * SR):][:int(0.6 * SR)], 0, 0.6), (low(pitch(load("swish-%d.wav" % s), 0.6), 3500), 0.03, 0.7)), 200), 0.35, 0.05), 0.18) for p, a, s in ((1.0, 0.15, 3), (1.18, 0.1, 4), (0.86, 0.2, 9))])
+    save("soul_hit", *[level(fade(bass(mix((onset(cut("Silencers - %d.wav" % g, 0, 0.5)), 0, 0.8), (pitch(onset(load("spell_fire_0%d.ogg" % f), 0.2), 0.62)[:int(0.9 * SR)], 0, 0.8), (pitch(shout[int(0.35 * SR):], 0.7)[:int(0.8 * SR)], 0.02, 0.4)), 150, 0.7), 0.6), 0.28, 2.2) for g, f in ((1, 5), (10, 4), (2, 7))])
+    save("soul_catch", *[level(fade(high(pitch(shout, p)[int(0.2 * SR):][:int(0.35 * SR)], 500), 0.25, 0.08), 0.1) for p in (1.5, 1.75)])
+    # Laras mulai berputar saat pelatuk ditekan.
+    motor = load("sfx100v2_loop_machine_01.ogg")[:int(1.2 * SR)]
+    ramp = np.cumsum(np.linspace(0.7, 2.1, int(0.42 * SR)))
+    spin = np.interp(ramp, np.arange(len(motor)), motor)
+    save("classic_minigun_spin", level(fade(mix((high(spin, 180), 0, 0.8), (metal("metal_hit_04.ogg", 1.3)[:int(0.1 * SR)], 0, 0.4)), 0.2, 0.02), 0.13))
+    save("minigun_spin", level(fade(mix((pitch(load("bubble_02.ogg"), 0.6), 0, 0.6), (pitch(load("swim.wav")[int(1.1 * SR):], 1.2)[:int(0.45 * SR)], 0, 0.6)), 0.2, 0.03), 0.13))
+    save("arcane_minigun_spin", level(fade(high(pitch(shout, 0.8)[int(0.1 * SR):][:int(0.45 * SR)][::-1], 150), 0.12, 0.05), 0.12))
+
+
+def details():
+    """Bunyi kecil yang melengkapi: mengganti senjata, benturan peluru, langkah raja iblis, menu."""
+    g = lambda n, p=1.0, lev=0.08: pitch(onset(load(n), lev), p)
+    save("classic_equip", level(fade(mix((g("clothBelt2.ogg"), 0, 0.4), (cut("Rack.mp3", 0.6, 0.45), 0.08, 0.8)), 0.1), 0.2))
+    save("arcane_equip", level(fade(mix((g("seax-unsheathe-02.wav", 0.9), 0, 0.6), (g("spell_02.ogg", 1.1), 0.1, 0.5)), 0.2), 0.2))
+    # Timah mengenai batu: pecahan kering, kadang berdenting.
+    save("ricochet", *[level(fade(high(mix((g(s, p), 0, 0.8), (high(g(m, 1.5), 2500)[:int(0.18 * SR)], 0.0, w)), 350), 0.12), 0.13) for s, p, m, w in (("sfx100v2_stones_01.ogg", 1.1, "metal_hit_04.ogg", 0.3), ("sfx100v2_stones_03.ogg", 1.2, "metal_hit_02.ogg", 0.12), ("stones_04.ogg", 1.0, "metal_hit_04.ogg", 0.4), ("sfx100v2_stones_02.ogg", 1.3, "metal_hit_02.ogg", 0.15))])
+    storm = load("sfx100v2_thunder_01.ogg"); peak = int(np.argmax(np.abs(storm)))
+    save("zap", *[level(fade(high(pitch(storm[peak + int(t * SR):][:int(0.5 * SR)], 2.0), 1500), 0.12), 0.12) for t in (0.0, 0.12, 0.2)])
+    save("scorch", *[level(fade(high(g("spell_fire_0%d.ogg" % i, 1.25, 0.2)[:int(0.45 * SR)], 250), 0.25), 0.12) for i in (3, 5, 7)])
+    save("haunt", *[level(fade(high(g(s, 0.8)[:int(0.3 * SR)], 250), 0.18), 0.11) for s in ("spell_01.ogg", "spell_02.ogg")])
+    # Tubuh iblis terbakar menjadi abu setelah roboh.
+    save("burn", *[level(fade(low(high(g("spell_fire_0%d.ogg" % i, 0.8, 0.2)[:int(1.3 * SR)], 200), 5000), 0.8, 0.12), 0.13) for i in (4, 6)])
+    boom = cut("boom.wav", 0, 0.7)
+    save("step_crusher", *[level(fade(bass(mix((low(g("stomp_01.ogg", p), 1400), 0, 0.9), (boom, 0, 0.6), (g("stones_01.ogg", 0.8), 0.03, 0.15)), 120, 0.6), 0.35), 0.28) for p in (0.62, 0.7)])
+    save("pant", level(fade(low(g("breath_02.ogg", 0.9), 5000), 0.08), 0.14), level(fade(low(g("breath.ogg"), 5000), 0.1), 0.14))
+    # Menu: lembar halaman, siap, hitung mundur, naik tahap, membuka senjata, hasil akhir.
+    save("page", *[level(fade(high(g(n)[:int(0.5 * SR)], 200), 0.2, 0.01), 0.11) for n in ("book-page-01.wav", "book-page-02.wav")])
+    save("ready", level(fade(mix((g("lock_01.ogg"), 0, 0.7), (g("metal_close_01.ogg", 1.2), 0.06, 0.6)), 0.15), 0.2))
+    save("count", level(fade(high(g("wood_hit_02.ogg", 0.8), 120), 0.15), 0.16))
+    ring = cut("glocke.ogg", 0.99, 3.5)
+    save("start", level(fade(mix((cut("boom.wav", 0, 1.5), 0, 0.7), (g("metal_slam_01.ogg", 0.8), 0, 0.7), (pitch(ring, 0.8)[:int(2.2 * SR)], 0.02, 0.4)), 1.2), 0.26))
+    save("upgrade", level(fade(mix((cut("Rack.mp3", 0.6, 0.45), 0, 0.8), (g("metal_hit_03.ogg", 0.9), 0.3, 0.5), (pitch(ring, 1.5)[:int(1.2 * SR)], 0.34, 0.35)), 0.6), 0.22))
+    save("unlock", level(fade(mix((g("handleCoins2.ogg"), 0, 0.55), (g("key_open_01.ogg"), 0.22, 0.7), (pitch(ring, 1.2)[:int(1.5 * SR)], 0.55, 0.4)), 0.8), 0.22))
+    save("defeat", level(fade(mix((pitch(ring, 0.34)[:int(5.0 * SR)], 0, 0.9), (pitch(cut("Demon Call One Voice.wav", 0.2, 3.0), 0.8), 0.4, 0.4)), 2.8), 0.24))
+    save("record", level(fade(mix((ring[:int(2.6 * SR)], 0, 0.6), (pitch(ring, 1.26)[:int(2.4 * SR)], 0.22, 0.55), (pitch(ring, 1.5)[:int(2.2 * SR)], 0.44, 0.6)), 1.8), 0.2))
+
+
 def loop(x, seam):
     """Ujung akhir dilebur ke awal supaya sambungan tidak terdengar."""
     n = int(seam * SR)
@@ -278,6 +347,6 @@ def beds():
 if __name__ == "__main__":
     for d in ("sfx", "music"):
         os.makedirs(os.path.join(OUT, d), exist_ok=True)
-    for part in sys.argv[2:] or ["guns", "classic", "arcane", "bodies", "demons", "world", "interface", "beds"]:
+    for part in sys.argv[2:] or ["guns", "classic", "arcane", "bodies", "demons", "world", "interface", "skills", "details", "beds"]:
         globals()[part]()
     print(len(glob.glob(os.path.join(OUT, "sfx", "*.wav"))), "suara,", sum(os.path.getsize(f) for f in glob.glob(os.path.join(OUT, "*", "*.wav")) + glob.glob(os.path.join(OUT, "music", "*.ogg"))) // 1024, "KB")

@@ -2,7 +2,7 @@ extends Node
 ## Suara game. Rekaman CC0 di assets/sfx dan assets/music (asal: docs/assets.md).
 ## Berkas bernama <kunci>_<nomor>.wav; tiap bunyi memilih nomor secara acak.
 
-const BUSES := ["Music", "Ambience", "Effects", "Threats", "UI"]
+const BUSES := ["Music", "Ambience", "Effects", "Threats", "UI", "Skills"]
 const FLAT_VOICES := 20
 const WORLD_VOICES := 24
 
@@ -27,6 +27,17 @@ const RULES := {
 	"down": [0.0, 200, 2, 0.04], "revive": [0.0, 200, 1, 0.02], "heart": [0.0, 300, 1, 0.0],
 	"step_grass": [-10.0, 60, 4, 0.08], "step_stone": [-11.0, 60, 4, 0.08],
 	"crow": [-6.0, 0, 1, 0.06], "creak": [-8.0, 0, 1, 0.06], "howl": [-6.0, 0, 1, 0.05],
+	# Skill senjata tahap 4.
+	"pod": [-2.0, 200, 2, 0.03], "rocket": [-5.0, 60, 4, 0.06], "rocket_boom": [1.0, 70, 4, 0.06],
+	"kraken_rise": [2.0, 300, 2, 0.03], "kraken_churn": [-1.0, 300, 2, 0.02], "kraken_slam": [3.0, 200, 2, 0.04],
+	"soul_rise": [0.0, 300, 2, 0.04], "soul_fly": [-5.0, 60, 4, 0.08], "soul_hit": [-1.0, 60, 4, 0.08], "soul_catch": [-9.0, 110, 2, 0.1],
+	"classic_minigun_spin": [-3.0, 250, 1, 0.03], "minigun_spin": [-3.0, 250, 1, 0.03], "arcane_minigun_spin": [-3.0, 250, 1, 0.03],
+	# Pelengkap: benturan peluru, tubuh, menu.
+	"classic_equip": [-3.0, 80, 1, 0.03], "arcane_equip": [-3.0, 80, 1, 0.03],
+	"ricochet": [-9.0, 70, 3, 0.12], "zap": [-10.0, 70, 3, 0.12], "scorch": [-10.0, 90, 3, 0.1], "haunt": [-11.0, 70, 3, 0.12],
+	"burn": [-7.0, 260, 2, 0.1], "step_crusher": [0.0, 220, 2, 0.05], "pant": [-4.0, 500, 1, 0.05],
+	"page": [-4.0, 60, 1, 0.05], "ready": [-2.0, 100, 1, 0.02], "count": [-3.0, 400, 1, 0.0], "start": [-1.0, 800, 1, 0.0],
+	"upgrade": [0.0, 200, 1, 0.02], "unlock": [0.0, 200, 1, 0.02], "defeat": [0.0, 1500, 1, 0.0], "record": [-1.0, 1500, 1, 0.0],
 }
 
 
@@ -93,6 +104,17 @@ func _ready() -> void:
 		var limiter := AudioEffectHardLimiter.new()
 		limiter.ceiling_db = -0.5
 		AudioServer.add_bus_effect(0, limiter)
+	# Saat skill berbunyi, tembakan dan musik mengecil sebentar supaya ledakannya jelas.
+	for duck in [["Music", 6.0], ["Effects", 3.0], ["Threats", 2.0]]:
+		var at := AudioServer.get_bus_index(duck[0])
+		if AudioServer.get_bus_effect_count(at) == 0:
+			var press := AudioEffectCompressor.new()
+			press.sidechain = "Skills"
+			press.threshold = -26.0
+			press.ratio = duck[1]
+			press.attack_us = 3000.0
+			press.release_ms = 260.0
+			AudioServer.add_bus_effect(at, press)
 	for key in RULES:
 		var list: Array = []
 		while ResourceLoader.exists("res://assets/sfx/%s_%d.wav" % [key, list.size()]):
@@ -181,6 +203,9 @@ func shot(id: int, weapon: String, at: Vector3, own: bool) -> void:
 			play_at(weapon, at, "Effects")
 		return
 	var now := Time.get_ticks_msec()
+	# Laras senjata besar mulai berputar.
+	if own and not _firing.has(id) and Cfg.kind(weapon) == "minigun":
+		play(weapon + "_spin")
 	# Senjata rekan dibatasi supaya 8 minigun tidak menghabiskan semua pemutar.
 	if own or not _firing.has(id) or now - int(_firing[id][4]) >= 85:
 		if own:
@@ -198,12 +223,19 @@ func shot(id: int, weapon: String, at: Vector3, own: bool) -> void:
 		_firing[id][2] = at
 
 
-## Peluru kena tembok: air memercik, es pecah.
+## Peluru kena tembok, sesuai unsurnya.
+const WALL := {"sea": "splash", "classic": "ricochet", "arcane_pistol": "zap", "arcane_shotgun": "scorch", "arcane_rifle": "shatter", "arcane_minigun": "haunt"}
+
+
 func impact(weapon: String, at: Vector3) -> void:
-	if Cfg.family(weapon) == "sea":
-		play_at("splash", at, "Effects")
-	elif weapon == "arcane_rifle":
-		play_at("shatter", at, "Effects")
+	var key: String = WALL.get(weapon, WALL.get(Cfg.family(weapon), ""))
+	if key != "":
+		play_at(key, at, "Effects")
+
+
+## Bunyi mengganti senjata mengikuti keluarganya.
+func equip(weapon: String) -> void:
+	play({"classic": "classic_equip", "arcane": "arcane_equip"}.get(Cfg.family(weapon), "equip"))
 
 
 func _process(delta: float) -> void:
@@ -252,7 +284,7 @@ func _fade(bed: String, on: bool, volume_db: float, delta: float) -> void:
 func apply_volumes(master: float, music: float, effects: float) -> void:
 	_set_bus("Master", master)
 	_set_bus("Music", music)
-	for bus in ["Ambience", "Effects", "Threats", "UI"]:
+	for bus in ["Ambience", "Effects", "Threats", "UI", "Skills"]:
 		_set_bus(bus, effects)
 
 

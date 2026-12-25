@@ -199,14 +199,14 @@ func _ready() -> void:
 	_tracers.align = true
 	_flashes = _layer(_star_mesh(), _material(false), 32)
 	_flashes.grow = 0.5
-	_glows = _layer(_flat_quad(), _material(true, soft, true), 40)
+	_glows = _layer(_flat_quad(), _material(true, soft, true), 110)
 	_sparks = _layer(box, _material(true), 220)
 	_sparks.align = true
 	_sparks.gravity = 14.0
 	_sparks.drag = 2.0
 	_sparks.floor_y = 0.03
 	_sparks.bounce = 0.35
-	_smoke = _layer(_flat_quad(), _material(false, soft, true), 70)
+	_smoke = _layer(_flat_quad(), _material(false, soft, true), 120)
 	_smoke.grow = 2.4
 	_smoke.drag = 2.2
 	# Gelembung naik pelan lalu pecah; sabetan belati berbentuk sabit air.
@@ -674,6 +674,91 @@ func slam(at: Vector3) -> void:
 		var out := Vector3(cos(a), 0, sin(a))
 		_smoke.emit(at + out * _rng.randf_range(0.3, 2.2) + Vector3(0, 0.2, 0), out * 2.0 + Vector3(0, 0.6, 0), Vector3.ONE * 0.45, Color(0.45, 0.4, 0.34, 0.5), 0.8)
 		_sparks.emit(at + out, out * _rng.randf_range(2.0, 6.0) + Vector3(0, _rng.randf_range(2.0, 5.0), 0), Vector3(0.06, 0.06, 0.12), Color(0.8, 0.6, 0.4, 1.0), 0.6)
+
+
+# --- Skill senjata tahap 4 (dipanggil skills.gd) -------------------------------
+
+## Semburan ke belakang saat roket keluar dari tabungnya.
+func backblast(at: Vector3, back: Vector3) -> void:
+	_glows.emit(at, Vector3.ZERO, Vector3.ONE * 0.9, Color(1.0, 0.5, 0.12, 0.7), 0.09)
+	_burst("lead", at, back, 2 if low else 5, Color.WHITE)
+	for i in (1 if low else 3):
+		_smoke.emit(at + back * 0.3, back * _rng.randf_range(1.5, 3.5) + _scatter(0.4), Vector3.ONE * 0.24, Color(0.66, 0.64, 0.62, 0.42), _rng.randf_range(0.4, 0.7))
+
+
+## Asap di belakang roket yang terbang.
+func trail(at: Vector3) -> void:
+	_glows.emit(at, Vector3.ZERO, Vector3.ONE * 0.5, Color(1.0, 0.42, 0.08, 0.6), 0.07)
+	if not low:
+		_smoke.emit(at, _scatter(0.25), Vector3.ONE * 0.17, Color(0.7, 0.68, 0.66, 0.4), _rng.randf_range(0.35, 0.55))
+
+
+## Roket meledak: kilat, bola api, serpihan, debu, dan bekas hangus.
+func explode(at: Vector3, radius: float) -> void:
+	_element = "fire"
+	var mid := at + Vector3(0, 0.5, 0)
+	if not reduce_flashes:
+		_glows.emit(mid, Vector3.ZERO, Vector3.ONE * radius * 1.7, Color(1.0, 0.86, 0.6, 0.85), 0.07)
+		if not low:
+			_flash_light(mid + Vector3(0, 0.6, 0))
+	for i in (4 if low else 9):
+		var out := _scatter(1.0)
+		_glows.emit(mid + out * 0.35, out * _rng.randf_range(1.0, 3.0) + Vector3(0, 1.0, 0), Vector3.ONE * _rng.randf_range(0.6, 1.25), Color(1.0, _rng.randf_range(0.16, 0.42), 0.02, 0.6), _rng.randf_range(0.16, 0.36))
+	for i in (6 if low else 18):
+		var a := _rng.randf() * TAU
+		_sparks.emit(mid, Vector3(cos(a), 0, sin(a)) * _rng.randf_range(2.5, 8.0) + Vector3(0, _rng.randf_range(2.0, 7.0), 0), Vector3(0.04, 0.04, _rng.randf_range(0.14, 0.32)), Color(1.0, _rng.randf_range(0.45, 0.8), 0.2), _rng.randf_range(0.3, 0.6))
+	for i in (0 if low else 6):
+		# Pecahan batu dan tanah.
+		var s := _rng.randf_range(0.05, 0.1)
+		_chips.emit(at + Vector3(0, 0.15, 0), _scatter(3.6) + Vector3(0, _rng.randf_range(3.0, 6.0), 0), Vector3(s, s * 0.8, s * 1.4), Color(0.24, 0.21, 0.19), _rng.randf_range(0.7, 1.2))
+	for i in (2 if low else 6):
+		var a := TAU * i / 6.0 + _rng.randf()
+		_smoke.emit(at + Vector3(cos(a) * 0.5, 0.5, sin(a) * 0.5), Vector3(cos(a), 0.9, sin(a)) * _rng.randf_range(0.8, 1.8), Vector3.ONE * _rng.randf_range(0.4, 0.6), Color(0.13, 0.11, 0.1, 0.6), _rng.randf_range(0.6, 1.0))
+	_rings.emit(at + Vector3(0, 0.09, 0), Vector3.ZERO, Vector3(radius * 0.55, 1, radius * 0.55), Color(1.0, 0.72, 0.42, 0.8), 0.3)
+	_stain(at, radius * 0.85, Color(0.02, 0.015, 0.012, 0.8), 8.0)
+
+
+## Semburan air melingkar saat kraken muncul dan saat tentakel menghantam.
+func plunge(at: Vector3, radius: float) -> void:
+	_element = "water"
+	for i in (14 if low else 40):
+		var a := _rng.randf() * TAU
+		var out := Vector3(cos(a), 0, sin(a))
+		var s := _rng.randf_range(0.04, 0.09)
+		_drops.emit(at + out * radius * _rng.randf_range(0.25, 0.95) + Vector3(0, 0.15, 0), out * _rng.randf_range(0.5, 3.0) + Vector3(0, _rng.randf_range(3.0, 7.5), 0), Vector3(s, s, s * 3.0), Color(Color(0.1, 0.55, 0.8).lerp(FOAM, _rng.randf()), 0.9), 1.2)
+	for i in (3 if low else 9):
+		var a := TAU * i / 9.0
+		_smoke.emit(at + Vector3(cos(a), 0, sin(a)) * radius * 0.6 + Vector3(0, 0.4, 0), Vector3(cos(a) * 1.2, 1.6, sin(a) * 1.2), Vector3.ONE * 0.5, Color(0.72, 0.9, 0.98, 0.4), _rng.randf_range(0.5, 0.8))
+	for grow in [0.3, 0.5]:
+		_rings.emit(at + Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(radius * grow, 1, radius * grow), Color(0.72, 0.95, 1.0, 0.75), 0.5)
+
+
+## Buih dan percikan selama pusaran berputar.
+func churn(at: Vector3, radius: float) -> void:
+	var a := _rng.randf() * TAU
+	var out := Vector3(cos(a), 0, sin(a))
+	var spot := at + out * radius * _rng.randf_range(0.3, 1.0) + Vector3(0, 0.15, 0)
+	_splash(spot, out.cross(Vector3.UP) * 1.2, 1 if low else 3, Color(0.12, 0.6, 0.85))
+	if not low:
+		_bubble(spot, 0.13)
+
+
+## Cahaya arwah kecil.
+func wisp(at: Vector3, size: float) -> void:
+	_glows.emit(at + _scatter(0.05), Vector3(0, 0.35, 0), Vector3.ONE * size * _rng.randf_range(0.8, 1.2), Color(0.2, 0.95, 0.55, 0.42) if _rng.randf() < 0.4 else Color(0.5, 0.18, 1.0, 0.55), 0.24)
+
+
+func soul_burst(at: Vector3, radius: float) -> void:
+	_element = "soul"
+	var mid := at + Vector3(0, 0.9, 0)
+	_glows.emit(mid, Vector3.ZERO, Vector3.ONE * radius * 1.7, Color(0.45, 0.2, 1.0, 0.6), 0.16)
+	_glows.emit(mid, Vector3.ZERO, Vector3.ONE * radius * 0.9, Color(0.4, 1.0, 0.7, 0.7), 0.11)
+	_burst("soul", mid, Vector3.UP, 3 if low else 9, Color(0.56, 0.2, 1.0))
+	for i in (3 if low else 9):
+		_sparks.emit(mid, _scatter(4.0) + Vector3(0, 2.0, 0), Vector3(0.035, 0.035, 0.22), Color(0.35, 1.0, 0.65), _rng.randf_range(0.2, 0.4))
+	if not low:
+		_smoke.emit(mid, Vector3(0, 0.9, 0), Vector3.ONE * 0.5, Color(0.26, 0.1, 0.42, 0.45), 0.6)
+	_rings.emit(at + Vector3(0, 0.09, 0), Vector3.ZERO, Vector3(radius * 0.5, 1, radius * 0.5), Color(0.62, 0.42, 1.0, 0.75), 0.32)
 
 
 func _stain(at: Vector3, diameter: float, color: Color, duration: float) -> void:

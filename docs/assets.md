@@ -48,6 +48,11 @@ Semuanya CC0 menurut halaman sumbernya, diperiksa saat diunduh, 23 dan 24 Desemb
 | Raja Iblis | [CC0 Deep Monster Roar](https://opengameart.org/content/cc0-deep-monster-roar) |
 | Hentakan, napas | [80 CC0 Creature SFX 1 dan 2 (rubberduck)](https://opengameart.org/content/80-cc0-creature-sfx) |
 | Hentakan (dentuman) | [Muffled Distant Explosion (NenadSimic)](https://opengameart.org/content/muffled-distant-explosion) |
+| Roket, kunci peluncur, desis, pantulan peluru, siap, hitung mundur | 100 CC0 SFX, 100 CC0 Metal and Wood SFX, Tinysized Fantasy SFX, Silencers (lihat di daftar ini) |
+| Ledakan roket | The Free Firearm Sound Library, Muffled Distant Explosion, Tiny Naval Battle Sounds |
+| Amukan Kraken | Tiny Naval Battle Sounds, 40 CC0 Water/Splash/Slime SFX, Big Scary Troll Sounds, [Skippy Fish Water Sound Collection](https://opengameart.org/content/skippy-fish-water-sound-collection) |
+| Panen Arwah | Monster or Beast Sounds (pauliuw), 80 CC0 RPG SFX, Silencers |
+| Lonceng naik tahap, rekor, hasil akhir | Bienenkorbglocke (Membeth) |
 | Koin, batu, tombol ditolak | [80 CC0 RPG SFX (rubberduck)](https://opengameart.org/content/80-cc0-rpg-sfx) |
 | Logam, klik, hantaman | [100 CC0 SFX 1 dan 2, 100 CC0 Metal and Wood SFX (rubberduck)](https://opengameart.org/content/100-cc0-sfx) |
 | Pemain kesakitan | [15 Vocal Male Strain/Hurt/Pain (qubodup)](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds) |

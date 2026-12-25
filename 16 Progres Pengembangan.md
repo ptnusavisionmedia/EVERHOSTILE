@@ -18,6 +18,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Peta | 1 peta: pemakaman malam ([[17 Peta Pemakaman]]) |
 | Senjata | 15 senjata: Klasik, Laut, dan Arkana, masing-masing 4 tahap dan 1 senjata cadangan |
 | Musuh | 4 jenis iblis: Imp, Anjing Neraka, Ksatria Neraka, Raja Iblis |
+| Skill | tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, Panen Arwah |
 | Mata uang | koin untuk upgrade di pertandingan; jumlah yang sama masuk tabungan untuk membeli senjata Arkana |
 | Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
 | Peluru | menembus iblis, berhenti di tembok |
@@ -68,6 +69,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - Kiri bawah: HP (dengan jejak HP yang baru hilang) dan stamina; di layar sentuh pindah ke tengah bawah
 - Kanan bawah: nama, gambar, dan tahap senjata; di layar sentuh pindah ke kanan atas
 - Di atasnya (PC): rak lima senjata dengan nomor tombol. Di layar sentuh, tiap senjata punya tombol di bawah
+- Dekat gambar senjata tahap 4: batang pengisi skill
 - Bawah tengah: tombol upgrade (menyala bila koin cukup)
 - Tengah atas: tombol skip wave dan pesan kejadian
 - Panah ancaman, penanda kena, dan cincin revive
@@ -622,7 +624,7 @@ Belati Hiu (45 damage) selalu tersedia sebagai senjata samping. Tabel ini berlak
 
 **Ganti senjata saat bermain.** Senjata lama tidak hilang setelah upgrade. Di PC ada rak kecil di kanan bawah berisi nomor tombol; senjata yang belum dimiliki tampil redup. Senjata terkunci ditolak dengan pesan.
 
-> Memulai dengan Pusaran Kraken membuat awal permainan jauh lebih mudah, dan rekornya tercatat di tempat yang sama. Ini belum diseimbangkan. Versi LAN sekarang 5, jadi semua pemain harus memakai build terbaru.
+> Memulai dengan Pusaran Kraken membuat awal permainan jauh lebih mudah, dan rekornya tercatat di tempat yang sama. Ini belum diseimbangkan. Versi LAN sekarang 6, jadi semua pemain harus memakai build terbaru.
 
 Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
@@ -828,6 +830,55 @@ Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
 - [ ] Suara dan efek tiap senjata cocok saat didengar dan dilihat langsung
 - [ ] Tab, kartu, dan tombol beli nyaman ditekan di HP
 
+### Skill senjata tahap 4 dan suara lengkap (25 Des 2026)
+![[30_hujan_roket.png]]
+![[31_amukan_kraken.png]]
+![[32_panen_arwah.png]]
+
+**Permintaan:** semua senjata tahap 4 punya skill yang sesuai modelnya dan muncul setelah sekian tembakan atau kill, ditambah suara yang cocok dan akurat untuk seluruh game.
+
+| Senjata | Pengisi | Skill (Inggris) | Yang muncul |
+|---|---|---|---|
+| Minigun | 150 tembakan | Hujan Roket (Rocket Barrage) | peluncur enam tabung keluar di punggung; 6 roket mengejar kerumunan. 110 damage, radius 2,6 m per roket |
+| Pusaran Kraken | 18 kill | Amukan Kraken (Kraken's Wrath) | pusaran air radius 4,5 m dan 6 tentakel, sekitar 3 detik. 28 damage tiap 0,4 detik, lalu hantaman 130 |
+| Meriam Arwah | 15 kill | Panen Arwah (Soul Harvest) | 8 tengkorak arwah mengitari pemain lalu memburu iblis. 130 damage, radius 1,7 m per arwah |
+
+**Aturan**
+- Keluar otomatis saat pengisi penuh dan ada iblis yang terlihat dalam 17 m. Bila iblisnya kurang dari 3, skill menunggu paling lama 3 detik supaya tidak terbuang
+- Pengisi hanya bertambah saat senjata itu di tangan. Kill dari skill memberi koin, tetapi tidak mengisi skill berikutnya
+- Damage berkurang sampai 60% di tepi radius, dan tembok menahan ledakan. Raja Iblis hanya terseret seperempat kekuatan pusaran
+- Skill tidak keluar saat pemain tumbang atau di luar wave
+- Kill dengan Meriam Arwah menerbangkan cahaya arwah ke senjatanya
+
+**Tampilan**
+- Batang pengisi dengan nama skill: di PC di atas rak senjata, di layar sentuh di bawah gambar senjata. Berdenyut dan bertulis SIAP saat penuh
+- Nama skill muncul besar sekitar 1,5 detik saat skill keluar
+- Halaman Senjata menjelaskan skill dan syaratnya, dalam dua bahasa
+
+**Suara baru**
+- Skill: peluncur mengunci, desis roket, ledakan, kraken muncul, gemuruh pusaran, hantaman, arwah keluar, terbang, dan pecah
+- Senjata: laras mulai berputar, ganti senjata berbeda tiap keluarga, benturan peluru di tembok sesuai unsurnya (batu berdenting, petir, api, arwah)
+- Tubuh: langkah Raja Iblis, iblis terbakar menjadi abu, napas saat stamina habis
+- Menu dan pertandingan: pindah halaman, siap, hitung mundur 3 detik terakhir, mulai, naik tahap, membeli senjata, kalah, rekor baru
+- Musik, tembakan, dan suara iblis mengecil sebentar saat skill berbunyi
+- Semua dari paket CC0 yang sudah ada; sumbernya di `docs/assets.md`. Keras dan bersihnya diukur, **belum didengar manusia**
+
+**Teknis**
+- Angka skill ada di `SKILLS` pada `scripts/config.gd`. Host memilih sasaran dan memberi damage; client memutar kejadian yang sama dari satu pesan
+- `PROTOCOL` naik dari 5 ke 6: semua pemain LAN harus memakai build terbaru
+- Benda skill digambar massal: paling banyak satu perintah gambar per jenis benda
+
+**Masalah yang ditemukan dan diperbaiki**
+- Tentakel tampak hitam: gambar massal dengan data khusus kehilangan warna titik model
+- Nama skill menggambar ulang seluruh HUD terus-menerus. Dipisah menjadi elemen sendiri: Panen Arwah naik dari 33 ke 63–66 FPS, Amukan Kraken dari 48 ke 67
+
+**FPS** (layar penuh, Seimbang, sekitar 53 iblis, PC Intel HD 4600): 63–70 saat skill keluar, sekitar 70 tanpa skill.
+
+**Yang perlu dicek**
+- [ ] Skill terasa pas, tidak terlalu sering atau terlalu kuat
+- [ ] Suara baru cocok saat didengar langsung
+- [ ] Skill tetap lancar di HP
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -836,7 +887,7 @@ Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
 
 ## 3. Hasil pengujian terakhir (25 Des 2026)
 
-Dijalankan ulang 25 Desember setelah tiga keluarga senjata, kecuali uji tahan.
+Dijalankan ulang 25 Desember setelah skill dan suara baru, kecuali uji tahan.
 
 | Tes | Hasil |
 |---|---|
@@ -845,11 +896,12 @@ Dijalankan ulang 25 Desember setelah tiga keluarga senjata, kecuali uji tahan.
 | Peluru tembus (`tests/pierce_test.gd`) | 5 / 5 lulus |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
+| Skill (`tests/skill_test.gd`) | 138 / 138 lulus: pengisian, pemicu, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
 | Lobby (`tests/lobby_test.gd`) | 45 / 45 lulus, termasuk beli dan pakai senjata |
-| LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri |
+| LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri. Client juga melihat skill host |
 | Lobby LAN 4 proses | lulus |
-| Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 56 iblis | p50 3,2 ms, p95 6,8 ms per langkah. Sebelumnya p95 4,5–5,2 ms; penyebabnya belum dipastikan |
+| Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
+| Beban 8 peserta, wave 30, 56 iblis | p50 3,1–3,6 ms, p95 11–20 ms per langkah. Kode sebelum skill diukur di waktu yang sama: p95 31 ms, jadi angka p95 tidak stabil di PC ini dan kenaikannya tidak terbukti dari skill |
 | Build Windows | jalan 300 frame tanpa error skrip |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
@@ -908,6 +960,8 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `shaders/room.gdshader`, `sea_window`, `pool`, `range_bolt` | bahan ruang, laut di jendela, kolam, panah air latihan |
 | `scripts/ui/models3d.gd`, `model_kit.gd` | model operator dan alat pembentuk mesh |
 | `scripts/ui/sea_weapons.gd`, `shaders/relic*` | model dan bahan senjata laut |
+| `scripts/skills.gd`, `scripts/ui/skill_models.gd` | skill senjata tahap 4 dan modelnya |
+| `shaders/tentacle.gdshader`, `maelstrom.gdshader` | tentakel dan pusaran air |
 | `scripts/ui/classic_weapons.gd`, `arcane_weapons.gd` | model senjata klasik dan arkana |
 | `shaders/water_bolt.gdshader`, `arc_bolt.gdshader` | peluru bercahaya dan kilat |
 | `scripts/ui/training_panel.gd` | latihan |
@@ -935,6 +989,8 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Muat awal game sekitar 3 detik di PC uji (membuat model)
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
 - [ ] Ruang lobby baru belum dicoba di HP; halaman Rekor 68 → 59 FPS di PC uji
+- [ ] Suara skill dan suara tambahan 25 Desember belum didengar manusia
+- [ ] Kekuatan dan seringnya skill tahap 4 belum diseimbangkan lewat playtest
 - [ ] Harga dan kekuatan senjata arkana belum diseimbangkan lewat playtest
 - [ ] Senjata awal bebas dipilih: tingkat kesulitan dan rekor belum disesuaikan
 - [ ] Ikon bawaan Godot; nama paket Android masih contoh `id.contoh.everhostile`

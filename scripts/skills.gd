@@ -1,0 +1,507 @@
+extends Node3D
+## Skill senjata tahap 4: Hujan Roket, Amukan Kraken, Panen Arwah.
+## Host memilih sasaran dan memberi damage. Semua pemain memutar kejadian yang sama
+## dari satu pesan: jadwalnya tetap, jadi ledakan di client jatuh bersamaan dengan di host.
+
+const Models := preload("res://scripts/ui/skill_models.gd")
+const SeaWeapons := preload("res://scripts/ui/sea_weapons.gd")
+const SkillRules := Cfg.SKILLS
+
+const MAX_CASTS := 10
+const ROCKET_FIRST := 0.32     # peluncur keluar dulu, baru roket pertama
+const ROCKET_GAP := 0.12
+const ROCKET_FLIGHT := 0.6
+const SOUL_GAP := 0.07
+const SOUL_ORBIT := 0.55       # arwah berputar di sekitar pemilik sebelum memburu
+const SOUL_FLIGHT := 0.6
+const KRAKEN_GRIP := [0.35, 2.75]
+const KRAKEN_TICK := 0.4
+const KRAKEN_SLAM := 2.95
+const KRAKEN_END := 3.75
+const RING := 0.78             # letak tentakel dibanding radius
+
+var game
+var used := {}                 # nama skill -> berapa kali keluar (untuk tes)
+var warm := 0
+
+var _casts: Array = []
+var _waiting := {}             # id pemain -> detik menunggu kerumunan
+var _scan := 0.0
+var _multi := {}
+var _count := {}
+var _wisps: Array = []         # [posisi, umur, id pemain]
+var _clock := 0
+
+
+func _ready() -> void:
+	var relic := SeaWeapons.arena_material()
+	_add("rocket", Models.rocket(), relic, 60, false)
+	_add("pod", Models.pod(), relic, 8, false)
+	_add("skull", Models.skull(), relic, 80, false)
+	_add("tentacle", Models.tentacle(), Look._shader("tentacle"), 48, true)
+	var disc := PlaneMesh.new()
+	disc.size = Vector2(2, 2)
+	var pool := ShaderMaterial.new()
+	pool.shader = preload("res://shaders/maelstrom.gdshader")
+	_add("pool", disc, pool, 8, true)
+
+
+func _add(key: String, mesh: Mesh, material: Material, capacity: int, custom: bool) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = custom
+	mm.use_colors = custom       # tanpa ini warna titik model menjadi hitam
+	mm.mesh = mesh
+	mm.instance_count = capacity
+	for i in (capacity if custom else 0):
+		mm.set_instance_color(i, Color.WHITE)
+	mm.visible_instance_count = 0
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = AABB(Vector3(130, -5, -55), Vector3(100, 20, 110))
+	add_child(node)
+	_multi[key] = mm
+	_count[key] = 0
+
+
+func clear() -> void:
+	_casts.clear()
+	_waiting.clear()
+	_wisps.clear()
+
+
+func active() -> int:
+	return _casts.size()
+
+
+# --- Host: kapan keluar dan ke mana --------------------------------------------
+
+func _host_step(delta: float) -> void:
+	_scan -= delta
+	if _scan > 0.0:
+		return
+	_scan = 0.1
+	for id in game.players:
+		var weapon: String = game.sim.ready_skill(id)
+		if weapon == "":
+			_waiting.erase(id)
+			continue
+		if _casts.size() >= MAX_CASTS:
+			continue
+		var near := _targets_near(game.players[id])
+		# Tunggu kerumunan sebentar supaya skill tidak habis untuk satu iblis.
+		_waiting[id] = float(_waiting.get(id, 0.0)) + 0.1
+		if near.is_empty() or (near.size() < 3 and _waiting[id] < 3.0):
+			continue
+		_waiting.erase(id)
+		game.sim.spend_skill(id)
+		var skill: Dictionary = SkillRules[weapon]
+		var data := {"weapon": weapon, "id": id, "seed": randi() % 100000, "level": game.sim.players[id]["upgrade"]}
+		if skill["key"] == "kraken":
+			data["at"] = _crowd_center(near, game.players[id].global_position)
+			data["targets"] = PackedInt32Array()
+		else:
+			data["at"] = game.players[id].global_position
+			data["targets"] = _spread_targets(near, skill["count"])
+		game.cast_skill(data)
+
+
+## Iblis dalam jangkauan yang terlihat pemain; yang masih di dalam gerbang tidak dihitung.
+func _targets_near(p) -> Array:
+	var list: Array = []
+	for eid in game.enemies:
+		var e = game.enemies[eid]
+		var d: float = e.global_position.distance_squared_to(p.global_position)
+		if e.state != "exit" and d < Cfg.SKILL_RANGE * Cfg.SKILL_RANGE:
+			list.append([d, e])
+	list.sort_custom(func(a, b): return a[0] < b[0])
+	var out: Array = []
+	for pair in list:
+		if out.size() >= 24:
+			break
+		if game._ray(p.eye_position(), pair[1].global_position + Vector3(0, 1.2, 0), Build.WORLD).is_empty():
+			out.append(pair[1])
+	return out
+
+
+func _weight(e, list: Array, reach: float) -> float:
+	var sum := 3.0 if e.type == "crusher" else 0.0
+	for other in list:
+		if other.global_position.distance_squared_to(e.global_position) < reach * reach:
+			sum += 1.0
+	return sum
+
+
+func _crowd_center(list: Array, near: Vector3) -> Vector3:
+	var best = list[0]
+	var most := -INF
+	# Kerumunan yang sama ramainya: pilih yang lebih dekat, supaya terlihat di layar.
+	for i in list.size():
+		var e = list[i]
+		var w := _weight(e, list, 3.5) - near.distance_to(e.global_position) * 0.3
+		if w > most:
+			most = w
+			best = e
+	return best.global_position
+
+
+## Sasaran disebar: yang paling ramai dulu, lalu kerumunan lain yang belum kebagian.
+func _spread_targets(list: Array, count: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var left := list.duplicate()
+	while out.size() < count:
+		if left.is_empty():
+			left = list.duplicate()
+		var best = left[0]
+		var most := -1.0
+		for e in left:
+			var w := _weight(e, left, 2.0)
+			if w > most:
+				most = w
+				best = e
+		out.append(best.eid)
+		left.erase(best)
+	return out
+
+
+# --- Memutar kejadian -----------------------------------------------------------
+
+func start(data: Dictionary) -> void:
+	var weapon := str(data.get("weapon", ""))
+	if not SkillRules.has(weapon) or not data.get("at") is Vector3 or not data.get("targets") is PackedInt32Array or _casts.size() >= MAX_CASTS:
+		return
+	var skill: Dictionary = SkillRules[weapon]
+	var key: String = skill["key"]
+	used[key] = int(used.get(key, 0)) + 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(data.get("seed", 0))
+	var cast := {"key": key, "skill": skill, "weapon": weapon, "id": int(data.get("id", 0)), "at": data["at"], "t": 0.0,
+		"level": int(data.get("level", 0)), "shots": [], "spots": [], "tick": 0, "slam": false}
+	if key == "kraken":
+		_plan_kraken(cast, rng)
+		game.audio.play_at("kraken_rise", cast["at"], "Skills")
+		game.audio.play_at("kraken_churn", cast["at"], "Skills")
+		game.fx.plunge(cast["at"], skill["radius"] * 0.7)
+	else:
+		for i in skill["count"]:
+			var eid: int = data["targets"][i] if i < data["targets"].size() else 0
+			var goal: Vector3 = game.enemies[eid].global_position if game.enemies.has(eid) else cast["at"]
+			cast["shots"].append({"eid": eid, "goal": goal, "from": Vector3.ZERO, "state": 0, "turn": rng.randf_range(-1.0, 1.0), "lift": rng.randf_range(0.8, 1.2)})
+		game.audio.play_at("pod" if key == "rockets" else "soul_rise", cast["at"] + Vector3(0, 1, 0), "Skills")
+	_casts.append(cast)
+
+
+## Tentakel berdiri melingkar; yang akan menembus tembok digeser ke depan temboknya.
+func _plan_kraken(cast: Dictionary, rng: RandomNumberGenerator) -> void:
+	var count: int = cast["skill"]["count"]
+	var first := rng.randf() * TAU
+	for i in count:
+		var a := first + TAU * i / count + rng.randf_range(-0.18, 0.18)
+		var out := Vector3(cos(a), 0, sin(a))
+		var far: float = cast["skill"]["radius"] * RING
+		var from: Vector3 = cast["at"] + Vector3(0, 0.8, 0)
+		var wall: Dictionary = game._ray(from, from + out * (far + 0.4), Build.WORLD)
+		if not wall.is_empty():
+			far = maxf(0.0, from.distance_to(wall["position"]) - 0.5)
+		if far > 1.1:
+			cast["spots"].append([cast["at"] + out * far, atan2(out.x, out.z), rng.randf() * TAU, rng.randf_range(1.0, 1.3)])
+
+
+func step(delta: float) -> void:
+	_clock += 1
+	if game.sim != null and game.sim.phase == "WAVE":
+		_host_step(delta)
+	for cast in _casts.duplicate():
+		cast["t"] += delta
+		match cast["key"]:
+			"rockets":
+				_step_rockets(cast, delta)
+			"kraken":
+				_step_kraken(cast)
+			"souls":
+				_step_souls(cast, delta)
+	_casts = _casts.filter(func(c): return not c.get("done", false))
+	for w in _wisps:
+		w[1] += delta
+		if game.players.has(w[2]):
+			var t := clampf(w[1] / 0.55, 0.0, 1.0)
+			var at: Vector3 = w[0].lerp(game.players[w[2]].muzzle_world(), t * t) + Vector3(0, sin(t * PI) * 1.1, 0)
+			if _clock % 2 == 0:
+				game.fx.wisp(at, 0.3)
+	_wisps = _wisps.filter(func(w): return w[1] < 0.55)
+
+
+## Arwah iblis yang mati terbang masuk ke lentera Meriam Arwah.
+func collect(at: Vector3, id: int) -> void:
+	if _wisps.size() < 8:
+		_wisps.append([at + Vector3(0, 1.0, 0), 0.0, id])
+		game.audio.play("soul_catch", "Skills")
+
+
+## Sasaran bergerak diikuti; bila sudah mati, pindah ke iblis terdekat.
+func _follow(shot: Dictionary, delta: float) -> void:
+	var e = game.enemies.get(shot["eid"])
+	if e == null:
+		var best := 36.0
+		for other in game.enemies.values():
+			var d: float = other.global_position.distance_squared_to(shot["goal"])
+			if d < best:
+				best = d
+				e = other
+		if e != null:
+			shot["eid"] = e.eid
+	if e != null:
+		shot["goal"] = shot["goal"].move_toward(e.global_position, delta * 16.0)
+
+
+func _pod_place(cast: Dictionary) -> Transform3D:
+	var p = game.players.get(cast["id"])
+	if p == null:
+		return Transform3D(Basis.IDENTITY, cast["at"] + Vector3(0, 1.9, 0))
+	var facing := Basis(Vector3.UP, p.rotation.y)
+	return Transform3D(facing * Basis(Vector3.RIGHT, 0.5), p.global_position + facing * Vector3(0, 1.95, 0.28))
+
+
+func _step_rockets(cast: Dictionary, delta: float) -> void:
+	var t: float = cast["t"]
+	var last := true
+	for i in cast["shots"].size():
+		var shot: Dictionary = cast["shots"][i]
+		var age: float = t - ROCKET_FIRST - i * ROCKET_GAP
+		if shot["state"] == 0 and age >= 0.0:
+			shot["state"] = 1
+			var pod := _pod_place(cast)
+			@warning_ignore("integer_division")
+			shot["from"] = pod * Vector3((i % 3 - 1) * 0.152, (0.5 - i / 3) * 0.152, -0.4)
+			shot["up"] = (pod.basis * Vector3(shot["turn"] * 0.7, 0.5, -1.0)).normalized()
+			game.audio.play_at("rocket", shot["from"], "Skills")
+			game.fx.backblast(shot["from"], -shot["up"])
+			_shake(cast["id"], 0.7)
+		if shot["state"] == 1:
+			_follow(shot, delta)
+			if age >= ROCKET_FLIGHT:
+				shot["state"] = 2
+				game.fx.explode(shot["goal"], cast["skill"]["radius"])
+				game.audio.play_at("rocket_boom", shot["goal"], "Skills")
+				_shake_near(shot["goal"], 1.6)
+				_blast(cast, shot["goal"], cast["skill"]["radius"], cast["skill"]["damage"])
+			elif _clock % 2 == 0:
+				game.fx.trail(_rocket_at(shot, age / ROCKET_FLIGHT))
+		last = last and shot["state"] == 2
+	if last and t > ROCKET_FIRST + 1.6:
+		cast["done"] = true
+
+
+## Melesat ke atas dari tabung, lalu menukik ke sasaran.
+func _rocket_at(shot: Dictionary, t: float) -> Vector3:
+	var goal: Vector3 = shot["goal"] + Vector3(0, 0.5, 0)
+	var from: Vector3 = shot["from"]
+	var reach := from.distance_to(goal)
+	var a: Vector3 = from + shot["up"] * minf(3.4, reach * 0.55 + 0.8)
+	var b := from.lerp(goal, 0.72) + Vector3(0, 2.6 * float(shot["lift"]), 0)
+	return from.bezier_interpolate(a, b, goal, t * t * 0.45 + t * 0.55)
+
+
+func _step_souls(cast: Dictionary, delta: float) -> void:
+	var last := true
+	var p = game.players.get(cast["id"])
+	if p != null:
+		cast["at"] = p.global_position
+	for i in cast["shots"].size():
+		var shot: Dictionary = cast["shots"][i]
+		var age: float = cast["t"] - i * SOUL_GAP
+		if shot["state"] == 0 and age >= SOUL_ORBIT:
+			shot["state"] = 1
+			shot["from"] = _orbit(cast, i, SOUL_ORBIT)
+			game.audio.play_at("soul_fly", shot["from"], "Skills")
+		if shot["state"] < 2:
+			_follow(shot, delta)
+			if _clock % 3 == i % 3 and age > 0.0:
+				game.fx.wisp(_soul_at(cast, i, age), 0.42)
+		if shot["state"] == 1 and age >= SOUL_ORBIT + SOUL_FLIGHT:
+			shot["state"] = 2
+			game.fx.soul_burst(shot["goal"], cast["skill"]["radius"])
+			game.audio.play_at("soul_hit", shot["goal"], "Skills")
+			_shake_near(shot["goal"], 0.6)
+			_blast(cast, shot["goal"], cast["skill"]["radius"], cast["skill"]["damage"])
+		last = last and shot["state"] == 2
+	if last:
+		cast["done"] = true
+
+
+func _orbit(cast: Dictionary, i: int, age: float) -> Vector3:
+	var t := clampf(age / SOUL_ORBIT, 0.0, 1.0)
+	var a: float = TAU * i / cast["shots"].size() + t * 3.6
+	return cast["at"] + Vector3(cos(a), 0, sin(a)) * lerpf(0.5, 1.9, sqrt(t)) + Vector3(0, lerpf(1.0, 1.9, t), 0)
+
+
+func _soul_at(cast: Dictionary, i: int, age: float) -> Vector3:
+	if age <= SOUL_ORBIT:
+		return _orbit(cast, i, age)
+	var shot: Dictionary = cast["shots"][i]
+	var from: Vector3 = shot["from"] if shot["state"] > 0 else _orbit(cast, i, SOUL_ORBIT)
+	var t := clampf((age - SOUL_ORBIT) / SOUL_FLIGHT, 0.0, 1.0)
+	var goal: Vector3 = shot["goal"] + Vector3(0, 1.0, 0)
+	var side: Vector3 = (goal - from).cross(Vector3.UP).normalized() * float(shot["turn"]) * 2.4
+	return from.bezier_interpolate(from + side + Vector3(0, 0.9, 0), from.lerp(goal, 0.6) + side * 0.6 + Vector3(0, 1.0, 0), goal, t * t)
+
+
+func _step_kraken(cast: Dictionary) -> void:
+	var t: float = cast["t"]
+	var skill: Dictionary = cast["skill"]
+	var at: Vector3 = cast["at"]
+	if t < KRAKEN_SLAM and _clock % 3 == 0:
+		game.fx.churn(at, skill["radius"])
+	if t >= KRAKEN_GRIP[0] + cast["tick"] * KRAKEN_TICK and t < KRAKEN_GRIP[1]:
+		cast["tick"] += 1
+		_shake_near(at, 0.35)
+		_blast(cast, at, skill["radius"], skill["damage"])
+	if not cast["slam"] and t >= KRAKEN_SLAM:
+		cast["slam"] = true
+		game.fx.plunge(at, skill["radius"])
+		game.audio.play_at("kraken_slam", at, "Skills")
+		_shake_near(at, 2.2)
+		_blast(cast, at, skill["radius"], skill["slam"])
+	if t >= KRAKEN_END:
+		cast["done"] = true
+
+
+## Tarikan pusaran untuk satu iblis (m/dtk); nol bila di luar pusaran.
+func grip(e) -> Vector3:
+	var out := Vector3.ZERO
+	for cast in _casts:
+		if cast["key"] != "kraken" or cast["t"] < KRAKEN_GRIP[0] or cast["t"] > KRAKEN_SLAM or e.state == "exit":
+			continue
+		var to: Vector3 = cast["at"] - e.global_position
+		to.y = 0.0
+		var d := to.length()
+		if d > cast["skill"]["radius"] + 0.4:
+			continue
+		var inward := to / maxf(d, 0.01)
+		var hold := 0.25 if e.type == "crusher" else 1.0
+		out += (inward * (3.4 if d > 1.3 else 0.4) + inward.cross(Vector3.UP) * 2.6) * hold
+	return out
+
+
+# --- Damage dan guncangan ---------------------------------------------------------
+
+func _blast(cast: Dictionary, at: Vector3, radius: float, amount: int) -> void:
+	var host: bool = game.sim != null
+	var best := ""
+	for eid in game.enemies.keys():
+		if not game.enemies.has(eid):
+			continue
+		var e = game.enemies[eid]
+		var d := Vector2(e.global_position.x - at.x, e.global_position.z - at.z).length() - float(Cfg.ENEMIES[e.type]["radius"])
+		if d > radius or (host and e.state == "exit"):
+			continue
+		if not host:
+			e.hit_flash()
+			continue
+		# Tembok menahan ledakan.
+		if not game._ray(at + Vector3(0, 0.9, 0), e.global_position + Vector3(0, 0.9, 0), Build.WORLD).is_empty():
+			continue
+		var power := amount * Cfg.upgrade_factor(cast["level"]) * lerpf(1.0, 0.6, clampf(d / radius, 0.0, 1.0))
+		var kind: String = game.skill_hit(eid, cast["id"], int(round(power)))
+		if game.HIT_RANK.find(kind) > game.HIT_RANK.find(best):
+			best = kind
+		if game.sim == null or game.sim.phase != "WAVE":
+			break
+	if best != "":
+		game._deliver(cast["id"], "hit", {"kind": best})
+
+
+func _shake(id: int, amount: float) -> void:
+	if id == game.my_id and game.players.has(id):
+		var p = game.players[id]
+		p.shake = maxf(p.shake, amount * float(game.profile.data["settings"]["camera_shake"]))
+
+
+func _shake_near(at: Vector3, amount: float) -> void:
+	if game.players.has(game.my_id):
+		var d: float = at.distance_to(game.players[game.my_id].global_position)
+		_shake(game.my_id, amount * clampf(1.2 - d / 18.0, 0.0, 1.0))
+
+
+# --- Gambar -------------------------------------------------------------------------
+
+func _put(key: String, place: Transform3D, custom := Color(0, 0, 0, 0)) -> void:
+	var mm: MultiMesh = _multi[key]
+	var i: int = _count[key]
+	if i >= mm.instance_count:
+		return
+	mm.set_instance_transform(i, place)
+	if mm.use_custom_data:
+		mm.set_instance_custom_data(i, custom)
+	_count[key] = i + 1
+
+
+func _aim(at: Vector3, dir: Vector3, size: float) -> Transform3D:
+	var up := Vector3.RIGHT if absf(dir.normalized().y) > 0.97 else Vector3.UP
+	return Transform3D(Basis.looking_at(dir, up).scaled_local(Vector3.ONE * size), at)
+
+
+func _process(_delta: float) -> void:
+	for key in _count:
+		_count[key] = 0
+	# Kejadian dihitung 60 kali per detik; gambar mengisi jeda di antaranya.
+	var extra := 0.0 if game.paused else Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second
+	for cast in _casts:
+		var t: float = cast["t"] + extra
+		match cast["key"]:
+			"rockets":
+				_draw_rockets(cast, t)
+			"souls":
+				for i in cast["shots"].size():
+					var age: float = t - i * SOUL_GAP
+					if cast["shots"][i]["state"] < 2 and age > 0.0:
+						var at := _soul_at(cast, i, age)
+						var ahead := _soul_at(cast, i, age + 0.03) - at
+						if ahead.length_squared() < 0.00001:
+							ahead = Vector3.FORWARD
+						_put("skull", _aim(at, ahead, smoothstep(0.0, 0.2, age) * 1.7))
+			"kraken":
+				_draw_kraken(cast, t)
+	if warm > 0:
+		warm -= 1
+		var hidden := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.1), game._focus + Vector3(0, -2.5, 0))
+		for key in _count:
+			_put(key, hidden, Color(1, 0, 0, 0))
+	for key in _count:
+		_multi[key].visible_instance_count = _count[key]
+
+
+func _draw_rockets(cast: Dictionary, t: float) -> void:
+	var end: float = ROCKET_FIRST + cast["shots"].size() * ROCKET_GAP + 0.25
+	var out := smoothstep(0.0, 0.22, t) * (1.0 - smoothstep(end, end + 0.25, t))
+	if out > 0.01:
+		var pod := _pod_place(cast)
+		pod.origin.y -= (1.0 - out) * 0.7
+		_put("pod", Transform3D(pod.basis.scaled_local(Vector3.ONE * lerpf(0.4, 1.25, out)), pod.origin))
+	for i in cast["shots"].size():
+		var shot: Dictionary = cast["shots"][i]
+		if shot["state"] != 1:
+			continue
+		var age := clampf((t - ROCKET_FIRST - i * ROCKET_GAP) / ROCKET_FLIGHT, 0.0, 0.97)
+		var at := _rocket_at(shot, age)
+		_put("rocket", _aim(at, _rocket_at(shot, age + 0.03) - at, 1.25))
+
+
+func _draw_kraken(cast: Dictionary, t: float) -> void:
+	var skill: Dictionary = cast["skill"]
+	var power := smoothstep(0.0, 0.35, t) * (1.0 - smoothstep(KRAKEN_SLAM + 0.15, KRAKEN_END, t))
+	var wide: float = skill["radius"] * lerpf(0.5, 1.12, smoothstep(0.0, 0.45, t))
+	_put("pool", Transform3D(Basis.from_scale(Vector3(wide, 1, wide)), cast["at"] + Vector3(0, 0.075, 0)), Color(power, t, 0, 0))
+	for i in cast["spots"].size():
+		var spot: Array = cast["spots"][i]
+		var own: float = t - 0.12 - i * 0.05
+		var rise := smoothstep(0.0, 0.42, own) * (1.0 - smoothstep(KRAKEN_SLAM + 0.3, KRAKEN_END - 0.05, t))
+		if rise <= 0.0:
+			continue
+		# Mengayun ke luar mengambil ancang-ancang, lalu menghantam ke tengah.
+		var bend := 0.45 + 0.25 * sin(t * 2.2 + float(spot[2]))
+		bend = lerpf(bend, -0.7, smoothstep(2.35, 2.7, t))
+		bend = lerpf(bend, 2.1, smoothstep(2.76, KRAKEN_SLAM, t))
+		_put("tentacle", Transform3D(Basis(Vector3.UP, spot[1]).scaled_local(Vector3.ONE * float(spot[3])), spot[0]), Color(rise, bend, spot[2], 0))

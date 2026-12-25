@@ -3,6 +3,7 @@ extends RefCounted
 
 const View3D := preload("res://scripts/ui/view3d.gd")
 const UI := preload("res://scripts/ui/ui_kit.gd")
+const CombatPanel := preload("res://scripts/ui/combat_panel.gd")
 
 const WHITE := UI.WHITE
 const SOFT := UI.SOFT
@@ -45,6 +46,9 @@ class Weapons extends Control:
 	var _price: Label
 	var _bars := {}
 	var _values := {}
+	var _skill: VBoxContainer
+	var _skill_name: Label
+	var _skill_info: Label
 
 	func _ready() -> void:
 		var info_panel := PanelContainer.new()
@@ -72,6 +76,14 @@ class Weapons extends Control:
 			bar.add_theme_stylebox_override("fill", _bar_style(AMBER))
 			info.add_child(bar)
 			_bars[key] = bar
+		# Skill senjata tahap 4.
+		_skill = VBoxContainer.new()
+		_skill.add_theme_constant_override("separation", -2)
+		info.add_child(_skill)
+		_skill_name = UI.text(_skill, "", 17, WHITE, true)
+		_skill_info = UI.text(_skill, "", 13, SOFT)
+		_skill_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_skill_info.custom_minimum_size.x = 220
 		var gap := Control.new()
 		gap.custom_minimum_size.y = 6
 		info.add_child(gap)
@@ -238,6 +250,12 @@ class Weapons extends Control:
 		_name.text = Txt.weapon(selected).to_upper()
 		_price.text = Txt.t("weapons.side") if melee else (Txt.t("weapons.first") if w["price"] == 0 else Txt.t("weapons.tier", [Cfg.TIERS.find(slot) + 1, w["price"]]))
 		_values["rate"].text = Txt.t("stat.per_sec", [1.0 / w["cooldown"]])
+		var skill: Dictionary = Cfg.SKILLS.get(selected, {})
+		_skill.visible = not skill.is_empty()
+		if _skill.visible:
+			_skill_name.text = "Skill: " + Txt.t("skill." + skill["key"])
+			_skill_name.add_theme_color_override("font_color", CombatPanel.SKILL_TINT[skill["key"]])
+			_skill_info.text = Txt.t("skill." + skill["key"] + "_info", [skill["need"], skill["count"]])
 
 	func _stat(key: String, value: float, top: float, label: String) -> void:
 		_values[key].text = label

@@ -126,7 +126,7 @@ func _new_player(id: int) -> Dictionary:
 	return {
 		"id": id, "name": peers[id]["name"], "life": "active", "hp": 100,
 		"weapons": owned, "arsenal": peers[id]["arsenal"].duplicate(), "slot": first, "tier": tier,
-		"upgrade": 0, "cash": 0, "earned": 0, "kills": 0, "assists": 0, "cd": 0.0,
+		"upgrade": 0, "cash": 0, "earned": 0, "charge": 0, "kills": 0, "assists": 0, "cd": 0.0,
 		"invuln": 0.0, "down_left": 0.0, "helper": 0, "revive_prog": 0.0, "target": 0,
 		"requests": {}, "respawn_seq": 0,
 	}
@@ -432,7 +432,8 @@ func abort_match(reason: Array) -> void:
 
 # --- Damage ----------------------------------------------------------------
 
-func damage_enemy(eid: int, attacker: int, amount: int) -> Dictionary:
+## `by_skill`: kill dari skill tidak mengisi skill berikutnya.
+func damage_enemy(eid: int, attacker: int, amount: int, by_skill := false) -> Dictionary:
 	var out := {"applied": 0, "killed": false}
 	if phase != "WAVE" or not enemies.has(eid) or amount <= 0:
 		return out
@@ -445,6 +446,8 @@ func damage_enemy(eid: int, attacker: int, amount: int) -> Dictionary:
 		out["killed"] = true
 		enemies.erase(eid)
 		_pay_kill(e, attacker)
+		if not by_skill:
+			_charge(attacker, "kills")
 		enemy_removed.emit(eid, true)
 		_killed += 1
 		_pass_stacked_waves()
@@ -564,7 +567,31 @@ func try_attack(id: int) -> String:
 	var weapon := held(pl)
 	pl["cd"] = Cfg.WEAPONS[weapon]["cooldown"]
 	pl["invuln"] = minf(pl["invuln"], Cfg.HIT_INVULN)
+	_charge(id, "shots")
 	return weapon
+
+
+# --- Skill senjata tahap 4 ----------------------------------------------------
+
+## Mengisi skill senjata di tangan; berhenti di penuh sampai skillnya keluar.
+func _charge(id: int, by: String) -> void:
+	if not players.has(id):
+		return
+	var skill: Dictionary = Cfg.SKILLS.get(held(players[id]), {})
+	if not skill.is_empty() and skill["by"] == by:
+		players[id]["charge"] = mini(players[id]["charge"] + 1, skill["need"])
+
+
+## Senjata yang skillnya siap keluar, atau "".
+func ready_skill(id: int) -> String:
+	if phase != "WAVE" or not players.has(id) or players[id]["life"] != "active":
+		return ""
+	var weapon := held(players[id])
+	return weapon if Cfg.SKILLS.has(weapon) and players[id]["charge"] >= Cfg.SKILLS[weapon]["need"] else ""
+
+
+func spend_skill(id: int) -> void:
+	players[id]["charge"] = 0
 
 
 # --- Tahap senjata ----------------------------------------------------------
@@ -597,7 +624,7 @@ func upgrade_weapon(id: int, from_tier: int) -> bool:
 	pl["weapons"][Cfg.kind(next)] = true
 	pl["slot"] = Cfg.kind(next)
 	pl["cd"] = Cfg.EQUIP_TIME
-	_say(["say.weapon_up", [pl["tier"] + 1, ["weapon." + next]]], "buy", id)
+	_say(["say.weapon_up", [pl["tier"] + 1, ["weapon." + next]]], "upgrade", id)
 	return true
 
 

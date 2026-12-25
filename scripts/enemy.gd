@@ -31,6 +31,7 @@ var slam_center := Vector3.ZERO
 var net_pos := Vector3.ZERO
 var net_yaw := 0.0
 var anim := 0                # 0 jalan, 1 bersiap, 2 memukul
+var step_from := Vector3.ZERO  # langkah terakhir yang bersuara
 var heard := 0               # anim terakhir yang sudah bersuara
 
 var size := 1.0

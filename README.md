@@ -37,7 +37,7 @@ Khusus build debug: **F9** membunuh semua iblis yang hidup, **F10** kebal.
 |---|---|
 | Solo / LAN | pilih mode; keluar dari sesi LAN selalu meminta konfirmasi |
 | Beranda | operator di pemakaman 3D; rekan tim berdiri di sampingnya (seret untuk memutar) |
-| Senjata | 15 senjata dalam tab Klasik, Laut, dan Arkana; tombol Pakai memilih senjata tiap kelas, Arkana dibeli dengan koin tabungan |
+| Senjata | 15 senjata dalam tab Klasik, Laut, dan Arkana; tombol Pakai memilih senjata tiap kelas, Arkana dibeli dengan koin tabungan. Senjata tahap 4 punya skill yang keluar otomatis |
 | Latihan | lorong tembak bawah tanah, tanpa hadiah; tahan TEMBAK |
 | Rekor | aula piala dengan rekor Solo dan Co-op |
 | Pengaturan | bahasa, audio, grafis, kamera, kontrol sentuh, nama |
@@ -81,6 +81,10 @@ godot --headless --path . -s tests/language_test.gd
 
 ```powershell
 godot --headless --path . -s tests/pierce_test.gd
+```
+
+```powershell
+godot --headless --path . -s tests/skill_test.gd
 ```
 
 LAN, di dua terminal (host dulu):
@@ -140,6 +144,7 @@ godot --headless --path . --import
 | `scripts/config.gd` | angka senjata, musuh, harga, rumus wave |
 | `scripts/match_sim.gd` | aturan pertandingan (dipakai solo dan host) |
 | `scripts/game.gd` | dunia, input, AI, combat, sinkronisasi |
+| `scripts/skills.gd` | skill senjata tahap 4 |
 | `scripts/net.gd` | ENet LAN |
 | `scripts/*.gd` lain | arena pemakaman, gerbang, pemain, iblis, audio, profil |
 | `scripts/ui/` | HUD, menu lobby, halaman dan model 3D, latihan, kontrol sentuh, toko, hasil |
