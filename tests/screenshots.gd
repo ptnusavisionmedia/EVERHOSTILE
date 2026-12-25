@@ -33,6 +33,7 @@ func size_to(w: int, h: int, scale: float = 1.0) -> void:
 
 
 func _run() -> void:
+	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280, 720)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND

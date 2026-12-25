@@ -680,7 +680,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.echo:
 		return
-	if event.is_action_pressed("menu"):
+	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_F11:
+		toggle_fullscreen()
+	elif event.is_action_pressed("menu"):
 		back_pressed()
 	elif event.is_action_pressed("shop"):
 		toggle_shop()
@@ -713,6 +715,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.physical_keycode == KEY_F10:
 			sim.god_mode = not sim.god_mode
 			hud.toast("DEBUG kebal: %s" % sim.god_mode)
+
+
+## F11: layar penuh atau jendela 1280 x 720 di tengah layar.
+func toggle_fullscreen() -> void:
+	if OS.has_feature("mobile"):
+		return
+	var window := get_window()
+	if window.mode == Window.MODE_FULLSCREEN:
+		window.mode = Window.MODE_WINDOWED
+		window.size = Vector2i(1280, 720)
+		window.move_to_center()
+	else:
+		window.mode = Window.MODE_FULLSCREEN
 
 
 func _on_touch_pressed(action: String) -> void:

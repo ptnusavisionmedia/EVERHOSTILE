@@ -111,6 +111,7 @@ Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 p
 | Revive | tahan E | tahan REVIVE |
 | Toko (saat jeda) | B | BELANJA |
 | Skip wave | G | SKIP |
+| Layar penuh / jendela | F11 | - |
 | Menu / jeda | Esc | MENU |
 
 Kecepatan pemain: jalan 4,2 • lari 6,0 • merangkak saat down 0,9 (m/dtk).
@@ -1552,6 +1553,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, game terbuka layar penuh saat dites dari editor dan di build Windows; F11 berpindah ke jendela
 - **25 Des 2026** — Atas permintaan, ditambah kamera first person dengan senjata dan tangan, auto aim dihapus, tembakan ditahan, dan peluru hanya mengejar iblis di depan pemain. Karakter diganti prajurit berkostum TNI dari Blender dengan animasi baru. `PROTOCOL` naik ke 10. Kamera atas 51 FPS, first person 44 FPS di PC uji. Belum dimainkan manusia
 - **25 Des 2026** — Atas permintaan, 10 senjata fantasy dianimasikan di lobby dan arena, dan bereaksi saat menembak. FPS arena tidak turun; di lobby Pusaran Kraken 75 → 68 FPS. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, Godot 4.8, export template, dan Blender 4.5.18 LTS dipasang di PC uji. Skrip senjata Blender menghasilkan berkas yang sama persis dengan repositori. Build Windows dibuat ulang di 4.8. EEVEE dan Workbench crash di Intel HD 4600; Cycles CPU bisa

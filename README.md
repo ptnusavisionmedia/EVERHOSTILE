@@ -5,7 +5,7 @@ Game bertahan melawan gerombolan iblis tanpa batas dengan kamera dari atas (2.5D
 ## Menjalankan
 
 1. Buka `project.godot` di Godot 4.8. Jangan pakai 4.7: setelan di berkas `.import` akan terhapus.
-2. Tekan **F5**. Game langsung membuka lobby 3D dalam mode Solo, offline. Tekan **Siap**, pertandingan mulai 5 detik kemudian.
+2. Tekan **F5**. Game terbuka layar penuh (F11 untuk jendela) dan langsung membuka lobby 3D dalam mode Solo, offline. Tekan **Siap**, pertandingan mulai 5 detik kemudian.
 
 Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folder dengan `.pck`).
 
@@ -26,6 +26,7 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Upgrade senjata (kapan saja, pakai koin) | Q atau tombol UPGRADE | NAIK |
 | Toko (saat jeda) | B | BELANJA |
 | Skip wave (iblis datang terus; tekan lagi untuk berhenti) | G atau tombol SKIP WAVE | SKIP |
+| Layar penuh / jendela | F11 | - |
 | Menu | Esc | MENU / tombol Kembali Android |
 | Ganti target penonton | panah kiri / kanan | < > |
 
