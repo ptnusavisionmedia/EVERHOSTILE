@@ -165,6 +165,12 @@ func update_safe_area() -> void:
 			rect = Rect2(area.position / screen * vp, area.size / screen * vp)
 	safe_area.position = rect.position
 	safe_area.size = rect.size
+	lobby.bleed(rect.position.x, rect.position.y, vp.x - rect.end.x, vp.y - rect.end.y)
+	if _backdrop:
+		_backdrop.offset_left = -rect.position.x
+		_backdrop.offset_top = -rect.position.y
+		_backdrop.offset_right = vp.x - rect.end.x
+		_backdrop.offset_bottom = vp.y - rect.end.y
 	if touch and OS.has_feature("mobile"):
 		lobby.min_touch = maxf(48.0, 48.0 * touch.dp())
 		lobby._relayout()
@@ -245,7 +251,7 @@ func refresh(info: Dictionary) -> void:
 	if _modal_content and _modal_content.has_method("refresh"):
 		_modal_content.refresh()
 	if touching:
-		touch.queue_redraw()
+		touch.refresh()
 
 
 # --- Panel modal -------------------------------------------------------------

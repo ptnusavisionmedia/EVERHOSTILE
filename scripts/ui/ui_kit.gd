@@ -137,41 +137,31 @@ static func text(parent: Node, value: String, size: int, color: Color, bold := f
 	return l
 
 
-## Siluet senjata tiap kelas: [lebar, bidang-bidang].
-const GUNS := {
-	# Duri Karang, Kerang Badai, Tombak Leviathan, Pusaran Kraken.
-	"pistol": [50.0, [[2, 0, 8, -4, 20, -3, 24, 1, 38, 1, 43, -2, 43, 10, 38, 7, 24, 7, 20, 10, 14, 11, 13, 26, 3, 26, 5, 11, 0, 7],
-		[43, -2, 50, -1, 43, 2], [43, 2.5, 50, 4, 43, 5.5], [43, 6, 50, 9, 43, 10], [7, -3, 3, -12, 6, -13, 11, -4]]],
-	"shotgun": [78.0, [[0, 4, 16, 1, 22, 3, 22, 10, 14, 11, 2, 17], [22, 3, 44, 3, 60, 1, 78, -5, 78, 17, 60, 11, 44, 9, 22, 9], [22, 3, 22, -4, 27, -9, 34, -9, 38, -4, 37, 3],
-		[56, 1, 57, -6, 61, 0.5], [68, -2, 70, -10, 73, -3.5]]],
-	"rifle": [92.0, [[0, -5, 12, 4, 12, 8, 0, 18, 5, 7], [12, 4, 28, 2, 40, 2, 40, 11, 36, 11, 33, 21, 27, 21, 28, 10, 12, 8], [40, 4, 70, 5, 70, 8, 40, 9],
-		[26, 2, 23, -7, 32, 2], [36, 2, 33, -6, 42, 4], [46, 4, 43, -4, 52, 4.5], [56, 4.5, 54, -2, 61, 5], [70, 4, 76, -1, 88, 0, 78, 3, 78, 5, 92, 6.5, 78, 8, 78, 10, 88, 13, 76, 14, 70, 9]]],
-	"minigun": [90.0, [[0, 9, 5, 2, 14, -3, 26, -3, 28, 20, 14, 20, 5, 15], [28, -1, 82, 0, 82, 4, 28, 3], [28, 7, 82, 7, 82, 11, 28, 11], [28, 15, 82, 14, 82, 18, 28, 19],
-		[44, -4, 47, -4, 47, 22, 44, 22], [66, -4, 69, -4, 69, 22, 66, 22], [80, -3, 90, -1, 80, 3], [80, 6, 90, 9, 80, 12], [80, 15, 90, 19, 80, 21], [10, -9, 26, -9, 26, -6, 13, -6, 13, -2, 10, -2]]],
-	# Pistol, Shotgun, Rifle, Minigun.
-	"classic_pistol": [40.0, [[0, 0, 40, 0, 40, 9, 17, 9, 15, 13, 13, 26, 3, 26, 5, 9, 0, 9]]],
-	"classic_shotgun": [78.0, [[0, 3, 16, 0, 78, 0, 78, 5, 30, 8, 24, 12, 20, 9, 2, 17], [38, 7, 62, 7, 62, 12, 38, 12]]],
-	"classic_rifle": [84.0, [[0, 4, 18, 2, 24, 0, 56, 0, 58, 3, 84, 3, 84, 6, 58, 7, 56, 10, 44, 10, 47, 24, 39, 24, 35, 10, 28, 10, 25, 20, 19, 20, 20, 9, 2, 14], [30, -5, 46, -5, 46, -1, 30, -1]]],
-	"classic_minigun": [88.0, [[0, 0, 26, 0, 26, 18, 0, 18], [28, 1, 88, 1, 88, 5, 28, 5], [28, 7, 88, 7, 88, 11, 28, 11], [28, 13, 88, 13, 88, 17, 28, 17], [8, -9, 24, -9, 24, -6, 11, -6, 11, 0, 8, 0], [46, 0, 50, 0, 50, 18, 46, 18]]],
-	# Tongkat Petir, Naga Api, Busur Silang Es, Meriam Arwah.
-	"arcane_pistol": [50.0, [[1, 0, 8, -4, 20, -4, 25, 0, 36, 1, 36, 6, 25, 7, 20, 10, 13, 11, 12, 26, 3, 26, 5, 11, 0, 7], [38, 1.5, 47, 3.5, 38, 5.5],
-		[36, 0, 39, -4, 46, -5, 50, -1, 45, -2, 40, -1], [36, 7, 39, 11, 46, 12, 50, 8, 45, 9, 40, 8], [17, -5, 12, -13, 11, -8, 4, -14, 5, -8, 0, -11, 6, -4]]],
-	"arcane_shotgun": [84.0, [[0, 5, 14, 2, 22, 2, 48, 2, 60, 0, 60, 10, 48, 9, 24, 10, 15, 12, 2, 18], [58, 0, 64, -4, 72, -1, 82, 0, 84, 3, 70, 4, 60, 5], [58, 7, 70, 8, 81, 12, 78, 14, 60, 11],
-		[62, -3, 52, -8, 42, -15, 48, -6, 57, 0], [72, 4, 74, 8, 75, 4], [77, 3, 79, 8, 80, 3], [28, 2, 25, -4, 34, 2], [38, 2, 35, -4, 44, 2]]],
-	"arcane_rifle": [92.0, [[0, 0, 16, 3, 24, 2, 42, 3, 70, 5, 70, 8, 42, 9, 36, 10, 38, 21, 32, 22, 29, 10, 24, 10, 23, 21, 16, 21, 17, 9, 2, 16, 4, 8], [70, 4.5, 80, 3, 92, 6.5, 80, 10, 70, 8.5],
-		[72, 5, 70, -3, 60, -10, 65, -3, 67, 5], [72, 8, 70, 16, 60, 23, 65, 16, 67, 8], [22, -6, 36, -6, 36, -1, 22, -1]]],
-	"arcane_minigun": [90.0, [[0, 3, 5, -3, 26, -3, 28, 20, 5, 20, 0, 14], [28, 0, 86, 0, 86, 4, 28, 4], [28, 7, 86, 7, 86, 11, 28, 11], [28, 14, 86, 14, 86, 18, 28, 18], [36, -3, 34, -10, 40, -3, 39, 22, 36, 18],
-		[50, -3, 48, -10, 54, -3, 53, 22, 50, 18], [64, -3, 62, -10, 68, -3, 67, 22, 64, 18], [82, -2, 90, -6, 86, 2], [82, 20, 90, 24, 86, 16], [8, -9, 24, -9, 24, -6, 11, -6, 11, -2, 8, -2]]],
-}
+## Lebar siluet tiap kelas. Gambarnya dibuat dari model 3D: tools/make_silhouettes.py.
+const GUN_WIDE := {"pistol": 50.0, "shotgun": 80.0, "rifle": 90.0, "minigun": 84.0, "knife": 70.0}
+
+
+## Dipegang terus: gambar yang dilepas sebelum layar digambar tampil sebagai kotak putih.
+static var _guns := {}
+
+
+static func gun_art(id: String) -> Texture2D:
+	if not _guns.has(id):
+		_guns[id] = load("res://assets/weapons/icons/%s.png" % id)
+	return _guns[id]
 
 
 static func gun_width(id: String) -> float:
-	return GUNS[id][0]
+	return GUN_WIDE[Cfg.kind(id)]
 
 
+## `at` titik kiri siluet; tengahnya 8 satuan di bawah titik itu.
 static func gun(on: CanvasItem, at: Vector2, id: String, s: float, color: Color) -> void:
-	for points in GUNS[id][1]:
-		_poly(on, points, at, s, color)
+	var art := gun_art(id)
+	var size := Vector2(1.0, art.get_height() / float(art.get_width())) * gun_width(id) * s
+	if on.texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		on.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	on.draw_texture_rect(art, Rect2(at + Vector2(0, 8.0 * s - size.y * 0.5), size), false, color)
 
 
 static func _poly(on: CanvasItem, points: Array, at: Vector2, s: float, color: Color) -> void:

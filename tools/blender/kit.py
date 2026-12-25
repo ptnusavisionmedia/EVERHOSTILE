@@ -511,7 +511,7 @@ def export(path, budget):
     if LOW:
         # Bagian terkecil tidak terbaca dari kamera arena: dibuang lebih dulu, baru bentuk besarnya disederhanakan.
         for ob in sorted(PARTS, key=lambda o: sorted(o.dimensions)[1] * max(o.dimensions)):
-            if sum(map(tris, PARTS)) <= budget * 1.6 or max(ob.dimensions) > 0.09:
+            if sum(map(tris, PARTS)) <= budget * 1.25 or max(ob.dimensions) > 0.13:
                 break
             PARTS.remove(ob)
     for _ in range(4):
@@ -519,7 +519,7 @@ def export(path, budget):
         if total <= budget:
             break
         least = 24 if LOW else 150
-        heavy = [o for o in PARTS if tris(o) > least]
+        heavy = [o for o in PARTS if tris(o) > least and (LOW or not o.get("keep"))]
         spare = sum(map(tris, heavy))
         if not spare:
             break
@@ -557,7 +557,9 @@ def export(path, budget):
             pick = np.repeat(slots == s, 3)
             c[pick, :3], c[pick, 3], u[pick] = m.rgb, m.glow, (m.rough, m.kind)
             if m.paint:
-                c[pick, :3] = [np.clip(m.paint(Vector(a), Vector(b), m.rgb), 0, 1) for a, b in zip(p[pick], q[pick])]
+                # Cat boleh mengembalikan 4 angka; angka keempat adalah nyala (retakan lava, bintik cahaya).
+                shade = np.array([np.clip(m.paint(Vector(a), Vector(b), m.rgb), 0, 1) for a, b in zip(p[pick], q[pick])])
+                c[np.ix_(pick, range(shade.shape[1]))] = shade
         pos.append(p); nrm.append(q); col.append(c); info.append(u)
     pos, nrm, col, info = map(np.concatenate, (pos, nrm, col, info))
     size = np.linalg.norm(np.cross(pos[1::3] - pos[0::3], pos[2::3] - pos[0::3]), axis=1)

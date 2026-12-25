@@ -57,6 +57,10 @@ func _ready() -> void:
 	var w: float = look["width"]
 	collision_layer = Build.ENEMY
 	collision_mask = Build.WORLD | Build.PLAYER
+	# Selalu di lantai datar (y dikunci 0): tanpa pencarian lantai, geraknya jauh lebih murah.
+	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	wall_min_slide_angle = 0.0
+	max_slides = 3
 	var cs := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = def["radius"]

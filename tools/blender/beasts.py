@@ -1,4 +1,5 @@
 """Bagian makhluk yang dipakai senjata Laut dan Arkana: kepala naga, tengkorak, sayap, tentakel."""
+import kit
 from kit import *
 from kit import _lerp_list
 
@@ -76,9 +77,9 @@ def skull(at, r, bone, black, glow, side=1, tris=2600, rot=None):
     for q in (1, -1):
         ball(P(q * 0.29, 0.1, 0.72), 0.215 * r, black, sub=2)
         ball(P(q * 0.29, 0.1, 0.84), 0.115 * r, glow, sub=2)
-        if not LOW:
+        if not kit.LOW:
             spike(P(q * 0.05, -0.24, 0.86), P(q * 0.06, 0.0, 0.86), 0.06 * r, black, 5)
-    if not LOW:
+    if not kit.LOW:
         for i in range(7):
             x = -0.27 + i * 0.09
             z = 0.8 - abs(x) * 0.45
@@ -87,37 +88,160 @@ def skull(at, r, bone, black, glow, side=1, tris=2600, rot=None):
     return b
 
 
-def tentacle(points, thick, steps, skin, sucker, under, rows=2):
-    """Tentakel meruncing dengan dua baris pengisap bercincin."""
-    path = spline(points, steps)
-    sweep([tuple(p) for p in path], [thick, thick * 0.92, thick * 0.74, thick * 0.5, thick * 0.12], skin, 0, 14, fn=lambda a, t: 1.0 + 0.05 * math.sin(t * 90))
-    if LOW:
+def biolume(dark, light, axis, lo, hi, glow, size=0.03, r=0.2, spots=0.2, freq=40):
+    """Kulit bergradasi dengan bintik yang menyala sendiri. Pakai jenis TINTED."""
+    base = shade(dark, light, axis, lo, hi, spots, freq)
+    hot = np.array([int(glow[i:i + 2], 16) / 255 for i in (0, 2, 4)])
+
+    def paint(p, n, rgb):
+        d, _ = noise.voronoi(p / size)
+        g = min(1.0, max(0.0, (r - d[0]) / (r * 0.35)))
+        return np.append(base(p, n, rgb) * (1 - g) + hot * g, g)
+    return paint
+
+
+def magma(rock, crust, hot, size=0.035, width=0.16):
+    """Batu hitam retak dengan lava menyala di celahnya. Pakai jenis TINTED."""
+    a, b, h = [np.array([int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)]) for c in (rock, crust, hot)]
+
+    def paint(p, n, rgb):
+        q = p / size + Vector((0.35 * noise.noise(p * 60), 0.35 * noise.noise(p * 60 + Vector((7, 0, 0))), 0))
+        d, _ = noise.voronoi(q)
+        g = min(1.0, max(0.0, 1.25 - (d[1] - d[0]) / width))
+        t = 0.5 + 0.5 * noise.noise(p * 45)
+        return np.append((a + (b - a) * t) * (1 - g) + h * g, g)
+    return paint
+
+
+class moved:
+    """Semua bagian yang dibuat di dalam blok `with` dipindah dan diputar bersama."""
+    def __init__(self, pos=(0, 0, 0), rot=(0, 0, 0), scale=1.0):
+        self.m = Matrix.Translation(Vector(pos)) @ Euler(rot).to_matrix().to_4x4() @ Matrix.Scale(scale, 4)
+
+    def __enter__(self):
+        self.old = {o.name for o in PARTS}
+
+    def __exit__(self, *_):
+        for o in PARTS:
+            if o.name not in self.old:
+                o.data.transform(self.m)
+
+
+def along(points, count, steps=0):
+    """`count` tempat berjarak sama sepanjang jalur: (titik, arah, samping, atas, t)."""
+    path = spline(points, steps or max(24, count * 3))
+    out, side = [], None
+    for i, at in enumerate(path):
+        way = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        if side is None:
+            side = way.cross(Vector((0, 1, 0)) if abs(way.y) < 0.9 else Vector((1, 0, 0))).normalized()
+        side = (side - way * side.dot(way)).normalized()
+        out.append((at, way, side.copy(), side.cross(way), i / (len(path) - 1)))
+    return [out[round(k * (len(out) - 1) / max(1, count - 1))] for k in range(count)]
+
+
+def scales_on(points, radii, mat, gap=0.016, around=9, lift=0.0035, arc=(0.0, math.tau), steps=90):
+    """Sisik bertumpuk di sepanjang tubuh: satu bagian, empat segitiga per sisik."""
+    if kit.LOW:
         return
-    under = Vector(under)
-    n = len(path)
-    gap = max(1, round(n / (sum((b - a).length for a, b in zip(path, path[1:])) / (thick * 0.95))))
-    for i in range(1, n - 3, gap):
-        t = i / (n - 1)
-        r = thick * _lerp_list([1, 0.92, 0.74, 0.5, 0.12], t)
-        way = (path[i + 1] - path[i - 1]).normalized()
-        out = (under - way * under.dot(way))
-        if out.length < 0.1:
+    path = spline(points, steps)
+    total = sum((b - a).length for a, b in zip(path, path[1:]))
+    rows = max(2, int(total / gap))
+    bm = bmesh.new()
+    full = arc[1] - arc[0] > 6.2
+    for k, (at, way, side, over, t) in enumerate(along(points, rows, steps)):
+        r = _lerp_list(radii, t)
+        half = (arc[1] - arc[0]) / around * 0.62
+        for i in range(around):
+            a = arc[0] + (arc[1] - arc[0]) * (i + (0.5 if k % 2 else 0.0)) / around
+            on = lambda b, q: (side * math.cos(b) + over * math.sin(b)) * q
+            size = min(gap * 1.25, r * 1.4)
+            q = [at + on(a, r * 0.98) - way * size * 0.55, at + on(a + half, r * 1.01 + lift * 0.3), at + on(a, r * 1.02 + lift) + way * size * 0.95, at + on(a - half, r * 1.01 + lift * 0.3), at + on(a, r * 1.05 + lift)]
+            v = [bm.verts.new(p) for p in q]
+            for one, two in ((0, 1), (1, 2), (2, 3), (3, 0)):
+                f = bm.faces.new((v[one], v[two], v[4]))
+                f.normal_update()
+                if f.normal.dot(on(a, 1.0)) < 0:
+                    f.normal_flip()
+    mesh = bpy.data.meshes.new("scales")
+    bm.to_mesh(mesh)
+    bm.free()
+    ob = bpy.data.objects.new("scales", mesh)
+    bpy.context.scene.collection.objects.link(ob)
+    mesh.materials.append(mat.slot)
+    ob["bevel"], ob["seg"], ob["small"], ob["flat"], ob["keep"] = 0.0, 1, True, True, True
+    PARTS.append(ob)
+
+
+def thorns(points, count, size, mat, turn=0.0, lean=0.7, radius=0.0, start=0.0, end=1.0, sides=6, grow=None):
+    """Duri berbaris di punggung sebuah jalur, condong ke belakang."""
+    for at, way, side, over, t in along(points, count):
+        if not start <= t <= end:
             continue
-        out.normalize()
-        side = way.cross(out)
-        for q in ((1, -1) if rows == 2 else (0,)):
-            d = (out + side * q * 0.55).normalized()
-            p = path[i] + d * r * 0.94
+        out = side * math.cos(turn) + over * math.sin(turn)
+        r = radius(t) if callable(radius) else radius
+        s = size * (grow(t) if grow else 1.0)
+        spike(at + out * r * 0.8, at + out * (r + s) + way * s * lean, s * 0.24, mat, sides, bend=tuple(out * s * 0.14))
+
+
+def suckers(points, radii, count, mat, core, turn=0.0, spread=0.5, start=0.05, end=0.93):
+    """Dua baris pengisap; bagian tengahnya menyala."""
+    if kit.LOW:
+        return
+    for at, way, side, over, t in along(points, count):
+        if not start <= t <= end:
+            continue
+        r = _lerp_list(radii, t)
+        for q in (1, -1):
+            d = side * math.cos(turn + q * spread) + over * math.sin(turn + q * spread)
             e = tuple(d.to_track_quat("Z", "Y").to_euler())
-            ring(r * 0.27, r * 0.1, tuple(p), sucker, sides=8, tube=4, rot=e)
+            ring(r * 0.27, r * 0.11, tuple(at + d * r * 0.95), mat, sides=8, tube=4, rot=e)
+            ball(at + d * r * 0.9, r * 0.2, core, sub=1, small=True)
 
 
-def feather_wing(root, side, mats, n=6, length=0.12, lift=0.07, back=0.1):
-    """Sayap berbulu logam yang terlipat ke belakang."""
-    x, y, z = root
-    for layer, (mat, k) in enumerate(zip(mats, (1.0, 0.66))):
-        for i in range(n):
-            t = i / (n - 1)
-            a = Vector((x + side * (0.004 + layer * 0.004), y + 0.01 * (1 - t), z + 0.012 * i * k))
-            tip = a + Vector((side * (0.035 + 0.02 * (1 - t)) * k, (lift * (1 - t) + 0.008) * k, (back * (0.55 + 0.55 * t)) * k))
-            sweep([a, a.lerp(tip, 0.5) + Vector((side * 0.012, 0.012 * (1 - t), 0)), tip], [0.004, 0.0098 * (0.7 + 0.3 * k), 0.0004], mat, 9, 8, (0.32, 1.0))
+def serpent_head(at, s, skin, inner, tooth, eye, fin, rib, rot=(0, 0, 0), tris=4200, throat=None):
+    """Kepala ular laut: rahang menganga lebar, taring jarum, dan kerah sirip yang mengembang."""
+    with moved(at, rot, s):
+        top = [sweep([(0, 0.0, 0.1), (0, 0.035, 0.03), (0, 0.055, -0.05), (0, 0.045, -0.15), (0, 0.034, -0.25), (0, 0.03, -0.285)], [0.047, 0.057, 0.055, 0.038, 0.024, 0.012], skin, 18, 14, (1.12, 0.66)),
+               sweep([(0, 0.085, 0.05), (0, 0.096, -0.04), (0, 0.074, -0.16), (0, 0.052, -0.27)], [0.008, 0.015, 0.01, 0.006], skin, 12, 8)]
+        for q in (1, -1):
+            top += [sweep([(q * 0.03, 0.082, 0.05), (q * 0.055, 0.088, -0.03), (q * 0.042, 0.07, -0.12), (q * 0.022, 0.052, -0.24)], [0.011, 0.019, 0.011, 0.006], skin, 12, 8),
+                    ball((q * 0.05, 0.02, 0.02), 0.034, skin, (0.7, 1, 1.4)),
+                    ball((q * 0.014, 0.05, -0.265), 0.011, skin)]
+        fuse(top, 0.0062, 4, skin, tris, scales(0.02, 0.003))
+        low = [sweep([(0, -0.008, 0.07), (0, -0.05, 0.0), (0, -0.1, -0.08), (0, -0.128, -0.2)], [0.042, 0.038, 0.029, 0.011], skin, 14, 12, (1.12, 0.5))]
+        for q in (1, -1):
+            low.append(sweep([(q * 0.044, 0.01, 0.03), (q * 0.044, -0.045, -0.02), (q * 0.031, -0.088, -0.1), (q * 0.011, -0.118, -0.2)], [0.017, 0.013, 0.01, 0.006], skin, 12, 7))
+        fuse(low, 0.006, 3, skin, tris * 0.45, scales(0.018, 0.0025))
+        ball((0, -0.012, -0.015), 0.036, throat or inner, (1.0, 0.95, 1.5))
+        sweep([(0, -0.03, -0.02), (0, -0.05, -0.1), (0, -0.045, -0.17), (0, -0.07, -0.24)], [0.013, 0.012, 0.008, 0.001], inner, 14, 8, (1.4, 0.5))
+        for q in (1, -1):
+            for i in range(9):
+                t = i / 8
+                x, z = q * (0.04 - 0.027 * t), -0.055 - t * 0.215
+                long = 0.072 if i in (6, 7) else 0.026 + 0.016 * (i % 2)
+                spike((x, 0.032 - 0.006 * t, z), (x * 0.92, 0.032 - long, z + 0.012), 0.0062, tooth, 6, bend=(q * 0.003, 0, -0.005))
+                y = -0.058 - t * 0.055
+                spike((x * 0.92, y, z + 0.015), (x * 0.88, y + (0.058 if i == 7 else 0.02 + 0.012 * (i % 2)), z), 0.0056, tooth, 6, bend=(q * 0.003, 0, -0.004))
+            ball((q * 0.052, 0.067, -0.055), 0.0165, eye, (0.6, 0.85, 1.4), sub=2)
+            # Kerah sirip.
+            ribs = []
+            for i in range(6):
+                a = 1.25 - i * 0.52
+                d = Vector((q * math.cos(a) * 0.75, math.sin(a), 0))
+                root = Vector((0, 0.012, 0.045)) + d * 0.045
+                tip = root + d * (0.125 - 0.012 * abs(i - 1.5)) + Vector((0, 0, 0.095))
+                ribs.append([root, root.lerp(tip, 0.55) + d * 0.022, tip])
+            fan(ribs, fin, 0.0028, 0.3, 5)
+            for r in ribs:
+                sweep(r, [0.0062, 0.0046, 0.0004], rib, 10, 6)
+            sweep([(q * 0.018, 0.045, -0.27), (q * 0.05, 0.02, -0.31), (q * 0.075, -0.03, -0.29), (q * 0.085, -0.065, -0.22)], [0.0052, 0.004, 0.003, 0.0004], rib, 16, 6)
+
+
+def chain(a, b, count, mat, r=0.0095):
+    """Rantai bergantung."""
+    a, b = Vector(a), Vector(b)
+    e = (b - a).to_track_quat("X", "Z").to_euler()
+    for i in range(count):
+        p = a.lerp(b, (i + 0.5) / count)
+        ring(r, r * 0.3, tuple(p), mat, sides=12, tube=6, rot=tuple((e.to_matrix() @ Euler((math.pi / 2 * (i % 2), 0, 0)).to_matrix()).to_euler()))

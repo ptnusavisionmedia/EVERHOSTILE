@@ -1,4 +1,5 @@
 """Senjata Klasik: senapan dan pisau modern yang realistis. Rancangan sendiri, tanpa merek."""
+import kit
 from kit import *
 
 
@@ -182,7 +183,7 @@ def rifle():
     def bow(t, out):
         a = t * 0.42
         return (-0.108 - 0.60 * (1 - math.cos(a)) - out * math.cos(a) , -0.085 - 0.60 * math.sin(a) + out * math.sin(a) * 1.0)
-    steps = 4 if LOW else 12
+    steps = 4 if kit.LOW else 12
     front = [bow(i / steps, 0.041) for i in range(steps + 1)]
     back = [bow(i / steps, -0.041) for i in range(steps, -1, -1)]
     mag = plate(front + back, 0.044, m["tan"], 0.0045)

@@ -141,6 +141,8 @@ func _register_actions() -> void:
 
 ## Tinggi gambar 3D (piksel) tiap preset grafis.
 const LINES := {"hemat": 540, "lancar": 720, "seimbang": 1080, "tinggi": 2160}
+## Layar HP kecil dan rapat: 900 garis tetap tajam dan HP tidak cepat panas.
+const LINES_PHONE := {"hemat": 540, "lancar": 720, "seimbang": 900, "tinggi": 1080}
 
 var environment: Environment
 var render        # render_view.gd: gambar 3D beresolusi terbatas
@@ -2296,7 +2298,6 @@ func _hud_info(delta: float) -> Dictionary:
 		var weapon := MatchSim.held(me)
 		panel["title"] = info.get("wave", "")
 		panel["weapon"] = Txt.weapon(weapon)
-		panel["melee"] = me["slot"] == "knife"
 		panel["tier_no"] = me.get("tier", 0)
 		panel["slot"] = me["slot"]
 		panel["arsenal"] = me["arsenal"]
@@ -2479,12 +2480,12 @@ func apply_settings() -> void:
 	hud.lobby.reduce_motion = s["reduce_flashes"]
 	if get_tree().current_scene == self:
 		get_window().content_scale_factor = s["ui_scale"]
-		Engine.max_fps = 60 if s["preset"] == "lancar" or not OS.has_feature("mobile") else 30
+		Engine.max_fps = 60
 	arena.set_detail(s["preset"] == "hemat")
 	fx.low = s["preset"] == "hemat"
 	hud.lobby.stage.set_quality(s["preset"])
 	environment.glow_enabled = s["preset"] == "tinggi"
-	render.configure(LINES[s["preset"]], not fx.low, s["preset"] == "tinggi", not fx.low)
+	render.configure((LINES_PHONE if OS.has_feature("mobile") else LINES)[s["preset"]], not fx.low, s["preset"] == "tinggi", not fx.low)
 	fx.reduce_flashes = s["reduce_flashes"]
 	hud.update_safe_area()
 

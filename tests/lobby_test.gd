@@ -38,6 +38,38 @@ func primary() -> Button:
 
 
 ## Model dari Blender: lengkap, satu bahan, dan tetap dalam batas segitiga.
+## Tombol sentuh tidak boleh digambar ulang bila tidak ada yang berubah (penyebab lag di HP).
+func _touch_redraw() -> void:
+	var t = preload("res://scripts/ui/touch.gd").new()
+	root.add_child(t)
+	t.safe = Rect2(0, 0, 1280, 720)
+	t.enabled = true
+	var draws := [0]
+	t.draw.connect(func(): draws[0] += 1)
+	for i in 5:
+		t.refresh()
+		await process_frame
+	var before: int = draws[0]
+	for i in 10:
+		t.refresh()
+		await process_frame
+	check(draws[0] == before, "tombol sentuh diam tidak digambar ulang")
+	var knob: Vector2 = t._knob.position
+	t._down(0, t.center_of("stick") + Vector2(40, 0))
+	t.refresh()
+	check(t._knob.position.x > knob.x and t.move_vector.x > 0.0, "kenop stik mengikuti jari")
+	t._up(0)
+	t.refresh()
+	check(t._knob.position.is_equal_approx(knob), "kenop stik kembali ke tengah")
+	before = draws[0]
+	t.glowing = {"menu": true}
+	t.refresh()
+	await process_frame
+	await process_frame
+	check(draws[0] > before, "tombol digambar ulang saat menyala")
+	t.queue_free()
+
+
 func _weapon_models() -> void:
 	for family in ["classic", "sea", "arcane"]:
 		for slot in ["pistol", "shotgun", "rifle", "minigun", "knife"]:
@@ -47,14 +79,16 @@ func _weapon_models() -> void:
 			var many := full.surface_get_array_index_len(0) / 3
 			var few := arena.surface_get_array_index_len(0) / 3
 			check(full.get_surface_count() == 1 and arena.get_surface_count() == 1, "model %s satu bahan" % id)
-			check(many <= 36000 and few <= 2000, "model %s ringan (%d dan %d segitiga)" % [id, many, few])
+			check(many <= 43000 and few <= 1700, "model %s ringan (%d dan %d segitiga)" % [id, many, few])
 			var a := full.get_aabb()
 			var b := arena.get_aabb()
-			check(a.position.distance_to(b.position) < 0.07 and a.end.distance_to(b.end) < 0.07, "model arena %s seukuran model lobby" % id)
+			check(a.position.distance_to(b.position) < 0.1 and a.end.distance_to(b.end) < 0.1, "model arena %s seukuran model lobby" % id)
+			check(preload("res://scripts/ui/ui_kit.gd").gun_art(id).get_reference_count() > 1, "siluet %s ada dan tetap dipegang" % id)
 
 
 func _run() -> void:
 	_weapon_models()
+	await _touch_redraw()
 	for suffix in ["", ".bak", ".tmp"]:
 		DirAccess.remove_absolute("user://lobby_profile.json" + suffix)
 	game = load("res://scenes/Main.tscn").instantiate()

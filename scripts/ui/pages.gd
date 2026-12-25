@@ -134,11 +134,8 @@ class Weapons extends Control:
 			return                 # terlalu sempit: nama kelas lebih penting
 		var color := Color.WHITE if on else Color(1, 1, 1, 0.55)
 		var room := b.size.x * 0.36
-		if slot == "knife":
-			UI.icon(b, "knife", Vector2(b.size.x - room * 0.5 - 8, b.size.y * 0.4), minf(18.0, b.size.y * 0.28), color)
-		else:
-			var s := minf(room / UI.gun_width(weapon), b.size.y / 52.0)
-			UI.gun(b, Vector2(b.size.x - UI.gun_width(weapon) * s - 12, b.size.y * 0.5 - 12.0 * s), weapon, s, color)
+		var s := minf(room / UI.gun_width(weapon), b.size.y / 52.0)
+		UI.gun(b, Vector2(b.size.x - UI.gun_width(weapon) * s - 12, b.size.y * 0.5 - 8.0 * s), weapon, s, color)
 
 	func _build_info() -> void:
 		_info = PanelContainer.new()
@@ -226,7 +223,12 @@ class Weapons extends Control:
 			thumb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			box.add_child(thumb)
 			thumb.show_model(Models3D.weapon(weapon), PI / 2)
-			thumb.look(Vector3(0, 0.15, {"pistol": 1.1, "knife": 1.75 if weapon == "arcane_knife" else 1.3, "shotgun": 1.9, "rifle": 2.0, "minigun": 2.1}[slot]), Vector3(0, -0.03, 0), 21.0)
+			# Kamera mundur untuk model yang tinggi, supaya tidak terpotong tepi kartu.
+			var body := Models3D.weapon_mesh(weapon).get_aabb()
+			var away: float = {"pistol": 1.1, "knife": 1.75 if weapon == "arcane_knife" else 1.3, "shotgun": 1.9, "rifle": 2.0, "minigun": 2.1}[slot]
+			away = maxf(away, body.size.y * 3.1)
+			var middle := body.get_center().y
+			thumb.look(Vector3(0, middle + 0.12, away), Vector3(0, middle, 0), 21.0)
 			thumb.freeze()
 			var tag := UI.text(box, "", 15, WHITE, true)
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

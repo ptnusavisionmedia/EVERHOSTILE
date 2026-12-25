@@ -145,7 +145,8 @@ func _spot_transform(id: String) -> Transform3D:
 
 
 func set_quality(preset: String) -> void:
-	_key.shadow_enabled = preset in ["seimbang", "tinggi"]
+	# Bayangan menggambar seluruh ruang dua kali; di HP hanya untuk preset Tinggi.
+	_key.shadow_enabled = preset == "tinggi" or (preset == "seimbang" and not OS.has_feature("mobile"))
 	viewport.msaa_3d = Viewport.MSAA_4X if preset == "tinggi" else Viewport.MSAA_DISABLED
 	(material as ShaderMaterial).set_shader_parameter("smooth_edges", 0.0 if preset == "hemat" else 1.0)
 
@@ -437,6 +438,10 @@ func show_weapon(id: String) -> void:
 		child.queue_free()
 	var model := Models3D.weapon(id)
 	model.scale = Vector3.ONE * {"pistol": 3.0, "knife": 1.7 if id == "arcane_knife" else 2.4, "shotgun": 1.7, "rifle": 1.6, "minigun": 1.6}[Cfg.kind(id)]
+	# Model yang tinggi dikecilkan dan ditengahkan supaya tidak terpotong.
+	var box := Models3D.weapon_mesh(id).get_aabb()
+	model.scale *= minf(1.0, 1.4 / (box.size.y * model.scale.y))
+	model.position.y -= box.get_center().y * model.scale.y
 	_weapon_pivot.add_child(model)
 	_weapon_yaw = PI / 2 - 0.22
 	_weapon_pop = 0.0 if reduce_motion else 1.0

@@ -48,6 +48,7 @@ var _tween: Tween
 var _primary_action := "ready"
 var _primary_style := ""
 var _locked := false
+var _shades: Array = []
 var _notice := ""
 
 
@@ -231,6 +232,7 @@ func _shade(from: Vector2, to: Vector2, strength: float) -> void:
 		rect.anchor_top = minf(from.y, to.y)
 		rect.anchor_bottom = maxf(from.y, to.y)
 	add_child(rect)
+	_shades.append(rect)
 
 
 func _on_drag(event: InputEvent) -> void:
@@ -240,7 +242,7 @@ func _on_drag(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
-		stage.shift_px = (size.x * 0.5) - (_pager.global_position.x - global_position.x + _pager.size.x * 0.5)
+		stage.shift_px = (stage.global_position.x + stage.size.x * 0.5) - (_pager.global_position.x + _pager.size.x * 0.5)
 
 
 func _label(parent: Node, id: String, text: String, font: int, color: Color, wrap := false) -> Label:
@@ -361,6 +363,15 @@ func show_page(id: String, instant := false) -> void:
 
 
 ## Ukuran ulang untuk layar pendek atau sempit.
+## Latar ruang tetap memenuhi layar, juga di belakang lubang kamera HP.
+func bleed(left: float, top: float, right: float, bottom: float) -> void:
+	for node in [stage] + _shades:
+		node.offset_left = -left
+		node.offset_top = -top
+		node.offset_right = right
+		node.offset_bottom = bottom
+
+
 func _relayout() -> void:
 	var compact := size.y < 640.0 or size.x < 1100.0
 	var side := 14 if compact else 30

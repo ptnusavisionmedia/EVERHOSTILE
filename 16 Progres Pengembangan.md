@@ -1,9 +1,9 @@
 # 16 — Progres pengembangan EVERHOSTILE
 
 > [!info] Ringkasan per 25 Desember 2026
-> Game **bisa dimainkan di PC** (F5 dan build Windows). Solo lengkap dan co-op LAN lulus tes otomatis. **APK Android belum ada** (ditunda, JDK dan Android SDK belum dipasang). Belum ada playtest manusia yang dicatat.
+> Game **bisa dimainkan di PC** (F5 dan build Windows) dan **di HP Android** (APK 0.3.0, terpasang di Galaxy A53 5G). Solo lengkap dan co-op LAN lulus tes otomatis di PC. Belum ada playtest manusia yang dicatat.
 
-Versi: 0.2.0 • Godot 4.8 stable • GDScript • renderer Compatibility
+Versi: 0.3.0 • Godot 4.8 stable • GDScript • renderer Compatibility
 Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemakaman]]
 
 ![[01_solo.png]]
@@ -13,7 +13,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Bagian | Keadaan |
 |---|---|
 | Jenis game | Survival melawan iblis tanpa akhir, tampilan atas 2.5D (awalnya dirancang sebagai FPS zombie) |
-| Platform | Windows bisa dimainkan; Android belum dibuat |
+| Platform | Windows bisa dimainkan; APK Android jadi dan jalan di Galaxy A53 5G |
 | Mode | Solo (offline) dan co-op LAN 2–8 pemain |
 | Peta | 1 peta: pemakaman malam ([[17 Peta Pemakaman]]) |
 | Senjata | 15 senjata: Klasik, Laut, dan Arkana, masing-masing 4 tahap dan 1 senjata cadangan |
@@ -31,13 +31,13 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 
 | Tahap | Isi | Status | Yang masih kurang |
 |---|---|---|---|
-| M0 Fondasi | proyek, kamera, karakter, input sentuh, setelan | Teruji di PC | APK di HP |
-| M1 Lobby | lobby 3D satu layar | Teruji di PC | uji di HP |
+| M0 Fondasi | proyek, kamera, karakter, input sentuh, setelan | Teruji di PC, terbuka di HP | sentuhan jari sungguhan |
+| M1 Lobby | lobby 3D satu layar | Teruji di PC, FPS diukur di HP | - |
 | M2 Solo lengkap | iblis, senjata, wave, kalah, reset | Teruji otomatis | playtest manusia |
 | M3 Variasi | latihan, 5 senjata, upgrade, gerbang, 4 jenis iblis | Selesai ditulis | kelima senjata sudah ditembakkan dan difoto di arena; belum dimainkan manusia |
 | M4 LAN | host, join, sinkronisasi, revive, penonton, putus | Teruji 2–4 proses di 1 komputer | 2 perangkat, 8 pemain sungguhan |
 | M5 Presentasi | model, peta, audio, setelan, rekor, editor sentuh | Versi dasar | animasi lebih halus, ikon, getaran |
-| M6 Kandidat rilis | profil performa, ekspor | Ekspor Windows jadi | ekspor Android, profil di HP |
+| M6 Kandidat rilis | profil performa, ekspor | Ekspor Windows dan APK jadi | waktu buka di HP, HP lain |
 
 ## 2. Fitur yang sudah ada
 
@@ -1196,9 +1196,72 @@ blender -b --factory-startup -P tools/blender/build_weapons.py -- <folder keluar
 godot --headless --path . -s tools/import_weapons.gd -- <folder keluaran>
 ```
 
-Batasan: siluet senjata di HUD masih gambar lama. Belum dicoba di HP.
+Batasan: belum dicoba di HP. Bentuk Laut dan Arkana di bagian ini sudah diganti oleh bagian berikutnya.
 
 Gambar: `docs/screenshots/40_model_senjata_blender.png`, `41_gudang_model_baru.png`.
+
+### Desain baru 10 senjata fantasi (25 Des 2026)
+
+Atas permintaan, semua senjata Laut dan Arkana didesain ulang dari nol dan tidak mengikuti bentuk lama. Nama, skill, damage, dan laju tembak tetap.
+
+| Senjata | Desain baru |
+|---|---|
+| Duri Karang | kuda laut naga: moncong jadi laras, ekor jadi gagang |
+| Kerang Badai | kelomang raksasa dengan capit yang menggigit bola badai |
+| Tombak Leviathan | dua ular laut melilit satu tombak |
+| Pusaran Kraken | tentakel jadi laras, pusaran air di tengah, mata raksasa, jangkar |
+| Belati Hiu | tulang punggung dan gigi hiu |
+| Tongkat Petir | inti badai melayang dalam cincin pecah, bilah berbentuk kilat, gagang terputus-putus |
+| Naga Api | hydra magma berkepala tiga |
+| Busur Silang Es | tengkorak rusa iblis, tanduk esnya jadi busur |
+| Meriam Arwah | orgel katedral gotik dengan arwah, menara, dan lonceng retak |
+| Pedang Bulan | bilah gerhana pecah yang melayang, dengan bulan berkawah |
+
+- [x] Versi lobby maksimal 42 ribu segitiga, versi arena maksimal 1.600.
+- [x] Siluet di HUD, tombol sentuh, dan daftar senjata kini dibuat dari model 3D, termasuk senjata jarak dekat.
+- [x] Model yang tinggi otomatis dikecilkan di halaman Senjata supaya tidak terpotong.
+
+| Ukuran, layar penuh, sekitar 60 iblis | Model sebelumnya | Desain baru |
+|---|---|---|
+| FPS dengan pistol | 49 dan 50 | 49 dan 54 |
+| FPS dengan minigun | 47 dan 47 | 46 dan 52 |
+| FPS halaman Senjata | 68–70 | 60–68 |
+
+Setelah membuat ulang model, buat ulang siluetnya: `python tools/make_silhouettes.py <folder keluaran>`.
+
+Berkas model kini 8,6 MB. Sudah tampil benar di HP.
+
+Gambar: `docs/screenshots/40_model_senjata_blender.png`, `41_gudang_model_baru.png`.
+
+### Optimasi dan APK untuk HP (25 Des 2026)
+
+Atas permintaan, game dioptimasi untuk HP lalu dipasang di Galaxy A53 5G (Android 16, Mali-G68). Ini pertama kalinya game diukur di HP.
+
+| Penyebab lag | Perbaikan |
+|---|---|
+| Preset Hemat dan Seimbang dikunci 30 FPS di HP | semua preset sampai 60 FPS |
+| Tombol sentuh digambar ulang dari nol tiap frame | hanya digambar ulang bila isinya berubah; kenop stik tinggal digeser |
+| Gerak iblis ikut mencari lantai | mode gerak melayang, karena lantainya datar |
+| Bayangan lobby menggambar ruang dua kali | di HP hanya untuk preset Tinggi |
+
+| Ukuran di HP, preset Seimbang | Sebelum | Sesudah |
+|---|---|---|
+| 64 iblis, tanpa batas FPS, 1080 garis | 45 (build debug) | 87 (build rilis) |
+| Arena kosong, keduanya build rilis | 44 (940 garis) | 91 (1080 garis) |
+| Menembak sekitar 70 detik, batas 60 FPS | - | 57–60 |
+| Halaman lobby, tanpa batas FPS | - | 73–98 |
+
+- Tinggi gambar 3D di HP: Hemat 540, Lancar 720, Seimbang 900, Tinggi 1080. Resolusi turun sendiri bila HP kewalahan.
+- Strip abu-abu di samping lubang kamera hilang, dan gambar senjata di kartu tidak terpotong lagi.
+- Tes baru memastikan tombol sentuh yang diam tidak digambar ulang.
+
+Masih kurang:
+- [ ] Waktu buka lama: 9 detik setelah dibuka masih di logo Godot. Penyebabnya belum dicari
+- [ ] Belum dimainkan dengan jari sungguhan, dan LAN antar-HP belum dicoba
+- [ ] Baru diukur di satu HP. Suhu baterai naik dari 36 ke 40 °C selama rangkaian pengukuran
+- [ ] APK memakai kunci debug: cukup untuk dipasang langsung, tidak untuk Play Store
+
+APK: `../build/android/EVERHOSTILE.apk` (78 MB). Gambar: `docs/screenshots/42_senjata_di_hp.png`.
 
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
@@ -1219,7 +1282,7 @@ Dijalankan ulang 25 Desember di Godot 4.8, kecuali uji tahan dan build Windows y
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
 | Skill (`tests/skill_test.gd`) | 147 / 147 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
-| Lobby (`tests/lobby_test.gd`) | 46 / 46 lulus, termasuk beli dan pakai senjata |
+| Lobby (`tests/lobby_test.gd`) | 110 / 110 lulus, termasuk beli dan pakai senjata, model, siluet, dan tombol sentuh |
 | LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri. Client juga melihat skill host |
 | Lobby LAN 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
@@ -1340,6 +1403,8 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, game dioptimasi untuk HP dan APK 0.3.0 dipasang di Galaxy A53 5G. Penyebab lag utama: kunci 30 FPS dan tombol sentuh yang digambar ulang tiap frame. Tempur kini 57–60 FPS. Waktu buka masih lama
+- **25 Des 2026** — Atas permintaan, 10 senjata fantasi didesain ulang dari nol dengan bentuk yang jauh lebih liar. Siluet senjata di HUD kini dibuat dari model 3D. FPS tempur tidak turun, halaman Senjata sedikit lebih berat (60–68 FPS). Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, 15 model senjata dibuat ulang di Blender: Klasik lebih realistis, Laut dan Arkana lebih fantasi, masing-masing dengan versi ringan untuk arena. FPS tempur hampir sama. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, iblis dipelankan sekitar 30% dan HP-nya dikecilkan 40–50%
 - **25 Des 2026** — Atas permintaan, peluru kini berbelok mengejar iblis dan auto aim menembak sampai 75 m, juga ke iblis di luar layar dan di balik bangunan lewat jalur memutar. `PROTOCOL` naik ke 9. Wave awal jadi lebih mudah

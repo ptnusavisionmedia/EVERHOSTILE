@@ -17,7 +17,7 @@ for name in ("classic", "sea", "arcane"):
     except ModuleNotFoundError as e:
         if e.name != name:
             raise
-HIGH, ARENA = 34000, 1500
+HIGH, ARENA = 42000, 1600
 
 args = sys.argv[sys.argv.index("--") + 1:]
 for wid in args[1:] or BUILD:

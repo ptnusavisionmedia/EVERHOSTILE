@@ -113,8 +113,10 @@ Preset "Windows" dan "Android" ada di `export_presets.cfg`. Pasang export templa
 Untuk APK diperlukan JDK 17 dan Android SDK, lalu path keduanya diisi di Editor Settings → Export → Android:
 
 ```powershell
-godot --headless --path . --export-debug Android ../build/android/EVERHOSTILE-debug.apk
+godot --headless --path . --export-release Android ../build/android/EVERHOSTILE.apk
 ```
+
+Godot 4.8 meminta build-tools 36.1.0, platform android-36, dan cmdline-tools. Ekspor rilis juga butuh kunci tanda tangan lewat `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, dan `_PASSWORD`.
 
 Nama paket `id.contoh.everhostile` masih contoh. Ganti sebelum rilis.
 
@@ -183,7 +185,7 @@ godot --headless --path . --import
 
 ## Batasan saat ini
 
-- **APK belum dibuat** dan belum ada tes di HP: komputer ini belum punya JDK dan Android SDK.
+- APK baru dicoba di satu HP (Galaxy A53 5G). Waktu bukanya masih lama.
 - Multi-sentuh belum diuji dengan jari sungguhan.
 - LAN baru diuji 2 proses di satu komputer, belum dua perangkat, 4 atau 8 pemain.
 - Belum dimainkan manusia: rasa bermain dan keseimbangan belum dinilai.

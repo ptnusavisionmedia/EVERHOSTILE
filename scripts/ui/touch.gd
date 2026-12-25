@@ -51,11 +51,45 @@ var _fingers := {}                   # id -> peran
 var _stick_center := Vector2.ZERO
 var _sprint_hold := 0.0
 var _held := {}
+var _knob: Control                   # kenop stik: digeser, tidak digambar ulang
+var _seen := 0
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_knob = Control.new()
+	_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_knob.draw.connect(_draw_knob)
+	add_child(_knob)
+
+
+## Dipanggil tiap frame. Menggambar ulang semua tombol memakan sekitar 7 ms di HP,
+## jadi hanya dilakukan bila ada yang benar-benar berubah.
+func refresh() -> void:
+	var now := hash([enabled, blocked, editing, shown, glowing, labels, arsenal, _held, layout, opacity, left_handed, floating_stick,
+		size_scale, safe, get_viewport_rect().size, Txt.lang, _stick_at()])
+	if now != _seen:
+		_seen = now
+		queue_redraw()
+		_knob.queue_redraw()
+	_place_knob()
+
+
+func _stick_at() -> Vector2:
+	return _stick_center if floating_stick and _fingers.values().has("stick") else center_of("stick")
+
+
+func _place_knob() -> void:
+	_knob.visible = enabled and not blocked and (shown.get("stick", false) or editing)
+	_knob.position = _stick_at() + move_vector * radius_of("stick") * 0.7
+
+
+func _draw_knob() -> void:
+	var r := radius_of("stick")
+	_knob.draw_circle(Vector2.ZERO, r * 0.36, Color(1.0, 0.68, 0.22, opacity), true, -1.0, true)
+	_knob.draw_circle(Vector2.ZERO, r * 0.26, Color(1.0, 0.80, 0.42, opacity), true, -1.0, true)
+
 
 
 func dp() -> float:
@@ -164,7 +198,7 @@ func _update_stick(pos: Vector2) -> void:
 	v = v.limit_length(1.0)
 	var length := v.length()
 	move_vector = Vector2.ZERO if length < 0.12 else v.normalized() * ((length - 0.12) / 0.88)
-	queue_redraw()
+	_place_knob()
 
 
 func _drag(id: int, pos: Vector2) -> void:
@@ -224,15 +258,11 @@ func _draw() -> void:
 		var c := center_of(id)
 		var r := radius_of(id)
 		if id == "stick":
-			if floating_stick and _fingers.values().has("stick"):
-				c = _stick_center
+			c = _stick_at()
 			draw_circle(c, r, Color(0.035, 0.045, 0.065, opacity * 0.55), true, -1.0, true)
 			draw_arc(c, r, 0, TAU, 56, Color(1, 1, 1, opacity * 0.35), 2.0, true)
 			for i in 4:
 				draw_arc(c, r * 0.86, i * PI / 2 - 0.22, i * PI / 2 + 0.22, 8, Color(1.0, 0.68, 0.22, opacity), 3.0, true)
-			var knob := c + move_vector * r * 0.7
-			draw_circle(knob, r * 0.36, Color(1.0, 0.68, 0.22, opacity), true, -1.0, true)
-			draw_circle(knob, r * 0.26, Color(1.0, 0.80, 0.42, opacity), true, -1.0, true)
 			continue
 		var active: bool = held(id)
 		var main: bool = id.begins_with("fire")
@@ -245,7 +275,7 @@ func _draw() -> void:
 		match id:
 			"pistol":
 				UI.gun(self, at - Vector2(20, 11) * r / 38.0, arsenal[id], r / 38.0, ink)
-			"shotgun", "rifle", "minigun":
+			"knife", "shotgun", "rifle", "minigun":
 				UI.gun(self, at - Vector2(43, 8) * r / 72.0, arsenal[id], r / 72.0, ink)
 			"spec_prev", "spec_next":
 				UI.icon(self, id, c, r * 0.5, ink)
