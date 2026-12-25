@@ -8,6 +8,7 @@ var viewport: SubViewport
 var pivot: Node3D
 var camera: Camera3D
 var reduce_motion := false
+var still := false          # gambar diam: digambar sekali, diulang bila ukuran berubah
 
 var _base_yaw := 0.0
 var _time := 0.0
@@ -66,6 +67,18 @@ func _init(background := Color(0, 0, 0, 0)) -> void:
 	viewport.add_child(camera)
 
 
+## Untuk gambar kecil yang tidak bergerak; tidak membebani GPU tiap frame.
+func freeze() -> void:
+	still = true
+	resized.connect(_redraw)
+	visibility_changed.connect(_redraw, CONNECT_DEFERRED)   # setelah container memulihkan modenya
+	_redraw()
+
+
+func _redraw() -> void:
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func look(from: Vector3, at: Vector3, fov := 35.0) -> void:
 	camera.fov = fov
 	camera.transform = Transform3D(Basis.looking_at(at - from), from)
@@ -98,7 +111,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or reduce_motion or _dragging:
+	if still or not is_visible_in_tree() or reduce_motion or _dragging:
 		return
 	_time += delta
 	_base_yaw += spin * delta

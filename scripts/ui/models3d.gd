@@ -1,6 +1,6 @@
 class_name Models3D
 extends RefCounted
-## Model 3D: senjata, operator, piala, sasaran. Dibuat lewat kode.
+## Model 3D: senjata dan operator. Dibuat lewat kode.
 
 const Kit := preload("res://scripts/ui/model_kit.gd")
 
@@ -299,30 +299,3 @@ static func _build_head(n: Node3D, suit: Color, gear: Material, black: Material,
 		_round(n, Vector3(0.016, 0.026, 0.12), Vector3(side * 0.128, 1.8, 0.0), black, 0.006)
 	# Kacamata pelindung di dahi helm.
 	_round(n, Vector3(0.175, 0.038, 0.025), Vector3(0, 1.812, -0.128), Kit.mat(Color("ff9a2a"), 0.08, 0.85, "", 0.15), 0.014, Vector3(0.35, 0, 0))
-
-
-static func target() -> Node3D:
-	var n := Node3D.new()
-	Build.cyl(n, 0.05, 0.8, Vector3(0, 0.4, 0), Color("555a60"))
-	_box(n, Vector3(0.66, 0.9, 0.08), Vector3(0, 1.2, 0), Color("e5e7e8"))
-	_box(n, Vector3(0.3, 0.3, 0.08), Vector3(0, 1.82, 0), Color("e5e7e8"))
-	Build.cyl(n, 0.2, 0.1, Vector3(0, 1.2, 0), Color("d93636"), Vector3(PI / 2, 0, 0))
-	Build.cyl(n, 0.08, 0.11, Vector3(0, 1.2, 0), Color("e5e7e8"), Vector3(PI / 2, 0, 0))
-	return n
-
-
-static func trophy() -> Node3D:
-	var n := Node3D.new()
-	var gold := Kit.mat(Color("d8a03a"), 0.22, 0.92)
-	var base := Kit.mat(Color("23282f"), 0.4, 0.6)
-	Kit.node(n, Kit.rbox(Vector3(0.46, 0.14, 0.46), 0.03), base, Vector3(0, 0.07, 0))
-	Kit.node(n, Kit.rbox(Vector3(0.24, 0.05, 0.012), 0.004), gold, Vector3(0, 0.07, 0.236))
-	Kit.node(n, Kit.loft([[0.14, 0.17, 0.17, 0.0], [0.18, 0.14, 0.14, 0.0], [0.23, 0.05, 0.05, 0.0], [0.3, 0.035, 0.035, 0.0], [0.34, 0.075, 0.075, 0.0],
-		[0.38, 0.045, 0.045, 0.0], [0.43, 0.12, 0.12, 0.0], [0.52, 0.2, 0.2, 0.0], [0.66, 0.235, 0.235, 0.0], [0.82, 0.27, 0.27, 0.0], [0.85, 0.285, 0.285, 0.0]], 32), gold)
-	Kit.rod(n, 0.255, 0.006, Vector3(0, 0.853, 0), Kit.mat(Color("5a4014"), 0.5, 0.8), Vector3.ZERO, 32)
-	for side in [-1.0, 1.0]:
-		var ring := TorusMesh.new()
-		ring.inner_radius = 0.105
-		ring.outer_radius = 0.135
-		Kit.node(n, ring, gold, Vector3(side * 0.27, 0.66, 0), Vector3(PI / 2, 0, 0))
-	return n

@@ -1,6 +1,6 @@
 # 16 — Progres pengembangan EVERHOSTILE
 
-> [!info] Ringkasan per 24 Desember 2026
+> [!info] Ringkasan per 25 Desember 2026
 > Game **bisa dimainkan di PC** (F5 dan build Windows). Solo lengkap dan co-op LAN lulus tes otomatis. **APK Android belum ada** (ditunda, JDK dan Android SDK belum dipasang). Belum ada playtest manusia yang dicatat.
 
 Versi: 0.2.0 • Godot 4.7.2 stable • GDScript • renderer Compatibility
@@ -22,6 +22,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
 | Peluru | menembus iblis, berhenti di tembok |
 | Tampilan | UI logam gelap, huruf Oswald (dirombak 23 Des 2026) |
+| Lobby | 4 halaman, masing-masing dengan ruang 3D sendiri |
 
 ![[14_pemakaman.png]]
 
@@ -73,12 +74,14 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - Tepi layar memerah saat terluka dan saat HP 30 ke bawah
 
 ### Lobby 3D
-- [x] Latar pemakaman malam, operator di panggung bercahaya (bisa diseret untuk memutar), rekan tim berdiri di sampingnya sampai 8 orang
+- [x] Tiap halaman punya ruang sendiri; rincian di [[#Ruang lobby per halaman (25 Des 2026)]]
+- [x] Beranda: pemakaman malam, operator di panggung bercahaya (bisa diseret untuk memutar), rekan tim berdiri di sampingnya sampai 8 orang
 - [x] Atas: logo, tab Beranda, Senjata, Latihan, Rekor, lalu nama dan rekor, bahasa, dan pengaturan
 - [x] Kanan bawah: panel tim, pilihan Solo/LAN, tombol Siap besar
-- [x] Senjata: kamera meluncur ke model 3D berputar dan batang statistik; tombol Pakai memilih senjata awal
+- [x] Senjata: gudang senjata laut dengan model 3D berputar dan batang statistik; tombol Pakai memilih senjata awal
 - [x] Karakter memegang senjata pilihan pemainnya, termasuk rekan LAN
-- [x] Latihan: jalur tembak tanpa hadiah untuk kelima senjata. Rekor: dua piala
+- [x] Latihan: lorong tembak bawah tanah tanpa hadiah untuk kelima senjata
+- [x] Rekor: aula marmer dengan piala Solo dan Co-op
 
 ![[04_weapons.png]]
 ![[05_lan_penuh.png]]
@@ -673,15 +676,97 @@ Belati Hiu selalu ada dan tidak perlu dipilih.
 - [ ] Lima tombol senjata di HP tidak terlalu rapat dan tidak salah tekan
 - [ ] Awal permainan dengan Pusaran Kraken masih seru atau terlalu mudah
 
+### Ruang lobby per halaman (25 Des 2026)
+![[04_weapons.png]]
+![[04_training.png]]
+![[04_records.png]]
+
+**Permintaan:** tiap halaman lobby punya ruang yang cocok, tidak lagi berbagi satu peta.
+
+| Halaman | Sebelum | Sesudah |
+|---|---|---|
+| Beranda | pemakaman | tetap pemakaman, karena halaman ini menampilkan peta; kapel kini pas di tengah belakang karakter |
+| Senjata | pojok lain dari pemakaman | gudang senjata laut |
+| Latihan | jendela kecil berisi jalan polos dan papan putih | lorong tembak bawah tanah satu layar penuh |
+| Rekor | pojok lain dari pemakaman | aula kejayaan |
+| Pindah halaman | kamera meluncur melewati pemakaman | gelap sebentar, lalu kamera meluncur masuk ke ruang baru |
+
+**Isi tiap ruang**
+
+| Ruang | Bangunan | Perabot | Cahaya dan gerak |
+|---|---|---|---|
+| Gudang senjata laut | dinding dan langit-langit lengkung batu, rusuk kapal dari kayu berikat perunggu, jendela bundar perunggu bermur | 2 papan pajangan berisi 6 senjata, jangkar, peti harta, koin, 3 tong, 3 peti kayu, 5 kelompok karang, rantai | pemandangan laut dengan berkas cahaya, rumput laut, batu, dan ikan; riak cahaya air; kolam bercahaya di bawah senjata; 2 lentera |
+| Lorong latihan | lorong lengkung dengan 5 rusuk batu, relung makam di kiri dan kanan, jalur papan berbingkai kuningan | rak tengkorak dan lilin, papan jarak 3,6 / 7,2 / 10,8 m, karung pasir, tong, peti, 2 boneka cadangan | 8 obor menyala, bara melayang |
+| Aula rekor | lantai marmer dua warna bergaris emas, 6 tiang marmer berkepala emas, panggung 3 tingkat | 3 jendela kaca patri bergambar trisula, karpet merah, 4 panji, 2 patung malaikat, lampu gantung, tumpukan koin | 2 anglo menyala, berkas cahaya jendela, pantulan kaca patri di lantai |
+
+**Benda baru**
+- Piala Solo: emas dengan permata biru dan puncak trisula. Piala Co-op: perak bertatah emas dengan permata jingga. Keduanya menggantikan piala polos
+- Sasaran latihan: boneka iblis kayu bertanduk dengan lingkaran sasaran di dada, menggantikan papan putih
+
+**Halaman Latihan**
+- Panel kontrol dibagi dua, atas dan bawah; di tengahnya lorong terlihat langsung
+- Senjata terlihat di depan dan tersentak saat menembak. Panah air dan percikan muncul di sasaran, dan boneka terdorong
+- Sasaran bergeser di jalurnya saat jarak diganti. Belati Hiu memakai jarak 1 m tanpa panah air
+- Angka damage, jeda tembak, dan aturan tanpa hadiah tidak berubah
+
+**Cara kerjanya**
+- `scripts/ui/rooms.gd` membangun ketiga ruang lewat kode. `tools/bake_rooms.gd` menyimpannya sebagai scene jadi di `assets/rooms` (total 2,4 MB), jadi game tinggal memuat. Tanpa langkah ini, tiap ruang butuh 0,3–0,6 detik untuk dibuat
+- Ruang dimuat di latar belakang setelah lobby tampil. Bila halaman dibuka sebelum selesai, game menunggu ruang itu dulu
+- Hanya satu ruang yang digambar. Bagian diamnya digabung menjadi satu mesh per ruang
+- Cahaya dihitung di `shaders/room.gdshader`: sampai 8 lampu per ruang, dihitung per titik sudut agar ringan
+- Kamera menggeser gambar di bidang lensa, bukan berpindah ke samping, supaya ruang tetap simetris di belakang objeknya
+- Tekstur baru: papan kayu, ubin marmer, lantai batu, dan kaca patri
+
+> [!warning] Setelah mengubah `rooms.gd`
+> Jalankan `godot --headless --path . -s tools/bake_rooms.gd`. Tanpa itu game tetap memakai ruang versi lama.
+
+**Ukuran ruang**
+
+| Ruang | Segitiga | Berkas |
+|---|---|---|
+| Gudang senjata | 117.694 | 1,1 MB |
+| Lorong latihan | 55.642 | 0,6 MB |
+| Aula rekor | 73.225 | 0,7 MB |
+
+**FPS layar penuh, preset Seimbang, PC uji**
+
+| Halaman | Sebelum | Sesudah |
+|---|---|---|
+| Beranda | 69 | 70 |
+| Senjata | 51 | 60 |
+| Latihan | 47 | 60 |
+| Rekor | 68 | 59 |
+
+Rekor turun karena ruangnya jauh lebih detail. FPS tempur 74 dan arena kosong 78, tidak terpengaruh.
+
+**Masalah yang ditemukan dan diperbaiki**
+- Halaman Senjata hanya 47 FPS: lima gambar kartu senjata digambar ulang tiap frame padahal diam. Sekarang digambar sekali, dan diulang hanya saat ukuran atau halamannya berubah
+- Membuka Latihan dulu tersendat sampai ±400 ms; sekarang paling lama ±67 ms
+- Poros jendela bundar terlalu terang di belakang senjata, jadi dihapus
+- Lorong latihan terlalu jingga; ditambah cahaya netral dari depan
+- Patung malaikat tertutup piala, jadi digeser ke samping
+- Angka di papan jarak tertutup tiangnya
+
+**Pengujian**
+- Semua tes pada bagian 3 dijalankan ulang
+- 14 pemeriksaan khusus: pindah sebelum ruang selesai dimuat, sasaran di jarak yang benar, menembak, ganti halaman cepat, dan mode "Kurangi kilatan dan animasi"
+- Difoto di 16:9, 20:9, 4:3, 1:1, dan 960 × 540, dalam dua bahasa
+- Tes alur penuh pernah gagal 1 dari 55 saat tiga tes berjalan bersamaan. Diulang tiga kali sesudahnya: selalu 55/55. Dugaan: jeda tetap 0,3 detik di tes itu terlalu pendek saat PC penuh
+
+**Yang perlu dicek**
+- [ ] FPS dan panas di HP pada tiap halaman
+- [ ] Gelap sesaat saat pindah halaman terasa enak atau mengganggu
+- [ ] Tulisan tetap mudah dibaca di atas ruang yang ramai, terutama judul Rekor
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
 - [x] Assist: minimal 20% HP target mendapat 40% nilai kill
 - [x] Cek versi, sesi penuh, host keluar → kembali ke solo
 
-## 3. Hasil pengujian terakhir (24 Des 2026)
+## 3. Hasil pengujian terakhir (25 Des 2026)
 
-Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan ulang 24 Desember setelah senjata laut, begitu juga lobby LAN 4 proses dan beban.
+Semua tes di bawah dijalankan ulang 25 Desember setelah ruang lobby baru.
 
 | Tes | Hasil |
 |---|---|
@@ -694,7 +779,7 @@ Tes aturan, alur, lobby, LAN 2 proses, uji tahan, dan build Windows dijalankan u
 | LAN 2 proses | host dan client lulus, termasuk client menerima efek tembakan |
 | Lobby LAN 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 56 iblis | p50 3,0 ms, p95 5,2 ms per langkah |
+| Beban 8 peserta, wave 30, 56 iblis | p50 3,2–3,4 ms, p95 6,6–7,1 ms per langkah. Sebelumnya p95 4,5–5,2 ms; kode pertandingan tidak berubah, penyebabnya belum dipastikan |
 | Build Windows | jalan 300 frame tanpa error skrip |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
@@ -746,7 +831,10 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/ui/lobby_screen.gd`, `pages.gd` | tampilan menu |
 | `scripts/ui/ui_kit.gd`, `glyph.gd` | sistem desain UI dan ikon |
 | `tools/make_ui.py` | membuat tekstur panel dan tombol di `assets/ui` |
-| `scripts/ui/stage3d.gd`, `view3d.gd` | latar 3D lobby |
+| `scripts/ui/stage3d.gd`, `view3d.gd` | kamera, perpindahan ruang, dan isi bergerak di lobby; gambar kecil senjata |
+| `scripts/ui/rooms.gd`, `assets/rooms/` | pembuat tiga ruang lobby dan hasil jadinya |
+| `tools/bake_rooms.gd` | menyimpan ruang lobby sebagai scene jadi |
+| `shaders/room.gdshader`, `sea_window`, `pool`, `range_bolt` | bahan ruang, laut di jendela, kolam, panah air latihan |
 | `scripts/ui/models3d.gd`, `model_kit.gd` | model operator dan alat pembentuk mesh |
 | `scripts/ui/sea_weapons.gd`, `shaders/relic*` | model dan bahan senjata laut |
 | `shaders/water_bolt.gdshader` | panah air |
@@ -774,6 +862,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Kotak kena tidak mengikuti bentuk baru (tanduk, sayap, moncong tidak bisa ditembak)
 - [ ] Muat awal game sekitar 3 detik di PC uji (membuat model)
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
+- [ ] Ruang lobby baru belum dicoba di HP; halaman Rekor 68 → 59 FPS di PC uji
 - [ ] Senjata awal bebas dipilih: tingkat kesulitan dan rekor belum disesuaikan
 - [ ] Ikon bawaan Godot; nama paket Android masih contoh `id.contoh.everhostile`
 
@@ -801,6 +890,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, tiap halaman lobby punya ruang sendiri: Senjata di gudang senjata laut, Latihan di lorong tembak bawah tanah, Rekor di aula marmer; Beranda tetap di pemakaman. Piala dan sasaran latihan diganti model baru. Belum dicoba di HP
 - **24 Des 2026** — Atas permintaan, senjata awal bisa dipilih di lobby dan semua senjata yang dimiliki bisa diganti kapan saja saat bermain (tombol 1–5, roda mouse, tombol sentuh)
 - **24 Des 2026** — Semua senjata diganti tema laut fantasy atas permintaan: model, nama, efek air, dan suara baru. Angka permainan tidak berubah. FPS tempur 74–75, sebelumnya 71–72
 - **23 Des 2026** — Atas permintaan, peluru menembus iblis dan seluruh UI dirombak: panel logam gelap, huruf Oswald, tab di atas, tombol sentuh berikon, pengaturan per bagian. Belum dicoba di HP.

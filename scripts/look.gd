@@ -8,7 +8,8 @@ const MASK := "res://assets/arena_mask.png"
 const TEX := "res://assets/tex/%s.png"
 
 ## Meter per pengulangan tekstur.
-const TILE := {"stone": 1.7, "stone_dark": 1.7, "brick": 1.7, "slate": 2.0, "bark": 1.1, "marble": 2.2, "soil": 2.2, "grass": 2.8, "cobble": 2.5}
+const TILE := {"stone": 1.7, "stone_dark": 1.7, "brick": 1.7, "slate": 2.0, "bark": 1.1, "marble": 2.2, "soil": 2.2, "grass": 2.8, "cobble": 2.5,
+	"planks": 1.5, "tiles": 1.7, "flag": 2.1}
 
 static var _mats := {}
 
@@ -32,8 +33,25 @@ static func surface(kind: String, flat_uv := false) -> ShaderMaterial:
 		m.set_shader_parameter("tile", 1.0 / float(TILE[kind]))
 		m.set_shader_parameter("flat_uv", 1.0 if flat_uv else 0.0)
 		m.set_meta("unwrap", true)
+		m.set_meta("kind", kind)
 		_mats[key] = m
 	return _mats[key]
+
+
+## Bahan ruang lobby: cahaya lampu ruang itu sendiri. kind "" = warna vertex (metal: logam).
+static func room(kind: String, setup: Dictionary, metal := false) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/room.gdshader")
+	m.set_shader_parameter("detail_map", load(TEX % "detail"))
+	if kind != "":
+		m.set_shader_parameter("tex_c", load(TEX % kind))
+		m.set_shader_parameter("tex_n", load(TEX % (kind + "_n")))
+		m.set_shader_parameter("tile", 1.0 / float(TILE[kind]))
+	m.set_shader_parameter("plain", kind == "")
+	m.set_shader_parameter("metal", 1.0 if metal else 0.0)
+	for key in setup:
+		m.set_shader_parameter(key, setup[key])
+	return m
 
 
 static func ground() -> ShaderMaterial:

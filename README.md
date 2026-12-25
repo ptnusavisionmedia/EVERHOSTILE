@@ -37,13 +37,13 @@ Khusus build debug: **F9** membunuh semua iblis yang hidup, **F10** kebal.
 |---|---|
 | Solo / LAN | pilih mode; keluar dari sesi LAN selalu meminta konfirmasi |
 | Beranda | operator di pemakaman 3D; rekan tim berdiri di sampingnya (seret untuk memutar) |
-| Senjata | kamera meluncur ke etalase: model 3D senjata dan batang statistik; tombol Pakai memilih senjata awal |
-| Latihan | jalur tembak 3D, tanpa hadiah; tahan TEMBAK |
-| Rekor | rekor Solo dan Co-op |
+| Senjata | gudang senjata laut: model 3D senjata dan batang statistik; tombol Pakai memilih senjata awal |
+| Latihan | lorong tembak bawah tanah, tanpa hadiah; tahan TEMBAK |
+| Rekor | aula piala dengan rekor Solo dan Co-op |
 | Pengaturan | bahasa, audio, grafis, kamera, kontrol sentuh, nama |
 | Tonton | muncul bila arena sedang dipakai orang lain; "Kembali ke Menu" untuk berhenti |
 
-Beranda, Senjata, Latihan dan Rekor adalah halaman yang bergeser; panel tim dan tombol Siap tetap terlihat. "Kurangi kilatan dan animasi" mematikan geseran dan putaran.
+Beranda, Senjata, Latihan dan Rekor adalah halaman yang bergeser; panel tim dan tombol Siap tetap terlihat. "Kurangi kilatan dan animasi" mematikan geseran, putaran, dan peralihan antar ruang.
 
 ## LAN
 
@@ -109,7 +109,7 @@ godot --headless --path . --export-debug Android ../build/android/EVERHOSTILE-de
 
 Nama paket `id.contoh.everhostile` masih contoh. Ganti sebelum rilis.
 
-## Membuat ulang tekstur dan cahaya
+## Membuat ulang tekstur, cahaya, dan ruang lobby
 
 Hanya perlu bila tekstur, tata letak, lentera, atau arah bulan berubah. Butuh Python dengan numpy dan Pillow untuk tekstur.
 
@@ -120,6 +120,14 @@ python tools/make_textures.py
 ```powershell
 godot --headless --path . -s tools/bake_arena.gd
 ```
+
+Setelah mengubah `scripts/ui/rooms.gd` (gudang senjata, lorong latihan, aula rekor):
+
+```powershell
+godot --headless --path . -s tools/bake_rooms.gd
+```
+
+Terakhir, impor ulang:
 
 ```powershell
 godot --headless --path . --import
@@ -137,7 +145,7 @@ godot --headless --path . --import
 | `scripts/ui/` | HUD, menu lobby, halaman dan model 3D, latihan, kontrol sentuh, toko, hasil |
 | `scenes/` | scene (geometri dibangun lewat script) |
 | `shaders/`, `assets/` | shader, tekstur, dan cahaya arena yang sudah dihitung |
-| `tools/` | pembuat tekstur dan cahaya |
+| `tools/` | pembuat tekstur, cahaya, ruang lobby, suara, dan panel UI |
 | `scripts/txt.gd` | semua teks, Indonesia dan Inggris (ganti lewat tombol ID/EN di lobby) |
 | `tests/` | tes logika, alur penuh, beban, LAN, screenshot |
 

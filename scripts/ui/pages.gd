@@ -94,6 +94,7 @@ class Weapons extends Control:
 			box.add_child(thumb)
 			thumb.show_model(Models3D.weapon(id), PI / 2)
 			thumb.look(Vector3(0, 0.15, {"pistol": 1.1, "knife": 1.3, "shotgun": 1.9, "rifle": 2.0, "minigun": 2.1}[id]), Vector3(0, -0.04, 0), 30.0)
+			thumb.freeze()
 			var tag := UI.text(box, "", 15, WHITE, true)
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			Txt.bind(tag, "weapon." + id)
@@ -164,6 +165,8 @@ class Records extends Control:
 	func _ready() -> void:
 		var title := UI.text(self, "", 36, WHITE, true)
 		Txt.bind(title, "records.title")
+		title.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.8))
+		title.add_theme_constant_override("outline_size", 10)
 		title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 		title.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		var row := HBoxContainer.new()

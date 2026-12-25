@@ -315,11 +315,9 @@ func show_page(id: String, instant := false) -> void:
 			"records":
 				made = Pages.Records.new()
 			"training":
-				# Latar kaca agar kontrol latihan terbaca di atas adegan 3D.
-				made = PanelContainer.new()
 				training = TrainingPanel.new()
-				training.setup(game)
-				made.add_child(training)
+				training.setup(game, stage)
+				made = training
 		_add_page(id, made)
 	var next: Control = pages[id]
 	if id == "records":

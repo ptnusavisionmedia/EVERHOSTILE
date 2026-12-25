@@ -1,18 +1,26 @@
 extends SubViewportContainer
-## Pemakaman malam 3D layar penuh di belakang menu: karakter tim, etalase senjata, piala.
-## Kamera meluncur antar area saat halaman berganti.
+## Adegan 3D layar penuh di belakang menu. Tiap halaman punya ruang sendiri:
+## Beranda di pemakaman, Senjata di gudang laut, Latihan di lorong tembak, Rekor di aula.
+## Hanya ruang yang sedang dibuka yang digambar.
 
 const Kit := preload("res://scripts/ui/model_kit.gd")
 const Cemetery := preload("res://scripts/cemetery_kit.gd")
+const Rooms := preload("res://scripts/ui/rooms.gd")
 
 const AMBER := Color("ffae38")
-## halaman -> [posisi kamera, titik pandang, fov]
+## halaman -> [posisi kamera, titik pandang, fov, geser gambar ke atas (bagian tinggi layar)]
 const SPOTS := {
-	"home": [Vector3(0.0, 1.55, 5.3), Vector3(0.0, 1.02, 0.0), 32.0],
-	"weapons": [Vector3(9.0, 1.62, 3.2), Vector3(9.0, 1.22, 0.0), 32.0],
-	"training": [Vector3(0.0, 2.6, 8.0), Vector3(0.0, 1.3, 0.0), 36.0],
-	"records": [Vector3(-9.0, 1.75, 4.4), Vector3(-9.0, 1.0, 0.0), 32.0],
+	"home": [Vector3(0.0, 1.55, 5.3), Vector3(0.0, 1.02, 0.0), 32.0, 0.0],
+	"weapons": [Vector3(0.0, 1.72, 3.7), Vector3(0.0, 1.36, 0.0), 40.0, 0.0],
+	"training": [Vector3(0.0, 1.62, 4.2), Vector3(0.0, 1.62, -6.0), 42.0, 0.0],
+	"records": [Vector3(0.0, 1.75, 4.9), Vector3(0.0, 1.42, 0.0), 40.0, 0.0],
 }
+const ROOMS := {"weapons": "armory", "training": "gallery", "records": "hall"}
+const FADE := 0.16
+const NEAR := 0.05
+const FAR := 120.0
+const FLOOR_Y := -0.14
+const GUN_AT := Vector3(0.36, 1.38, 3.05)
 
 var viewport: SubViewport
 var camera: Camera3D
@@ -23,6 +31,22 @@ var shift_px := 0.0           # geser gambar agar karakter di tengah area kosong
 var members := {}             # id -> {root, upper, tag, key}
 
 var _world: Node3D
+var _env: WorldEnvironment
+var _rooms := {}               # halaman -> {root, env, ...}
+var _queue := ROOMS.keys()
+var _into: Node3D              # ruang yang sedang dibangun
+var _shown := ""
+var _slide := 0.0              # sisa luncuran kamera saat masuk ruang
+var _swap: Tween
+var _range_gun: Node3D
+var _range_weapon := ""
+var _target_z := -6.6
+var _target_tilt := 0.0
+var _recoil := 0.0
+var _bolt: MeshInstance3D
+var _bolt_time := 0.0
+var _wait := 0.0
+var _splash: CPUParticles3D
 var _weapon_pivot: Node3D
 var _weapon_id := ""
 var _weapon_yaw := PI / 2
@@ -32,8 +56,6 @@ var _time := 0.0
 var _move: Tween
 var _from: Transform3D
 var _to: Transform3D
-var _from_fov := 32.0
-var _to_fov := 32.0
 var _extra := 0.0              # mundur bila tim banyak
 
 
@@ -47,15 +69,61 @@ func _init() -> void:
 	add_child(viewport)
 	_world = Node3D.new()
 	viewport.add_child(_world)
-	_build_light()
+	Rooms.prepare()
+	_env = WorldEnvironment.new()
+	_world.add_child(_env)
+	_weapon_pivot = Node3D.new()
+	_weapon_pivot.position = Vector3(0, 1.36, 0)
+	_range_gun = Node3D.new()
+	_range_gun.position = GUN_AT
+	_into = Node3D.new()
+	_world.add_child(_into)
+	_rooms["home"] = {"root": _into, "env": _build_light()}
 	_build_set()
-	_build_displays()
+	_platform(Vector3.ZERO, 0.82)
 	camera = Camera3D.new()
 	_world.add_child(camera)
 	_to = _spot_transform("home")
 	_from = _to
 	camera.transform = _to
-	camera.fov = 32.0
+	_show_room("home")
+	show_weapon("pistol")
+
+
+func _exit_tree() -> void:
+	for node in [_weapon_pivot, _range_gun]:
+		if node.get_parent() == null:
+			node.queue_free()
+
+
+## Bangun satu ruang. Dikerjakan sebentar setelah lobby tampil supaya pindah halaman tidak tersendat.
+func _build_room(id: String) -> void:
+	if _rooms.has(id):
+		return
+	_queue.erase(id)
+	var made: Dictionary
+	match id:
+		"weapons":
+			made = Rooms.open(ROOMS[id])
+			made["root"].add_child(_weapon_pivot)
+		"training":
+			made = Rooms.open(ROOMS[id])
+			made["root"].add_child(_range_gun)
+			_build_shot(made["root"])
+		"records":
+			made = Rooms.open(ROOMS[id])
+			_trophies = made["cups"]
+	made["root"].visible = false
+	_world.add_child(made["root"])
+	_rooms[id] = made
+
+
+func _show_room(id: String) -> void:
+	_build_room(id)
+	_shown = id
+	for other in _rooms:
+		_rooms[other]["root"].visible = other == id
+	_env.environment = _rooms[id]["env"]
 
 
 func _spot_transform(id: String) -> Transform3D:
@@ -72,8 +140,7 @@ func set_shadows(value: bool) -> void:
 
 # --- Adegan -----------------------------------------------------------------
 
-func _build_light() -> void:
-	var env := WorldEnvironment.new()
+func _build_light() -> Environment:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color("0d1530")
@@ -96,8 +163,6 @@ func _build_light() -> void:
 	e.fog_light_color = Color("1c2748")
 	e.fog_depth_begin = 9.0
 	e.fog_depth_end = 34.0
-	env.environment = e
-	_world.add_child(env)
 	var key := DirectionalLight3D.new()
 	key.rotation = Vector3(-0.75, 0.5, 0)
 	key.light_color = Color("cdd8ff")
@@ -105,21 +170,21 @@ func _build_light() -> void:
 	key.shadow_enabled = true
 	_key = key
 	key.directional_shadow_max_distance = 25.0
-	_world.add_child(key)
+	_into.add_child(key)
 	var rim := DirectionalLight3D.new()
 	rim.rotation = Vector3(-0.35, -2.4, 0)
 	rim.light_color = Color("ff9a45")
 	rim.light_energy = 1.1
-	_world.add_child(rim)
-	for data in [[Vector3(0, 4.2, 1.6), Color("fff0d8"), 5.0, 0.0], [Vector3(9, 3.6, 1.4), Color("fff0d8"), 4.0, 9.0], [Vector3(-9, 3.8, 1.8), Color("ffd9a0"), 4.0, -9.0]]:
-		var light := SpotLight3D.new()
-		light.position = data[0]
-		light.light_color = data[1]
-		light.light_energy = data[2]
-		light.spot_range = 8.0
-		light.spot_angle = 30.0
-		_world.add_child(light)
-		light.transform = light.transform.looking_at(Vector3(data[3], 0.6, 0), Vector3.UP)
+	_into.add_child(rim)
+	var light := SpotLight3D.new()
+	light.position = Vector3(0, 4.2, 1.6)
+	light.light_color = Color("fff0d8")
+	light.light_energy = 5.0
+	light.spot_range = 8.0
+	light.spot_angle = 30.0
+	_into.add_child(light)
+	light.transform = light.transform.looking_at(Vector3(0, 0.6, 0), Vector3.UP)
+	return e
 
 
 func _add(mesh: Mesh, pos := Vector3.ZERO, yaw := 0.0, scale := 1.0) -> void:
@@ -130,7 +195,7 @@ func _add(mesh: Mesh, pos := Vector3.ZERO, yaw := 0.0, scale := 1.0) -> void:
 	node.scale = Vector3.ONE * scale
 	# Latar tidak menerima bayangan, jadi hanya karakter dan panggung yang menggambarnya.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_world.add_child(node)
+	_into.add_child(node)
 
 
 ## Latar pemakaman: kapel, mausoleum, kubah makam, pagar, nisan, pohon mati.
@@ -199,7 +264,7 @@ func _build_set() -> void:
 	var disc := MeshInstance3D.new()
 	disc.mesh = moon
 	disc.position = Vector3(-11.0, 8.6, -30.0)
-	_world.add_child(disc)
+	_into.add_child(disc)
 	(disc.mesh.material as StandardMaterial3D).disable_fog = true
 	_build_effects()
 
@@ -227,7 +292,7 @@ func _build_effects() -> void:
 	flies.initial_velocity_max = 0.22
 	flies.scale_amount_min = 0.4
 	flies.scale_amount_max = 1.3
-	_world.add_child(flies)
+	_into.add_child(flies)
 
 
 static func _box(p: Node3D, size: Vector3, pos: Vector3, material: Material, rot := Vector3.ZERO) -> void:
@@ -258,25 +323,40 @@ func _platform(at: Vector3, radius: float) -> void:
 	mi.mesh = Kit.bake(n)
 	mi.position = at
 	n.free()
-	_world.add_child(mi)
+	_into.add_child(mi)
 
 
-func _build_displays() -> void:
-	_platform(Vector3.ZERO, 0.82)
-	# Etalase senjata.
-	_platform(Vector3(9, 0, 0), 0.9)
-	_weapon_pivot = Node3D.new()
-	_weapon_pivot.position = Vector3(9, 1.22, 0)
-	_world.add_child(_weapon_pivot)
-	# Piala Solo dan Co-op.
-	for x in [-9.75, -8.25]:
-		_platform(Vector3(x, 0, 0), 0.55)
-		var cup := Models3D.trophy()
-		cup.position = Vector3(x, 0.06, 0)
-		cup.scale = Vector3.ONE * 1.15
-		_world.add_child(cup)
-		_trophies.append(cup)
-	show_weapon("pistol")
+## Panah air dan percikan untuk halaman Latihan.
+func _build_shot(root: Node3D) -> void:
+	var strip := QuadMesh.new()
+	strip.size = Vector2(1, 1)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/range_bolt.gdshader")
+	strip.material = m
+	_bolt = MeshInstance3D.new()
+	_bolt.mesh = strip
+	_bolt.visible = false
+	root.add_child(_bolt)
+	var drop := SphereMesh.new()
+	drop.radius = 0.02
+	drop.height = 0.04
+	drop.radial_segments = 5
+	drop.rings = 3
+	drop.material = Kit.mat(Color("7fe9ff"), 0.4, 0.0, "", 1.2)
+	_splash = CPUParticles3D.new()
+	_splash.mesh = drop
+	_splash.amount = 18
+	_splash.lifetime = 0.45
+	_splash.one_shot = true
+	_splash.explosiveness = 1.0
+	_splash.emitting = false
+	_splash.direction = Vector3(0, 0.5, 1)
+	_splash.spread = 60.0
+	_splash.initial_velocity_min = 1.0
+	_splash.initial_velocity_max = 2.8
+	_splash.scale_amount_min = 0.5
+	_splash.scale_amount_max = 1.4
+	root.add_child(_splash)
 
 
 # --- Isi yang berubah ---------------------------------------------------------
@@ -292,6 +372,39 @@ func show_weapon(id: String) -> void:
 	model.scale = Vector3.ONE * {"pistol": 2.4, "knife": 1.9, "shotgun": 1.25, "rifle": 1.2, "minigun": 1.2}[id]
 	_weapon_pivot.add_child(model)
 	_weapon_yaw = PI / 2 - 0.3
+
+
+## Halaman Latihan: senjata di tangan dan jarak sasaran.
+func set_range(id: String, distance: float) -> void:
+	_target_z = 0.6 - distance
+	if id == _range_weapon:
+		return
+	_range_weapon = id
+	for child in _range_gun.get_children():
+		_range_gun.remove_child(child)
+		child.queue_free()
+	var model := Models3D.weapon(id)
+	model.scale = Vector3.ONE * {"pistol": 0.8, "knife": 0.8, "shotgun": 0.6, "rifle": 0.56, "minigun": 0.56}[id]
+	_range_gun.add_child(model)
+	_recoil = 0.0
+
+
+func range_shot() -> void:
+	_recoil = 1.0
+	_target_tilt = 0.2
+	var hit := Vector3(0, FLOOR_Y + 1.29, _target_z + 0.09)
+	if _splash == null:
+		return
+	_splash.position = hit
+	_splash.restart()
+	if _range_weapon == "knife":
+		return
+	var from := GUN_AT + Vector3(-0.05, 0.05, -0.45)
+	var along := hit - from
+	var side := along.cross((from + hit) * 0.5 - camera.position).normalized()
+	_bolt.transform = Transform3D(Basis(side * (0.10 if _range_weapon != "shotgun" else 0.2), along, side.cross(along).normalized()), (from + hit) * 0.5)
+	_bolt.visible = true
+	_bolt_time = 0.06
 
 
 ## list: [{id, name, ok, me}] ; diri sendiri di tengah, rekan di kiri dan kanan.
@@ -349,7 +462,7 @@ func _suit(id: int) -> Color:
 
 func _make_member(id: int, weapon: String) -> Dictionary:
 	var root := Node3D.new()
-	_world.add_child(root)
+	_rooms["home"]["root"].add_child(root)
 	var parts := Models3D.operator_parts(_suit(id))
 	var lower := MeshInstance3D.new()
 	lower.mesh = parts[0]
@@ -382,23 +495,42 @@ func _arm(m: Dictionary, id: int) -> void:
 # --- Kamera dan animasi -------------------------------------------------------
 
 func go(id: String, instant := false) -> void:
+	var back := SPOTS.keys().find(id) < SPOTS.keys().find(spot)
 	spot = id
 	if _move and _move.is_running():
 		_move.kill()
-	_from = camera.transform
-	_from_fov = camera.fov
-	_to = _spot_transform(id)
-	_to_fov = SPOTS[id][2]
+	if _swap and _swap.is_running():
+		_swap.kill()
 	if instant or reduce_motion or not is_inside_tree():
-		_blend(1.0)
+		_enter(0.0)
+		self_modulate = Color.WHITE
 		return
-	_move = create_tween()
-	_move.tween_method(_blend, 0.0, 1.0, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if _shown == id:
+		# Masih di ruang yang sama: kamera menyesuaikan jarak.
+		_from = camera.transform
+		_to = _spot_transform(id)
+		_move = create_tween()
+		_move.tween_method(_blend, 0.0, 1.0, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		_swap = create_tween()
+		_swap.tween_property(self, "self_modulate", Color.WHITE, FADE)
+		return
+	# Pindah ruang: gelap sebentar, lalu kamera meluncur masuk searah geseran halaman.
+	_swap = create_tween()
+	_swap.tween_property(self, "self_modulate", Color.BLACK, FADE * self_modulate.r)
+	_swap.tween_callback(_enter.bind(-0.9 if back else 0.9))
+	_swap.tween_property(self, "self_modulate", Color.WHITE, 0.3)
+	_swap.parallel().tween_property(self, "_slide", 0.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _enter(slide: float) -> void:
+	_show_room(spot)
+	_to = _spot_transform(spot)
+	camera.transform = _to
+	_slide = slide
 
 
 func _blend(t: float) -> void:
 	camera.transform = _from.interpolate_with(_to, t)
-	camera.fov = lerpf(_from_fov, _to_fov, t)
 
 
 ## Seret untuk memutar karakter atau senjata.
@@ -412,16 +544,25 @@ func drag(relative: float) -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	# Geser gambar mendatar (piksel layar -> satuan dunia pada jarak fokus).
-	var dist: float = camera.position.distance_to(SPOTS[spot][1])
-	camera.h_offset = shift_px / maxf(1.0, size.y) * 2.0 * dist * tan(deg_to_rad(camera.fov) * 0.5)
+	if not _queue.is_empty():
+		_wait += delta
+		if _wait > 0.2 and Rooms.ready_to_open(ROOMS[_queue[0]]):
+			_wait = 0.0
+			_build_room(_queue[0])
+	# Gambar digeser di bidang lensa supaya ruang tetap simetris di belakang objeknya.
+	var data: Array = SPOTS[_shown]
+	var tall: float = 2.0 * NEAR * tan(deg_to_rad(data[2]) * 0.5)
+	camera.set_frustum(tall, Vector2(shift_px / maxf(1.0, size.y), -data[3]) * tall, NEAR, FAR)
+	camera.h_offset = _slide
 	if not reduce_motion:
 		_time += delta
 		_weapon_yaw += delta * 0.5
 	_weapon_pivot.rotation.y = _weapon_yaw
-	_weapon_pivot.position.y = 1.22 + sin(_time * 1.4) * 0.025
+	_weapon_pivot.position.y = 1.36 + sin(_time * 1.4) * 0.025
 	for cup in _trophies:
 		cup.rotation.y = _time * 0.6
+	if _shown == "training":
+		_animate_range(delta)
 	var i := 0
 	for id in members:
 		var m: Dictionary = members[id]
@@ -431,3 +572,18 @@ func _process(delta: float) -> void:
 		upper.position.y = sin(phase) * 0.007
 		upper.rotation.y = sin(phase * 0.43) * 0.035
 		i += 1
+
+
+func _animate_range(delta: float) -> void:
+	_recoil = move_toward(_recoil, 0.0, delta * 9.0)
+	_target_tilt = move_toward(_target_tilt, 0.0, delta * 1.6)
+	_bolt_time -= delta
+	if _bolt_time <= 0.0:
+		_bolt.visible = false
+	var target: Node3D = _rooms["training"]["target"]
+	# Sasaran meluncur di rel saat jaraknya diganti.
+	target.position.z = _target_z if reduce_motion else lerpf(target.position.z, _target_z, 1.0 - exp(-delta * 9.0))
+	target.rotation.x = -_target_tilt
+	var stab := 0.35 if _range_weapon == "knife" else -0.07
+	_range_gun.position = GUN_AT + Vector3(0, sin(_time * 1.5) * 0.006, -stab * _recoil)
+	_range_gun.rotation = Vector3(0.05 + _recoil * 0.08, 0.10, 0)
