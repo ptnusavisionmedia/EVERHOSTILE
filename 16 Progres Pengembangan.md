@@ -21,7 +21,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Skill | tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, Panen Arwah |
 | Mata uang | koin untuk upgrade di pertandingan; jumlah yang sama masuk tabungan untuk membeli senjata Arkana |
 | Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
-| Peluru | mengejar iblis di depan pemain, menembus iblis, berhenti di tembok |
+| Peluru | model Blender sendiri untuk tiap senjata tembak; mengejar iblis di depan pemain, menembus iblis, berhenti di tembok |
 | Karakter | prajurit berkostum TNI, dibuat di Blender |
 | Tampilan | UI logam gelap, huruf Oswald (dirombak 23 Des 2026) |
 | Lobby | 4 halaman, masing-masing dengan ruang 3D sendiri |
@@ -1408,6 +1408,59 @@ Bila mengubah gerak: ubah tanda di `sea.py`, `arcane.py`, atau `beasts.py`, lalu
 
 Dari jarak sangat dekat, model iblis masih tampak kasar.
 
+### Peluru dan skill dari Blender (25 Des 2026)
+
+Permintaan: tembakan tidak menutupi pandangan, dan peluru serta skill dibuat ulang di Blender supaya jelas, detail, dan bertema fantasy.
+
+![[48_peluru_first_person.png]]
+
+#### Pandangan di first person
+
+- Senjata dan tangan dikecilkan menjadi 68% dan mengerut ke sudut kanan bawah (`SIZE` dan `CORNER` di `scripts/viewmodel.gd`). Saat membidik, senjata tetap di garis bidik.
+- Tembakan sendiri tidak mengeluarkan asap, dan semburan larasnya kecil.
+- Percikan, asap, dan cahaya memudar mulai 3,6 m dan hilang di 1,3 m dari mata.
+- Lebar ledakan dibatasi menurut jarak ke kamera, jadi ledakan di depan mata tidak memenuhi layar.
+
+#### Model peluru
+
+| Tahap | Laut | Klasik | Arkana |
+|---|---|---|---|
+| Pistol | tombak karang berkait | peluru tembaga berekor api | kristal petir bercincin emas |
+| Shotgun | keong berduri | empat butir logam membara | kepala naga api |
+| Rifle | trisula dengan dua ular laut | peluru lancip berujung hijau | panah es |
+| Minigun | cumi berlengan delapan | peluru besar berujung merah | tengkorak arwah |
+
+Tiap unsur (air, logam, petir, api, es, arwah) juga punya satu model ledakan untuk semburan laras, peluru yang kena, dan ledakan skill. Senjata tangan memakai efek sabetan lama.
+
+#### Skill
+
+![[47_skill_atas.png]]
+
+- **Hujan Roket**: roket bersirip dan peluncur enam tabung baru, ledakan api dan logam.
+- **Amukan Kraken**: tentakel berpengisap baru, ditambah mulut Kraken bergigi tiga lingkar di tengah pusaran.
+- **Panen Arwah**: tengkorak bertanduk dengan tangan dan ekor arwah. Arwah naik lebih tinggi sebelum memburu supaya tidak menutup bidikan.
+
+![[49_skill_first_person.png]]
+
+#### Cara kerjanya
+
+- Model dibuat `tools/blender/vfx.py`, diubah ke mesh Godot oleh `tools/import_weapons.gd` dengan tujuan `vfx`, hasilnya di `assets/vfx`. Perintahnya ada di README.
+- Tiap peluru hanya satu instance. `shaders/vfx_bolt.gdshader` menggerakkan dan menekuk modelnya mengikuti jalur, dan mengecilkannya di dekat mata.
+- Peluru di layar terbang 75 m/detik (dulu 120) supaya modelnya terbaca. Damage tetap langsung; hanya efek kena tembok yang menunggu pelurunya sampai.
+
+#### Masalah yang ditemukan dan diperbaiki
+
+- Peluru yang sudah sampai masih ikut digambar saat menembak terus, dan modelnya terlalu padat. Minigun Arkana turun ke 38–41 FPS. Tempat kosong kini dipakai ulang dan model dirampingkan menjadi 330–1.150 segitiga.
+
+#### Hasil ukur di PC uji (layar penuh, Seimbang, wave 12, bergantian dengan versi lama)
+
+| Kamera | Versi lama | Sekarang |
+|---|---|---|
+| Atas | 47–51 FPS | 46–51 FPS |
+| First person | 42–44 FPS | 43–44 FPS |
+
+Belum dimainkan manusia dan belum dicoba di HP. Iblis yang menempel ke pemain masih bisa menutupi layar di first person.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1422,7 +1475,7 @@ Dijalankan ulang 25 Desember di Godot 4.8, termasuk setelah pull di PC uji, kecu
 |---|---|
 | Aturan (`tests/run_tests.gd`) | 188 / 188 lulus, termasuk kecepatan iblis per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, pembelian, dan tabungan |
 | Dua bahasa (`tests/language_test.gd`) | sekitar 3.700 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
-| Kamera, tembakan, dan rangka (`tests/view_test.gd`) | 50 / 50 lulus: ganti kamera, tembakan ditahan, pemain tidak diputar, tangan di senjata, kaki tidak meluncur, sentuh, kursor |
+| Kamera, tembakan, dan rangka (`tests/view_test.gd`) | 70 / 70 lulus: senjata tidak menutupi bidikan, model peluru, ganti kamera, tembakan ditahan, pemain tidak diputar, tangan di senjata, kaki tidak meluncur, sentuh, kursor |
 | Peluru (`tests/pierce_test.gd`) | 39 / 39 lulus: posisi dan arah acak di seluruh peta, tembus iblis, berhenti di tembok |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
@@ -1431,8 +1484,8 @@ Dijalankan ulang 25 Desember di Godot 4.8, termasuk setelah pull di PC uji, kecu
 | LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri. Client juga melihat skill host |
 | Lobby LAN 3 dan 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 64 iblis | p50 2,7 ms, p95 7,8 ms per langkah bila badan pemain di luar layar; 4,2 dan 9,2 ms bila delapan badan dianimasikan semua |
-| Build Windows (Godot 4.8) | dibuat ulang setelah first person dan prajurit TNI; jalan 300 frame tanpa error, belum dimainkan |
+| Beban 8 peserta, wave 30, 64 iblis | p50 3,0 ms, p95 7,9 ms per langkah bila badan pemain di luar layar; 4,2 dan 9,2 ms bila delapan badan dianimasikan semua |
+| Build Windows (Godot 4.8) | dibuat ulang setelah peluru dan skill Blender; jalan 300 frame tanpa error, belum dimainkan |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
 
@@ -1493,12 +1546,13 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `tools/bake_rooms.gd` | menyimpan ruang lobby sebagai scene jadi |
 | `shaders/room.gdshader`, `sea_window`, `pool`, `range_bolt` | bahan ruang, laut di jendela, kolam, panah air latihan |
 | `scripts/ui/models3d.gd`, `model_kit.gd` | pemuat model senjata dan prajurit, alat pembentuk mesh |
-| `scripts/ui/sea_weapons.gd`, `shaders/relic*` | bahan senjata dan alat rakit model skill |
-| `scripts/skills.gd`, `scripts/ui/skill_models.gd` | skill senjata tahap 4 dan modelnya |
+| `scripts/ui/sea_weapons.gd`, `shaders/relic*` | bahan senjata |
+| `scripts/skills.gd` | skill senjata tahap 4 |
+| `assets/vfx/`, `tools/blender/vfx.py`, `shaders/vfx_bolt.gdshader`, `vfx_burst.gdshader` | model peluru, ledakan, dan skill, skrip pembuatnya, dan shadernya |
 | `shaders/relic_motion.gdshaderinc`, `tools/blender/alive.py` | gerak senjata fantasy: shader dan penandanya |
 | `shaders/tentacle.gdshader`, `maelstrom.gdshader` | tentakel dan pusaran air |
 | `assets/weapons/`, `tools/blender/`, `tools/import_weapons.gd` | model 15 senjata, skrip pembuatnya, dan pengubahnya ke mesh Godot |
-| `shaders/water_bolt.gdshader`, `arc_bolt.gdshader` | peluru bercahaya dan kilat |
+| `shaders/water_bolt.gdshader`, `arc_bolt.gdshader` | jejak cahaya di belakang peluru dan kilat |
 | `scripts/ui/training_panel.gd` | latihan |
 | `tests/` | tes aturan, alur, lobby, LAN, beban, screenshot |
 
@@ -1513,6 +1567,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] APK baru dicoba di satu HP dan memakai kunci debug; multi-sentuh asli belum dites
 - [ ] Belum playtest manusia yang dicatat; tanpa isi ulang dan dengan peluru tembus game menjadi lebih mudah dan perlu diseimbangkan
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
+- [ ] Peluru dan skill dari Blender belum dimainkan manusia dan belum dicoba di HP
 - [ ] First person dan prajurit TNI belum dimainkan manusia dan belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Senjata fantasy yang bergerak belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Teks Inggris belum dibaca penutur asli
@@ -1553,6 +1608,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, senjata first person dikecilkan ke sudut kanan bawah, dan peluru 12 senjata, ledakan, serta tiga skill dibuat ulang di Blender. FPS setara versi sebelumnya. Belum dimainkan manusia
 - **25 Des 2026** — Atas permintaan, game terbuka layar penuh saat dites dari editor dan di build Windows; F11 berpindah ke jendela
 - **25 Des 2026** — Atas permintaan, ditambah kamera first person dengan senjata dan tangan, auto aim dihapus, tembakan ditahan, dan peluru hanya mengejar iblis di depan pemain. Karakter diganti prajurit berkostum TNI dari Blender dengan animasi baru. `PROTOCOL` naik ke 10. Kamera atas 51 FPS, first person 44 FPS di PC uji. Belum dimainkan manusia
 - **25 Des 2026** — Atas permintaan, 10 senjata fantasy dianimasikan di lobby dan arena, dan bereaksi saat menembak. FPS arena tidak turun; di lobby Pusaran Kraken 75 → 68 FPS. Belum dicoba di HP

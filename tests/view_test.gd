@@ -185,17 +185,40 @@ func _run() -> void:
 		hold(Cfg.kind(id))
 		await wait(0.3)
 		check(hands_on_gun(), "tangan menempel di senjata: %s" % id)
+		# Ujung laras tetap di kanan bawah titik bidik, jadi bidikan tidak tertutup.
+		var tip: Vector3 = game.spectator_cam.global_transform.affine_inverse() * game.viewmodel.muzzle_world()
+		check(tip.z < 0.0 and tip.x / -tip.z > 0.04 and tip.y / -tip.z < -0.04, "senjata tidak menutupi bidikan: %s" % id)
 	hold("pistol")
 	p.pitch = 0.0
 	p.yaw = south
 	await stage([Vector3(1.2, 0, 7), Vector3(0, 0, -5)])
+	var flown: int = game.fx._bolts[p.weapon].shown
 	click(true)
 	await wait(0.7)
 	click(false)
+	check(game.fx._bolts[p.weapon].shown > flown, "model peluru keluar dari laras")
 	check(hp(0) < 9999999 and hp(1) == 9999999, "ditahan: yang di layar kena, yang di belakang tidak")
 	check(absf(angle_difference(p.yaw, south)) < 0.001 and p.pitch == 0.0, "kamera tidak ditarik ke iblis")
 	await stage([Vector3(6, 0, 0.8)])
 	check(seeker.choose(p, "pistol", true) == 0, "iblis di luar tepi layar tidak dikejar")
+
+	# Efek peluru: tiap senjata api punya modelnya, habis terbang tidak ada yang tersisa.
+	for id in Cfg.WEAPONS:
+		if Cfg.kind(id) == "knife":
+			continue
+		var muzzle: Vector3 = p.eye_position()
+		for i in 60:
+			game.fx.tracer(id, muzzle, muzzle + Vector3(0, 0, 12))
+			game.fx.snake(id, game.fx.swerve(muzzle, muzzle + Vector3(3, 0, 8), muzzle + Vector3(4, 0, 12), Vector3(0, 0, 1), 6.0))
+		check(game.fx._bolts[id].used == game.fx._bolts[id].COUNT, "peluru berlebih memakai tempat lama: %s" % id)
+	var waiting: int = game.fx._later.size()
+	game.fx.impact(p.eye_position() + Vector3(0, 0, 9), Vector3(0, 0, 1), "pistol", 0.12)
+	check(game.fx._later.size() == waiting + 1, "hantaman tembok menunggu pelurunya sampai")
+	await wait(0.8)
+	var left := 0
+	for id in game.fx._bolts:
+		left += game.fx._bolts[id].used
+	check(left == 0 and game.fx._later.is_empty(), "peluru yang sudah sampai tidak digambar lagi")
 
 	# Lari: menahan tembak didahulukan, dilepas langsung lari.
 	await stage([Vector3(0, 0, 9)])

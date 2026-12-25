@@ -1,11 +1,13 @@
 extends SceneTree
 ## Ubah hasil Blender menjadi mesh Godot di assets/weapons.
-## godot --headless --path . -s tools/import_weapons.gd -- <folder keluaran Blender>
+## godot --headless --path . -s tools/import_weapons.gd -- <folder keluaran Blender> [folder di assets]
+## Senjata: tanpa folder. Peluru dan skill (tools/blender/vfx.py): vfx.
 
 
 func _init() -> void:
 	var from: String = OS.get_cmdline_user_args()[0]
-	DirAccess.make_dir_recursive_absolute("res://assets/weapons")
+	var into := "res://assets/" + (OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else "weapons")
+	DirAccess.make_dir_recursive_absolute(into)
 	for file in DirAccess.get_files_at(from):
 		if not file.ends_with(".bin"):
 			continue
@@ -35,7 +37,7 @@ func _init() -> void:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		else:
 			mesh = st.commit()
-		var path := "res://assets/weapons/%s.res" % file.get_basename()
+		var path := into.path_join(file.get_basename() + ".res")
 		ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
 		print("%s: %d segitiga, %d KB" % [path.get_file(), size / 3, FileAccess.get_file_as_bytes(path).size() / 1024])
 	quit()

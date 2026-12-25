@@ -2,7 +2,9 @@ extends Node3D
 ## Efek tempur. Tiap jenis efek adalah satu MultiMesh berkapasitas tetap (satu
 ## draw call), jadi menembak terus tidak membuat node atau objek baru.
 
-const TRACER_SPEED := 120.0
+## Kecepatan peluru di layar. Damage tetap langsung; ini cukup pelan supaya modelnya terlihat.
+const TRACER_SPEED := 75.0
+const LEAD := 0.8             # peluru sudah sejauh ini di depan laras pada gambar pertama
 
 ## Senjata: [kekuatan, warna, gelembung di jejak, unsur].
 const STYLE := {
@@ -45,6 +47,7 @@ class Layer extends MultiMeshInstance3D:
 	var tint := PackedColorArray()
 	var fresh := PackedByteArray()   # 1 = tempatnya di MultiMesh perlu ditulis ulang
 	var on_land := Callable()
+	var modelled := false      # model Blender: umur dikirim ke shader (vfx_burst.gdshader)
 	var _next := 0
 
 	func setup(mesh: Mesh, material: Material, count: int) -> void:
@@ -52,6 +55,7 @@ class Layer extends MultiMeshInstance3D:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
+		mm.use_custom_data = modelled
 		mm.mesh = mesh
 		mm.instance_count = count
 		mm.visible_instance_count = 0
@@ -142,7 +146,11 @@ class Layer extends MultiMeshInstance3D:
 				else:
 					basis = Basis(Vector3.UP, spin[i]) * Basis.from_scale(scale3)
 				multimesh.set_instance_transform(i, Transform3D(basis, p))
-			if fade and age > 0.44:
+			if modelled:
+				multimesh.set_instance_custom_data(i, Color(age, spin[i], 0, 0))
+				if first:
+					multimesh.set_instance_color(i, Color.WHITE)
+			elif fade and age > 0.44:
 				var color := tint[i]
 				color.a *= (1.0 - age) * 1.8
 				multimesh.set_instance_color(i, color)
@@ -190,7 +198,7 @@ class Ribbons extends MultiMeshInstance3D:
 		_next = (_next + 1) % COUNT
 		shown += 1
 		multimesh.visible_instance_count = maxi(multimesh.visible_instance_count, _next if _next > 0 else COUNT)
-		_until = maxf(_until, clock + delay + (goal.distance_to(from) * 1.2 + tail) / TRACER_SPEED + 0.05)
+		_until = maxf(_until, clock + delay + (goal.distance_to(from) * 1.2 + tail + length) / TRACER_SPEED + 0.05)
 
 	func step(delta: float) -> void:
 		clock += delta
@@ -202,6 +210,61 @@ class Ribbons extends MultiMeshInstance3D:
 			_next = 0
 			return
 		material_override.set_shader_parameter("clock", clock)
+
+
+## Peluru satu jenis senjata: model Blender yang ditekuk shader mengikuti jalurnya.
+class Bolts extends MultiMeshInstance3D:
+	const COUNT := 48
+	var used := 0
+	var shown := 0             # total yang pernah ditembakkan
+	var _ends := PackedFloat32Array()   # waktu tiap peluru selesai; tempat kosong terdepan dipakai lagi
+	var _clock := 0.0
+
+	func setup(mesh: Mesh, color: Color) -> void:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = mesh
+		mm.instance_count = COUNT
+		_ends.resize(COUNT)
+		for i in COUNT:
+			mm.set_instance_color(i, Color.WHITE)
+		mm.visible_instance_count = 0
+		multimesh = mm
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/vfx_bolt.gdshader")
+		m.set_shader_parameter("speed", TRACER_SPEED)
+		var glow := color.srgb_to_linear()
+		m.set_shader_parameter("tint", Vector3(glow.r, glow.g, glow.b))
+		material_override = m
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		custom_aabb = AABB(Vector3(-100, -5, -100), Vector3(400, 20, 200))
+
+	func clear() -> void:
+		used = 0
+		_ends.fill(0.0)
+		multimesh.visible_instance_count = 0
+
+	func emit(from: Vector3, bend: Vector3, goal: Vector3, tail: float, size: float, spin: float, delay: float) -> void:
+		var i := 0
+		while i < COUNT - 1 and _ends[i] > _clock:
+			i += 1
+		multimesh.set_instance_transform(i, Transform3D(Basis(bend - from, goal - from, Vector3(_clock + delay, 0, 0)), from))
+		multimesh.set_instance_custom_data(i, Color(tail, size, spin, 0))
+		_ends[i] = _clock + delay + (goal.distance_to(from) * 1.2 + tail + size * 2.4) / TRACER_SPEED + 0.03
+		shown += 1
+		used = maxi(used, i + 1)
+		multimesh.visible_instance_count = used
+
+	func step(delta: float) -> void:
+		_clock += delta
+		if used == 0:
+			return
+		while used > 0 and _ends[used - 1] <= _clock:
+			used -= 1
+		multimesh.visible_instance_count = used
+		material_override.set_shader_parameter("clock", _clock)
 
 
 var low := false             # preset hemat
@@ -216,7 +279,9 @@ var paused := false
 var near := 1.0               # ukuran efek laras; diperkecil untuk tembakan sendiri di first person
 
 var _tracers: Ribbons
-var _flashes: Layer
+var _bolts := {}            # senjata -> Bolts
+var _bursts := {}           # unsur -> Layer model Blender
+var _later: Array = []      # hantaman tembok yang menunggu pelurunya sampai: [detik, titik, arah, senjata]
 var _glows: Layer
 var _sparks: Layer
 var _smoke: Layer
@@ -255,8 +320,24 @@ func _ready() -> void:
 	_tracers.setup(_strip_mesh(10), preload("res://shaders/water_bolt.gdshader"))
 	add_child(_tracers)
 	_layers.append(_tracers)
-	_flashes = _layer(_star_mesh(), _material(false), 32)
-	_flashes.grow = 0.5
+	for weapon in STYLE:
+		if Cfg.kind(weapon) == "knife":
+			continue
+		var bolts := Bolts.new()
+		bolts.setup(load("res://assets/vfx/bolt_%s.res" % weapon), STYLE[weapon][1])
+		add_child(bolts)
+		_layers.append(bolts)
+		_bolts[weapon] = bolts
+	var bloom := ShaderMaterial.new()
+	bloom.shader = preload("res://shaders/vfx_burst.gdshader")
+	for element in ["water", "lead", "spark", "fire", "ice", "soul"]:
+		var layer := Layer.new()
+		layer.modelled = true
+		layer.align = true
+		layer.setup(load("res://assets/vfx/burst_%s.res" % element), bloom, 24)
+		add_child(layer)
+		_layers.append(layer)
+		_bursts[element] = layer
 	_glows = _layer(_flat_quad(), _material(true, soft, true), 110)
 	_sparks = _layer(box, _material(true), 220)
 	_sparks.align = true
@@ -305,11 +386,11 @@ func _ready() -> void:
 	_rings = _layer(_floor_quad(), _material(false, _ring_texture()), 40)
 	_rings.grow = 3.0
 	# First person: butiran yang lewat tepat di depan mata memudar, tidak menutup layar.
-	for layer in [_sparks, _smoke, _bubbles, _chips, _drops, _blood]:
+	for layer in [_glows, _sparks, _smoke, _bubbles, _chips, _drops, _blood]:
 		var m: StandardMaterial3D = layer.material_override
 		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-		m.distance_fade_min_distance = 0.6
-		m.distance_fade_max_distance = 2.4
+		m.distance_fade_min_distance = 1.3
+		m.distance_fade_max_distance = 3.6
 
 	# Bayangan bulat murah untuk karakter.
 	_blobs = MultiMeshInstance3D.new()
@@ -430,33 +511,6 @@ func _floor_quad() -> ArrayMesh:
 	return _quads([[Vector3(0.5, 0, 0), Vector3(0, 0, -0.5)]])
 
 
-## Semburan laras: lidah air memanjang ke +Z dengan sayap pendek dan inti terang.
-func _star_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tip := Color(1.0, 1.0, 1.0, 0.0)
-	var core := Color(1.0, 1.0, 1.0, 1.0)
-	var points := [Vector3(0, 0, 1.0), Vector3(0.16, 0, 0.24), Vector3(0.46, 0, 0.3), Vector3(0.2, 0, 0.06), Vector3(0.14, 0, -0.04),
-		Vector3(-0.14, 0, -0.04), Vector3(-0.2, 0, 0.06), Vector3(-0.46, 0, 0.3), Vector3(-0.16, 0, 0.24)]
-	for plane in [Basis.IDENTITY, Basis(Vector3.BACK, PI / 2)]:
-		for i in points.size():
-			st.set_color(core)
-			st.add_vertex(plane * Vector3(0, 0, 0.12))
-			st.set_color(tip)
-			st.add_vertex(plane * points[i])
-			st.set_color(tip)
-			st.add_vertex(plane * points[(i + 1) % points.size()])
-	# Bunga api menghadap belakang: terlihat dari mata penembak (first person).
-	for i in 10:
-		st.set_color(core)
-		st.add_vertex(Vector3(0, 0, 0.05))
-		for k in [i, i + 1]:
-			var a: float = TAU * k / 10.0
-			st.set_color(tip)
-			st.add_vertex(Vector3(cos(a), sin(a), 0.0) * (0.42 if k % 2 == 0 else 0.13) + Vector3(0, 0, 0.05))
-	return st.commit()
-
-
 func _quads(list: Array) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -480,6 +534,12 @@ func _process(delta: float) -> void:
 		return
 	for layer in _layers:
 		layer.step(delta)
+	for i in range(_later.size() - 1, -1, -1):
+		var hit: Array = _later[i]
+		hit[0] -= delta
+		if hit[0] <= 0.0:
+			_later.remove_at(i)
+			impact(hit[1], hit[2], hit[3])
 	for i in FLASH.size():
 		if _light_time[i] > 0.0:
 			_light_time[i] = maxf(0.0, _light_time[i] - delta)
@@ -487,6 +547,7 @@ func _process(delta: float) -> void:
 
 
 func clear() -> void:
+	_later.clear()
 	for layer in _layers:
 		layer.clear()
 	for i in FLASH.size():
@@ -499,8 +560,10 @@ func clear() -> void:
 func warm_up(at: Vector3) -> void:
 	var hidden := at + Vector3(0, -1.5, 0)
 	_tracers.emit(hidden, hidden + Vector3(0, 0, 0.1), hidden + Vector3(0, 0, 0.2), 0.0, 0.1, 0.05, Color.WHITE)
+	for weapon in _bolts:
+		_bolts[weapon].emit(hidden, hidden + Vector3(0, 0, 0.1), hidden + Vector3(0, 0, 0.2), 0.0, 0.05, 0.0, 0.0)
 	for layer in _layers:
-		if layer == _tracers:
+		if not layer is Layer:
 			continue
 		layer.emit(hidden, Vector3.ZERO, Vector3.ONE * 0.05, Color(0, 0, 0, 0.02), 0.2)
 	_flash_light(hidden)
@@ -569,6 +632,11 @@ func _burst(element: String, at: Vector3, push: Vector3, count: int, color: Colo
 					Color(0.2, 0.9, 0.5, 0.55) if i % 3 == 2 else Color(color, 0.6), _rng.randf_range(0.2, 0.45))
 
 
+## Model semburan sesuai unsur; terbuka ke arah `way`.
+func _bloom(element: String, at: Vector3, way: Vector3, size: float, duration: float) -> void:
+	_bursts[element].emit(at, way * 0.2, Vector3.ONE * size, Color.WHITE, duration, _rng.randf() * TAU)
+
+
 ## Semburan di mulut laras, atau sabetan untuk senjata tangan.
 func fire(weapon: String, muzzle: Vector3, dir: Vector3) -> void:
 	if not STYLE.has(weapon):
@@ -596,14 +664,9 @@ func fire(weapon: String, muzzle: Vector3, dir: Vector3) -> void:
 		return
 	var side := dir.cross(Vector3.UP).normalized()
 	var spray := kind == "shotgun"
-	if kind == "minigun":
-		# Laras berputar: lidah api tidak pernah persis lurus.
-		yaw += _rng.randf_range(-0.17, 0.17)
 	if not reduce_flashes:
-		var length := 0.75 * power * _rng.randf_range(0.8, 1.2)
-		_flashes.emit(muzzle, Vector3.ZERO, Vector3(0.55 * power, 0.55 * power, length), Color(color, 0.9), 0.06, yaw)
-		_flashes.emit(muzzle, Vector3.ZERO, Vector3(0.26 * power, 0.26 * power, length * 0.7), core, 0.045, yaw)
-		_glows.emit(muzzle + dir * 0.15, Vector3.ZERO, Vector3.ONE * 1.25 * power, Color(color, 0.42), 0.07)
+		_bloom(element, muzzle, dir, 0.36 * power * _rng.randf_range(0.85, 1.15), 0.11)
+		_glows.emit(muzzle + dir * 0.15, Vector3.ZERO, Vector3.ONE * 1.1 * power, Color(color, 0.36), 0.07)
 		if not low:
 			_flash_light(muzzle + dir * 0.25 + Vector3(0, 0.25, 0))
 	if element == "lead":
@@ -623,6 +686,8 @@ func fire(weapon: String, muzzle: Vector3, dir: Vector3) -> void:
 			var t := _rng.randf()
 			_glows.emit(muzzle + dir * (0.2 + t * 0.5), dir * _rng.randf_range(1.5, 9.0) + side * _rng.randf_range(-1.7, 1.7) + Vector3(0, 0.5, 0),
 				Vector3.ONE * _rng.randf_range(0.4, 0.85) * near, Color(1.0, 0.1 + t * 0.2, 0.01, 0.62), _rng.randf_range(0.18, 0.4))
+	if near < 1.0:
+		return                # tembakan sendiri di first person: tanpa asap di depan mata
 	var puff: Color = {"water": Color(0.66, 0.86, 0.95, 0.24), "lead": Color(0.7, 0.7, 0.72, 0.22), "spark": Color(0.45, 0.6, 0.9, 0.12),
 		"fire": Color(0.16, 0.12, 0.11, 0.4), "ice": Color(0.82, 0.94, 1.0, 0.26), "soul": Color(0.3, 0.12, 0.45, 0.3)}[element]
 	for i in (3 if spray else 1):
@@ -657,6 +722,16 @@ func spray(weapon: String, from: Vector3, dir: Vector3, reach: float) -> void:
 			color.lerp(Color.WHITE, _rng.randf_range(0.0, 0.35)))
 
 
+## Ukuran dan putaran model peluru tiap jenis senjata.
+const BOLT := {"pistol": [1.35, 14.0], "shotgun": [1.25, 20.0], "rifle": [1.35, 18.0], "minigun": [1.5, 16.0]}
+
+
+func _bolt(weapon: String, from: Vector3, bend: Vector3, goal: Vector3, tail: float, delay: float) -> void:
+	var look: Array = BOLT[Cfg.kind(weapon)]
+	# Kepala naga dan tengkorak tetap tegak, tidak berputar.
+	_bolts[weapon].emit(from, bend, goal, tail, look[0], 0.0 if STYLE[weapon][3] in ["fire", "soul"] else look[1], delay)
+
+
 ## Peluru melesat dari laras ke titik akhir; bentuknya mengikuti unsur senjata.
 ## `bend` dan `goal` diisi bila peluru berbelok mengejar iblis sebelum sampai ke `to`.
 func tracer(weapon: String, from: Vector3, to: Vector3, bend := Vector3.ZERO, goal := Vector3.ZERO) -> void:
@@ -669,6 +744,11 @@ func tracer(weapon: String, from: Vector3, to: Vector3, bend := Vector3.ZERO, go
 	var color: Color = STYLE[weapon][1]
 	var element: String = STYLE[weapon][3]
 	var lean := _lean()
+	var born := -LEAD / TRACER_SPEED
+	if bend == Vector3.ZERO:
+		_bolt(weapon, from, (from + to) * 0.5, to, 0.0, born)
+	else:
+		_bolt(weapon, from, bend, goal, to.distance_to(goal), born)
 	if element == "spark":
 		# Kilat langsung menyambar sepanjang jalurnya.
 		if bend == Vector3.ZERO:
@@ -679,18 +759,19 @@ func tracer(weapon: String, from: Vector3, to: Vector3, bend := Vector3.ZERO, go
 			_arc(middle, to, color)
 		return
 	var streak := minf(distance * 0.75, {"shotgun": 3.2, "rifle": 8.0}.get(kind, 5.5))
-	var width: float = {"shotgun": 0.2, "minigun": 0.3, "rifle": 0.2}.get(kind, 0.24)
+	var width: float = {"shotgun": 0.13, "minigun": 0.18, "rifle": 0.13}.get(kind, 0.15)
 	if element == "lead":
 		streak *= 0.6
 		width *= 0.6
 	elif element == "fire":
 		width *= 1.7
-	# Satu pita per tembakan: ekor, badan dan inti terang digambar shader yang sama.
+	# Satu pita cahaya menyusul di belakang peluru.
+	born += 0.012
 	if bend == Vector3.ZERO:
-		_tracers.emit(from, (from + to) * 0.5, to, 0.0, streak, width, color)
+		_tracers.emit(from, (from + to) * 0.5, to, 0.0, streak, width, color, born)
 	else:
 		# Pita dibuat panjang supaya lengkungnya terbaca.
-		_tracers.emit(from, bend, goal, to.distance_to(goal), maxf(streak, from.distance_to(goal) * 0.9), width, color)
+		_tracers.emit(from, bend, goal, to.distance_to(goal), maxf(streak, from.distance_to(goal) * 0.9), width, color, born)
 	if lean:
 		return
 	for i in int(STYLE[weapon][2]):
@@ -713,13 +794,7 @@ func snake(weapon: String, pieces: Array) -> void:
 		return
 	var color: Color = STYLE[weapon][1]
 	var element: String = STYLE[weapon][3]
-	if element == "spark":
-		for p in pieces:
-			var middle: Vector3 = p[0] * 0.25 + p[1] * 0.5 + p[2] * 0.25
-			_arc(p[0], middle, color)
-			_arc(middle, p[2], color)
-		return
-	var width := 0.3 if Cfg.kind(weapon) == "minigun" else 0.22
+	var width := 0.18 if Cfg.kind(weapon) == "minigun" else 0.14
 	if element == "lead":
 		width *= 0.6
 	elif element == "fire":
@@ -729,13 +804,19 @@ func snake(weapon: String, pieces: Array) -> void:
 	for p in pieces.slice(0, maxi(1, pieces.size() - 1)):
 		whole += p[0].distance_to(p[2])
 	var streak := clampf(whole * 0.9, 4.0, 14.0)
-	var gone := -streak         # pita pertama langsung tampak utuh di laras
+	var gone := -LEAD
 	for p in pieces:
 		var bend: Vector3 = p[1] - p[0]
 		var goal: Vector3 = p[2] - p[0]
 		if goal.length() < 0.05:
 			continue
-		_tracers.emit(p[0], p[1], p[2], 0.0, streak, width, color, (gone + streak) / TRACER_SPEED)
+		_bolt(weapon, p[0], p[1], p[2], 0.0, gone / TRACER_SPEED)
+		if element == "spark":
+			var middle: Vector3 = p[0] * 0.25 + p[1] * 0.5 + p[2] * 0.25
+			_arc(p[0], middle, color)
+			_arc(middle, p[2], color)
+		else:
+			_tracers.emit(p[0], p[1], p[2], 0.0, streak, width, color, gone / TRACER_SPEED + 0.012)
 		# Rumus panjang yang sama dengan water_bolt.gdshader.
 		gone += (bend.length() + (goal - bend).length() + 2.0 * goal.length()) / 3.0
 
@@ -747,7 +828,12 @@ func _arc(from: Vector3, to: Vector3, color: Color) -> void:
 
 
 ## Peluru pecah di batu, tanah atau besi.
-func impact(at: Vector3, incoming: Vector3, weapon := "pistol") -> void:
+## `wait`: detik sampai model pelurunya tiba di sana.
+func impact(at: Vector3, incoming: Vector3, weapon := "pistol", wait := 0.0) -> void:
+	if wait > 0.02:
+		if _later.size() < 64:
+			_later.append([wait, at, incoming, weapon])
+		return
 	var back := -incoming.normalized()
 	var lean := _lean()
 	var color: Color = STYLE[weapon][1]
@@ -757,6 +843,7 @@ func impact(at: Vector3, incoming: Vector3, weapon := "pistol") -> void:
 		for i in (1 if lean else 3):
 			var v := back * _rng.randf_range(1.0, 3.5) + Vector3(_rng.randf_range(-2.0, 2.0), _rng.randf_range(0.5, 3.0), _rng.randf_range(-2.0, 2.0))
 			_sparks.emit(at, v, Vector3(0.03, 0.03, _rng.randf_range(0.12, 0.26)), color.lerp(Color.WHITE, 0.25), _rng.randf_range(0.12, 0.26))
+	_bloom(element, at, back, 0.5 if element in ["fire", "soul"] else 0.42, 0.2)
 	_glows.emit(at + back * 0.08, Vector3.ZERO, Vector3.ONE * (0.9 if element == "fire" else 0.55), Color(color, 0.5), 0.08)
 	if lean:
 		return
@@ -779,6 +866,7 @@ func blood(at: Vector3, incoming: Vector3, head := false, weapon := "pistol") ->
 		var s := _rng.randf_range(0.04, 0.072)
 		_blood.emit(at, v, Vector3(s, s, s * 2.6), Color(_rng.randf_range(0.3, 0.5), 0.012, 0.012, 1.0), 0.8)
 	_glows.emit(at, Vector3.ZERO, Vector3.ONE * (1.1 if head else 0.75), Color(1.0, 0.08, 0.05, 0.6), 0.09)
+	_bloom(element, at - forward * 0.25, -forward, 0.55 if head else 0.4, 0.18)
 	if lean:
 		return
 	if element != "lead":
@@ -847,6 +935,8 @@ func trail(at: Vector3) -> void:
 func explode(at: Vector3, radius: float) -> void:
 	_element = "fire"
 	var mid := at + Vector3(0, 0.5, 0)
+	_bloom("fire", at + Vector3(0, 0.15, 0), Vector3.UP, radius * 0.85, 0.42)
+	_bloom("lead", at + Vector3(0, 0.15, 0), Vector3.UP, radius * 1.05, 0.26)
 	if not reduce_flashes:
 		_glows.emit(mid, Vector3.ZERO, Vector3.ONE * radius * 1.7, Color(1.0, 0.86, 0.6, 0.85), 0.07)
 		if not low:
@@ -871,6 +961,7 @@ func explode(at: Vector3, radius: float) -> void:
 ## Semburan air melingkar saat kraken muncul dan saat tentakel menghantam.
 func plunge(at: Vector3, radius: float) -> void:
 	_element = "water"
+	_bloom("water", at + Vector3(0, 0.1, 0), Vector3.UP, radius * 0.95, 0.6)
 	for i in (14 if low else 40):
 		var a := _rng.randf() * TAU
 		var out := Vector3(cos(a), 0, sin(a))
@@ -901,6 +992,7 @@ func wisp(at: Vector3, size: float) -> void:
 func soul_burst(at: Vector3, radius: float) -> void:
 	_element = "soul"
 	var mid := at + Vector3(0, 0.9, 0)
+	_bloom("soul", at + Vector3(0, 0.35, 0), Vector3.UP, radius * 0.8, 0.45)
 	_glows.emit(mid, Vector3.ZERO, Vector3.ONE * radius * 1.7, Color(0.45, 0.2, 1.0, 0.6), 0.16)
 	_glows.emit(mid, Vector3.ZERO, Vector3.ONE * radius * 0.9, Color(0.4, 1.0, 0.7, 0.7), 0.11)
 	_burst("soul", mid, Vector3.UP, 3 if low else 9, Color(0.56, 0.2, 1.0))

@@ -1530,7 +1530,7 @@ func muzzle_of(p) -> Vector3:
 
 
 func _muzzle_fire(p, weapon: String, dir: Vector3) -> void:
-	fx.near = 0.34 if p.pid == my_id and viewmodel.visible else 1.0
+	fx.near = 0.22 if p.pid == my_id and viewmodel.visible else 1.0
 	fx.fire(weapon, muzzle_of(p), dir)
 	fx.near = 1.0
 
@@ -1985,7 +1985,7 @@ func show_shot(data: Dictionary) -> void:
 		if i == 0 and Cfg.kind(weapon) == "minigun" and line.length() > 1.0:
 			fx.spray(weapon, muzzle, dir, line.length() if turn < TURN_SEEN else 3.0)
 		if kinds[i] == 1:
-			fx.impact(end, dir, weapon)
+			fx.impact(end, dir, weapon, line.length() / fx.TRACER_SPEED)
 			audio.impact(weapon, end)
 		elif kinds[i] >= 2:
 			fx.blood(end, dir, kinds[i] == 3, weapon)

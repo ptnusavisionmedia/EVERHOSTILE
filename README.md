@@ -152,6 +152,16 @@ blender -b --factory-startup -P tools/blender/build_weapons.py -- D:/keluaran
 godot --headless --path . -s tools/import_weapons.gd -- D:/keluaran
 ```
 
+Peluru, ledakan, dan benda skill dibuat dengan cara yang sama ke `assets/vfx`; pakai folder keluaran lain yang kosong:
+
+```powershell
+blender -b --factory-startup -P tools/blender/vfx.py -- D:/keluaran_vfx
+```
+
+```powershell
+godot --headless --path . -s tools/import_weapons.gd -- D:/keluaran_vfx vfx
+```
+
 Gerak senjata fantasy ditandai lewat `tools/blender/alive.py` dan dijalankan `shaders/relic_motion.gdshaderinc`.
 
 Model prajurit dibuat dengan cara yang sama:

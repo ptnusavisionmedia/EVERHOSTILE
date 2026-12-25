@@ -6,14 +6,18 @@ extends Node3D
 const SHRINK := 0.3
 ## Bahu di ruang kamera; lengan ditekuk dari sini ke pegangan senjata.
 const SHOULDER := Vector3(0.30, -0.44, -0.16)
+## Ukuran di layar: seluruh rig mengerut ke CORNER (sudut kanan bawah), jadi tengah layar kosong.
+const SIZE := 0.68
+const CORNER := Vector3(0.36, -0.52, -0.55)
 const SWAP := 0.28             # detik mengangkat senjata baru
+## Senjata sengaja rendah di sudut kanan: bidikan, iblis, dan pelurunya harus tetap terlihat.
 ## Letak senjata di ruang kamera: [posisi, putaran] saat biasa, lalu saat membidik.
 const POSES := {
-	"pistol": [Vector3(0.150, -0.130, -0.68), Vector3(0.05, 0.10, 0.0), Vector3(0.0, -0.13, -0.56)],
-	"shotgun": [Vector3(0.190, -0.170, -0.76), Vector3(0.05, 0.10, 0.0), Vector3(0.0, -0.17, -0.66)],
-	"rifle": [Vector3(0.190, -0.165, -0.76), Vector3(0.05, 0.10, 0.0), Vector3(0.0, -0.18, -0.64)],
-	"minigun": [Vector3(0.215, -0.245, -0.86), Vector3(0.06, 0.10, 0.0), Vector3(0.06, -0.27, -0.72)],
-	"knife": [Vector3(0.200, -0.140, -0.62), Vector3(0.45, 0.35, 0.15), Vector3(0.19, -0.14, -0.56)],
+	"pistol": [Vector3(0.235, -0.225, -0.82), Vector3(0.05, 0.14, 0.0), Vector3(0.0, -0.175, -0.66)],
+	"shotgun": [Vector3(0.300, -0.290, -0.92), Vector3(0.06, 0.15, 0.0), Vector3(0.0, -0.225, -0.78)],
+	"rifle": [Vector3(0.300, -0.285, -0.92), Vector3(0.06, 0.15, 0.0), Vector3(0.0, -0.235, -0.76)],
+	"minigun": [Vector3(0.330, -0.385, -1.02), Vector3(0.07, 0.15, 0.0), Vector3(0.10, -0.370, -0.90)],
+	"knife": [Vector3(0.290, -0.215, -0.74), Vector3(0.45, 0.35, 0.15), Vector3(0.27, -0.20, -0.68)],
 }
 
 var weapon := ""
@@ -27,6 +31,7 @@ var _step := 0.0
 var _sway := Vector2.ZERO
 var _look := Vector2.ZERO
 var _light := false
+var _eye := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -95,7 +100,10 @@ func follow(eye: Transform3D, p, speed: float, zoom: float, delta: float, shown:
 	_held = Transform3D(Basis.from_euler(turned), at) * rest(weapon)
 	var drop := Vector3(_sway.x * 0.1, at.y * 0.6, at.z * 0.5)
 	_hands.follow_gun(_held, SHOULDER + drop, Vector3(-SHOULDER.x, SHOULDER.y, SHOULDER.z) + drop)
-	global_transform = eye * Transform3D(Basis.from_scale(Vector3.ONE * SHRINK), Vector3.ZERO)
+	# Saat membidik, kerutannya lurus ke bawah supaya senjata tetap di garis bidik.
+	var corner := Vector3(CORNER.x * (1.0 - zoom), CORNER.y, CORNER.z)
+	global_transform = eye * Transform3D(Basis.from_scale(Vector3.ONE * SHRINK * SIZE), corner * (1.0 - SIZE) * SHRINK)
+	_eye = eye.origin
 	SeaWeapons.react(_gun, p.reaction(), p.wound())
 
 
@@ -104,5 +112,4 @@ func muzzle_world() -> Vector3:
 	var tip := Vector3(0, 0, -0.4)
 	if weapon != "":
 		tip = Models3D.muzzle_tip(weapon)
-	var local := _held * tip
-	return global_transform.orthonormalized() * local
+	return _eye + (global_transform * (_held * tip) - _eye) / SHRINK

@@ -503,7 +503,7 @@ def _occlusion(tris, pts, nrm, reach, rays):
     return out
 
 
-def export(path, budget):
+def export(path, budget, least=0):
     """Satukan semua bagian, panggang bayangan celah ke warna, lalu tulis berkas mentah untuk Godot."""
     for ob in list(PARTS):
         if LOW and (ob["small"] or max(ob.dimensions) < 0.022):
@@ -521,7 +521,7 @@ def export(path, budget):
         total = sum(map(tris, PARTS))
         if total <= budget:
             break
-        least = 24 if LOW else 150
+        least = least or (24 if LOW else 150)
         heavy = [o for o in PARTS if tris(o) > least and (LOW or not o.get("keep"))]
         spare = sum(map(tris, heavy))
         if not spare:

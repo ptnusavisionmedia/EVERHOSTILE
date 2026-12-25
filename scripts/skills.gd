@@ -3,7 +3,6 @@ extends Node3D
 ## Host memilih sasaran dan memberi damage. Semua pemain memutar kejadian yang sama
 ## dari satu pesan: jadwalnya tetap, jadi ledakan di client jatuh bersamaan dengan di host.
 
-const Models := preload("res://scripts/ui/skill_models.gd")
 const SeaWeapons := preload("res://scripts/ui/sea_weapons.gd")
 const SkillRules := Cfg.SKILLS
 
@@ -36,10 +35,11 @@ var _clock := 0
 
 func _ready() -> void:
 	var relic := SeaWeapons.arena_material()
-	_add("rocket", Models.rocket(), relic, 60, false)
-	_add("pod", Models.pod(), relic, 8, false)
-	_add("skull", Models.skull(), relic, 80, false)
-	_add("tentacle", Models.tentacle(), Look._shader("tentacle"), 48, true)
+	_add("rocket", load("res://assets/vfx/rocket.res"), relic, 60, false)
+	_add("pod", load("res://assets/vfx/pod.res"), relic, 8, false)
+	_add("skull", load("res://assets/vfx/skull.res"), relic, 80, false)
+	_add("tentacle", load("res://assets/vfx/tentacle.res"), Look._shader("tentacle"), 48, true)
+	_add("maw", load("res://assets/vfx/maw.res"), relic, 8, false)
 	var disc := PlaneMesh.new()
 	disc.size = Vector2(2, 2)
 	var pool := ShaderMaterial.new()
@@ -363,7 +363,7 @@ func _fan(cast: Dictionary, i: int, age: float) -> Vector3:
 	var t := clampf(age / SOUL_ORBIT, 0.0, 1.0)
 	var spread: float = (float(i) / (cast["shots"].size() - 1) - 0.5) * 1.5
 	var out: Vector3 = cast["dir"].rotated(Vector3.UP, spread)
-	return cast["at"] + cast["dir"] * 0.7 + out * 2.4 * sin(t * PI * 0.5) + Vector3(0, 1.1 + 0.6 * t + 0.12 * sin(age * 9.0 + i), 0)
+	return cast["at"] + cast["dir"] * 0.7 + out * 2.4 * sin(t * PI * 0.5) + Vector3(0, 1.1 + 1.25 * t + 0.12 * sin(age * 9.0 + i), 0)
 
 
 func _soul_at(cast: Dictionary, i: int, age: float) -> Vector3:
@@ -467,7 +467,11 @@ func _put(key: String, place: Transform3D, custom := Color(0, 0, 0, 0)) -> void:
 	_count[key] = i + 1
 
 
+## Dekat mata (first person) bendanya mengecil, supaya skill sendiri tidak menutup pandangan.
 func _aim(at: Vector3, dir: Vector3, size: float) -> Transform3D:
+	var eye := get_viewport().get_camera_3d()
+	if eye != null:
+		size *= clampf(eye.global_position.distance_to(at) / 8.0, 0.10, 1.0)
 	var up := Vector3.RIGHT if absf(dir.normalized().y) > 0.97 else Vector3.UP
 	return Transform3D(Basis.looking_at(dir, up).scaled_local(Vector3.ONE * size), at)
 
@@ -523,6 +527,12 @@ func _draw_kraken(cast: Dictionary, t: float) -> void:
 	var power := smoothstep(0.0, 0.35, t) * (1.0 - smoothstep(KRAKEN_SLAM + 0.15, KRAKEN_END, t))
 	var wide: float = skill["radius"] * lerpf(0.5, 1.12, smoothstep(0.0, 0.45, t))
 	_put("pool", Transform3D(Basis.from_scale(Vector3(wide, 1, wide)), cast["at"] + Vector3(0, 0.075, 0)), Color(power, t, 0, 0))
+	# Mulut Kraken menganga di tengah pusaran, mengunyah, lalu melahap saat tentakel menghantam.
+	var gape := smoothstep(0.25, 0.7, t) * (1.0 - smoothstep(KRAKEN_SLAM + 0.2, KRAKEN_END - 0.1, t))
+	if gape > 0.01:
+		var chew := 1.0 + 0.07 * sin(t * 9.0) + 0.45 * smoothstep(2.7, KRAKEN_SLAM, t)
+		var broad: float = skill["radius"] * 0.42 * lerpf(0.6, 1.0, gape)
+		_put("maw", Transform3D(Basis(Vector3.UP, t * 0.9).scaled_local(Vector3(broad, broad * chew, broad)), cast["at"] + Vector3(0, lerpf(-1.4, -0.1, gape), 0)))
 	for i in cast["spots"].size():
 		var spot: Array = cast["spots"][i]
 		var own: float = t - 0.12 - i * 0.05
