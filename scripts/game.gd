@@ -85,6 +85,9 @@ var _wave_seen := Vector2i.ZERO
 var _mouse_ads := false
 var _mouse_aim := false      # true setelah mouse dipakai
 var _aim_line: MeshInstance3D
+var auto_fire := false        # tombol tembak ON/OFF, dipakai bila auto aim menyala
+var auto_aim := preload("res://scripts/auto_aim.gd").new()
+var _target_ring: MeshInstance3D
 var _focus := Vector3.ZERO
 
 
@@ -92,6 +95,7 @@ func _ready() -> void:
 	if get_tree().current_scene == self:
 		get_tree().quit_on_go_back = false
 	_register_actions()
+	auto_aim.game = self
 	if profile.path == "":
 		profile.path = "user://profile.json"
 	profile.load_profile()
@@ -118,7 +122,7 @@ func _ready() -> void:
 func _register_actions() -> void:
 	var keys := {"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D, "sprint": KEY_SHIFT,
 		"slot_pistol": KEY_1, "slot_shotgun": KEY_2, "slot_rifle": KEY_3, "slot_minigun": KEY_4, "slot_knife": KEY_5, "interact": KEY_E,
-		"ready_toggle": KEY_F, "skip_wave": KEY_G, "upgrade_weapon": KEY_Q, "shop": KEY_B, "menu": KEY_ESCAPE, "spectate_next": KEY_RIGHT, "spectate_prev": KEY_LEFT}
+		"ready_toggle": KEY_F, "auto_fire": KEY_SPACE, "skip_wave": KEY_G, "upgrade_weapon": KEY_Q, "shop": KEY_B, "menu": KEY_ESCAPE, "spectate_next": KEY_RIGHT, "spectate_prev": KEY_LEFT}
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -197,6 +201,13 @@ func _build_world() -> void:
 	line.size = Vector3(0.028, 0.02, 3.2)
 	_aim_line = Build.mesh(world, line, Vector3.ZERO, Build.mat(Color(0.75, 0.85, 1.0, 0.16), 0.4))
 	_aim_line.visible = false
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.5
+	ring.outer_radius = 0.6
+	ring.rings = 24
+	ring.ring_segments = 4
+	_target_ring = Build.mesh(world, ring, Vector3.ZERO, Build.mat(Color("ff5a3c"), 1.6))
+	_target_ring.visible = false
 
 
 # --- Mode sesi --------------------------------------------------------------
@@ -556,6 +567,10 @@ func _on_phase(previous: String, phase: String) -> void:
 		"PREPARE":
 			audio.play("start", "UI")
 			returned = false
+			# Menyusul setelah pesan persiapan terbaca.
+			get_tree().create_timer(3.5).timeout.connect(func():
+				if auto_mode() and not auto_fire and _in_match() and view["phase"] == "PREPARE":
+					hud.toast(["say.auto_touch" if touch_ui else "say.auto_key"], 6.0))
 			new_record = false
 			_seen_respawn = 0
 			_gate_history.clear()
@@ -595,6 +610,7 @@ func _on_phase(previous: String, phase: String) -> void:
 			arena.set_wave(0)
 		"LOBBY":
 			arena.set_wave(0)
+			auto_fire = false
 			if previous in ["PREPARE", "WAVE", "SHOP", "RESULTS"]:
 				watching = false
 				returned = false
@@ -621,6 +637,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_mouse_aim = true
+			if auto_mode():
+				if event.pressed and not touch_ui:
+					toggle_auto_fire()
+				return
 			_mouse_fire = event.pressed and not touch_ui
 			if _mouse_fire:
 				_fire_queued = true
@@ -643,6 +663,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		upgrade_weapon()
 	elif event.is_action_pressed("skip_wave"):
 		toggle_rush()
+	elif event.is_action_pressed("auto_fire") and auto_mode():
+		toggle_auto_fire()
 	elif _slot_of(event) != "":
 		select_slot(_slot_of(event))
 	elif event.is_action_pressed("interact"):
@@ -666,7 +688,10 @@ func _on_touch_pressed(action: String) -> void:
 	audio.play("tick", "UI", -12.0)
 	match action:
 		"fire", "fire_left":
-			_fire_queued = true
+			if auto_mode():
+				toggle_auto_fire()
+			else:
+				_fire_queued = true
 		"ads":
 			ads = true if profile.data["settings"]["hold_ads"] else not ads
 		"knife", "pistol", "shotgun", "rifle", "minigun":
@@ -707,6 +732,41 @@ func _release_input() -> void:
 		hud.touch.release_all()
 	if _reviving:
 		_send_revive(false, 0)
+
+
+func auto_mode() -> bool:
+	return profile.data["settings"]["auto_aim"]
+
+
+func toggle_auto_fire() -> void:
+	if not _in_match() or hud.modal_name != "" or paused:
+		return
+	auto_fire = not auto_fire
+	audio.play("ready" if auto_fire else "tick", "UI")
+
+
+## Auto aim: joystick untuk bergerak, sasaran dipilih otomatis. Hasil: true bila menembak.
+## Bidikan manual tetap bisa: geser sisi kanan layar, atau tahan klik kanan di PC.
+func _auto_attack(p, move: Vector2, weapon: String, armed: bool, running: bool, delta: float) -> bool:
+	var firing := auto_fire and armed and not running and not _reviving
+	if hud.modal_name != "" or paused:
+		auto_aim.reset()
+		return false
+	var touch = hud.touch
+	if (touch.enabled and touch.aim_vector != Vector2.ZERO) or (not touch.enabled and _mouse_ads):
+		auto_aim.reset()
+		_update_aim(p, move, false, armed)
+		return firing
+	if firing and auto_aim.track(p, weapon, delta):
+		return true
+	if not firing:
+		auto_aim.reset()
+	if auto_aim.target == 0:
+		if move.length() > 0.2:
+			p.yaw = rotate_toward(p.yaw, TopDown.yaw_of(move.x, move.y), auto_aim.TURN * delta)
+	p.pitch = 0.0
+	p.apply_look()
+	return false
 
 
 ## Bidik: PC mengikuti kursor, sentuh mengikuti geseran atau iblis terdekat.
@@ -1185,6 +1245,8 @@ func _tick_local(delta: float) -> void:
 	if watching or not in_match or not players.has(my_id):
 		_aim_line.visible = false
 		_fire_queued = false
+		auto_aim.reset()
+		_target_ring.visible = false
 		if watching:
 			_update_camera(delta, null, false, false)
 		return
@@ -1206,11 +1268,24 @@ func _tick_local(delta: float) -> void:
 	if modal:
 		move = Vector2.ZERO
 		want_sprint = false
-	var attacking: bool = _mouse_fire or touch.held("fire") or touch.held("fire_left")
+	var by_hand: bool = _mouse_fire or (not auto_mode() and (touch.held("fire") or touch.held("fire_left")))
+	var attacking := by_hand
 	var frozen: bool = dead or phase == "RESULTS"
 	var armed: bool = me["life"] == "active" and phase == "WAVE"
 	if not frozen:
-		_update_aim(p, move, attacking, armed)
+		if auto_mode() and not by_hand:
+			# Lari lewat tombol selalu menang supaya pemain bisa kabur; mendorong stik penuh
+			# hanya berlari bila sedang tidak ada sasaran.
+			var dash: bool = not modal and (Input.is_action_pressed("sprint") or touch.held("sprint"))
+			var running: bool = dash and move.length() > 0.3 and not p.exhausted and p.stamina > 0.0
+			attacking = _auto_attack(p, move, MatchSim.held(me), armed, running, delta)
+			if auto_aim.target != 0:
+				want_sprint = false
+			p.apply_look()
+		else:
+			auto_aim.reset()
+			_update_aim(p, move, attacking, armed)
+	_show_target()
 	p.move(delta, move, want_sprint and not attacking and not _reviving, _aiming(), frozen)
 	if p.sprinting:
 		ads = false
@@ -1241,6 +1316,17 @@ func _tick_local(delta: float) -> void:
 		var forward := Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
 		_aim_line.global_position = p.global_position + Vector3(0, 0.06, 0) + forward * 2.6
 		_aim_line.rotation.y = p.yaw
+
+
+## Lingkaran di kaki iblis yang sedang dibidik auto aim.
+func _show_target() -> void:
+	var on: bool = auto_aim.target != 0 and enemies.has(auto_aim.target)
+	_target_ring.visible = on
+	if on:
+		var e = enemies[auto_aim.target]
+		var wide: float = 2.0 if e.type == "crusher" else 1.0
+		_target_ring.scale = Vector3(wide, 0.15, wide)
+		_target_ring.global_position = Vector3(e.global_position.x, 0.08, e.global_position.z)
 
 
 ## p bernilai null untuk pengunjung yang menonton.
@@ -2184,6 +2270,14 @@ func _hud_info(delta: float) -> Dictionary:
 			info["crosshair"] = true
 			for key in ["fire", "ads", "knife", "sprint"]:
 				shown[key] = true
+			if auto_mode():
+				shown.erase("ads")
+				info["crosshair"] = _mouse_ads
+				if info.has("panel"):
+					info["panel"]["auto_fire"] = auto_fire
+				for key in ["fire", "fire_left"]:
+					touch.glowing[key] = auto_fire
+					touch.labels[key] = Txt.t("touch.fire_on" if auto_fire else "touch.fire_off")
 			for id in me["weapons"]:
 				shown[id] = true
 			for id in Cfg.SLOTS:

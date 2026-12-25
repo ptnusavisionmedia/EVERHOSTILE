@@ -14,9 +14,10 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Aksi | PC | Sentuh |
 |---|---|---|
 | Bergerak | WASD (arah layar) | joystick kiri |
-| Arah bidik | arahkan kursor mouse | tahan TEMBAK: otomatis ke iblis terdekat; geser TEMBAK atau sisi kanan untuk mengarahkan |
-| Lari | Shift | dorong stik penuh ke depan, atau LARI |
-| Tembak (tahan, otomatis) / bidik | klik kiri / klik kanan (kamera mengintip) | tahan TEMBAK / BIDIK |
+| Arah bidik | otomatis ke iblis yang paling berbahaya; manual: tahan klik kanan dan arahkan kursor | otomatis; manual: geser sisi kanan layar |
+| Lari (tembakan berhenti sebentar) | Shift | LARI, atau dorong stik penuh saat tidak ada sasaran |
+| Tembak ON/OFF | klik kiri atau Spasi | ketuk TEMBAK |
+| Cara lama (tahan untuk menembak, bidik sendiri) | matikan auto aim di Pengaturan → Kontrol | sama |
 | Ganti senjata (tahap 1–4) / senjata cadangan | 1–4 / 5, atau roda mouse | tombol bawah |
 | Revive (tahan) | E | AKSI |
 | Siap / Batal Siap (di menu) | F atau tombol Siap | tombol Siap |
@@ -77,6 +78,10 @@ godot --headless --path . -s tests/lobby_test.gd
 
 ```powershell
 godot --headless --path . -s tests/language_test.gd
+```
+
+```powershell
+godot --headless --path . -s tests/aim_test.gd
 ```
 
 ```powershell
@@ -143,6 +148,7 @@ godot --headless --path . --import
 |---|---|
 | `scripts/config.gd` | angka senjata, musuh, harga, rumus wave |
 | `scripts/match_sim.gd` | aturan pertandingan (dipakai solo dan host) |
+| `scripts/auto_aim.gd` | pemilihan sasaran otomatis |
 | `scripts/game.gd` | dunia, input, AI, combat, sinkronisasi |
 | `scripts/skills.gd` | skill senjata tahap 4 |
 | `scripts/net.gd` | ENet LAN |

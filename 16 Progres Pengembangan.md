@@ -53,7 +53,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 1. Buka game: tampil lobby 3D. Pilih senjata untuk tiap tahap di halaman **Senjata** (tombol **Pakai**), pilih **Solo** atau **LAN**, lalu tekan **Siap**.
 2. Hitung mundur, lalu 10 detik persiapan di tengah pemakaman.
 3. Iblis keluar dari gerbang G1 dan G2. Gerbang G3 terbuka di wave 5, G4 di wave 10.
-4. Semua pemain mulai dengan senjata tahap 1. Tembak iblis untuk mendapat koin. Tekan **Q** / **UPGRADE** bila koin cukup untuk senjata berikutnya. Senjata lama tetap bisa dipakai lagi.
+4. Semua pemain mulai dengan senjata tahap 1. Nyalakan tembakan sekali (**TEMBAK**, klik kiri, atau Spasi); bidikan otomatis. Tembak iblis untuk mendapat koin. Tekan **Q** / **UPGRADE** bila koin cukup untuk senjata berikutnya. Senjata lama tetap bisa dipakai lagi.
 5. Wave habis: bonus koin, lalu toko 20 detik (HP dan upgrade damage). Pemain yang gugur hidup lagi.
 6. Ingin lebih menantang: **Skip Wave** (G / SKIP).
 7. HP habis: down 30 detik, bisa di-revive rekan. Semua tumbang = kalah.
@@ -93,15 +93,15 @@ Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 p
 
 ### Kamera dan kontrol
 - [x] Tampilan atas 2.5D (miring 62°, jarak bisa diatur)
-- [x] PC: WASD gerak, mouse bidik, klik kiri tahan untuk menembak, Shift lari, 1/2/3 senjata, E revive, B toko, G skip wave, Esc menu
-- [x] Sentuh: joystick, tembak sambil geser bidik (otomatis ke iblis terdekat), bidik, lari, slot, aksi, belanja, skip, menu
+- [x] PC: WASD gerak, bidikan otomatis, klik kiri atau Spasi menyalakan/mematikan tembakan, Shift lari, 1/2/3 senjata, E revive, B toko, G skip wave, Esc menu
+- [x] Sentuh: joystick, tombol TEMBAK ON/OFF dengan bidikan otomatis, lari, slot, aksi, belanja, skip, menu
 - [x] Tata letak kidal, tombol bisa dipindah, transparansi, skala UI, kontras tinggi
 
 | Aksi | PC | HP |
 |---|---|---|
 | Gerak | WASD | joystick kiri |
-| Bidik | gerakkan mouse | geser dari tombol tembak |
-| Tembak (otomatis) | tahan klik kiri | tahan TEMBAK |
+| Bidik | otomatis; manual: tahan klik kanan | otomatis; manual: geser sisi kanan |
+| Tembak ON/OFF | klik kiri atau Spasi | ketuk TEMBAK |
 | Lari | Shift | LARI |
 | Ganti senjata | 1–4 senjata tahap 1–4, 5 Belati Hiu, atau roda mouse | satu tombol per senjata |
 | Upgrade senjata | Q | NAIK |
@@ -953,6 +953,53 @@ Kekuatannya diatur di `scripts/config.gd`: `SEEK_EDGE` (0,45), `SEEK_SLOPE` (0,1
 - [ ] Kekuatan bantuan terasa pas dengan mouse dan sentuhan, tidak terlalu mudah
 - [ ] FPS minigun di HP
 
+### Auto aim dan tombol tembak ON/OFF (25 Des 2026)
+![[34_auto_tembak_pc.png]]
+![[35_auto_tembak_sentuh.png]]
+
+**Permintaan:** pemain hanya menggerakkan joystick dan menekan tombol tembak yang bisa ON dan OFF. Bidikan otomatis dan pintar supaya tidak merugikan pemain.
+
+**Tombol tembak**
+- Satu ketukan menyalakan, satu ketukan mematikan. Tombol kuning = ON, merah = OFF. Di PC tandanya ada di atas panel HP
+- Tiap pertandingan mulai dari OFF dan petunjuk muncul saat persiapan. Setelah itu statusnya bertahan di wave berikutnya, saat membuka panel, dan setelah hidup lagi
+- Tombol BIDIK disembunyikan selama auto aim menyala
+
+**Cara memilih sasaran** (`scripts/auto_aim.gd`, dinilai ulang 10 kali per detik)
+
+| Aturan | Tujuan |
+|---|---|
+| Yang dekat dan cepat didahulukan | Hellhound tidak sempat menyergap |
+| Iblis dalam 3,5 m dan yang sedang menyerang dinaikkan | bahaya langsung ditangani dulu |
+| Arah yang berisi barisan iblis mendapat nilai tambah | peluru tembus mengenai lebih banyak |
+| Sasaran lama mendapat sedikit nilai tambah | bidikan tidak meloncat-loncat |
+| Di balik tembok, di luar jangkauan, atau di luar layar (lebih dari 7 m) dilewati | tidak menembak sia-sia |
+
+**Supaya tidak merugikan pemain**
+- Tanpa sasaran, tembakan berhenti dulu dan pemain bisa berlari; lanjut sendiri saat ada sasaran
+- Menahan LARI atau Shift menghentikan tembakan supaya bisa kabur, lalu menembak lagi setelah dilepas
+- Mendorong joystick penuh saat menembak tidak menghentikan tembakan
+- Pisau hanya diayunkan bila iblis terjangkau
+- Lingkaran merah menandai iblis yang dibidik
+- Bidikan manual tetap ada. Auto aim bisa dimatikan di Pengaturan → Kontrol, dan cara lama kembali
+
+**Teknis:** sasaran dipilih di perangkat tiap pemain, dan host tetap yang mengesahkan tembakan. Pesan LAN tidak berubah, jadi `PROTOCOL` tetap 8. Memilih sasaran memakan sekitar 0,05 ms dengan enam iblis.
+
+**Hasil ukur**
+- FPS layar penuh, Seimbang, sekitar 50 iblis: pistol 69, minigun 65. Tanpa auto aim pada hari yang sama: 71 dan 68. Minigun kadang tersendat saat ramai (p95 29 ms)
+- Percobaan keseimbangan: pemain diam di tempat dengan Duri Karang menghabiskan 38 iblis di wave 5 tanpa kehilangan HP
+
+> [!warning] Permainan jadi jauh lebih mudah
+> Kekuatan, jumlah, dan kecepatan iblis belum diubah. Perlu diputuskan setelah dimainkan.
+
+**Muncul sekali lalu hilang saat diulang, penyebab belum pasti**
+- Tes Latihan (`LB07`) mencatat 3 tembakan, seharusnya lebih dari 3. Saat diulang 7
+- Tes skill mencetak satu galat `PackedVector3Array` bernilai kosong ketika enam tes berjalan bersamaan. Tidak muncul lagi pada tujuh kali ulang
+
+**Yang perlu dicek**
+- [ ] Pilihan sasaran terasa masuk akal saat dimainkan
+- [ ] Tombol ON/OFF nyaman di HP
+- [ ] Tingkat kesulitan setelah auto aim
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -961,12 +1008,13 @@ Kekuatannya diatur di `scripts/config.gd`: `SEEK_EDGE` (0,45), `SEEK_SLOPE` (0,1
 
 ## 3. Hasil pengujian terakhir (25 Des 2026)
 
-Dijalankan ulang 25 Desember setelah peluru pencari dan semburan minigun, kecuali uji tahan dan beban.
+Dijalankan ulang 25 Desember setelah auto aim dan tombol tembak ON/OFF, kecuali uji tahan dan beban.
 
 | Tes | Hasil |
 |---|---|
 | Aturan (`tests/run_tests.gd`) | 186 / 186 lulus, termasuk mulai dari tahap 1, upgrade bertahap, keluarga senjata, pembelian, dan tabungan |
 | Dua bahasa (`tests/language_test.gd`) | sekitar 3.700 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
+| Auto aim (`tests/aim_test.gd`) | 27 / 27 lulus: tombol ON/OFF, pilihan sasaran, lari, pisau, panel, sentuh, cara lama |
 | Peluru tembus (`tests/pierce_test.gd`) | 20 / 20 lulus, termasuk peluru pencari dan sebaran minigun |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
@@ -1071,7 +1119,7 @@ godot --headless --path . -s tests/run_tests.gd
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
 2. Nilai peluru tembus: terlalu mudah atau pas, koin terlalu cepat atau tidak
-3. Nilai kecepatan naik tahap dan harga Arkana: terlalu lama, terlalu cepat, atau pas
+3. Nilai tingkat kesulitan setelah auto aim. Bila terlalu mudah, tambah jumlah dan kecepatan iblis. Nilai juga kecepatan naik tahap dan harga Arkana: terlalu lama, terlalu cepat, atau pas
 4. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama senjata laut dan arkana: ada yang terlalu keras, pelan, atau tidak cocok
 5. Uji LAN dengan dua komputer
 6. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
@@ -1092,6 +1140,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, bidikan menjadi otomatis dan tombol tembak menjadi ON/OFF. Permainan jadi jauh lebih mudah dan belum diseimbangkan. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, peluru semua senjata tembak sedikit mengejar iblis di dekat garis tembak, dan tembakan minigun tampil lebih menyebar. Versi LAN naik ke 8. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, skill tahap 4 keluar searah tembakan, dan semua pemain mulai dari senjata tahap 1 lalu upgrade bertahap. Versi LAN naik ke 7. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, dan Panen Arwah. Suara game dilengkapi, termasuk suara skill, benturan peluru, dan menu. Versi LAN naik ke 6. Belum dicoba di HP, dan suara baru belum didengar manusia

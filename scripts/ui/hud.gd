@@ -392,7 +392,7 @@ const SETTINGS := {
 	"general": ["language", "player_name", "preset", "ui_scale"],
 	"audio": ["master", "music", "effects"],
 	"view": ["cam_distance", "camera_shake", "reduce_flashes", "high_contrast"],
-	"controls": ["hold_ads", "tap_revive", "touch_opacity", "left_handed", "left_fire", "floating_stick", "force_touch", "layout"],
+	"controls": ["auto_aim", "hold_ads", "tap_revive", "touch_opacity", "left_handed", "left_fire", "floating_stick", "force_touch", "layout"],
 }
 const RANGES := {"cam_distance": [14.0, 28.0, 1.0], "touch_opacity": [0.2, 1.0, 0.05], "ui_scale": [0.8, 1.4, 0.05]}
 

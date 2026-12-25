@@ -63,7 +63,7 @@ func feed(data: Dictionary, touch_mode: bool, delta: float) -> void:
 	_stamina = data.get("stamina", 0.0)
 	var low := target > 0.0 and target <= 30.0
 	var now := "%d|%d|%d|%s|%s|%s" % [int(_hp * 2), int(_ghost * 2), int(_stamina), size, touching, Txt.lang]
-	for key in ["wave_no", "left", "title", "clock", "cash", "weapon", "tier_no", "slot", "arsenal", "boss", "squad"]:
+	for key in ["wave_no", "left", "title", "clock", "cash", "weapon", "tier_no", "slot", "arsenal", "boss", "squad", "auto_fire"]:
 		now += "|" + str(data.get(key, ""))
 	if low:
 		now += str(Time.get_ticks_msec() / 120)
@@ -206,6 +206,12 @@ func _draw() -> void:
 	var line := life.position + Vector2(118, life.size.y * 0.5 - 13)
 	_bar(Rect2(line, Vector2(life.size.x - 138, 14)), _hp / 100.0, _ghost / 100.0, RED if low else Color("e9edf1"), 4)
 	_bar(Rect2(line + Vector2(0, 22), Vector2(life.size.x - 138, 4)), _stamina / 100.0, 0.0, AMBER, 1)
+	if not touching and info.has("auto_fire"):
+		var on: bool = info["auto_fire"]
+		var chip := Rect2(12, h - 112, 340, 28)
+		draw_rect(chip, Color(0.05, 0.06, 0.08, 0.78))
+		draw_rect(Rect2(chip.position, Vector2(4, chip.size.y)), AMBER if on else SOFT)
+		_text(chip.position + Vector2(16, 19), Txt.t("hud.fire_on" if on else "hud.fire_off"), 14, AMBER if on else WHITE, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 	if not touching and info.has("owned"):
 		_rack(Rect2(w - 272, h - 122, 260, 38))
 	# Senjata.

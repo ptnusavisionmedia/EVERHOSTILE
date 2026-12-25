@@ -130,6 +130,8 @@ const T := {
 
 	# Kontrol sentuh
 	"touch.fire": ["TEMBAK", "FIRE"],
+	"touch.fire_on": ["TEMBAK ON", "FIRE ON"],
+	"touch.fire_off": ["TEMBAK OFF", "FIRE OFF"],
 	"touch.ads": ["BIDIK", "AIM"],
 	"touch.interact": ["TOLONG", "REVIVE"],
 	"touch.sprint": ["LARI", "RUN"],
@@ -168,6 +170,8 @@ const T := {
 	"hud.rush": ["SKIP WAVE AKTIF • iblis datang tanpa jeda", "SKIP WAVE ON • demons keep coming"],
 	"hud.skip": ["SKIP WAVE  [G]", "SKIP WAVE  [G]"],
 	"hud.skip_stop": ["HENTIKAN SKIP WAVE  [G]", "STOP SKIP WAVE  [G]"],
+	"hud.fire_on": ["AUTO TEMBAK ON  [KLIK / SPASI]", "AUTO-FIRE ON  [CLICK / SPACE]"],
+	"hud.fire_off": ["AUTO TEMBAK OFF  [KLIK / SPASI]", "AUTO-FIRE OFF  [CLICK / SPACE]"],
 	"hud.max": ["SENJATA SUDAH MAKSIMAL", "WEAPON MAXED OUT"],
 	"hud.upgrade": ["UPGRADE KE %s  •  %d koin  [Q]", "UPGRADE TO %s  •  %d coins  [Q]"],
 	"hud.down_short": ["TUMBANG %d", "DOWN %d"],
@@ -187,6 +191,8 @@ const T := {
 
 	# Kejadian dalam pertandingan (juga dikirim lewat LAN)
 	"say.wave_start": ["Wave %d dimulai!", "Wave %d has begun!"],
+	"say.auto_touch": ["Tekan TEMBAK sekali untuk menembak terus. Bidikan otomatis.", "Tap FIRE once to keep shooting. Aiming is automatic."],
+	"say.auto_key": ["Klik kiri atau Spasi untuk menembak terus. Bidikan otomatis.", "Left-click or press Space to keep shooting. Aiming is automatic."],
 	"say.wave_next": ["Wave %d datang!", "Wave %d incoming!"],
 	"say.wave_passed": ["Wave %d terlewati • bonus %d koin", "Wave %d survived • %d bonus coins"],
 	"say.wave_cleared": ["Wave %d selesai • bonus %d koin", "Wave %d cleared • %d bonus coins"],
@@ -276,6 +282,7 @@ const T := {
 	"set.left_handed": ["Mode kidal", "Left-handed layout"],
 	"set.left_fire": ["Tombol tembak tambahan di kiri", "Extra fire button on the left"],
 	"set.floating_stick": ["Joystick mengikuti jari", "Joystick follows your thumb"],
+	"set.auto_aim": ["Auto aim dan tombol tembak ON/OFF", "Auto-aim with fire ON/OFF button"],
 	"set.hold_ads": ["Tahan tombol untuk membidik", "Hold to aim"],
 	"set.tap_revive": ["Cukup ketuk untuk menolong rekan", "Tap instead of hold to revive"],
 	"set.high_contrast": ["Kontras tinggi", "High contrast"],
