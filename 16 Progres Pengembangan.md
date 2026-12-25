@@ -1019,6 +1019,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, dan Panen Arwah. Suara game dilengkapi, termasuk suara skill, benturan peluru, dan menu. Versi LAN naik ke 6. Belum dicoba di HP, dan suara baru belum didengar manusia
 - **25 Des 2026** — Atas permintaan, senjata sebelum tema laut dikembalikan sebagai keluarga Klasik, dan lima senjata Arkana baru bisa dibeli dengan koin tabungan. Semua senjata bisa dipilih dan dicampur per kelas. Versi LAN naik ke 5. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, tiap halaman lobby punya ruang sendiri: Senjata di gudang senjata laut, Latihan di lorong tembak bawah tanah, Rekor di aula marmer; Beranda tetap di pemakaman. Piala dan sasaran latihan diganti model baru. Belum dicoba di HP
 - **24 Des 2026** — Atas permintaan, senjata awal bisa dipilih di lobby dan semua senjata yang dimiliki bisa diganti kapan saja saat bermain (tombol 1–5, roda mouse, tombol sentuh)
