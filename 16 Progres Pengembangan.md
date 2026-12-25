@@ -50,10 +50,10 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - [x] Pengunjung bisa menonton dan kembali ke menu
 
 ### Cara bermain, urut dari awal
-1. Buka game: tampil lobby 3D. Pilih senjata awal di halaman **Senjata** (tombol **Pakai**), pilih **Solo** atau **LAN**, lalu tekan **Siap**.
+1. Buka game: tampil lobby 3D. Pilih senjata untuk tiap tahap di halaman **Senjata** (tombol **Pakai**), pilih **Solo** atau **LAN**, lalu tekan **Siap**.
 2. Hitung mundur, lalu 10 detik persiapan di tengah pemakaman.
 3. Iblis keluar dari gerbang G1 dan G2. Gerbang G3 terbuka di wave 5, G4 di wave 10.
-4. Tembak iblis untuk mendapat koin. Tekan **Q** / **UPGRADE** bila koin cukup untuk senjata berikutnya. Senjata lama tetap bisa dipakai lagi.
+4. Semua pemain mulai dengan senjata tahap 1. Tembak iblis untuk mendapat koin. Tekan **Q** / **UPGRADE** bila koin cukup untuk senjata berikutnya. Senjata lama tetap bisa dipakai lagi.
 5. Wave habis: bonus koin, lalu toko 20 detik (HP dan upgrade damage). Pemain yang gugur hidup lagi.
 6. Ingin lebih menantang: **Skip Wave** (G / SKIP).
 7. HP habis: down 30 detik, bisa di-revive rekan. Semua tumbang = kalah.
@@ -616,21 +616,24 @@ Semua senjata **otomatis selama tombol ditahan**, peluru **tak terbatas**. Koin 
 
 Belati Hiu (45 damage) selalu tersedia sebagai senjata samping. Tabel ini berlaku juga untuk senjata Klasik; angka Arkana ada di [[#Tiga keluarga senjata dan tabungan koin (25 Des 2026)]].
 
-**Pilih senjata di lobby (24 Des 2026).** Di halaman Senjata, pilih salah satu dari empat senjata lalu tekan **Pakai**.
-- Pertandingan dimulai dengan senjata itu, dan semua senjata tahap di bawahnya ikut dibawa. Contoh: pilih Tombak Leviathan, maka Duri Karang dan Kerang Badai juga tersedia
+**Pilih senjata di lobby (24 Des 2026).** Di halaman Senjata, pilih satu senjata untuk tiap tahap lalu tekan **Pakai**.
+- Sejak 25 Des 2026 pertandingan **selalu mulai dari tahap 1**. Senjata pilihan untuk tahap 2, 3, dan 4 baru terbuka lewat upgrade satu per satu
 - Pilihan tersimpan, dan karakter di lobby memegang senjata yang dipilih. Di LAN, pilihan tiap pemain terlihat oleh semua
-- Senjata Laut dan Klasik bisa dipilih gratis; Arkana dibeli dengan koin tabungan. Upgrade dengan koin tetap ada untuk tahap di atasnya
+- Senjata Laut dan Klasik bisa dipilih gratis; Arkana dibeli dengan koin tabungan. Membeli senjata di lobby tidak melewati upgrade di pertandingan
 - Mengubah pilihan saat pertandingan berjalan berlaku mulai pertandingan berikutnya
 
 **Ganti senjata saat bermain.** Senjata lama tidak hilang setelah upgrade. Di PC ada rak kecil di kanan bawah berisi nomor tombol; senjata yang belum dimiliki tampil redup. Senjata terkunci ditolak dengan pesan.
 
-> Memulai dengan Pusaran Kraken membuat awal permainan jauh lebih mudah, dan rekornya tercatat di tempat yang sama. Ini belum diseimbangkan. Versi LAN sekarang 6, jadi semua pemain harus memakai build terbaru.
+> Versi LAN sekarang 7, jadi semua pemain harus memakai build terbaru.
 
 Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
 **Peluru tembus (23 Des 2026).** Peluru semua senjata tembak menembus iblis dan hanya berhenti di tembok atau gerbang. Iblis pertama kena damage penuh; tiap iblis berikutnya 15% lebih sedikit, paling rendah separuh, sampai 12 iblis per peluru. Contoh Duri Karang pada enam Imp sebaris: 34, 29, 25, 21, 18, 17. Angkanya ada di `scripts/config.gd` (`PIERCE_KEEP`, `PIERCE_LOWEST`, `PIERCE_MAX`). Belati Hiu tetap mengenai satu iblis. Permainan jadi lebih mudah dan koin lebih cepat terkumpul; belum diseimbangkan lewat playtest.
 
 ### Pengerjaan pilih senjata (24 Des 2026)
+> [!note] Sebagian sudah berubah
+> Sejak 25 Des 2026 pilihan di lobby tidak lagi menentukan senjata awal. Lihat [[#Skill searah tembakan dan upgrade bertahap (25 Des 2026)]].
+
 ![[25_pilih_senjata.png]]
 ![[26_rak_senjata.png]]
 
@@ -676,7 +679,7 @@ Belati Hiu selalu ada dan tidak perlu dipilih.
 **Yang perlu dicek saat bermain**
 - [ ] Letak tombol 1–5 terasa nyaman (Belati Hiu pindah dari 3 ke 5)
 - [ ] Lima tombol senjata di HP tidak terlalu rapat dan tidak salah tekan
-- [ ] Awal permainan dengan Pusaran Kraken masih seru atau terlalu mudah
+- [x] Awal permainan dengan Pusaran Kraken terlalu mudah: diganti, semua mulai dari tahap 1
 
 ### Ruang lobby per halaman (25 Des 2026)
 ![[04_weapons.png]]
@@ -796,7 +799,7 @@ Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
 - Senjata yang belum dibeli tetap bisa dicoba di Latihan
 
 **Memilih senjata**
-- Tab KLASIK, LAUT, ARKANA di kiri halaman Senjata; lima kartu di bawahnya menampilkan harga, DIPAKAI (senjata awal), atau DIBAWA
+- Tab KLASIK, LAUT, ARKANA di kiri halaman Senjata; lima kartu di bawahnya menampilkan harga, atau DIPAKAI (satu senjata per kelas)
 - Tiap kelas menyimpan satu pilihan, dan ketiga keluarga boleh dicampur. Upgrade di pertandingan memberi senjata yang dipilih untuk kelas itu. Contoh: mulai dengan Pistol, lalu naik ke Naga Api
 - Harga upgrade di pertandingan sama untuk semua keluarga: 400, 1200, 3000
 - Memakai pisau hanya mengganti senjata cadangan, bukan senjata awal
@@ -841,10 +844,10 @@ Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
 |---|---|---|---|
 | Minigun | 150 tembakan | Hujan Roket (Rocket Barrage) | peluncur enam tabung keluar di punggung; 6 roket mengejar kerumunan. 110 damage, radius 2,6 m per roket |
 | Pusaran Kraken | 18 kill | Amukan Kraken (Kraken's Wrath) | pusaran air radius 4,5 m dan 6 tentakel, sekitar 3 detik. 28 damage tiap 0,4 detik, lalu hantaman 130 |
-| Meriam Arwah | 15 kill | Panen Arwah (Soul Harvest) | 8 tengkorak arwah mengitari pemain lalu memburu iblis. 130 damage, radius 1,7 m per arwah |
+| Meriam Arwah | 15 kill | Panen Arwah (Soul Harvest) | 8 tengkorak arwah menyembur dari laras lalu memburu iblis. 130 damage, radius 1,7 m per arwah |
 
 **Aturan**
-- Keluar otomatis saat pengisi penuh dan ada iblis yang terlihat dalam 17 m. Bila iblisnya kurang dari 3, skill menunggu paling lama 3 detik supaya tidak terbuang
+- Keluar otomatis saat pengisi penuh dan ada iblis yang terlihat di arah tembakan, dalam 17 m. Bila iblisnya kurang dari 3, skill menunggu paling lama 3 detik supaya tidak terbuang
 - Pengisi hanya bertambah saat senjata itu di tangan. Kill dari skill memberi koin, tetapi tidak mengisi skill berikutnya
 - Damage berkurang sampai 60% di tepi radius, dan tembok menahan ledakan. Raja Iblis hanya terseret seperempat kekuatan pusaran
 - Skill tidak keluar saat pemain tumbang atau di luar wave
@@ -879,6 +882,35 @@ Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
 - [ ] Suara baru cocok saat didengar langsung
 - [ ] Skill tetap lancar di HP
 
+### Skill searah tembakan dan upgrade bertahap (25 Des 2026)
+**Permintaan:** skill keluar di arah tembakan, dan pemain tidak boleh langsung memakai senjata tahap 4; harus upgrade bertahap.
+
+**Skill searah tembakan**
+
+| Skill | Sebelum | Sekarang |
+|---|---|---|
+| Hujan Roket | mengejar kerumunan paling ramai di sekitar pemain | hanya mengejar iblis di arah tembakan |
+| Amukan Kraken | muncul di kerumunan, bisa di belakang pemain | muncul di depan pemain, sekitar 4,5 m atau lebih; lebih dekat bila terhalang tembok |
+| Panen Arwah | arwah mengitari pemain dulu | arwah menyembur dari laras seperti kipas ke arah tembakan |
+
+- Arahnya diambil dari tembakan terakhir, dengan lebar sekitar 37 derajat ke tiap sisi (`SKILL_CONE` di `scripts/config.gd`)
+- Skill penuh menunggu sampai pemain menembak ke arah iblis. Tanpa menembak, skill tidak keluar
+- Bila sasaran mati lebih dulu, roket dan arwah hanya pindah ke iblis lain di arah yang sama
+
+**Upgrade bertahap**
+- Semua pemain mulai dengan senjata tahap 1. Tahap 2, 3, dan 4 dibuka berurutan: 400, 1200, lalu 3000 koin
+- Lobby memilih senjata untuk tiap tahap. Contoh: Meriam Arwah yang dibeli baru bisa dipakai setelah naik ke tahap 4
+- Senjata tahap sebelumnya tetap bisa dipakai lagi
+- Kartu yang dipilih bertanda DIPAKAI, satu per kelas. Keterangan harga menjadi "TAHAP 4 • UPGRADE 3000 KOIN"
+
+**Teknis**
+- `_new_player` di `scripts/match_sim.gd` selalu memulai dari tahap 1. `loadout` kini hanya senjata yang dipegang karakter di lobby
+- Pesan skill membawa arah tembakan, jadi `PROTOCOL` naik dari 6 ke 7
+
+**Yang perlu dicek**
+- [ ] Lebar arah skill terasa pas saat membidik dengan sentuhan
+- [ ] Kecepatan mendapat koin sampai tahap 4 terasa pas
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -887,16 +919,16 @@ Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
 
 ## 3. Hasil pengujian terakhir (25 Des 2026)
 
-Dijalankan ulang 25 Desember setelah skill dan suara baru, kecuali uji tahan.
+Dijalankan ulang 25 Desember setelah skill searah tembakan dan upgrade bertahap, kecuali uji tahan, beban, dan FPS.
 
 | Tes | Hasil |
 |---|---|
-| Aturan (`tests/run_tests.gd`) | 183 / 183 lulus, termasuk keluarga senjata, pembelian, dan tabungan |
+| Aturan (`tests/run_tests.gd`) | 186 / 186 lulus, termasuk mulai dari tahap 1, upgrade bertahap, keluarga senjata, pembelian, dan tabungan |
 | Dua bahasa (`tests/language_test.gd`) | sekitar 3.700 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
 | Peluru tembus (`tests/pierce_test.gd`) | 5 / 5 lulus |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
-| Skill (`tests/skill_test.gd`) | 138 / 138 lulus: pengisian, pemicu, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
+| Skill (`tests/skill_test.gd`) | 147 / 147 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
 | Lobby (`tests/lobby_test.gd`) | 45 / 45 lulus, termasuk beli dan pakai senjata |
 | LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri. Client juga melihat skill host |
 | Lobby LAN 4 proses | lulus |
@@ -992,13 +1024,12 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Suara skill dan suara tambahan 25 Desember belum didengar manusia
 - [ ] Kekuatan dan seringnya skill tahap 4 belum diseimbangkan lewat playtest
 - [ ] Harga dan kekuatan senjata arkana belum diseimbangkan lewat playtest
-- [ ] Senjata awal bebas dipilih: tingkat kesulitan dan rekor belum disesuaikan
 - [ ] Ikon bawaan Godot; nama paket Android masih contoh `id.contoh.everhostile`
 
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
 2. Nilai peluru tembus: terlalu mudah atau pas, koin terlalu cepat atau tidak
-3. Nilai pilihan senjata awal: terlalu mudah atau tidak. Nilai juga harga Arkana. Bila terlalu mudah, senjata bisa dibuka lewat rekor wave, atau rekor dipisah per senjata awal
+3. Nilai kecepatan naik tahap dan harga Arkana: terlalu lama, terlalu cepat, atau pas
 4. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama senjata laut dan arkana: ada yang terlalu keras, pelan, atau tidak cocok
 5. Uji LAN dengan dua komputer
 6. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
@@ -1019,6 +1050,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, skill tahap 4 keluar searah tembakan, dan semua pemain mulai dari senjata tahap 1 lalu upgrade bertahap. Versi LAN naik ke 7. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, dan Panen Arwah. Suara game dilengkapi, termasuk suara skill, benturan peluru, dan menu. Versi LAN naik ke 6. Belum dicoba di HP, dan suara baru belum didengar manusia
 - **25 Des 2026** — Atas permintaan, senjata sebelum tema laut dikembalikan sebagai keluarga Klasik, dan lima senjata Arkana baru bisa dibeli dengan koin tabungan. Semua senjata bisa dipilih dan dicampur per kelas. Versi LAN naik ke 5. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, tiap halaman lobby punya ruang sendiri: Senjata di gudang senjata laut, Latihan di lorong tembak bawah tanah, Rekor di aula marmer; Beranda tetap di pemakaman. Piala dan sasaran latihan diganti model baru. Belum dicoba di HP

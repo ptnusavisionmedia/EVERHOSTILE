@@ -1053,8 +1053,8 @@ func cycle_weapon(step: int) -> void:
 	select_slot(owned[posmod(owned.find(me["slot"]) + step, owned.size())])
 
 
-## Senjata awal dari halaman Senjata di lobby.
-## Belati hanya mengganti senjata cadangan, bukan senjata awal.
+## Senjata yang dibawa untuk kelasnya, dipilih di halaman Senjata. Dipakai di
+## pertandingan setelah naik ke tahap itu.
 func set_loadout(weapon: String) -> void:
 	if not Cfg.WEAPONS.has(weapon) or not profile.owns(weapon):
 		return
@@ -1394,6 +1394,7 @@ func _spread(dir: Vector3, weapon: String, rng: RandomNumberGenerator) -> Vector
 
 
 func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
+	skills.fired(id, dir)
 	var p = players.get(id)
 	if p == null or not origin.is_finite() or not dir.is_finite() or dir.length_squared() < 0.5:
 		return

@@ -219,22 +219,19 @@ class Weapons extends Control:
 	func _describe() -> void:
 		var profile = game.profile
 		var coins: int = profile.data["coins"]
-		var loadout: String = profile.data["settings"]["loadout"]
 		var arsenal: Dictionary = profile.data["settings"]["arsenal"]
 		_coins.text = str(coins)
 		for id in _badges:
 			var text := ""
 			if not profile.owns(id):
 				text = str(Cfg.cost(id))
-			elif id == loadout:
-				text = Txt.t("weapons.badge")
 			elif arsenal[Cfg.kind(id)] == id:
-				text = Txt.t("weapons.carried")
+				text = Txt.t("weapons.badge")
 			_badges[id].text = text
-			_badges[id].add_theme_color_override("font_color", AMBER if id == loadout or not profile.owns(id) else SOFT)
+			_badges[id].add_theme_color_override("font_color", AMBER)
 		var slot := Cfg.kind(selected)
 		var melee := slot == "knife"
-		var used: bool = arsenal[slot] == selected if melee else selected == loadout
+		var used: bool = arsenal[slot] == selected
 		var price := Cfg.cost(selected)
 		var style := "on"
 		if not profile.owns(selected):

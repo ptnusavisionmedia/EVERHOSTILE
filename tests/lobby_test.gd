@@ -155,7 +155,7 @@ func _run() -> void:
 		var saved: int = game.profile.data["coins"]
 		game.sim._earn(1, 250)
 		await wait(0.2)
-		check(game.profile.data["coins"] == saved + 250 and MatchSim.held(game.sim.players[1]) == "arcane_rifle", "LB13 koin masuk tabungan sekali")
+		check(game.profile.data["coins"] == saved + 250 and MatchSim.held(game.sim.players[1]) == "pistol" and game.sim.players[1]["arsenal"]["rifle"] == "arcane_rifle", "LB13 koin masuk tabungan sekali, mulai dari tahap 1 dengan pilihan dibawa")
 		game.sim.damage_player(1, 999)
 		await wait(0.5)
 		check(game.sim.phase == "RESULTS", "LB13 sesi %d berakhir" % (i + 1))

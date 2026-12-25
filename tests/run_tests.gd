@@ -202,7 +202,11 @@ func test_loadout() -> void:
 	sim.set_ready(2, true)
 	sim.tick(5.01)
 	var pl: Dictionary = sim.players[1]
-	eq([pl["slot"], pl["tier"], pl["weapons"].keys()], ["rifle", 2, ["pistol", "shotgun", "rifle"]], "mulai dengan senjata pilihan")
+	eq([pl["slot"], pl["tier"], pl["weapons"].keys()], ["pistol", 0, ["pistol"]], "selalu mulai dari tahap 1")
+	check(not sim.switch_slot(1, "rifle"), "pilihan lobby tidak membuka tahap 3")
+	pl["cash"] = 1600
+	check(sim.upgrade_weapon(1, 0) and sim.upgrade_weapon(1, 1), "naik bertahap ke tahap 3")
+	eq([pl["slot"], pl["cash"]], ["rifle", 0], "tahap 3 di tangan")
 	eq([sim.players[2]["slot"], sim.players[2]["tier"]], ["pistol", 0], "rekan tidak terpengaruh")
 	for id in ["shotgun", "pistol", "knife", "rifle"]:
 		check(sim.switch_slot(1, id), "pindah ke " + id)

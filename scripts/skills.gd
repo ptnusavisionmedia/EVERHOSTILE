@@ -12,7 +12,7 @@ const ROCKET_FIRST := 0.32     # peluncur keluar dulu, baru roket pertama
 const ROCKET_GAP := 0.12
 const ROCKET_FLIGHT := 0.6
 const SOUL_GAP := 0.07
-const SOUL_ORBIT := 0.55       # arwah berputar di sekitar pemilik sebelum memburu
+const SOUL_ORBIT := 0.55       # arwah mengembang di depan pemilik sebelum memburu
 const SOUL_FLIGHT := 0.6
 const KRAKEN_GRIP := [0.35, 2.75]
 const KRAKEN_TICK := 0.4
@@ -25,6 +25,7 @@ var used := {}                 # nama skill -> berapa kali keluar (untuk tes)
 var warm := 0
 
 var _casts: Array = []
+var _fired := {}               # id pemain -> [arah tembakan terakhir, waktu]
 var _waiting := {}             # id pemain -> detik menunggu kerumunan
 var _scan := 0.0
 var _multi := {}
@@ -69,6 +70,7 @@ func _add(key: String, mesh: Mesh, material: Material, capacity: int, custom: bo
 func clear() -> void:
 	_casts.clear()
 	_waiting.clear()
+	_fired.clear()
 	_wisps.clear()
 
 
@@ -77,6 +79,13 @@ func active() -> int:
 
 
 # --- Host: kapan keluar dan ke mana --------------------------------------------
+
+## Dipanggil host tiap tembakan: skill keluar searah tembakan terakhir.
+func fired(id: int, dir: Vector3) -> void:
+	var flat := Vector3(dir.x, 0, dir.z)
+	if flat.length_squared() > 0.0001:
+		_fired[id] = [flat.normalized(), _clock]
+
 
 func _host_step(delta: float) -> void:
 	_scan -= delta
@@ -90,7 +99,11 @@ func _host_step(delta: float) -> void:
 			continue
 		if _casts.size() >= MAX_CASTS:
 			continue
-		var near := _targets_near(game.players[id])
+		# Hanya saat pemain sedang menembak, dan hanya ke arah tembakannya.
+		if not _fired.has(id) or _clock - int(_fired[id][1]) > 24:
+			continue
+		var dir: Vector3 = _fired[id][0]
+		var near := _targets_near(game.players[id], dir)
 		# Tunggu kerumunan sebentar supaya skill tidak habis untuk satu iblis.
 		_waiting[id] = float(_waiting.get(id, 0.0)) + 0.1
 		if near.is_empty() or (near.size() < 3 and _waiting[id] < 3.0):
@@ -98,9 +111,9 @@ func _host_step(delta: float) -> void:
 		_waiting.erase(id)
 		game.sim.spend_skill(id)
 		var skill: Dictionary = SkillRules[weapon]
-		var data := {"weapon": weapon, "id": id, "seed": randi() % 100000, "level": game.sim.players[id]["upgrade"]}
+		var data := {"weapon": weapon, "id": id, "dir": dir, "seed": randi() % 100000, "level": game.sim.players[id]["upgrade"]}
 		if skill["key"] == "kraken":
-			data["at"] = _crowd_center(near, game.players[id].global_position)
+			data["at"] = _ahead(game.players[id].global_position, dir, _crowd_center(near, game.players[id].global_position))
 			data["targets"] = PackedInt32Array()
 		else:
 			data["at"] = game.players[id].global_position
@@ -109,12 +122,12 @@ func _host_step(delta: float) -> void:
 
 
 ## Iblis dalam jangkauan yang terlihat pemain; yang masih di dalam gerbang tidak dihitung.
-func _targets_near(p) -> Array:
+func _targets_near(p, dir: Vector3) -> Array:
 	var list: Array = []
 	for eid in game.enemies:
 		var e = game.enemies[eid]
 		var d: float = e.global_position.distance_squared_to(p.global_position)
-		if e.state != "exit" and d < Cfg.SKILL_RANGE * Cfg.SKILL_RANGE:
+		if e.state != "exit" and _in_front(p.global_position, dir, e.global_position) and d < Cfg.SKILL_RANGE * Cfg.SKILL_RANGE:
 			list.append([d, e])
 	list.sort_custom(func(a, b): return a[0] < b[0])
 	var out: Array = []
@@ -124,6 +137,20 @@ func _targets_near(p) -> Array:
 		if game._ray(p.eye_position(), pair[1].global_position + Vector3(0, 1.2, 0), Build.WORLD).is_empty():
 			out.append(pair[1])
 	return out
+
+
+func _in_front(from: Vector3, dir: Vector3, at: Vector3) -> bool:
+	var to := Vector3(at.x - from.x, 0, at.z - from.z)
+	return to.length() < 0.1 or to.normalized().dot(dir) >= Cfg.SKILL_CONE
+
+
+## Pusaran selalu muncul di depan pemain, tidak di bawah kakinya, dan tidak menembus tembok.
+func _ahead(from: Vector3, dir: Vector3, center: Vector3) -> Vector3:
+	if center.distance_to(from) >= 4.5:
+		return center
+	var eye := from + Vector3(0, 0.8, 0)
+	var wall: Dictionary = game._ray(eye, eye + dir * 5.0, Build.WORLD)
+	return from + dir * (4.5 if wall.is_empty() else maxf(0.0, eye.distance_to(wall["position"]) - 0.6))
 
 
 func _weight(e, list: Array, reach: float) -> float:
@@ -170,14 +197,14 @@ func _spread_targets(list: Array, count: int) -> PackedInt32Array:
 
 func start(data: Dictionary) -> void:
 	var weapon := str(data.get("weapon", ""))
-	if not SkillRules.has(weapon) or not data.get("at") is Vector3 or not data.get("targets") is PackedInt32Array or _casts.size() >= MAX_CASTS:
+	if not SkillRules.has(weapon) or not data.get("at") is Vector3 or not data.get("dir") is Vector3 or not data.get("targets") is PackedInt32Array or _casts.size() >= MAX_CASTS:
 		return
 	var skill: Dictionary = SkillRules[weapon]
 	var key: String = skill["key"]
 	used[key] = int(used.get(key, 0)) + 1
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(data.get("seed", 0))
-	var cast := {"key": key, "skill": skill, "weapon": weapon, "id": int(data.get("id", 0)), "at": data["at"], "t": 0.0,
+	var cast := {"key": key, "skill": skill, "weapon": weapon, "id": int(data.get("id", 0)), "at": data["at"], "dir": data["dir"], "from": data["at"], "t": 0.0,
 		"level": int(data.get("level", 0)), "shots": [], "spots": [], "tick": 0, "slam": false}
 	if key == "kraken":
 		_plan_kraken(cast, rng)
@@ -241,13 +268,13 @@ func collect(at: Vector3, id: int) -> void:
 
 
 ## Sasaran bergerak diikuti; bila sudah mati, pindah ke iblis terdekat.
-func _follow(shot: Dictionary, delta: float) -> void:
+func _follow(cast: Dictionary, shot: Dictionary, delta: float) -> void:
 	var e = game.enemies.get(shot["eid"])
 	if e == null:
 		var best := 36.0
 		for other in game.enemies.values():
 			var d: float = other.global_position.distance_squared_to(shot["goal"])
-			if d < best:
+			if d < best and _in_front(cast["from"], cast["dir"], other.global_position):
 				best = d
 				e = other
 		if e != null:
@@ -260,7 +287,7 @@ func _pod_place(cast: Dictionary) -> Transform3D:
 	var p = game.players.get(cast["id"])
 	if p == null:
 		return Transform3D(Basis.IDENTITY, cast["at"] + Vector3(0, 1.9, 0))
-	var facing := Basis(Vector3.UP, p.rotation.y)
+	var facing := Basis.looking_at(cast["dir"], Vector3.UP)
 	return Transform3D(facing * Basis(Vector3.RIGHT, 0.5), p.global_position + facing * Vector3(0, 1.95, 0.28))
 
 
@@ -280,7 +307,7 @@ func _step_rockets(cast: Dictionary, delta: float) -> void:
 			game.fx.backblast(shot["from"], -shot["up"])
 			_shake(cast["id"], 0.7)
 		if shot["state"] == 1:
-			_follow(shot, delta)
+			_follow(cast, shot, delta)
 			if age >= ROCKET_FLIGHT:
 				shot["state"] = 2
 				game.fx.explode(shot["goal"], cast["skill"]["radius"])
@@ -314,10 +341,10 @@ func _step_souls(cast: Dictionary, delta: float) -> void:
 		var age: float = cast["t"] - i * SOUL_GAP
 		if shot["state"] == 0 and age >= SOUL_ORBIT:
 			shot["state"] = 1
-			shot["from"] = _orbit(cast, i, SOUL_ORBIT)
+			shot["from"] = _fan(cast, i, SOUL_ORBIT)
 			game.audio.play_at("soul_fly", shot["from"], "Skills")
 		if shot["state"] < 2:
-			_follow(shot, delta)
+			_follow(cast, shot, delta)
 			if _clock % 3 == i % 3 and age > 0.0:
 				game.fx.wisp(_soul_at(cast, i, age), 0.42)
 		if shot["state"] == 1 and age >= SOUL_ORBIT + SOUL_FLIGHT:
@@ -331,17 +358,19 @@ func _step_souls(cast: Dictionary, delta: float) -> void:
 		cast["done"] = true
 
 
-func _orbit(cast: Dictionary, i: int, age: float) -> Vector3:
+## Arwah menyembur dari laras dan mengembang seperti kipas ke arah tembakan.
+func _fan(cast: Dictionary, i: int, age: float) -> Vector3:
 	var t := clampf(age / SOUL_ORBIT, 0.0, 1.0)
-	var a: float = TAU * i / cast["shots"].size() + t * 3.6
-	return cast["at"] + Vector3(cos(a), 0, sin(a)) * lerpf(0.5, 1.9, sqrt(t)) + Vector3(0, lerpf(1.0, 1.9, t), 0)
+	var spread: float = (float(i) / (cast["shots"].size() - 1) - 0.5) * 1.5
+	var out: Vector3 = cast["dir"].rotated(Vector3.UP, spread)
+	return cast["at"] + cast["dir"] * 0.7 + out * 2.4 * sin(t * PI * 0.5) + Vector3(0, 1.1 + 0.6 * t + 0.12 * sin(age * 9.0 + i), 0)
 
 
 func _soul_at(cast: Dictionary, i: int, age: float) -> Vector3:
 	if age <= SOUL_ORBIT:
-		return _orbit(cast, i, age)
+		return _fan(cast, i, age)
 	var shot: Dictionary = cast["shots"][i]
-	var from: Vector3 = shot["from"] if shot["state"] > 0 else _orbit(cast, i, SOUL_ORBIT)
+	var from: Vector3 = shot["from"] if shot["state"] > 0 else _fan(cast, i, SOUL_ORBIT)
 	var t := clampf((age - SOUL_ORBIT) / SOUL_FLIGHT, 0.0, 1.0)
 	var goal: Vector3 = shot["goal"] + Vector3(0, 1.0, 0)
 	var side: Vector3 = (goal - from).cross(Vector3.UP).normalized() * float(shot["turn"]) * 2.4

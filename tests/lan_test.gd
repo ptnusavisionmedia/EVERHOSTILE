@@ -87,7 +87,11 @@ func run_host() -> void:
 	me["weapons"] = Cfg.TIERS.duplicate()
 	me["slot"] = "minigun"
 	me["charge"] = 999
-	check(await until(func(): return game.skills.used.has("kraken"), 25), "skill host keluar")
+	check(await until(func():
+		for e in game.enemies.values():
+			if e.state != "exit":
+				game.skills.fired(1, e.global_position - game.players[1].global_position)
+		return game.skills.used.has("kraken"), 25), "skill host keluar")
 	me["slot"] = kept["slot"]
 	me["weapons"] = kept["weapons"]
 	game.sim.players[other]["charge"] = 7

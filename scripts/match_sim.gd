@@ -75,8 +75,8 @@ func remove_peer(id: int) -> void:
 		_update_countdown()
 
 
-## Senjata awal pilihan pemain; berlaku saat pertandingan berikutnya dimulai.
-## `arsenal` = senjata yang dibawa untuk tiap kelas, dipakai saat naik tahap.
+## `weapon` = pilihan terakhir (dipegang di lobby), `arsenal` = senjata yang dibawa untuk tiap kelas.
+## Pertandingan selalu mulai dari tahap 1; tahap di atasnya lewat upgrade.
 func set_loadout(id: int, weapon: String, arsenal := {}) -> void:
 	if not peers.has(id) or not Cfg.WEAPONS.has(weapon) or not Cfg.TIERS.has(Cfg.kind(weapon)):
 		return
@@ -117,15 +117,10 @@ func _update_countdown() -> void:
 # --- Fase ------------------------------------------------------------------
 
 func _new_player(id: int) -> Dictionary:
-	# Semua senjata sampai tahap yang dipilih di lobby ikut dibawa.
-	var first: String = Cfg.kind(peers[id]["loadout"])
-	var tier: int = Cfg.TIERS.find(first)
-	var owned := {}
-	for i in tier + 1:
-		owned[Cfg.TIERS[i]] = true
+	var first: String = Cfg.TIERS[0]
 	return {
 		"id": id, "name": peers[id]["name"], "life": "active", "hp": 100,
-		"weapons": owned, "arsenal": peers[id]["arsenal"].duplicate(), "slot": first, "tier": tier,
+		"weapons": {first: true}, "arsenal": peers[id]["arsenal"].duplicate(), "slot": first, "tier": 0,
 		"upgrade": 0, "cash": 0, "earned": 0, "charge": 0, "kills": 0, "assists": 0, "cd": 0.0,
 		"invuln": 0.0, "down_left": 0.0, "helper": 0, "revive_prog": 0.0, "target": 0,
 		"requests": {}, "respawn_seq": 0,

@@ -37,7 +37,7 @@ Khusus build debug: **F9** membunuh semua iblis yang hidup, **F10** kebal.
 |---|---|
 | Solo / LAN | pilih mode; keluar dari sesi LAN selalu meminta konfirmasi |
 | Beranda | operator di pemakaman 3D; rekan tim berdiri di sampingnya (seret untuk memutar) |
-| Senjata | 15 senjata dalam tab Klasik, Laut, dan Arkana; tombol Pakai memilih senjata tiap kelas, Arkana dibeli dengan koin tabungan. Senjata tahap 4 punya skill yang keluar otomatis |
+| Senjata | 15 senjata dalam tab Klasik, Laut, dan Arkana; tombol Pakai memilih senjata tiap tahap (pertandingan selalu mulai dari tahap 1), Arkana dibeli dengan koin tabungan. Senjata tahap 4 punya skill yang keluar otomatis ke arah tembakan |
 | Latihan | lorong tembak bawah tanah, tanpa hadiah; tahan TEMBAK |
 | Rekor | aula piala dengan rekor Solo dan Co-op |
 | Pengaturan | bahasa, audio, grafis, kamera, kontrol sentuh, nama |

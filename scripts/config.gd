@@ -2,7 +2,7 @@ class_name Cfg
 extends RefCounted
 ## Satu sumber konfigurasi: senjata, musuh, harga dan rumus wave.
 
-const PROTOCOL := 6
+const PROTOCOL := 7
 const BUILD := "0.2.0"
 const PORT := 24580
 const MAX_PLAYERS := 8
@@ -67,6 +67,7 @@ const SKILLS := {
 	"arcane_minigun": {"key": "souls", "by": "kills", "need": 15, "count": 8, "damage": 130, "radius": 1.7},
 }
 const SKILL_RANGE := 17.0
+const SKILL_CONE := 0.80        # cos sudut ke arah tembak: sekitar 37 derajat ke tiap sisi
 
 const TIERS := ["pistol", "shotgun", "rifle", "minigun"]
 const SLOTS := ["pistol", "shotgun", "rifle", "minigun", "knife"]
