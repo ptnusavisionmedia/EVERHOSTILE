@@ -72,7 +72,7 @@ func run_host() -> void:
 	game.sim.time_left = 0.5
 	check(await until(func(): return phase() == "WAVE", 5), "wave 1")
 	game.sim.god_mode = true
-	var walkers := 18 if in_menu else 24
+	var walkers := 45 if in_menu else 60
 	check(game.sim.remaining() == walkers, "%d Walker" % walkers)
 	if in_menu:
 		check(game.hud.lobby.visible and not game.players.has(1), "LB10 host tetap di menu tanpa avatar")

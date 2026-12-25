@@ -78,28 +78,34 @@ func clear_wave(sim: MatchSim, killer: int = 1) -> void:
 
 
 func test_waves() -> void:
-	eq(Cfg.wave_composition(1, 1), {"walker": 12, "runner": 0, "armored": 0, "crusher": 0}, "W1 solo")
-	eq(Cfg.wave_composition(5, 1), {"walker": 31, "runner": 7, "armored": 0, "crusher": 0}, "W5 solo")
-	eq(Cfg.wave_composition(10, 4), {"walker": 140, "runner": 39, "armored": 19, "crusher": 1}, "W10 P4")
-	eq(Cfg.wave_composition(20, 4), {"walker": 280, "runner": 116, "armored": 69, "crusher": 1}, "W20 P4")
-	eq(Cfg.wave_composition(30, 8), {"walker": 734, "runner": 440, "armored": 293, "crusher": 1}, "W30 P8")
-	eq(Cfg.alive_cap(1, 1), 20, "cap W1")
-	eq(Cfg.alive_cap(5, 1), 32, "cap W5")
-	eq(Cfg.alive_cap(10, 4), 56, "cap W10 P4")
-	eq(Cfg.alive_cap(20, 4), 56, "cap W20 P4")
-	eq(Cfg.alive_cap(30, 8), 56, "cap W30 P8")
+	eq(Cfg.wave_composition(1, 1), {"walker": 30, "runner": 0, "armored": 0, "crusher": 0}, "W1 solo")
+	eq(Cfg.wave_composition(5, 1), {"walker": 75, "runner": 23, "armored": 0, "crusher": 0}, "W5 solo")
+	eq(Cfg.wave_composition(10, 4), {"walker": 232, "runner": 230, "armored": 51, "crusher": 1}, "W10 P4")
+	eq(Cfg.wave_composition(20, 4), {"walker": 434, "runner": 557, "armored": 247, "crusher": 1}, "W20 P4")
+	eq(Cfg.wave_composition(30, 8), {"walker": 1395, "runner": 1792, "armored": 796, "crusher": 1}, "W30 P8")
+	eq(Cfg.alive_cap(1, 1), 30, "cap W1")
+	eq(Cfg.alive_cap(5, 1), 50, "cap W5")
+	eq(Cfg.alive_cap(10, 4), 64, "cap W10 P4")
+	eq(Cfg.alive_cap(20, 4), 64, "cap W20 P4")
+	eq(Cfg.alive_cap(30, 8), 64, "cap W30 P8")
 	eq(Cfg.enemy_hp("crusher", 10, 4), 2240, "HP boss W10 P4")
 	eq(Cfg.enemy_hp("armored", 10, 1), 159, "HP armored W10")
-	eq(Cfg.wave_regular(1, 3), 24, "3 peserta W1")
-	eq(Cfg.wave_regular(1, 2), 18, "2 peserta W1")
+	eq(Cfg.wave_regular(1, 3), 60, "3 peserta W1")
+	eq(Cfg.wave_regular(1, 2), 45, "2 peserta W1")
 	for w in range(1, 40):
 		if Cfg.wave_regular(w + 1, 1) <= Cfg.wave_regular(w, 1) or Cfg.spawn_interval(w + 1, 1) > Cfg.spawn_interval(w, 1):
 			check(false, "wave %d harus lebih ramai dan tidak lebih lambat" % (w + 1))
-	eq([Cfg.spawn_batch(1), Cfg.spawn_batch(7), Cfg.spawn_batch(30)], [2, 4, 6], "keluar berkelompok")
+	eq([Cfg.spawn_batch(1), Cfg.spawn_batch(7), Cfg.spawn_batch(30)], [3, 6, 8], "keluar berkelompok")
+	for type in Cfg.ENEMIES:
+		for w in range(1, 40):
+			if Cfg.enemy_speed(type, w + 1) < Cfg.enemy_speed(type, w) or Cfg.enemy_windup(type, w + 1) > Cfg.enemy_windup(type, w):
+				check(false, "%s wave %d tidak boleh melambat" % [type, w + 1])
+	eq([Cfg.enemy_speed("walker", 1), Cfg.enemy_speed("walker", 40), Cfg.enemy_speed("runner", 40)], [4.6, 7.5, 11.5], "kecepatan awal dan batas")
+	eq([Cfg.enemy_windup("walker", 1), Cfg.enemy_windup("walker", 60)], [0.3, 0.15], "ancang-ancang awal dan batas")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var q := Cfg.wave_queue(10, 4, rng)
-	eq(q.find("crusher"), 66, "boss setelah sepertiga")
+	eq(q.find("crusher"), 171, "boss setelah sepertiga")
 
 
 func test_damage() -> void:
@@ -129,7 +135,7 @@ func test_countdown() -> void:
 	eq(sim.phase, "PREPARE", "kunci")
 	eq(sim.players.size(), 3, "hanya yang siap")
 	sim.tick(10.01)
-	eq(sim.remaining(), 24, "3 peserta 24 walker")
+	eq(sim.remaining(), 60, "3 peserta 60 walker")
 	var solo := make(1)
 	solo.set_ready(1, true)
 	eq(solo.time_left, 5.0, "solo 5 detik")
@@ -138,8 +144,8 @@ func test_countdown() -> void:
 func test_solo_economy() -> void:
 	var sim := begin()
 	eq(sim.phase, "WAVE", "wave 1")
-	eq(sim.remaining(), 12, "12 walker")
-	for expected in [460, 1080, 1860]:
+	eq(sim.remaining(), 30, "30 walker")
+	for expected in [340, 784, 1350]:
 		clear_wave(sim)
 		eq(sim.phase, "SHOP", "toko")
 		eq(sim.players[1]["cash"], expected, "saldo")
@@ -153,9 +159,9 @@ func test_shop() -> void:
 	clear_wave(sim) if sim.phase == "WAVE" else sim.tick(20.01)
 	clear_wave(sim)
 	var pl: Dictionary = sim.players[1]
-	eq(pl["cash"], 1080, "1080")
+	eq(pl["cash"], 784, "784")
 	check(sim.upgrade_weapon(1, 0), "naik ke shotgun")
-	eq([pl["cash"], pl["tier"], pl["slot"]], [680, 1, "shotgun"], "tahap 2")
+	eq([pl["cash"], pl["tier"], pl["slot"]], [384, 1, "shotgun"], "tahap 2")
 	check(not sim.upgrade_weapon(1, 0), "tekanan ganda ditolak")
 	check(not sim.upgrade_weapon(1, 1), "koin kurang untuk rifle")
 	check(not sim.buy(1, "heal", "b", sim.match_id, sim.phase_seq)["ok"], "HP penuh ditolak")
@@ -172,7 +178,7 @@ func test_shop() -> void:
 	e3.tick(20.01)
 	clear_wave(e3)
 	var p3: Dictionary = e3.players[1]
-	eq(p3["cash"], 1860, "1860 koin setelah wave 3")
+	eq(p3["cash"], 1350, "1350 koin setelah wave 3")
 	p3["cash"] = 4600
 	check(e3.upgrade_weapon(1, 0) and e3.upgrade_weapon(1, 1) and e3.upgrade_weapon(1, 2), "4 tahap berurutan")
 	eq([p3["slot"], p3["tier"], p3["cash"]], ["minigun", 3, 0], "tahap 4: minigun")
@@ -289,7 +295,7 @@ func test_assist_down_revive() -> void:
 	sim.damage_enemy(eid, 2, 20)
 	var out := sim.damage_enemy(eid, 3, 34)
 	eq(out["applied"], 20, "kontribusi dibatasi")
-	eq([sim.players[1]["cash"], sim.players[2]["cash"], sim.players[3]["cash"]], [10, 10, 25], "assist")
+	eq([sim.players[1]["cash"], sim.players[2]["cash"], sim.players[3]["cash"]], [2, 2, 6], "assist")
 	sim.damage_player(2, 200)
 	eq(sim.players[2]["life"], "down", "down")
 	check(sim.start_revive(1, 2), "revive")
@@ -305,6 +311,8 @@ func test_assist_down_revive() -> void:
 	sim.tick(31.0)
 	eq(sim.players[2]["life"], "dead", "gugur")
 	sim.damage_player(3, 200)
+	for slot in sim.pending.keys():
+		sim.confirm_spawn(slot)
 	clear_wave(sim)
 	eq([sim.players[2]["hp"], sim.players[3]["hp"]], [60, 40], "respawn 60 dan down 40")
 
@@ -312,12 +320,12 @@ func test_assist_down_revive() -> void:
 func test_defeat_and_queue() -> void:
 	var sim := begin()
 	spawn_all(sim)
-	eq(sim.remaining(), 12, "sisa utuh")
+	eq(sim.remaining(), 30, "sisa utuh")
 	var eid: int = sim.enemies.keys()[0]
 	sim.damage_enemy(eid, 1, 40)
 	eid = sim.enemies.keys()[0]
 	sim.requeue_enemy(eid)
-	eq(sim.remaining(), 12, "antre ulang")
+	eq(sim.remaining(), 30, "antre ulang")
 	eq(sim.queue.back()["hp"], 20, "HP dipertahankan")
 	for id in sim.enemies.keys().slice(0, 7):
 		sim.damage_enemy(id, 1, 999)
@@ -327,7 +335,7 @@ func test_defeat_and_queue() -> void:
 	sim.damage_player(1, 999)
 	eq(sim.phase, "RESULTS", "kalah")
 	eq(sim.completed, 0, "tanpa bonus")
-	check(cash == 175, "saldo hanya kill")
+	check(cash == 42, "saldo hanya kill")
 	sim.tick(12.01)
 	eq(sim.phase, "LOBBY", "reset")
 	eq([sim.players.size(), sim.enemies.size(), sim.queue.size()], [0, 0, 0], "bersih")
@@ -336,9 +344,9 @@ func test_defeat_and_queue() -> void:
 func test_boss_wave() -> void:
 	var sim := begin(4)
 	sim.start_wave(10)
-	eq(sim.remaining(), 199, "199 musuh")
+	eq(sim.remaining(), 514, "514 musuh")
 	spawn_all(sim)
-	eq(sim.enemies.size(), 56, "56 hidup")
+	eq(sim.enemies.size(), 64, "64 hidup")
 	sim.players[1]["cash"] = 0
 	sim.god_mode = true
 	clear_wave(sim, 2)

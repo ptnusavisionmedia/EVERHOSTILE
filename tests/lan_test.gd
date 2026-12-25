@@ -77,7 +77,7 @@ func run_host() -> void:
 	game.sim.time_left = 0.5
 	check(await until(func(): return phase() == "WAVE", 5), "wave 1")
 	check(await until(func(): return toast() == "Wave 1 dimulai!", 2), "host membaca pesan Indonesia")
-	check(game.sim.remaining() == 18, "18 musuh untuk 2 pemain")
+	check(game.sim.remaining() == 45, "45 musuh untuk 2 pemain")
 	game.sim.god_mode = true
 	await wait(5.0)
 	check(game.sim.players[other]["cd"] > 0.0 or game.sim.players[other]["invuln"] <= Cfg.HIT_INVULN, "tembakan client disahkan host")
@@ -141,7 +141,7 @@ func run_client() -> void:
 	check(await until(func(): return game.players.has(game.my_id) and game.players[game.my_id].global_position.x > 150.0, 3), "avatar dibuat di arena")
 	check(await until(func(): return phase() == "WAVE", 15), "wave 1 diterima")
 	check(await until(func(): return toast() == "Wave 1 has begun!", 2), "client membaca pesan yang sama dalam bahasa Inggris")
-	check(int(game.view["remaining"]) == 18, "sisa 18 sama dengan host")
+	check(int(game.view["remaining"]) == 45, "sisa 45 sama dengan host")
 	check(await until(func(): return game.enemies.size() > 0, 10), "musuh tersinkron")
 	var p = game.players[game.my_id]
 	var start: Vector3 = p.global_position

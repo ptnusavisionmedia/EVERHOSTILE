@@ -4,7 +4,7 @@ Tanggal 2026-12-25 • Windows 11 • Godot 4.7.2 • Intel HD 4600.
 
 | Berkas | Hasil |
 |---|---|
-| tests/run_tests.gd | 186 pemeriksaan, 0 gagal |
+| tests/run_tests.gd | 188 pemeriksaan, 0 gagal |
 | tests/integration.gd (scene Main) | 55 pemeriksaan, 0 gagal |
 | tests/language_test.gd | sekitar 3.700 pemeriksaan, 0 gagal: kamus lengkap, ganti bahasa di semua layar, teks muat di 1280×720 dan 960×540 dengan UI 125% |
 | tests/aim_test.gd | 27 pemeriksaan, 0 gagal: tombol tembak ON/OFF, pilihan sasaran, lari, pisau, panel terbuka, sentuh, cara lama |
@@ -13,7 +13,7 @@ Tanggal 2026-12-25 • Windows 11 • Godot 4.7.2 • Intel HD 4600.
 | tests/lobby_test.gd | 45 pemeriksaan, 0 gagal |
 | tests/lan_lobby_test.gd (3 dan 4 proses) | semua proses 0 gagal |
 | tests/lan_test.gd (2 proses, 127.0.0.1) | host dan client, 0 gagal; termasuk client melihat skill host dan menembak dengan auto aim |
-| tests/load_test.gd | 8 peserta, wave 30, 56 iblis: (sebelum skill searah tembakan) p50 3,1–3,6 ms; p95 11–20 ms pada tiga kali jalan. Kode sebelum skill diukur di waktu yang sama: p95 31 ms, jadi angka p95 tidak stabil di PC uji |
+| tests/load_test.gd | 8 peserta, wave 30, 64 iblis: p50 2,4 ms; p95 5,2 ms (satu kali jalan; angka p95 naik turun di PC uji) |
 | tests/screenshots.gd | diperiksa mata; 3 cacat UI ditemukan dan diperbaiki |
 | Ekspor Windows release | jadi, berjalan 300 frame tanpa error; belum dimainkan |
 | Ekspor Android | belum dilakukan (tidak ada JDK/SDK) |

@@ -303,7 +303,7 @@ func _ready() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _floor_quad()
-	mm.instance_count = 64
+	mm.instance_count = 80
 	mm.visible_instance_count = 0
 	_blobs.multimesh = mm
 	var shade := _material(false, _radial(2.2))

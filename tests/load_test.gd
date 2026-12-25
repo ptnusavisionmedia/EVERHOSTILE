@@ -1,5 +1,5 @@
 extends SceneTree
-## Beban simulasi: 8 peserta, wave 30, 56 NPC (satu proses, tanpa jaringan).
+## Beban simulasi: 8 peserta, wave 30, 64 NPC (satu proses, tanpa jaringan).
 ## godot --headless --path . -s tests/load_test.gd
 
 func _init() -> void:
@@ -21,7 +21,7 @@ func _run() -> void:
 	await physics_frame
 	game.sim.start_wave(30)
 	var end := Time.get_ticks_msec() + 60000
-	while game.enemies.size() < 56 and Time.get_ticks_msec() < end:
+	while game.enemies.size() < 64 and Time.get_ticks_msec() < end:
 		await physics_frame
 	var samples: Array = []
 	for i in 1200:
@@ -31,4 +31,4 @@ func _run() -> void:
 	print("NPC hidup %d, total musuh %d, physics p50 %.2f ms, p95 %.2f ms, memori %.0f MB" % [game.enemies.size(), game.sim.remaining(),
 		samples[600], samples[1140], Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 	DirAccess.remove_absolute("user://load_profile.json")
-	quit(0 if game.enemies.size() == 56 else 1)
+	quit(0 if game.enemies.size() == 64 else 1)

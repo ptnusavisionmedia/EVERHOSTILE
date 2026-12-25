@@ -13,8 +13,11 @@ const BAKED := "res://assets/rooms/%s.scn"
 const NAMES := ["armory", "gallery", "hall"]
 
 
-## Mulai memuat berkas ruang di latar belakang.
+## Mulai memuat berkas ruang di latar belakang. Tanpa layar (server, tes) ruang dimuat saat dibuka:
+## server grafis tiruannya tidak aman dipakai dua thread sekaligus dan bisa merusak mesh lain.
 static func prepare() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	for id in NAMES:
 		if ResourceLoader.exists(BAKED % id):
 			ResourceLoader.load_threaded_request(BAKED % id)

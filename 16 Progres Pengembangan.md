@@ -480,25 +480,26 @@ Semua layar memakai satu sistem desain di `scripts/ui/ui_kit.gd`: warna, huruf, 
 
 | Jenis | Wujud | HP dasar | Kecepatan | Damage / jeda serang | Koin |
 |---|---|---:|---:|---|---:|
-| Imp | iblis merah kecil bertanduk, bersayap, berekor | 60 | 2,4 | 15 / 1,6 dtk | 25 |
-| Anjing Neraka | berkaki empat, surai dan retakan bara; mendongak lalu menerkam | 40 | 5,1 | 10 / 1,2 dtk | 35 |
-| Ksatria Neraka | berzirah, helm bermata bara, pedang besar, jubah robek (dada tahan 35%) | 130 | 2,1 | 25 / 2 dtk | 50 |
-| Raja Iblis | raksasa ungu bertanduk mahkota, sayap lebar, inti api di dada | 800 × wave ÷ 10 | 2,7 | 40 / 4 dtk, area 3 m | 250 |
+| Imp | iblis merah kecil bertanduk, bersayap, berekor | 60 | 4,6 (maks 7,5) | 15 / 1,3 dtk | 6 |
+| Anjing Neraka | berkaki empat, surai dan retakan bara; mendongak lalu menerkam | 40 | 8,0 (maks 11,5) | 10 / 1 dtk | 8 |
+| Ksatria Neraka | berzirah, helm bermata bara, pedang besar, jubah robek (dada tahan 35%) | 130 | 4,0 (maks 6,5) | 25 / 1,7 dtk | 12 |
+| Raja Iblis | raksasa ungu bertanduk mahkota, sayap lebar, inti api di dada | 800 × wave ÷ 10 | 4,2 (maks 6,5) | 40 / 3,2 dtk, area 3 m | 100 |
 
-- Jumlah iblis biasa per wave: (12 + 6 × (wave − 1) + (wave − 1)² ÷ 6) × (1 + 0,5 × (pemain − 1)); pembagian dibulatkan ke bawah, hasil akhir ke atas
-- Hidup bersamaan: 20 + 4 × (pemain − 1) + 3 × (wave − 1), paling banyak 56
-- Keluar sekaligus: 2 di wave 1–3, tambah 1 tiap 3 wave, paling banyak 6 (mulai wave 13)
-- Anjing Neraka mulai wave 5, Ksatria mulai wave 10, Raja Iblis tiap kelipatan 10
+- Jumlah iblis biasa per wave: (30 + 15 × (wave − 1) + (wave − 1)² ÷ 2) × (1 + 0,5 × (pemain − 1)); pembagian dibulatkan ke bawah, hasil akhir ke atas
+- Hidup bersamaan: 30 + 4 × (pemain − 1) + 5 × (wave − 1), paling banyak 64
+- Keluar sekaligus: 3 di wave 1–2, tambah 1 tiap 2 wave, paling banyak 8 (mulai wave 11)
+- Kecepatan naik 5,5% per wave sampai batasnya; ancang-ancang serangan 3% lebih singkat per wave, paling cepat separuh
+- Anjing Neraka mulai wave 2, Ksatria mulai wave 6, Raja Iblis tiap kelipatan 10
 - HP naik 2,5% per wave (Raja Iblis mengikuti nomor wave, dan bertambah 60% per pemain tambahan)
 - Bonus selesai wave: 150 + 10 × wave, paling banyak 400 koin
-- Jeda muncul: 0,8 dtk di wave 1, turun 13% tiap wave (solo), paling cepat 0,09 dtk
+- Jeda muncul: 0,3 dtk di wave 1, turun 14% tiap wave (solo), paling cepat 0,05 dtk
 
 | Wave (solo) | 1 | 5 | 10 | 15 | 20 | 30 |
 |---|---:|---:|---:|---:|---:|---:|
-| Iblis biasa | 12 | 38 | 79 | 128 | 186 | 326 |
-| Jeda muncul (dtk) | 0,80 | 0,46 | 0,23 | 0,11 | 0,09 | 0,09 |
-| Keluar sekaligus | 2 | 3 | 5 | 6 | 6 | 6 |
-| Hidup bersamaan | 20 | 32 | 47 | 56 | 56 | 56 |
+| Iblis biasa | 30 | 98 | 205 | 338 | 495 | 885 |
+| Jeda muncul (dtk) | 0,30 | 0,16 | 0,08 | 0,05 | 0,05 | 0,05 |
+| Keluar sekaligus | 3 | 5 | 7 | 8 | 8 | 8 |
+| Hidup bersamaan | 30 | 50 | 64 | 64 | 64 | 64 |
 - Saat mati, iblis terbakar jadi bara dan abu lalu meninggalkan bekas hangus
 - Model dibuat lewat kode (`scripts/demon_models.gd`), ±1.400–2.600 segitiga per iblis; kotak kena sama dengan sebelumnya, jadi keseimbangan tidak berubah
 - Hasil ukur uji berat (8 pemain, 48 iblis, minigun): 43 FPS preset Seimbang, 46 FPS preset Lancar (dengan iblis sebelumnya 46–54)
@@ -536,22 +537,24 @@ Hitungan dari rumus game, bila semua iblis dibunuh sendiri.
 
 | Wave | Imp | Anjing | Ksatria | Raja | Koin wave ini | Total koin |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1 | 12 | 0 | 0 | 0 | 460 | 460 |
-| 2 | 18 | 0 | 0 | 0 | 620 | 1.080 |
-| 3 | 24 | 0 | 0 | 0 | 780 | 1.860 |
-| 4 | 31 | 0 | 0 | 0 | 965 | 2.825 |
-| 5 | 31 | 7 | 0 | 0 | 1.220 | 4.045 |
-| 6 | 37 | 9 | 0 | 0 | 1.450 | 5.495 |
-| 7 | 44 | 10 | 0 | 0 | 1.670 | 7.165 |
-| 8 | 50 | 12 | 0 | 0 | 1.900 | 9.065 |
-| 9 | 56 | 14 | 0 | 0 | 2.130 | 11.195 |
-| 10 | 57 | 15 | 7 | 1 | 2.800 | 13.995 |
-| 15 | 91 | 25 | 12 | 0 | 4.050 | 31.195 |
-| 20 | 113 | 46 | 27 | 1 | 6.385 | 57.260 |
+| 1 | 30 | 0 | 0 | 0 | 340 | 340 |
+| 2 | 43 | 2 | 0 | 0 | 444 | 784 |
+| 3 | 55 | 7 | 0 | 0 | 566 | 1.350 |
+| 4 | 65 | 14 | 0 | 0 | 692 | 2.042 |
+| 5 | 75 | 23 | 0 | 0 | 834 | 2.876 |
+| 6 | 80 | 35 | 2 | 0 | 994 | 3.870 |
+| 7 | 84 | 49 | 5 | 0 | 1.176 | 5.046 |
+| 8 | 84 | 66 | 9 | 0 | 1.370 | 6.416 |
+| 9 | 87 | 81 | 14 | 0 | 1.578 | 7.994 |
+| 10 | 93 | 92 | 20 | 1 | 1.884 | 9.878 |
+| 15 | 119 | 152 | 67 | 0 | 3.034 | 22.404 |
+| 20 | 174 | 222 | 99 | 1 | 4.458 | 41.560 |
 
-**Perkiraan kapan senjata terbeli** (solo, tanpa belanja lain): Kerang Badai di wave 1, Tombak Leviathan di wave 3, Pusaran Kraken di wave 6. Jika membeli upgrade damage atau HP, mundur beberapa wave.
+**Perkiraan kapan senjata terbeli** (solo, tanpa belanja lain): Kerang Badai di wave 2, Tombak Leviathan di wave 4, Pusaran Kraken di wave 7. Jika membeli upgrade damage atau HP, mundur beberapa wave.
 
 ### Musuh lebih tipis, wave lebih deras (23 Des 2026, sore)
+
+> [!note] Angka terbaru ada di [[#Iblis lebih banyak dan lebih cepat (25 Des 2026)]]
 
 **Permintaan:** musuh jangan terlalu tebal, tapi jumlah dan kecepatan munculnya ditingkatkan lagi. Angka di bagian ini menggantikan angka "Sesudah" di bagian berikutnya.
 
@@ -796,7 +799,7 @@ Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
 **Tabungan koin**
 - Tiap koin yang didapat di pertandingan (kill, assist, bonus wave) juga masuk tabungan. Belanja di pertandingan tidak mengurangi tabungan
 - Tabungan disimpan saat wave selesai, saat pertandingan berakhir, dan saat aplikasi dijeda. Layar hasil menampilkan jumlah yang masuk
-- Solo sampai wave 10 menghasilkan sekitar 14.000 koin (hitungan dari tabel wave)
+- Solo sampai wave 10 menghasilkan sekitar 9.900 koin (hitungan dari tabel wave)
 - Membeli perlu dua tekanan: **Beli**, lalu **Tekan Lagi untuk Beli**. Pindah senjata membatalkannya. Bila profil gagal disimpan, koin kembali
 - Senjata yang belum dibeli tetap bisa dicoba di Latihan
 
@@ -989,16 +992,73 @@ Kekuatannya diatur di `scripts/config.gd`: `SEEK_EDGE` (0,45), `SEEK_SLOPE` (0,1
 - Percobaan keseimbangan: pemain diam di tempat dengan Duri Karang menghabiskan 38 iblis di wave 5 tanpa kehilangan HP
 
 > [!warning] Permainan jadi jauh lebih mudah
-> Kekuatan, jumlah, dan kecepatan iblis belum diubah. Perlu diputuskan setelah dimainkan.
+> Sudah ditindaklanjuti di [[#Iblis lebih banyak dan lebih cepat (25 Des 2026)]].
 
 **Muncul sekali lalu hilang saat diulang, penyebab belum pasti**
 - Tes Latihan (`LB07`) mencatat 3 tembakan, seharusnya lebih dari 3. Saat diulang 7
-- Tes skill mencetak satu galat `PackedVector3Array` bernilai kosong ketika enam tes berjalan bersamaan. Tidak muncul lagi pada tujuh kali ulang
+- Tes skill mencetak satu galat `PackedVector3Array` bernilai kosong ketika enam tes berjalan bersamaan. Penyebabnya kemudian ditemukan dan diperbaiki, lihat bagian berikutnya
 
 **Yang perlu dicek**
 - [ ] Pilihan sasaran terasa masuk akal saat dimainkan
 - [ ] Tombol ON/OFF nyaman di HP
 - [ ] Tingkat kesulitan setelah auto aim
+
+### Iblis lebih banyak dan lebih cepat (25 Des 2026)
+![[36_iblis_ramai.png]]
+
+**Permintaan:** tambah jumlah dan kecepatan iblis karena game masih terlalu gampang setelah auto aim. Angka di bagian ini menggantikan angka di bagian 23 Desember.
+
+| Solo | Sebelum | Sesudah |
+|---|---|---|
+| Iblis biasa wave 1 / 5 / 10 / 20 / 30 | 12 / 38 / 79 / 186 / 326 | 30 / 98 / 205 / 495 / 885 |
+| Hidup bersamaan | 20, naik sampai 56 | 30, naik sampai 64 |
+| Keluar sekaligus | 2 sampai 6 | 3 sampai 8 |
+| Jeda muncul wave 1 / 10 / 20 | 0,80 / 0,23 / 0,09 dtk | 0,30 / 0,08 / 0,05 dtk |
+| Kecepatan | tetap | naik 5,5% per wave sampai batasnya |
+| Imp (m/dtk) | 2,4 | 4,6 sampai 7,5 |
+| Anjing Neraka | 5,1 | 8,0 sampai 11,5 |
+| Ksatria Neraka | 2,1 | 4,0 sampai 6,5 |
+| Raja Iblis | 2,7 | 4,2 sampai 6,5 |
+| Anjing / Ksatria mulai muncul | wave 5 / 10 | wave 2 / 6 |
+| Ancang-ancang serangan Imp | 0,5 dtk tetap | 0,3 dtk, makin singkat sampai 0,15 |
+| Koin Imp / Anjing / Ksatria / Raja | 25 / 35 / 50 / 250 | 6 / 8 / 12 / 100 |
+| Total koin sampai wave 10 | 13.995 | 9.878 |
+
+Pemain berjalan 4,2 dan berlari 6 m/dtk. Imp bisa ditinggal lari sampai sekitar wave 6, Anjing Neraka tidak bisa.
+
+**Tidak berubah:** HP dan damage iblis, harga senjata, bonus wave.
+
+**Kenapa koin per iblis turun:** tanpa itu, iblis yang lebih banyak justru membuat senjata tahap 4 terbuka terlalu cepat dan game tetap gampang. Akibatnya tabungan untuk senjata Arkana juga terkumpul lebih lambat, sekitar 30% sampai wave 10.
+
+**Cara mengukur:** pemain otomatis dengan auto aim menjalani pertandingan solo dari wave 1 sambil membeli upgrade
+
+| | Hasil |
+|---|---|
+| Sebelum | 3 percobaan tanpa kehilangan HP sampai wave 14, termasuk yang diam di tempat |
+| Sesudah | 4 dari 9 percobaan tumbang di wave 6–8. Lima lainnya mencapai wave 15–16 |
+| Titik terberat | wave 8: yang lolos biasanya kehilangan 55–90 HP |
+| Titik ringan | wave 10–14, setelah senjata tahap 4 terbuka |
+| Tekanan naik lagi | sekitar wave 18–21 |
+
+Enam dari sembilan percobaan dijalankan saat batasnya masih 72 iblis; tiga dengan batas akhir 64 (satu tumbang di wave 6). Pemain otomatis hanya menghindar sederhana, jadi hasil manusia bisa berbeda.
+
+**Performa** (layar penuh, Seimbang, wave 12, auto aim)
+
+| | Pistol | Minigun |
+|---|---|---|
+| Sebelum, sekitar 50 iblis | 68 FPS, p95 21 ms | 66 FPS, p95 29 ms |
+| Dicoba, batas 72 | 61 FPS, p95 33 ms | 57 FPS, p95 36 ms |
+| Dipakai, batas 64 | 62–65 FPS, p95 29–30 ms | 59–60 FPS, p95 34–36 ms |
+
+Batas 72 dibatalkan karena lebih tersendat. Ini tetap sedikit lebih berat daripada sebelumnya dan belum diukur di HP.
+
+**Galat `PackedVector3Array` yang dulu acak: ketemu.** Ruang lobby dimuat di thread lain bersamaan dengan penggabungan mesh. Server grafis tiruan pada mode tanpa layar tidak aman untuk itu. Sekarang mode tanpa layar memuat ruang saat dibuka (`scripts/ui/rooms.gd`). Setelah itu tidak muncul lagi di semua tes.
+
+**Yang perlu dicek**
+- [ ] Wave 1–3 tidak terlalu berat untuk pemain baru
+- [ ] Lonjakan di wave 8 dan bagian ringan di wave 10–14
+- [ ] FPS di HP dengan 64 iblis
+- [ ] Co-op 8 pemain, wave 30: hampir 4.000 iblis, kemungkinan terlalu panjang
 
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
@@ -1008,11 +1068,11 @@ Kekuatannya diatur di `scripts/config.gd`: `SEEK_EDGE` (0,45), `SEEK_SLOPE` (0,1
 
 ## 3. Hasil pengujian terakhir (25 Des 2026)
 
-Dijalankan ulang 25 Desember setelah auto aim dan tombol tembak ON/OFF, kecuali uji tahan dan beban.
+Dijalankan ulang 25 Desember setelah iblis diperbanyak dan dipercepat, kecuali uji tahan. Lobby LAN 4 proses dijalankan saat batasnya masih 72 iblis.
 
 | Tes | Hasil |
 |---|---|
-| Aturan (`tests/run_tests.gd`) | 186 / 186 lulus, termasuk mulai dari tahap 1, upgrade bertahap, keluarga senjata, pembelian, dan tabungan |
+| Aturan (`tests/run_tests.gd`) | 188 / 188 lulus, termasuk kecepatan iblis per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, pembelian, dan tabungan |
 | Dua bahasa (`tests/language_test.gd`) | sekitar 3.700 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
 | Auto aim (`tests/aim_test.gd`) | 27 / 27 lulus: tombol ON/OFF, pilihan sasaran, lari, pisau, panel, sentuh, cara lama |
 | Peluru tembus (`tests/pierce_test.gd`) | 20 / 20 lulus, termasuk peluru pencari dan sebaran minigun |
@@ -1023,7 +1083,7 @@ Dijalankan ulang 25 Desember setelah auto aim dan tombol tembak ON/OFF, kecuali 
 | LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri. Client juga melihat skill host |
 | Lobby LAN 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 56 iblis | p50 3,1–3,6 ms, p95 11–20 ms per langkah. Kode sebelum skill diukur di waktu yang sama: p95 31 ms, jadi angka p95 tidak stabil di PC ini dan kenaikannya tidak terbukti dari skill |
+| Beban 8 peserta, wave 30, 64 iblis | p50 2,4 ms, p95 5,2 ms per langkah (satu kali jalan; angka p95 naik turun di PC ini) |
 | Build Windows | jalan 300 frame tanpa error skrip |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
@@ -1119,7 +1179,7 @@ godot --headless --path . -s tests/run_tests.gd
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
 2. Nilai peluru tembus: terlalu mudah atau pas, koin terlalu cepat atau tidak
-3. Nilai tingkat kesulitan setelah auto aim. Bila terlalu mudah, tambah jumlah dan kecepatan iblis. Nilai juga kecepatan naik tahap dan harga Arkana: terlalu lama, terlalu cepat, atau pas
+3. Nilai tingkat kesulitan baru: wave awal, lonjakan di wave 8, dan bagian ringan di wave 10–14. Nilai juga kecepatan naik tahap dan harga Arkana: terlalu lama, terlalu cepat, atau pas
 4. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama senjata laut dan arkana: ada yang terlalu keras, pelan, atau tidak cocok
 5. Uji LAN dengan dua komputer
 6. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
@@ -1140,6 +1200,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, iblis diperbanyak dan dipercepat (wave 1: 12 → 30, wave 10: 79 → 205), kecepatannya naik tiap wave, dan koin per iblis diturunkan. Pemain otomatis yang dulu tidak tersentuh sampai wave 14 kini tumbang di wave 6–8 pada 4 dari 9 percobaan. Galat acak pada tes tanpa layar diperbaiki
 - **25 Des 2026** — Atas permintaan, bidikan menjadi otomatis dan tombol tembak menjadi ON/OFF. Permainan jadi jauh lebih mudah dan belum diseimbangkan. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, peluru semua senjata tembak sedikit mengejar iblis di dekat garis tembak, dan tembakan minigun tampil lebih menyebar. Versi LAN naik ke 8. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, skill tahap 4 keluar searah tembakan, dan semua pemain mulai dari senjata tahap 1 lalu upgrade bertahap. Versi LAN naik ke 7. Belum dicoba di HP

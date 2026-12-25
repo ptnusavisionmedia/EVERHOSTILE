@@ -1955,7 +1955,7 @@ func _think(e, targets: Array, delta: float) -> void:
 			if to.length() <= reach and _sees(e, target):
 				if e.cooldown <= 0.0:
 					e.state = "windup"
-					e.timer = def["windup"]
+					e.timer = Cfg.enemy_windup(e.type, sim.wave)
 					e.cooldown = def["cooldown"]
 					e.anim = 1
 					e.stuck_time = 0.0
@@ -1971,7 +1971,7 @@ func _think(e, targets: Array, delta: float) -> void:
 			e.push = _separation(e)
 		move = (move + e.push * 1.2).normalized()
 		e.rotation.y = lerp_angle(e.rotation.y, atan2(-move.x, -move.z), minf(1.0, delta * 8.0))
-	e.velocity = move * float(def["speed"])
+	e.velocity = move * Cfg.enemy_speed(e.type, sim.wave)
 	# Pusaran Kraken menyeret iblis; langkahnya sendiri hampir tidak berarti.
 	var grip: Vector3 = skills.grip(e)
 	if grip != Vector3.ZERO:

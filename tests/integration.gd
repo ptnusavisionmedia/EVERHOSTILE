@@ -116,7 +116,7 @@ func _run() -> void:
 	check(missing == 0, "A01 semua jalur terjangkau (gagal %d)" % missing)
 
 	check(await wait_phase("WAVE", 12.0), "wave 1 dimulai")
-	check(game.sim.remaining() == 12, "12 imp")
+	check(game.sim.remaining() == 30, "30 imp")
 	game.sim.god_mode = true
 	var reached := {}
 	for i in 60 * 60:
@@ -130,7 +130,7 @@ func _run() -> void:
 
 	# Tembak lewat hitbox dengan pistol sampai bersih.
 	var shots := 0
-	while game.sim.phase == "WAVE" and shots < 120:
+	while game.sim.phase == "WAVE" and shots < 220:
 		var best = null
 		for eid in game.enemies:
 			var e = game.enemies[eid]
@@ -144,12 +144,12 @@ func _run() -> void:
 		shots += 1
 		await wait(0.3)
 	check(game.sim.phase == "SHOP", "wave 1 bersih lewat tembakan (%d tembakan)" % shots)
-	check(game.sim.players[1]["cash"] == 460, "saldo 460 (%d)" % game.sim.players[1]["cash"])
+	check(game.sim.players[1]["cash"] == 340, "saldo 340 (%d)" % game.sim.players[1]["cash"])
 	game.toggle_shop()
 	check(game.hud.modal_name == "shop", "toko terbuka")
 	game.sim.players[1]["hp"] = 50
 	game.request_buy("heal")
-	check(game.sim.players[1]["cash"] == 360 and game.sim.players[1]["hp"] == 90, "beli pemulihan")
+	check(game.sim.players[1]["cash"] == 240 and game.sim.players[1]["hp"] == 90, "beli pemulihan")
 	await wait(1.0)
 	check(await wait_phase("WAVE", 22.0), "wave 2")
 	check(game.hud.modal_name == "", "toko tertutup otomatis")

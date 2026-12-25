@@ -49,10 +49,10 @@ const WEAPONS := {
 const FAMILIES := ["classic", "sea", "arcane"]
 
 const ENEMIES := {
-	"walker": {"hp": 60, "speed": 2.4, "damage": 15, "windup": 0.5, "cooldown": 1.6, "cash": 25, "radius": 0.35},
-	"runner": {"hp": 40, "speed": 5.1, "damage": 10, "windup": 0.35, "cooldown": 1.2, "cash": 35, "radius": 0.32},
-	"armored": {"hp": 130, "speed": 2.1, "damage": 25, "windup": 0.7, "cooldown": 2.0, "cash": 50, "radius": 0.4},
-	"crusher": {"hp": 800, "speed": 2.7, "damage": 40, "windup": 1.5, "cooldown": 4.0, "cash": 250, "radius": 0.55},
+	"walker": {"hp": 60, "speed": 4.6, "damage": 15, "windup": 0.3, "cooldown": 1.3, "cash": 6, "radius": 0.35},
+	"runner": {"hp": 40, "speed": 8.0, "damage": 10, "windup": 0.22, "cooldown": 1.0, "cash": 8, "radius": 0.32},
+	"armored": {"hp": 130, "speed": 4.0, "damage": 25, "windup": 0.45, "cooldown": 1.7, "cash": 12, "radius": 0.4},
+	"crusher": {"hp": 800, "speed": 4.2, "damage": 40, "windup": 1.2, "cooldown": 3.2, "cash": 100, "radius": 0.55},
 }
 
 const ATTACK_RANGE := 1.2
@@ -102,23 +102,17 @@ static func arsenal(choice: Dictionary) -> Dictionary:
 
 
 static func wave_regular(w: int, p: int) -> int:
-	# Makin jauh wavenya, tambahannya makin besar: W1 12, W5 38, W10 79, W20 186 (solo).
+	# Makin jauh wavenya, tambahannya makin besar: W1 30, W5 98, W10 205, W20 495 (solo).
 	@warning_ignore("integer_division")
-	var solo: int = 12 + 6 * (w - 1) + (w - 1) * (w - 1) / 6
+	var solo: int = 30 + 15 * (w - 1) + (w - 1) * (w - 1) / 2
 	return int(ceil(solo * (1.0 + 0.5 * (p - 1)) - 0.000001))
 
 
 static func wave_proportions(w: int) -> Vector2i:
 	## (persen runner, persen armored)
-	if w >= 30:
-		return Vector2i(30, 20)
-	if w >= 20:
-		return Vector2i(25, 15)
-	if w >= 10:
-		return Vector2i(20, 10)
-	if w >= 5:
-		return Vector2i(20, 0)
-	return Vector2i(0, 0)
+	if w <= 1:
+		return Vector2i(0, 0)
+	return Vector2i(mini(45, 6 * (w - 1)), clampi(2 * (w - 5), 0, 20))
 
 
 static func wave_composition(w: int, p: int) -> Dictionary:
@@ -148,17 +142,29 @@ static func wave_queue(w: int, p: int, rng: RandomNumberGenerator) -> Array:
 
 
 static func alive_cap(w: int, p: int) -> int:
-	return mini(20 + 4 * (p - 1) + 3 * (w - 1), 56)
+	return mini(30 + 4 * (p - 1) + 5 * (w - 1), 64)
 
 
 static func spawn_interval(w: int, p: int) -> float:
-	return maxf(0.09, 0.8 * pow(0.87, w - 1) / (1.0 + 0.25 * (p - 1)))
+	return maxf(0.05, 0.3 * pow(0.86, w - 1) / (1.0 + 0.25 * (p - 1)))
 
 
-## Jumlah iblis yang keluar sekaligus: 2 di awal, tambah 1 tiap 3 wave, paling banyak 6.
+## Jumlah iblis yang keluar sekaligus: 3 di awal, tambah 1 tiap 2 wave, paling banyak 8.
 static func spawn_batch(w: int) -> int:
 	@warning_ignore("integer_division")
-	return mini(2 + (w - 1) / 3, 6)
+	return mini(3 + (w - 1) / 2, 8)
+
+
+## Kecepatan jalan naik 5,5% tiap wave sampai batasnya. Pemain berjalan 4,2 dan berlari 6: Imp bisa ditinggal
+## lari di wave awal, sesudahnya harus ditembak.
+static func enemy_speed(type: String, w: int) -> float:
+	var top: float = {"walker": 7.5, "runner": 11.5, "armored": 6.5, "crusher": 6.5}[type]
+	return minf(top, ENEMIES[type]["speed"] * (1.0 + 0.055 * (w - 1)))
+
+
+## Ancang-ancang serangan 3% lebih singkat tiap wave, paling cepat separuhnya.
+static func enemy_windup(type: String, w: int) -> float:
+	return ENEMIES[type]["windup"] * maxf(0.5, pow(0.97, w - 1))
 
 
 static func enemy_hp(type: String, w: int, p: int) -> int:

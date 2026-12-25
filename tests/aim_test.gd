@@ -162,7 +162,7 @@ func _run() -> void:
 
 	# Pisau hanya diayunkan bila kena.
 	hold("knife")
-	await stage([Vector3(0, 0, 5)])
+	await stage([Vector3(0, 0, 9)])
 	await wait(0.2)
 	var before := hp(0)
 	await wait(0.6)
