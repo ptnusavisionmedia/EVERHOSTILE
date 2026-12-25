@@ -16,9 +16,9 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Platform | Windows bisa dimainkan; Android belum dibuat |
 | Mode | Solo (offline) dan co-op LAN 2–8 pemain |
 | Peta | 1 peta: pemakaman malam ([[17 Peta Pemakaman]]) |
-| Senjata | 4 tahap bertema laut fantasy: Duri Karang, Kerang Badai, Tombak Leviathan, Pusaran Kraken, ditambah Belati Hiu |
+| Senjata | 15 senjata: Klasik, Laut, dan Arkana, masing-masing 4 tahap dan 1 senjata cadangan |
 | Musuh | 4 jenis iblis: Imp, Anjing Neraka, Ksatria Neraka, Raja Iblis |
-| Mata uang | koin, hanya berlaku dalam satu pertandingan |
+| Mata uang | koin untuk upgrade di pertandingan; jumlah yang sama masuk tabungan untuk membeli senjata Arkana |
 | Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
 | Peluru | menembus iblis, berhenti di tembok |
 | Tampilan | UI logam gelap, huruf Oswald (dirombak 23 Des 2026) |
@@ -78,9 +78,9 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - [x] Beranda: pemakaman malam, operator di panggung bercahaya (bisa diseret untuk memutar), rekan tim berdiri di sampingnya sampai 8 orang
 - [x] Atas: logo, tab Beranda, Senjata, Latihan, Rekor, lalu nama dan rekor, bahasa, dan pengaturan
 - [x] Kanan bawah: panel tim, pilihan Solo/LAN, tombol Siap besar
-- [x] Senjata: gudang senjata laut dengan model 3D berputar dan batang statistik; tombol Pakai memilih senjata awal
+- [x] Senjata: gudang senjata dengan tiga tab keluarga, saldo tabungan, model 3D berputar, batang statistik, tombol Pakai dan Beli
 - [x] Karakter memegang senjata pilihan pemainnya, termasuk rekan LAN
-- [x] Latihan: lorong tembak bawah tanah tanpa hadiah untuk kelima senjata
+- [x] Latihan: lorong tembak bawah tanah tanpa hadiah untuk semua senjata, termasuk yang belum dibeli
 - [x] Rekor: aula marmer dengan piala Solo dan Co-op
 
 ![[04_weapons.png]]
@@ -612,17 +612,17 @@ Semua senjata **otomatis selama tombol ditahan**, peluru **tak terbatas**. Koin 
 | 3 | Tombak Leviathan | 27 | 0,065 dtk | 75 m | 1200 |
 | 4 | Pusaran Kraken | 32 | 0,045 dtk | 75 m | 3000 |
 
-Belati Hiu (45 damage) selalu tersedia sebagai senjata samping.
+Belati Hiu (45 damage) selalu tersedia sebagai senjata samping. Tabel ini berlaku juga untuk senjata Klasik; angka Arkana ada di [[#Tiga keluarga senjata dan tabungan koin (25 Des 2026)]].
 
 **Pilih senjata di lobby (24 Des 2026).** Di halaman Senjata, pilih salah satu dari empat senjata lalu tekan **Pakai**.
 - Pertandingan dimulai dengan senjata itu, dan semua senjata tahap di bawahnya ikut dibawa. Contoh: pilih Tombak Leviathan, maka Duri Karang dan Kerang Badai juga tersedia
 - Pilihan tersimpan, dan karakter di lobby memegang senjata yang dipilih. Di LAN, pilihan tiap pemain terlihat oleh semua
-- Semua senjata bisa dipilih gratis. Upgrade dengan koin tetap ada untuk tahap di atasnya
+- Senjata Laut dan Klasik bisa dipilih gratis; Arkana dibeli dengan koin tabungan. Upgrade dengan koin tetap ada untuk tahap di atasnya
 - Mengubah pilihan saat pertandingan berjalan berlaku mulai pertandingan berikutnya
 
 **Ganti senjata saat bermain.** Senjata lama tidak hilang setelah upgrade. Di PC ada rak kecil di kanan bawah berisi nomor tombol; senjata yang belum dimiliki tampil redup. Senjata terkunci ditolak dengan pesan.
 
-> Memulai dengan Pusaran Kraken membuat awal permainan jauh lebih mudah, dan rekornya tercatat di tempat yang sama. Ini belum diseimbangkan. Versi LAN naik ke 4, jadi semua pemain harus memakai build terbaru.
+> Memulai dengan Pusaran Kraken membuat awal permainan jauh lebih mudah, dan rekornya tercatat di tempat yang sama. Ini belum diseimbangkan. Versi LAN sekarang 5, jadi semua pemain harus memakai build terbaru.
 
 Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
@@ -758,6 +758,76 @@ Rekor turun karena ruangnya jauh lebih detail. FPS tempur 74 dan arena kosong 78
 - [ ] Gelap sesaat saat pindah halaman terasa enak atau mengganggu
 - [ ] Tulisan tetap mudah dibaca di atas ruang yang ramai, terutama judul Rekor
 
+### Tiga keluarga senjata dan tabungan koin (25 Des 2026)
+![[04_weapons.png]]
+![[27_senjata_arkana.png]]
+![[28_senjata_klasik.png]]
+![[29_naga_api_main.png]]
+
+**Permintaan:** senjata sebelum tema laut jangan hilang, semua senjata bisa dipilih, dan ada senjata fantasy lain yang dibeli dengan mata uang game.
+
+Sekarang ada 15 senjata: tiga keluarga, masing-masing lima kelas.
+
+| Kelas | Klasik (gratis) | Laut (gratis) | Arkana (dibeli) |
+|---|---|---|---|
+| Tahap 1 | Pistol | Duri Karang | Tongkat Petir |
+| Tahap 2 | Shotgun | Kerang Badai | Naga Api |
+| Tahap 3 | Rifle | Tombak Leviathan | Busur Silang Es |
+| Tahap 4 | Minigun | Pusaran Kraken | Meriam Arwah |
+| Cadangan | Pisau Tempur | Belati Hiu | Pedang Bulan |
+
+Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
+
+| Senjata (Inggris) | Harga tabungan | Damage | Jeda | Jangkauan | Damage per detik dibanding laut |
+|---|---:|---|---|---|---|
+| Pedang Bulan (Moonblade) | 4.000 | 65 | 0,42 dtk | 2 m | +55% |
+| Tongkat Petir (Thunder Wand) | 6.000 | 42 | 0,115 dtk | 75 m | +24% |
+| Naga Api (Dragonfire) | 12.000 | 9 × 18 | 0,33 dtk | 20 m | +27% |
+| Busur Silang Es (Frost Crossbow) | 20.000 | 34 | 0,065 dtk | 75 m | +26% |
+| Meriam Arwah (Soul Cannon) | 30.000 | 40 | 0,045 dtk | 75 m | +25% |
+
+**Tabungan koin**
+- Tiap koin yang didapat di pertandingan (kill, assist, bonus wave) juga masuk tabungan. Belanja di pertandingan tidak mengurangi tabungan
+- Tabungan disimpan saat wave selesai, saat pertandingan berakhir, dan saat aplikasi dijeda. Layar hasil menampilkan jumlah yang masuk
+- Solo sampai wave 10 menghasilkan sekitar 14.000 koin (hitungan dari tabel wave)
+- Membeli perlu dua tekanan: **Beli**, lalu **Tekan Lagi untuk Beli**. Pindah senjata membatalkannya. Bila profil gagal disimpan, koin kembali
+- Senjata yang belum dibeli tetap bisa dicoba di Latihan
+
+**Memilih senjata**
+- Tab KLASIK, LAUT, ARKANA di kiri halaman Senjata; lima kartu di bawahnya menampilkan harga, DIPAKAI (senjata awal), atau DIBAWA
+- Tiap kelas menyimpan satu pilihan, dan ketiga keluarga boleh dicampur. Upgrade di pertandingan memberi senjata yang dipilih untuk kelas itu. Contoh: mulai dengan Pistol, lalu naik ke Naga Api
+- Harga upgrade di pertandingan sama untuk semua keluarga: 400, 1200, 3000
+- Memakai pisau hanya mengganti senjata cadangan, bukan senjata awal
+
+**Efek dan suara**
+
+| Unsur | Senjata | Ciri |
+|---|---|---|
+| Timah | semua Klasik | kilatan jingga, garis peluru tipis, selongsong terlempar |
+| Air | semua Laut | tidak berubah |
+| Petir | Tongkat Petir | kilat patah-patah yang langsung sampai ke sasaran |
+| Api | Naga Api | semburan api melebar, bara, asap gelap |
+| Es | Busur Silang Es | pecahan es memantul, kabut dingin |
+| Arwah | Meriam Arwah, Pedang Bulan | cahaya ungu dan hijau |
+
+- Suara klasik adalah rekaman senjata api yang dipakai sebelum tema laut. Suara arkana dicampur dari rekaman CC0 (`docs/assets.md`)
+- Tiap senjata tetap satu permukaan dan satu bahan. Naga Api paling rinci: 17.498 segitiga di lobby, 1.754 di arena
+
+**Teknis**
+- Id: laut `rifle`, klasik `classic_rifle`, arkana `arcane_rifle`. `Cfg.kind()` memberi kelasnya, `Cfg.family()` keluarganya
+- Aturan pertandingan tetap memakai nama kelas; `arsenal` memetakan kelas ke senjata pilihan
+- `PROTOCOL` naik dari 4 ke 5: semua pemain LAN harus memakai build terbaru
+- Profil lama tetap terbaca. Isi profil yang rusak, atau senjata yang belum dibeli, kembali ke senjata laut
+- Di LAN host tidak memeriksa kepemilikan senjata arkana, hanya memeriksa bahwa nama dan kelasnya sah
+
+**FPS tempur** (layar penuh, Seimbang, sekitar 53 iblis): laut 69–71, klasik 70–72, arkana 69–73. Halaman Senjata 59–60; membuka satu keluarga pertama kali tersendat sekitar 63 ms.
+
+**Yang perlu dicek**
+- [ ] Harga arkana terasa pantas, tidak terlalu lama atau terlalu cepat terbeli
+- [ ] Kekuatan arkana tidak membuat game terlalu mudah, terutama bila dipakai sejak awal
+- [ ] Suara dan efek tiap senjata cocok saat didengar dan dilihat langsung
+- [ ] Tab, kartu, dan tombol beli nyaman ditekan di HP
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -766,20 +836,20 @@ Rekor turun karena ruangnya jauh lebih detail. FPS tempur 74 dan arena kosong 78
 
 ## 3. Hasil pengujian terakhir (25 Des 2026)
 
-Semua tes di bawah dijalankan ulang 25 Desember setelah ruang lobby baru.
+Dijalankan ulang 25 Desember setelah tiga keluarga senjata, kecuali uji tahan.
 
 | Tes | Hasil |
 |---|---|
-| Aturan (`tests/run_tests.gd`) | 113 / 113 lulus, termasuk pilihan senjata |
-| Dua bahasa (`tests/language_test.gd`) | sekitar 3.500 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
+| Aturan (`tests/run_tests.gd`) | 183 / 183 lulus, termasuk keluarga senjata, pembelian, dan tabungan |
+| Dua bahasa (`tests/language_test.gd`) | sekitar 3.700 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
 | Peluru tembus (`tests/pierce_test.gd`) | 5 / 5 lulus |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
-| Lobby (`tests/lobby_test.gd`) | 35 / 35 lulus |
-| LAN 2 proses | host dan client lulus, termasuk client menerima efek tembakan |
+| Lobby (`tests/lobby_test.gd`) | 45 / 45 lulus, termasuk beli dan pakai senjata |
+| LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri |
 | Lobby LAN 4 proses | lulus |
-| Uji tahan 6 pertandingan berturut-turut | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 56 iblis | p50 3,2–3,4 ms, p95 6,6–7,1 ms per langkah. Sebelumnya p95 4,5–5,2 ms; kode pertandingan tidak berubah, penyebabnya belum dipastikan |
+| Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
+| Beban 8 peserta, wave 30, 56 iblis | p50 3,2 ms, p95 6,8 ms per langkah. Sebelumnya p95 4,5–5,2 ms; penyebabnya belum dipastikan |
 | Build Windows | jalan 300 frame tanpa error skrip |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
@@ -794,7 +864,8 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | Arena bengkel Foundry | peta pemakaman |
 | Tidak ada skip wave | ada |
 | Musuh zombie | musuh iblis |
-| Senjata api modern | senjata laut fantasy |
+| 5 senjata api modern | 15 senjata: klasik, laut fantasy, dan arkana |
+| Koin hanya untuk satu pertandingan | koin juga ditabung untuk membeli senjata |
 
 ## 5. Keputusan teknis
 - Aturan pertandingan di `scripts/match_sim.gd`, dipakai sama oleh solo dan host
@@ -823,7 +894,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/ui/combat_panel.gd` | panel HUD saat bertempur |
 | `tools/`, `assets/` | pembuat tekstur dan cahaya, beserta hasilnya |
 | `scripts/effects.gd` | semua efek tempur dan bayangan karakter |
-| `scripts/profile_store.gd` | rekor dan setelan (JSON dengan cadangan) |
+| `scripts/profile_store.gd` | rekor, tabungan koin, senjata yang dibeli, dan setelan (JSON dengan cadangan) |
 | `scripts/txt.gd` | semua teks game dalam dua bahasa |
 | `scripts/ui/hud.gd`, `reticle.gd` | layar saat bermain dan panel |
 | `scripts/ui/touch.gd` | kontrol sentuh |
@@ -837,7 +908,8 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `shaders/room.gdshader`, `sea_window`, `pool`, `range_bolt` | bahan ruang, laut di jendela, kolam, panah air latihan |
 | `scripts/ui/models3d.gd`, `model_kit.gd` | model operator dan alat pembentuk mesh |
 | `scripts/ui/sea_weapons.gd`, `shaders/relic*` | model dan bahan senjata laut |
-| `shaders/water_bolt.gdshader` | panah air |
+| `scripts/ui/classic_weapons.gd`, `arcane_weapons.gd` | model senjata klasik dan arkana |
+| `shaders/water_bolt.gdshader`, `arc_bolt.gdshader` | peluru bercahaya dan kilat |
 | `scripts/ui/training_panel.gd` | latihan |
 | `tests/` | tes aturan, alur, lobby, LAN, beban, screenshot |
 
@@ -855,7 +927,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
 - [ ] Animasi masih sederhana
 - [ ] Teks Inggris belum dibaca penutur asli
-- [ ] Suara senjata laut belum didengar dan dinilai manusia
+- [ ] Suara senjata laut dan arkana belum didengar dan dinilai manusia
 - [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak; Duri Karang paling sederhana bentuknya
 - [ ] Model iblis buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
 - [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 73 FPS saat tempur setelah ada rak senjata (74–75 sebelumnya); Lancar 79 dan Hemat 84 diukur sebelum UI baru dan senjata laut; belum diukur di HP
@@ -863,14 +935,15 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Muat awal game sekitar 3 detik di PC uji (membuat model)
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
 - [ ] Ruang lobby baru belum dicoba di HP; halaman Rekor 68 → 59 FPS di PC uji
+- [ ] Harga dan kekuatan senjata arkana belum diseimbangkan lewat playtest
 - [ ] Senjata awal bebas dipilih: tingkat kesulitan dan rekor belum disesuaikan
 - [ ] Ikon bawaan Godot; nama paket Android masih contoh `id.contoh.everhostile`
 
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
 2. Nilai peluru tembus: terlalu mudah atau pas, koin terlalu cepat atau tidak
-3. Nilai pilihan senjata awal: terlalu mudah atau tidak. Bila ya, senjata bisa dibuka lewat rekor wave, atau rekor dipisah per senjata awal
-4. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama lima senjata laut: ada yang terlalu keras, pelan, atau tidak cocok
+3. Nilai pilihan senjata awal: terlalu mudah atau tidak. Nilai juga harga Arkana. Bila terlalu mudah, senjata bisa dibuka lewat rekor wave, atau rekor dipisah per senjata awal
+4. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama senjata laut dan arkana: ada yang terlalu keras, pelan, atau tidak cocok
 5. Uji LAN dengan dua komputer
 6. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
 7. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
@@ -890,6 +963,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, senjata sebelum tema laut dikembalikan sebagai keluarga Klasik, dan lima senjata Arkana baru bisa dibeli dengan koin tabungan. Semua senjata bisa dipilih dan dicampur per kelas. Versi LAN naik ke 5. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, tiap halaman lobby punya ruang sendiri: Senjata di gudang senjata laut, Latihan di lorong tembak bawah tanah, Rekor di aula marmer; Beranda tetap di pemakaman. Piala dan sasaran latihan diganti model baru. Belum dicoba di HP
 - **24 Des 2026** — Atas permintaan, senjata awal bisa dipilih di lobby dan semua senjata yang dimiliki bisa diganti kapan saja saat bermain (tombol 1–5, roda mouse, tombol sentuh)
 - **24 Des 2026** — Semua senjata diganti tema laut fantasy atas permintaan: model, nama, efek air, dan suara baru. Angka permainan tidak berubah. FPS tempur 74–75, sebelumnya 71–72

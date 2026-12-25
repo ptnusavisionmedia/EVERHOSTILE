@@ -1,17 +1,17 @@
 # Hasil pengujian
 
-Tanggal 2026-12-23 • Windows 11 • Godot 4.7.2 • Intel HD 4600.
+Tanggal 2026-12-25 • Windows 11 • Godot 4.7.2 • Intel HD 4600.
 
 | Berkas | Hasil |
 |---|---|
-| tests/run_tests.gd | 100 pemeriksaan, 0 gagal |
+| tests/run_tests.gd | 183 pemeriksaan, 0 gagal |
 | tests/integration.gd (scene Main) | 55 pemeriksaan, 0 gagal |
-| tests/language_test.gd | sekitar 3.500 pemeriksaan, 0 gagal: kamus lengkap, ganti bahasa di semua layar, teks muat di 1280×720 dan 960×540 dengan UI 125% |
+| tests/language_test.gd | sekitar 3.700 pemeriksaan, 0 gagal: kamus lengkap, ganti bahasa di semua layar, teks muat di 1280×720 dan 960×540 dengan UI 125% |
 | tests/pierce_test.gd | 5 pemeriksaan, 0 gagal: peluru menembus enam iblis, berhenti di tembok |
-| tests/lobby_test.gd | 35 pemeriksaan, 0 gagal |
+| tests/lobby_test.gd | 45 pemeriksaan, 0 gagal |
 | tests/lan_lobby_test.gd (3 dan 4 proses) | semua proses 0 gagal |
 | tests/lan_test.gd (2 proses, 127.0.0.1) | host dan client, 0 gagal |
-| tests/load_test.gd | 8 peserta, wave 30, 56 iblis: p50 3,2 ms; p95 5,9 ms (metrik per detik, pernah naik sampai 33 ms) |
+| tests/load_test.gd | 8 peserta, wave 30, 56 iblis: p50 3,2 ms; p95 6,8 ms (metrik per detik, pernah naik sampai 33 ms) |
 | tests/screenshots.gd | diperiksa mata; 3 cacat UI ditemukan dan diperbaiki |
 | Ekspor Windows release | jadi, berjalan 300 frame tanpa error; belum dimainkan |
 | Ekspor Android | belum dilakukan (tidak ada JDK/SDK) |

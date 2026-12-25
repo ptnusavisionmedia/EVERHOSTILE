@@ -95,8 +95,8 @@ func run_client() -> void:
 	check(await until(func(): return game.view["peers"].size() == total, 30), "daftar tim lengkap")
 	if role == "view":
 		game.menu_action("weapons")
-		game.set_loadout("rifle")
-		check(await until(func(): return game.view["peers"][game.my_id]["loadout"] == "rifle", 5), "pilihan senjata sampai ke host")
+		game.set_loadout("classic_rifle")
+		check(await until(func(): return game.view["peers"][game.my_id]["loadout"] == "classic_rifle", 5), "pilihan senjata sampai ke host")
 		check(await until(func(): return phase() == "WAVE", 40), "wave diterima")
 		check(game.my_data().is_empty() and game.players.size() == 3, "LB04 tiga avatar peserta di klien pengunjung")
 		check(not game.players.has(game.my_id), "tidak ada avatar lokal")

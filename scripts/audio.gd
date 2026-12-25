@@ -11,6 +11,12 @@ const RULES := {
 	"pistol": [-6.0, 0, 5, 0.03], "shotgun": [-4.0, 0, 5, 0.03], "rifle": [-9.0, 0, 6, 0.03], "minigun": [-10.5, 0, 7, 0.03],
 	"pistol_tail": [-4.0, 0, 2, 0.03], "shotgun_tail": [-2.0, 0, 2, 0.02], "rifle_tail": [-2.0, 0, 2, 0.03], "minigun_tail": [0.0, 0, 2, 0.03],
 	"shell": [-12.0, 90, 3, 0.15], "knife": [-4.0, 60, 3, 0.1], "equip": [-3.0, 80, 1, 0.03], "splash": [-9.0, 70, 3, 0.12],
+	"classic_pistol": [-6.0, 0, 5, 0.03], "classic_shotgun": [-4.0, 0, 5, 0.03], "classic_rifle": [-9.0, 0, 6, 0.03], "classic_minigun": [-10.5, 0, 7, 0.03],
+	"classic_pistol_tail": [-4.0, 0, 2, 0.03], "classic_shotgun_tail": [-2.0, 0, 2, 0.02], "classic_rifle_tail": [-2.0, 0, 2, 0.03], "classic_minigun_tail": [0.0, 0, 2, 0.03],
+	"classic_shell": [-12.0, 90, 3, 0.15], "classic_knife": [-4.0, 60, 3, 0.1],
+	"arcane_pistol": [-7.0, 0, 5, 0.05], "arcane_shotgun": [-4.0, 0, 5, 0.03], "arcane_rifle": [-9.0, 0, 6, 0.04], "arcane_minigun": [-10.5, 0, 7, 0.04],
+	"arcane_pistol_tail": [-4.0, 0, 2, 0.03], "arcane_shotgun_tail": [-2.0, 0, 2, 0.02], "arcane_rifle_tail": [-3.0, 0, 2, 0.03], "arcane_minigun_tail": [-1.0, 0, 2, 0.03],
+	"arcane_knife": [-4.0, 60, 3, 0.08], "shatter": [-10.0, 70, 3, 0.12],
 	"hit": [-12.0, 45, 3, 0.12], "head": [-5.0, 60, 2, 0.08], "kill": [-6.0, 70, 3, 0.1], "hurt": [-2.0, 260, 2, 0.05],
 	"growl_walker": [-1.0, 120, 3, 0.12], "growl_runner": [0.0, 120, 2, 0.1], "growl_armored": [2.0, 200, 2, 0.08], "growl_crusher": [6.0, 900, 1, 0.05],
 	"attack_walker": [1.0, 110, 2, 0.1], "attack_runner": [0.0, 110, 2, 0.1], "attack_armored": [3.0, 160, 2, 0.08],
@@ -22,7 +28,6 @@ const RULES := {
 	"step_grass": [-10.0, 60, 4, 0.08], "step_stone": [-11.0, 60, 4, 0.08],
 	"crow": [-6.0, 0, 1, 0.06], "creak": [-8.0, 0, 1, 0.06], "howl": [-6.0, 0, 1, 0.05],
 }
-const GUNS := ["pistol", "shotgun", "rifle", "minigun"]
 
 
 ## Sekumpulan pemutar yang dipakai bergantian, jadi tidak ada node baru saat bermain.
@@ -169,7 +174,7 @@ func play_at(key: String, at: Vector3, bus: String = "Threats", volume_db: float
 
 ## Satu tembakan. Gema dimainkan sekali saat pemain itu berhenti menembak.
 func shot(id: int, weapon: String, at: Vector3, own: bool) -> void:
-	if not weapon in GUNS:
+	if Cfg.kind(weapon) == "knife":
 		if own:
 			play(weapon)
 		else:
@@ -182,13 +187,23 @@ func shot(id: int, weapon: String, at: Vector3, own: bool) -> void:
 			play(weapon)
 			if now - _shell >= 90:
 				_shell = now
-				get_tree().create_timer(randf_range(0.3, 0.45), false).timeout.connect(play.bind("shell"))
+				var drop: String = {"sea": "shell", "classic": "classic_shell"}.get(Cfg.family(weapon), "")
+				if drop != "":
+					get_tree().create_timer(randf_range(0.3, 0.45), false).timeout.connect(play.bind(drop))
 		else:
 			play_at(weapon, at, "Effects", -5.0)
 		_firing[id] = [weapon, now, at, own, now]
 	else:
 		_firing[id][1] = now
 		_firing[id][2] = at
+
+
+## Peluru kena tembok: air memercik, es pecah.
+func impact(weapon: String, at: Vector3) -> void:
+	if Cfg.family(weapon) == "sea":
+		play_at("splash", at, "Effects")
+	elif weapon == "arcane_rifle":
+		play_at("shatter", at, "Effects")
 
 
 func _process(delta: float) -> void:

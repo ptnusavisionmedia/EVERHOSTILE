@@ -55,7 +55,7 @@ func _say(text: Array, sound: String = "", to: int = 0) -> void:
 # --- Lobby -----------------------------------------------------------------
 
 func add_peer(id: int, player_name: String) -> void:
-	peers[id] = {"name": player_name, "ready": false, "loadout": "pistol"}
+	peers[id] = {"name": player_name, "ready": false, "loadout": "pistol", "arsenal": Cfg.arsenal({})}
 
 
 func remove_peer(id: int) -> void:
@@ -76,9 +76,13 @@ func remove_peer(id: int) -> void:
 
 
 ## Senjata awal pilihan pemain; berlaku saat pertandingan berikutnya dimulai.
-func set_loadout(id: int, weapon: String) -> void:
-	if peers.has(id) and Cfg.TIERS.has(weapon):
-		peers[id]["loadout"] = weapon
+## `arsenal` = senjata yang dibawa untuk tiap kelas, dipakai saat naik tahap.
+func set_loadout(id: int, weapon: String, arsenal := {}) -> void:
+	if not peers.has(id) or not Cfg.WEAPONS.has(weapon) or not Cfg.TIERS.has(Cfg.kind(weapon)):
+		return
+	peers[id]["loadout"] = weapon
+	peers[id]["arsenal"] = Cfg.arsenal(arsenal)
+	peers[id]["arsenal"][Cfg.kind(weapon)] = weapon
 
 
 func set_ready(id: int, value: bool) -> void:
@@ -114,15 +118,15 @@ func _update_countdown() -> void:
 
 func _new_player(id: int) -> Dictionary:
 	# Semua senjata sampai tahap yang dipilih di lobby ikut dibawa.
-	var first: String = peers[id]["loadout"]
+	var first: String = Cfg.kind(peers[id]["loadout"])
 	var tier: int = Cfg.TIERS.find(first)
 	var owned := {}
 	for i in tier + 1:
 		owned[Cfg.TIERS[i]] = true
 	return {
 		"id": id, "name": peers[id]["name"], "life": "active", "hp": 100,
-		"weapons": owned, "slot": first, "tier": tier,
-		"upgrade": 0, "cash": 0, "kills": 0, "assists": 0, "cd": 0.0,
+		"weapons": owned, "arsenal": peers[id]["arsenal"].duplicate(), "slot": first, "tier": tier,
+		"upgrade": 0, "cash": 0, "earned": 0, "kills": 0, "assists": 0, "cd": 0.0,
 		"invuln": 0.0, "down_left": 0.0, "helper": 0, "revive_prog": 0.0, "target": 0,
 		"requests": {}, "respawn_seq": 0,
 	}
@@ -287,8 +291,14 @@ func _reward_wave(number: int) -> int:
 	completed = number
 	var bonus := Cfg.wave_bonus(number) + (150 if number % 10 == 0 else 0)
 	for id in players:
-		players[id]["cash"] += bonus
+		_earn(id, bonus)
 	return bonus
+
+
+## Semua koin yang didapat juga masuk tabungan pemain di luar pertandingan.
+func _earn(id: int, amount: int) -> void:
+	players[id]["cash"] += amount
+	players[id]["earned"] += amount
 
 
 func _respawn(pl: Dictionary) -> void:
@@ -445,7 +455,7 @@ func _pay_kill(e: Dictionary, killer: int) -> void:
 	var value: int = Cfg.ENEMIES[e["type"]]["cash"]
 	if players.has(killer):
 		players[killer]["kills"] += 1
-		players[killer]["cash"] += value
+		_earn(killer, value)
 		event.emit("cash", {"to": killer, "amount": value})
 	for id in e["contrib"]:
 		if id == killer or not players.has(id):
@@ -453,7 +463,7 @@ func _pay_kill(e: Dictionary, killer: int) -> void:
 		if e["contrib"][id] * 5 >= e["max_hp"]:
 			var share := int(floor(value * 0.4))
 			players[id]["assists"] += 1
-			players[id]["cash"] += share
+			_earn(id, share)
 			event.emit("cash", {"to": id, "amount": share})
 
 
@@ -535,7 +545,7 @@ func switch_slot(id: int, slot: String) -> bool:
 		return false
 	if slot != "knife" and not pl["weapons"].has(slot):
 		if Cfg.TIERS.has(slot):
-			_say(["say.locked", [["weapon." + slot]]], "deny", id)
+			_say(["say.locked", [["weapon." + pl["arsenal"][slot]]]], "deny", id)
 		return false
 	if pl["slot"] == slot:
 		return false
@@ -551,7 +561,7 @@ func try_attack(id: int) -> String:
 	var pl: Dictionary = players[id]
 	if pl["life"] != "active" or pl["cd"] > 0.03 or pl["target"] != 0:
 		return ""
-	var weapon: String = pl["slot"]
+	var weapon := held(pl)
 	pl["cd"] = Cfg.WEAPONS[weapon]["cooldown"]
 	pl["invuln"] = minf(pl["invuln"], Cfg.HIT_INVULN)
 	return weapon
@@ -559,10 +569,15 @@ func try_attack(id: int) -> String:
 
 # --- Tahap senjata ----------------------------------------------------------
 
+## Senjata yang sedang dipegang.
+static func held(pl: Dictionary) -> String:
+	return pl["arsenal"][pl["slot"]]
+
+
 ## Nama senjata tahap berikutnya, atau "" bila sudah tahap tertinggi.
 static func next_weapon(pl: Dictionary) -> String:
 	var tier: int = pl.get("tier", 0)
-	return Cfg.TIERS[tier + 1] if tier + 1 < Cfg.TIERS.size() else ""
+	return pl["arsenal"][Cfg.TIERS[tier + 1]] if tier + 1 < Cfg.TIERS.size() else ""
 
 
 ## Naik satu tahap memakai koin. from_tier mencegah satu tekanan terhitung dua kali.
@@ -579,8 +594,8 @@ func upgrade_weapon(id: int, from_tier: int) -> bool:
 		return false
 	pl["cash"] -= price
 	pl["tier"] += 1
-	pl["weapons"][next] = true
-	pl["slot"] = next
+	pl["weapons"][Cfg.kind(next)] = true
+	pl["slot"] = Cfg.kind(next)
 	pl["cd"] = Cfg.EQUIP_TIME
 	_say(["say.weapon_up", [pl["tier"] + 1, ["weapon." + next]]], "buy", id)
 	return true
@@ -649,7 +664,7 @@ func public_state(for_id: int) -> Dictionary:
 			list[id] = me
 		else:
 			list[id] = {"id": id, "name": pl["name"], "life": pl["life"], "hp": pl["hp"],
-				"slot": pl["slot"], "down_left": pl["down_left"], "helper": pl["helper"],
+				"slot": pl["slot"], "arsenal": pl["arsenal"].duplicate(), "down_left": pl["down_left"], "helper": pl["helper"],
 				"revive_prog": pl["revive_prog"], "respawn_seq": pl["respawn_seq"]}
 	var boss_hp := 0
 	var boss_max := 0

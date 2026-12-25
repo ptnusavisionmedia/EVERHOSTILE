@@ -17,7 +17,7 @@
 
 ## Sumber suara dan musik
 
-Semuanya CC0 menurut halaman sumbernya, diperiksa 23 dan 24 Desember 2026. CC0 tidak mewajibkan kredit; daftar ini tetap dicatat supaya asalnya jelas. Rekaman dipotong, dicampur, dan disamakan kerasnya.
+Semuanya CC0 menurut halaman sumbernya, diperiksa saat diunduh, 23 dan 24 Desember 2026. CC0 tidak mewajibkan kredit; daftar ini tetap dicatat supaya asalnya jelas. Rekaman dipotong, dicampur, dan disamakan kerasnya.
 
 | Dipakai untuk | Sumber |
 |---|---|
@@ -26,11 +26,18 @@ Semuanya CC0 menurut halaman sumbernya, diperiksa 23 dan 24 Desember 2026. CC0 t
 | Cipratan Tombak dan kena tembok | [6 Short Water Splashes](https://opengameart.org/content/6-short-water-splashes) |
 | Ekor Duri Karang | [Bubble Sound Effects](https://opengameart.org/content/bubble-sound-effects) |
 | Ledakan air Kerang Badai, ekor Tombak dan Kraken | [Tiny Naval Battle Sounds (qubodup)](https://opengameart.org/content/tiny-naval-battle-sounds-set) |
-| Dentuman Kerang Badai | [Battle at Sea](https://opengameart.org/content/battle-at-sea) |
+| Dentuman Kerang Badai dan Naga Api | [Battle at Sea](https://opengameart.org/content/battle-at-sea) |
 | Ombak setelah Kerang Badai | [Beach Ocean Waves (jasinski)](https://opengameart.org/content/beach-ocean-waves) |
 | Buih | [Water Waves (transitking)](https://opengameart.org/content/water-waves) |
 | Tetes air, denting Tombak, ganti senjata | [Tinysized Fantasy SFX](https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx) |
 | Ayunan Belati Hiu | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) |
+| Tembakan senjata klasik | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) |
+| Kokang Shotgun klasik | [Shotgun Reload Sound Effects](https://opengameart.org/content/shotgun-reload-sound-effects) |
+| Hentakan Tongkat Petir, Busur Silang Es, Meriam Arwah | Silencers (lihat di atas) |
+| Guruh Tongkat Petir, kaca es | 100 CC0 SFX 1 dan 2 (lihat di bawah) |
+| Api Naga Api, sihir Tongkat Petir dan Meriam Arwah | 80 CC0 RPG SFX (lihat di bawah) |
+| Denting Busur Silang Es dan Pedang Bulan | Tinysized Fantasy SFX (lihat di atas) |
+| Ayunan Pisau Tempur dan Pedang Bulan | Swishes Sound Pack (lihat di atas) |
 | Peluru kena daging | [8 Wet Squish, Slurp Impacts (independent.nu)](https://opengameart.org/content/8-wet-squish-slurp-impacts) |
 | Tulang | [Deep Bone Crack/Break SFX](https://opengameart.org/content/deep-bone-crackbreak-sfx) |
 | Imp, serangan, ksatria | [Big Scary Troll Sounds dan Monster Snarls (Darsycho)](https://opengameart.org/content/big-scary-troll-sounds) |

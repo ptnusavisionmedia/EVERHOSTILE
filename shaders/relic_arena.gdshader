@@ -27,5 +27,5 @@ void fragment() {
 	float edge = 1.0 - facing;
 	vec3 col = relic_color(COLOR.rgb, UV.y, d);
 	col *= mix(vec3(1.0), nacre(facing, d.g) * 1.1, max(0.0, UV.y - 0.5) * 2.0);
-	ALBEDO = mix(col * light + edge_lit * edge * edge * (1.1 - UV.x), water_glow(facing, d.g) * 1.7, COLOR.a);
+	ALBEDO = mix(col * light + edge_lit * edge * edge * (1.1 - UV.x), relic_glow(COLOR.rgb, UV.y, facing, d.g) * 1.7, COLOR.a);
 }

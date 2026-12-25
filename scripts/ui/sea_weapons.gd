@@ -10,6 +10,8 @@ const Kit := preload("res://scripts/ui/model_kit.gd")
 const PLAIN := 0.0
 const METAL := 0.5
 const PEARL := 1.0
+const CLEAN := -0.5         # logam bersih tanpa karat laut
+const TINTED := -1.0        # nyala memakai warnanya sendiri, bukan warna air
 
 static var _mats := {}
 

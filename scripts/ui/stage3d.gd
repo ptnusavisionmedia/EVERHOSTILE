@@ -9,6 +9,7 @@ const Rooms := preload("res://scripts/ui/rooms.gd")
 
 const AMBER := Color("ffae38")
 ## halaman -> [posisi kamera, titik pandang, fov, geser gambar ke atas (bagian tinggi layar)]
+const Effects := preload("res://scripts/effects.gd")
 const SPOTS := {
 	"home": [Vector3(0.0, 1.55, 5.3), Vector3(0.0, 1.02, 0.0), 32.0, 0.0],
 	"weapons": [Vector3(0.0, 1.72, 3.7), Vector3(0.0, 1.36, 0.0), 40.0, 0.0],
@@ -369,7 +370,7 @@ func show_weapon(id: String) -> void:
 		_weapon_pivot.remove_child(child)
 		child.queue_free()
 	var model := Models3D.weapon(id)
-	model.scale = Vector3.ONE * {"pistol": 2.4, "knife": 1.9, "shotgun": 1.25, "rifle": 1.2, "minigun": 1.2}[id]
+	model.scale = Vector3.ONE * {"pistol": 2.4, "knife": 1.35 if id == "arcane_knife" else 1.9, "shotgun": 1.25, "rifle": 1.2, "minigun": 1.2}[Cfg.kind(id)]
 	_weapon_pivot.add_child(model)
 	_weapon_yaw = PI / 2 - 0.3
 
@@ -384,8 +385,13 @@ func set_range(id: String, distance: float) -> void:
 		_range_gun.remove_child(child)
 		child.queue_free()
 	var model := Models3D.weapon(id)
-	model.scale = Vector3.ONE * {"pistol": 0.8, "knife": 0.8, "shotgun": 0.6, "rifle": 0.56, "minigun": 0.56}[id]
+	model.scale = Vector3.ONE * {"pistol": 0.8, "knife": 0.8, "shotgun": 0.6, "rifle": 0.56, "minigun": 0.56}[Cfg.kind(id)]
 	_range_gun.add_child(model)
+	if _splash != null:
+		# Jejak dan percikan mengikuti unsur senjata.
+		var color: Color = Effects.STYLE[id][1]
+		(_bolt.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("tint", Vector3(color.r, color.g, color.b) * 0.8)
+		_splash.mesh.surface_set_material(0, Kit.mat(color.lightened(0.45), 0.4, 0.0, "", 1.2))
 	_recoil = 0.0
 
 
@@ -397,12 +403,12 @@ func range_shot() -> void:
 		return
 	_splash.position = hit
 	_splash.restart()
-	if _range_weapon == "knife":
+	if Cfg.kind(_range_weapon) == "knife":
 		return
 	var from := GUN_AT + Vector3(-0.05, 0.05, -0.45)
 	var along := hit - from
 	var side := along.cross((from + hit) * 0.5 - camera.position).normalized()
-	_bolt.transform = Transform3D(Basis(side * (0.10 if _range_weapon != "shotgun" else 0.2), along, side.cross(along).normalized()), (from + hit) * 0.5)
+	_bolt.transform = Transform3D(Basis(side * (0.10 if Cfg.kind(_range_weapon) != "shotgun" else 0.2), along, side.cross(along).normalized()), (from + hit) * 0.5)
 	_bolt.visible = true
 	_bolt_time = 0.06
 
@@ -584,6 +590,6 @@ func _animate_range(delta: float) -> void:
 	# Sasaran meluncur di rel saat jaraknya diganti.
 	target.position.z = _target_z if reduce_motion else lerpf(target.position.z, _target_z, 1.0 - exp(-delta * 9.0))
 	target.rotation.x = -_target_tilt
-	var stab := 0.35 if _range_weapon == "knife" else -0.07
+	var stab := 0.35 if Cfg.kind(_range_weapon) == "knife" else -0.07
 	_range_gun.position = GUN_AT + Vector3(0, sin(_time * 1.5) * 0.006, -stab * _recoil)
 	_range_gun.rotation = Vector3(0.05 + _recoil * 0.08, 0.10, 0)

@@ -95,7 +95,7 @@ def save(key, *variants):
 
 
 def burst(length, *parts, drive=2.4, low_gain=0.6, target=0.34):
-    """Satu tembakan senjata laut: hentakan tekanan + cipratan air. Semua bagian mulai serentak."""
+    """Satu tembakan: hentakan tekanan + bunyi khas unsurnya. Semua bagian mulai serentak."""
     x = mix(*[(fade(x[:int(length * SR)], length * 0.5), at, gain) for x, at, gain in parts])
     return level(fade(bass(high(x[:int(length * SR)], 38), 170, low_gain), length * 0.5), target, drive)
 
@@ -129,6 +129,57 @@ def guns():
     save("knife", *[level(fade(mix((high(load("swish-%d.wav" % i), 120), 0, 0.85), (splash(b, 1.15)[:int(0.3 * SR)], 0.05, 0.4)), 0.12), 0.22) for i, b in ((3, 6), (4, 15), (9, 8))])
     save("equip", level(fade(mix((onset(load("seax-unsheathe-01.wav")), 0, 0.7), (onset(load("bubble_02.ogg")), 0.12, 0.6)), 0.12), 0.2))
     save("splash", *[level(fade(high(x[:int(0.32 * SR)], 180), 0.2), 0.13) for x in (splash(14), splash(15), ezwa(2), splash(3))])
+
+
+def classic():
+    """Senjata klasik: rekaman senjata api sungguhan."""
+    def gun(name, at, body, drive, low_gain):
+        x = onset(cut(name, at - 0.03, body + 0.05))[:int(body * SR)]
+        return level(fade(bass(high(x, 35), 160, low_gain), body * 0.55), 0.34, drive)
+
+    def tail(name, at, skip, length, target):
+        return level(fade(high(cut(name, at + skip, length), 60), length * 0.8, 0.03), target)
+    save("classic_pistol", *[gun("A_42P.wav", t, 0.3, 3.0, 0.9) for t in (0.94, 5.0)])
+    save("classic_pistol_tail", tail("A_42P.wav", 0.94, 0.14, 1.5, 0.1))
+    save("classic_shotgun", *[gun("N_26P.wav", t, 0.5, 3.5, 1.2) for t in (0.78, 4.57, 7.94)])
+    rack = level(onset(cut("Rack.mp3", 0.6, 0.45)), 0.16)
+    save("classic_shotgun_tail", *[mix((tail("N_26P.wav", t, 0.2, 1.8, 0.13), 0, 0.5), (rack, 0.22, 0.42)) for t in (0.78, 4.57)])
+    save("classic_rifle", *[gun("D_32P.wav", t, 0.2, 3.0, 0.8) for t in (0.70, 5.64)])
+    save("classic_rifle_tail", tail("D_32P.wav", 0.70, 0.1, 1.7, 0.12))
+    save("classic_minigun", *[gun("C_28P.wav", t, 0.17, 4.0, 1.6) for t in (0.61, 3.25, 6.02, 9.15)])
+    save("classic_minigun_tail", *[tail("C_28P.wav", t, 0.1, 2.0, 0.15) for t in (0.61, 6.02)])
+    save("classic_shell", *[level(fade(high(pitch(onset(load(n)), p), 1500), 0.08), 0.1) for n, p in (("sfx100v2_metal_hit_02.ogg", 1.15), ("metal_hit_02.ogg", 1.2), ("sfx100v2_metal_hit_02.ogg", 1.4))])
+    save("classic_knife", *[level(high(load("swish-%d.wav" % i), 120), 0.22) for i in (3, 4, 9)])
+
+
+def arcane():
+    """Senjata arkana: petir, api, es, dan arwah."""
+    def punch(i, p=1.0): return pitch(onset(cut("Silencers - %d.wav" % i, 0, 0.6)), p)
+    def flame(i, p=1.0): return pitch(onset(load("spell_fire_%02d.ogg" % i), 0.2), p)
+    def glass(n, p=1.0): return pitch(onset(load(n), 0.2), p)
+    storm = load("sfx100v2_thunder_01.ogg")
+    peak = int(np.argmax(np.abs(storm)))
+    def crack(shift, p): return pitch(high(storm[max(0, peak + int(shift * SR)):][:int(0.6 * SR)], 700), p)
+    clang = [high(onset(load("sword-clash-0%d.wav" % i)), 2600) for i in (2, 3, 4)]
+    # Tongkat Petir: lecutan kering dan berderak, ekornya guruh.
+    save("arcane_pistol", *[burst(0.24, (crack(s, p), 0, 0.95), (punch(a, 1.25), 0, 0.7), (spell[:int(0.2 * SR)], 0.0, 0.25), drive=3.0, low_gain=0.5)
+        for s, p, a, spell in ((0.0, 1.5, 4, load("spell_01.ogg")), (0.05, 1.7, 7, load("spell_02.ogg")), (0.1, 1.35, 4, load("spell_01.ogg")))])
+    save("arcane_pistol_tail", level(fade(high(storm[peak + int(0.1 * SR):][:int(1.7 * SR)], 50), 1.3, 0.05), 0.1))
+    # Naga Api: dentuman bara disusul semburan api.
+    boom = onset(load("cannon_fire_1.ogg"))
+    save("arcane_shotgun", *[burst(0.6, (boom[:int(0.5 * SR)], 0, 0.85), (flame(i, p), 0.0, 0.95), drive=3.0, low_gain=1.0) for i, p in ((1, 0.85), (2, 0.8), (6, 0.85))])
+    save("arcane_shotgun_tail", *[level(fade(high(flame(i, 0.7)[int(0.35 * SR):int(2.2 * SR)], 60), 1.1, 0.06), 0.11) for i in (3, 4)])
+    # Busur Silang Es: sentakan tali, dentingan es yang rapat.
+    save("arcane_rifle", *[burst(0.19, (punch(a, 1.2), 0, 0.95), (high(glass(g, p), 1500), 0.002, 0.4), (c[:int(0.1 * SR)], 0, 0.16), drive=2.6)
+        for a, g, p, c in ((8, "glass_01.ogg", 1.25, clang[0]), (3, "glass_02.ogg", 1.35, clang[1]), (7, "sfx100v2_glass_04.ogg", 1.15, clang[2]))])
+    save("arcane_rifle_tail", level(fade(high(mix((glass("glass_05.ogg", 0.8), 0, 0.5), (glass("glass_04.ogg", 1.1), 0.12, 0.35)), 900), 0.8, 0.03), 0.06))
+    # Meriam Arwah: denyut berat dengan bisikan yang diseret turun.
+    save("arcane_minigun", *[burst(0.17, (punch(a, 0.75), 0, 0.95), (pitch(onset(load(sp)), p)[:int(0.3 * SR)], 0, 0.55), drive=3.4, low_gain=0.9)
+        for a, sp, p in ((1, "spell_01.ogg", 0.7), (10, "spell_02.ogg", 0.75), (4, "spell_02.ogg", 0.62), (2, "spell_01.ogg", 0.8))])
+    save("arcane_minigun_tail", *[level(fade(high(mix((pitch(onset(load(sp)), 0.42), 0, 0.6), (pitch(flame(5), 0.6)[:int(1.7 * SR)], 0, 0.45)), 50), 1.2, 0.03), 0.11) for sp in ("spell_01.ogg", "spell_02.ogg")])
+    # Pedang Bulan: ayunan panjang yang bernyanyi.
+    save("arcane_knife", *[level(fade(mix((high(pitch(load("swish-%d.wav" % i), 0.88), 120), 0, 0.85), (pitch(c, 0.8)[:int(0.35 * SR)], 0.03, 0.3)), 0.15), 0.22) for i, c in ((3, clang[0]), (4, clang[1]), (9, clang[2]))])
+    save("shatter", *[level(fade(high(glass(g), 900), 0.1), 0.12) for g in ("glass_03.ogg", "sfx100v2_glass_01.ogg", "sfx100v2_glass_06.ogg")])
 
 
 def bodies():
@@ -227,6 +278,6 @@ def beds():
 if __name__ == "__main__":
     for d in ("sfx", "music"):
         os.makedirs(os.path.join(OUT, d), exist_ok=True)
-    for part in sys.argv[2:] or ["guns", "bodies", "demons", "world", "interface", "beds"]:
+    for part in sys.argv[2:] or ["guns", "classic", "arcane", "bodies", "demons", "world", "interface", "beds"]:
         globals()[part]()
     print(len(glob.glob(os.path.join(OUT, "sfx", "*.wav"))), "suara,", sum(os.path.getsize(f) for f in glob.glob(os.path.join(OUT, "*", "*.wav")) + glob.glob(os.path.join(OUT, "music", "*.ogg"))) // 1024, "KB")

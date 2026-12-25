@@ -17,7 +17,7 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Arah bidik | arahkan kursor mouse | tahan TEMBAK: otomatis ke iblis terdekat; geser TEMBAK atau sisi kanan untuk mengarahkan |
 | Lari | Shift | dorong stik penuh ke depan, atau LARI |
 | Tembak (tahan, otomatis) / bidik | klik kiri / klik kanan (kamera mengintip) | tahan TEMBAK / BIDIK |
-| Ganti senjata (tahap 1–4) / Belati Hiu | 1–4 / 5, atau roda mouse | tombol bawah |
+| Ganti senjata (tahap 1–4) / senjata cadangan | 1–4 / 5, atau roda mouse | tombol bawah |
 | Revive (tahan) | E | AKSI |
 | Siap / Batal Siap (di menu) | F atau tombol Siap | tombol Siap |
 | Pindah tombol menu | Tab / Shift+Tab, Enter atau Spasi | ketuk |
@@ -37,7 +37,7 @@ Khusus build debug: **F9** membunuh semua iblis yang hidup, **F10** kebal.
 |---|---|
 | Solo / LAN | pilih mode; keluar dari sesi LAN selalu meminta konfirmasi |
 | Beranda | operator di pemakaman 3D; rekan tim berdiri di sampingnya (seret untuk memutar) |
-| Senjata | gudang senjata laut: model 3D senjata dan batang statistik; tombol Pakai memilih senjata awal |
+| Senjata | 15 senjata dalam tab Klasik, Laut, dan Arkana; tombol Pakai memilih senjata tiap kelas, Arkana dibeli dengan koin tabungan |
 | Latihan | lorong tembak bawah tanah, tanpa hadiah; tahan TEMBAK |
 | Rekor | aula piala dengan rekor Solo dan Co-op |
 | Pengaturan | bahasa, audio, grafis, kamera, kontrol sentuh, nama |
@@ -53,7 +53,7 @@ Beranda, Senjata, Latihan dan Rekor adalah halaman yang bergeser; panel tim dan 
 
 ## Profil
 
-`user://profile.json` (Windows: `%APPDATA%\Godot\app_userdata\EVERHOSTILE\`). Berisi rekor Solo dan Co-op serta pengaturan. Cadangan: `.bak`; berkas rusak disalin ke `.rusak`.
+`user://profile.json` (Windows: `%APPDATA%\Godot\app_userdata\EVERHOSTILE\`). Berisi rekor Solo dan Co-op, koin tabungan, senjata yang dibeli, dan pengaturan. Cadangan: `.bak`; berkas rusak disalin ke `.rusak`.
 
 ## Tes
 

@@ -3,7 +3,6 @@ extends VBoxContainer
 ## Data sementara; tidak menyentuh pertandingan, Cash atau profil.
 
 const DISTANCES := [3.6, 7.2, 10.8]
-const ORDER := ["pistol", "shotgun", "rifle", "minigun", "knife"]
 const UI := preload("res://scripts/ui/ui_kit.gd")
 
 var game
@@ -17,7 +16,8 @@ var fire_button: Button
 
 var _cd := 0.0
 var _info: Label
-var _weapon_buttons := {}
+var _weapon_buttons := {}       # kelas -> tombol
+var _family_buttons := {}
 var _distance_buttons := {}
 
 
@@ -32,14 +32,25 @@ func _ready() -> void:
 	var top := _glass()
 	var title := Label.new()
 	Txt.bind(title, "train.title")
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", 24)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.clip_text = true
 	title.add_theme_font_override("font", UI.font(true, 1))
 	title.add_theme_color_override("font_color", Color("ffae38"))
-	top.add_child(title)
+	var head := HBoxContainer.new()
+	top.add_child(head)
+	head.add_child(title)
+	# Senjata yang belum dibeli tetap bisa dicoba di sini.
+	for family in Cfg.FAMILIES:
+		var b := _button(head, "", func(): choose(Cfg.weapon_id(family, Cfg.kind(weapon))))
+		b.size_flags_horizontal = Control.SIZE_FILL
+		b.add_theme_font_size_override("font_size", 15)
+		Txt.bind(b, "family." + family)
+		_family_buttons[family] = b
 	var weapons := HBoxContainer.new()
 	top.add_child(weapons)
-	for id in ORDER:
-		_weapon_buttons[id] = _button(weapons, "", func(): choose(id))
+	for slot in Cfg.SLOTS:
+		_weapon_buttons[slot] = _button(weapons, "", func(): choose(Cfg.weapon_id(Cfg.family(weapon), slot)))
 	var ranges := HBoxContainer.new()
 	top.add_child(ranges)
 	for d in DISTANCES:
@@ -114,7 +125,7 @@ func choose(id: String) -> void:
 
 
 func target_distance() -> float:
-	return 1.0 if weapon == "knife" else distance
+	return 1.0 if Cfg.kind(weapon) == "knife" else distance
 
 
 ## Damage maksimum pada badan sasaran untuk satu serangan.
@@ -145,12 +156,15 @@ func _process(delta: float) -> void:
 func _refresh() -> void:
 	if _info == null:
 		return
-	for id in _weapon_buttons:
-		_weapon_buttons[id].text = ("▶ " if id == weapon else "") + Txt.weapon(id)
+	var melee := Cfg.kind(weapon) == "knife"
+	for family in _family_buttons:
+		UI.paint(_family_buttons[family], "pick" if family == Cfg.family(weapon) else "")
+	for slot in _weapon_buttons:
+		_weapon_buttons[slot].text = ("▶ " if slot == Cfg.kind(weapon) else "") + Txt.weapon(Cfg.weapon_id(Cfg.family(weapon), slot))
 	for d in _distance_buttons:
-		_distance_buttons[d].disabled = weapon == "knife"
-		_distance_buttons[d].text = ("▶ " if d == distance and weapon != "knife" else "") + "%.1f m" % d
-	var ammo := Txt.t("train.melee" if weapon == "knife" else "train.ammo")
+		_distance_buttons[d].disabled = melee
+		_distance_buttons[d].text = ("▶ " if d == distance and not melee else "") + "%.1f m" % d
+	var ammo := Txt.t("train.melee" if melee else "train.ammo")
 	_info.text = Txt.t("train.info", [target_distance(), ammo, last_damage])
 	if stage:
 		stage.set_range(weapon, target_distance())

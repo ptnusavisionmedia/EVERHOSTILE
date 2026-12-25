@@ -47,6 +47,9 @@ func _run() -> void:
 	for id in ["weapons", "records", "home"]:
 		game.menu_action(id)
 		await wait(0.5)
+	# Gambar kartu tiap keluarga dibuat sekali saat pertama dibuka.
+	for family in ["classic", "arcane", "sea"]:
+		game.hud.lobby.pages["weapons"].tabs[family].pressed.emit()
 	var baseline: int = game.world.find_children("*", "", true, false).size()
 	var ui_base: int = game.hud.find_children("*", "", true, false).size()
 	check(game.mode == "solo" and game.hud.lobby.visible and primary().text == "Siap", "LB01 dashboard Solo langsung tampil")
@@ -119,6 +122,26 @@ func _run() -> void:
 	await wait(0.5)
 	lobby.pages["weapons"].cards["rifle"].pressed.emit()
 	check(lobby.pages["weapons"].selected == "rifle", "kartu senjata memilih model")
+	var shop = lobby.pages["weapons"]
+	shop.tabs["classic"].pressed.emit()
+	check(shop.selected == "classic_rifle", "keluarga lain, kelas tetap")
+	shop.equip.pressed.emit()
+	check(game.sim.peers[1]["loadout"] == "classic_rifle" and shop.equip.disabled, "senjata klasik dipakai")
+	shop.tabs["arcane"].pressed.emit()
+	check(shop.equip.disabled and shop.equip.text == "Kurang 20000 Koin", "koin kurang: tombol beli mati")
+	game.profile.data["coins"] = 21000
+	shop.choose("arcane_rifle")
+	shop.equip.pressed.emit()
+	check(game.profile.data["coins"] == 21000 and shop.equip.text == "Tekan Lagi untuk Beli", "tekanan pertama hanya bertanya")
+	shop.choose("arcane_pistol")
+	shop.choose("arcane_rifle")
+	shop.equip.pressed.emit()
+	check(not game.profile.owns("arcane_rifle"), "pindah senjata membatalkan pertanyaan")
+	shop.equip.pressed.emit()
+	check(game.profile.data["coins"] == 1000 and game.sim.peers[1]["loadout"] == "arcane_rifle", "terbeli dan langsung dipakai")
+	shop.choose("classic_knife")
+	shop.equip.pressed.emit()
+	check(game.sim.peers[1]["arsenal"]["knife"] == "classic_knife" and game.sim.peers[1]["loadout"] == "arcane_rifle", "pisau hanya mengganti senjata cadangan")
 	game.back_pressed()
 	await wait(0.5)
 	check(lobby.page == "home" and game.hud.modal_name == "", "Kembali menuju beranda")
@@ -129,6 +152,10 @@ func _run() -> void:
 		await wait(5.5)
 		game.sim.time_left = 0.05
 		await wait(0.5)
+		var saved: int = game.profile.data["coins"]
+		game.sim._earn(1, 250)
+		await wait(0.2)
+		check(game.profile.data["coins"] == saved + 250 and MatchSim.held(game.sim.players[1]) == "arcane_rifle", "LB13 koin masuk tabungan sekali")
 		game.sim.damage_player(1, 999)
 		await wait(0.5)
 		check(game.sim.phase == "RESULTS", "LB13 sesi %d berakhir" % (i + 1))

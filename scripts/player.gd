@@ -178,9 +178,9 @@ func set_weapon(id: String) -> void:
 
 ## Hentakan senjata: badan terdorong sedikit; `amount` = guncangan kamera dari setelan.
 func kick(used: String, amount: float) -> void:
-	_kick = minf(_kick + float({"shotgun": 0.14, "minigun": 0.05}.get(used, 0.06)), 0.16)
-	shake = maxf(shake, amount * float({"shotgun": 1.3, "minigun": 0.8, "pistol": 0.5}.get(used, 0.65)))
-	if used == "knife":
+	_kick = minf(_kick + float({"shotgun": 0.14, "minigun": 0.05}.get(Cfg.kind(used), 0.06)), 0.16)
+	shake = maxf(shake, amount * float({"shotgun": 1.3, "minigun": 0.8, "pistol": 0.5}.get(Cfg.kind(used), 0.65)))
+	if Cfg.kind(used) == "knife":
 		_swing = 0.25
 
 

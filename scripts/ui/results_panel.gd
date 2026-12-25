@@ -83,6 +83,8 @@ func _build(r: Dictionary) -> void:
 			who.clip_text = true
 			UI.text(row, Txt.t("res.score", [p["kills"], p["assists"]]), 16, UI.SOFT)
 	var best: Dictionary = game.profile.data["best_coop" if coop else "best_solo"]
+	if game.banked > 0:
+		UI.text(_body, Txt.t("res.coins", [game.banked, game.profile.data["coins"]]), 18, UI.AMBER, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if game.new_record:
 		UI.text(_body, Txt.t("res.new"), 26, UI.AMBER, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.text(_body, Txt.t("res.best", [best["completed"], game.format_time(best["active_ms"] / 1000.0)]), 16, UI.WHITE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

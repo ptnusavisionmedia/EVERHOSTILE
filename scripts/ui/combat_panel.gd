@@ -44,7 +44,7 @@ func feed(data: Dictionary, touch_mode: bool, delta: float) -> void:
 	_stamina = data.get("stamina", 0.0)
 	var low := target > 0.0 and target <= 30.0
 	var now := "%d|%d|%d|%s|%s|%s" % [int(_hp * 2), int(_ghost * 2), int(_stamina), size, touching, Txt.lang]
-	for key in ["wave_no", "left", "title", "clock", "cash", "weapon", "tier_no", "slot", "boss", "squad"]:
+	for key in ["wave_no", "left", "title", "clock", "cash", "weapon", "tier_no", "slot", "arsenal", "boss", "squad"]:
 		now += "|" + str(data.get(key, ""))
 	if low:
 		now += str(Time.get_ticks_msec() / 60)
@@ -134,8 +134,9 @@ func _draw() -> void:
 	var arm := Rect2(w - 236, 104, 224, 60) if touching else Rect2(w - 272, h - 78, 260, 66)
 	draw_style_box(_glass, arm)
 	if info.get("weapon", "") != "":
-		var shape: int = clampi(info.get("gun", tier), 0, 3)
-		var gun_wide: float = 60.0 if info.get("melee", false) else UI.GUN_WIDTH[shape]
+		var melee: bool = info.get("melee", false)
+		var shape: String = info["gun"]
+		var gun_wide: float = 60.0 if melee else UI.gun_width(shape)
 		var title: String = info["weapon"].to_upper()
 		var px := 24
 		# Nama panjang dikecilkan supaya tidak menabrak gambar senjata.
@@ -144,8 +145,8 @@ func _draw() -> void:
 		_text(arm.position + Vector2(18, 34), title, px, WHITE, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 		for i in 4:
 			draw_rect(Rect2(arm.position + Vector2(18 + i * 25, 44), Vector2(21, 4)), AMBER if i <= tier else Color(1, 1, 1, 0.18))
-		var at := arm.position + Vector2(arm.size.x - 18 - (88.0 if info.get("melee", false) else UI.GUN_WIDTH[shape]), arm.size.y * 0.5 - 9)
-		if info.get("melee", false):
+		var at := arm.position + Vector2(arm.size.x - 18 - (88.0 if melee else UI.gun_width(shape)), arm.size.y * 0.5 - 9)
+		if melee:
 			UI.icon(self, "knife", at + Vector2(66, 9), 20.0, WHITE)
 		else:
 			UI.gun(self, at, shape, 1.0, WHITE)
@@ -153,7 +154,7 @@ func _draw() -> void:
 
 ## Rak senjata di PC: nomor tombol, yang dimiliki terang, yang dipakai bergaris kuning.
 func _rack(area: Rect2) -> void:
-	var ids: Array = Cfg.TIERS + ["knife"]
+	var ids: Array = Cfg.SLOTS
 	var step := area.size.x / ids.size()
 	for i in ids.size():
 		var cell := Rect2(area.position + Vector2(step * i, 0), Vector2(step - 4, area.size.y))
@@ -167,4 +168,5 @@ func _rack(area: Rect2) -> void:
 		if ids[i] == "knife":
 			UI.icon(self, "knife", cell.get_center() + Vector2(2, 1), 10.0, ink)
 		else:
-			UI.gun(self, cell.get_center() + Vector2(2.0 - UI.GUN_WIDTH[i] * 0.2, 0), i, 0.4, ink)
+			var id: String = info["arsenal"][ids[i]]
+			UI.gun(self, cell.get_center() + Vector2(2.0 - UI.gun_width(id) * 0.2, 0), id, 0.4, ink)

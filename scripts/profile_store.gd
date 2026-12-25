@@ -1,6 +1,6 @@
 class_name ProfileStore
 extends RefCounted
-## Profil lokal JSON: rekor dan pengaturan. Tidak menyimpan data pertandingan.
+## Profil lokal JSON: rekor, koin, senjata yang dibeli, dan pengaturan. Tidak menyimpan data pertandingan.
 
 const VERSION := 1
 
@@ -16,13 +16,15 @@ static func defaults() -> Dictionary:
 		"version": VERSION,
 		"best_solo": {"completed": 0, "active_ms": 0},
 		"best_coop": {"completed": 0, "active_ms": 0},
+		"coins": 0,
+		"owned": [],
 		"settings": {
 			"look_sensitivity": 1.0, "ads_sensitivity": 0.7, "fov": 75.0, "cam_distance": 20.0, "master": 0.8, "music": 0.4,
 			"effects": 0.8, "camera_shake": 0.5, "reduce_flashes": false, "touch_layout": {},
 			"touch_opacity": 0.6, "left_handed": false, "preset": "seimbang", "ui_scale": 1.0,
 			"high_contrast": false, "tap_revive": false, "hold_ads": false,
 			"left_fire": false, "floating_stick": false, "force_touch": false, "player_name": "Operator",
-			"language": "id", "loadout": "pistol",
+			"language": "id", "loadout": "pistol", "arsenal": Cfg.arsenal({}),
 		},
 	}
 
@@ -65,6 +67,12 @@ func _apply(src) -> void:
 		var best = src.get(key)
 		if best is Dictionary:
 			data[key] = {"completed": maxi(0, int(_num(best.get("completed"), 0))), "active_ms": maxi(0, int(_num(best.get("active_ms"), 0)))}
+	data["coins"] = clampi(int(_num(src.get("coins"), 0)), 0, 999999999)
+	data["owned"] = []
+	if src.get("owned") is Array:
+		for id in src["owned"]:
+			if id is String and Cfg.WEAPONS.has(id) and Cfg.cost(id) > 0 and not data["owned"].has(id):
+				data["owned"].append(id)
 	var settings = src.get("settings")
 	if settings is Dictionary:
 		for key in data["settings"]:
@@ -77,8 +85,13 @@ func _apply(src) -> void:
 	var s: Dictionary = data["settings"]
 	if not Txt.LANGS.has(s["language"]):
 		s["language"] = "id"
-	if not Cfg.TIERS.has(s["loadout"]):
+	s["arsenal"] = Cfg.arsenal(s["arsenal"])
+	for slot in Cfg.SLOTS:
+		if not owns(s["arsenal"][slot]):
+			s["arsenal"][slot] = slot
+	if not Cfg.WEAPONS.has(s["loadout"]) or not Cfg.TIERS.has(Cfg.kind(s["loadout"])) or not owns(s["loadout"]):
 		s["loadout"] = "pistol"
+	s["arsenal"][Cfg.kind(s["loadout"])] = s["loadout"]
 	s["look_sensitivity"] = clampf(s["look_sensitivity"], 0.1, 3.0)
 	s["ads_sensitivity"] = clampf(s["ads_sensitivity"], 0.1, 3.0)
 	s["fov"] = clampf(s["fov"], 60.0, 100.0)
@@ -87,6 +100,23 @@ func _apply(src) -> void:
 	s["touch_opacity"] = clampf(s["touch_opacity"], 0.2, 1.0)
 	for key in ["master", "music", "effects", "camera_shake"]:
 		s[key] = clampf(s[key], 0.0, 1.0)
+
+
+func owns(id: String) -> bool:
+	return Cfg.cost(id) == 0 or data["owned"].has(id)
+
+
+## Beli senjata dengan koin tabungan. Koin dikembalikan bila profil gagal disimpan.
+func buy(id: String) -> bool:
+	if not Cfg.WEAPONS.has(id) or owns(id) or data["coins"] < Cfg.cost(id):
+		return false
+	data["coins"] -= Cfg.cost(id)
+	data["owned"].append(id)
+	if save():
+		return true
+	data["coins"] += Cfg.cost(id)
+	data["owned"].erase(id)
+	return false
 
 
 func _num(value, fallback: float) -> float:

@@ -23,6 +23,8 @@ var my_id := 1
 var sim: MatchSim
 var view := {}
 var profile := ProfileStore.new()
+var banked := 0             # koin pertandingan ini yang sudah masuk tabungan
+var _bank_match := -1
 var new_record := false
 var last_ip := ""
 var last_port := Cfg.PORT
@@ -193,6 +195,11 @@ func _build_world() -> void:
 # --- Mode sesi --------------------------------------------------------------
 
 func _clear_session() -> void:
+	if _bank_match >= 0:
+		_bank_coins()
+		_bank_match = -1
+		banked = 0
+		profile.save()
 	for id in players.keys():
 		_remove_player(id)
 	for eid in enemies.keys():
@@ -225,7 +232,7 @@ func _new_solo() -> void:
 	my_id = 1
 	_make_sim()
 	sim.add_peer(1, str(profile.data["settings"]["player_name"]))
-	sim.set_loadout(1, str(profile.data["settings"]["loadout"]))
+	sim.set_loadout(1, str(profile.data["settings"]["loadout"]), profile.data["settings"]["arsenal"])
 	view = sim.public_state(my_id)
 
 
@@ -356,6 +363,7 @@ func leave_to_lobby() -> void:
 
 
 func quit_game() -> void:
+	_bank_coins()
 	net.close()
 	profile.save()
 	audio.silence()
@@ -558,11 +566,15 @@ func _on_phase(previous: String, phase: String) -> void:
 			arena.warn_next(view["wave"] + 1, true)
 			var me := my_data()
 			if not me.is_empty():
+				_bank_coins()
+				profile.save()
 				# Checkpoint rekor setelah tiap wave.
 				if profile.submit(view["category"], view["completed"], int(view["active_time"] * 1000.0)):
 					new_record = true
 				hud.toast(["say.shop"], 4.0)
 		"RESULTS":
+			_bank_coins()
+			profile.save()
 			var r: Dictionary = view["results"]
 			if not r.is_empty() and r["players"].has(my_id):
 				if profile.submit(r["category"], r["completed"], r["active_ms"]):
@@ -799,7 +811,7 @@ func _update_occlusion() -> void:
 func _warm_up() -> void:
 	# Lengan dan senjata semua tahap disiapkan sekarang, bukan saat upgrade.
 	for id in players:
-		for weapon in Cfg.WEAPONS:
+		for weapon in view["players"].get(id, {}).get("arsenal", {}).values():
 			Models3D.arms_mesh(weapon, players[id].suit_color())
 			Models3D.weapon_mesh(weapon)
 	var at := ARENA_ORIGIN + Vector3(0, 0, 10)
@@ -995,7 +1007,7 @@ func request_buy(item: String) -> void:
 
 
 func _slot_of(event: InputEvent) -> String:
-	for id in Cfg.WEAPONS:
+	for id in Cfg.SLOTS:
 		if event.is_action_pressed("slot_" + id):
 			return id
 	return ""
@@ -1011,21 +1023,50 @@ func cycle_weapon(step: int) -> void:
 
 
 ## Senjata awal dari halaman Senjata di lobby.
+## Belati hanya mengganti senjata cadangan, bukan senjata awal.
 func set_loadout(weapon: String) -> void:
-	if not Cfg.TIERS.has(weapon):
+	if not Cfg.WEAPONS.has(weapon) or not profile.owns(weapon):
 		return
-	profile.data["settings"]["loadout"] = weapon
+	var s: Dictionary = profile.data["settings"]
+	s["arsenal"][Cfg.kind(weapon)] = weapon
+	if Cfg.TIERS.has(Cfg.kind(weapon)):
+		s["loadout"] = weapon
 	profile.save()
 	audio.play("equip")
 	_send_loadout()
 
 
+## Beli senjata di lobby dengan koin tabungan, lalu langsung dipakai.
+func buy_weapon(weapon: String) -> bool:
+	if not profile.buy(weapon):
+		audio.play("deny", "UI")
+		return false
+	audio.play("buy", "UI")
+	set_loadout(weapon)
+	return true
+
+
+## Koin yang didapat di pertandingan masuk tabungan, juga bila pemain keluar di tengah jalan.
+func _bank_coins() -> void:
+	var me := my_data()
+	if me.is_empty():
+		return
+	if _bank_match != int(view["match_id"]):
+		_bank_match = int(view["match_id"])
+		banked = 0
+	var earned := int(me.get("earned", 0))
+	if earned > banked:
+		profile.data["coins"] += earned - banked
+		banked = earned
+
+
 func _send_loadout() -> void:
 	var weapon: String = profile.data["settings"]["loadout"]
+	var arsenal: Dictionary = profile.data["settings"]["arsenal"]
 	if mode == "client":
-		net.request.rpc_id(1, "loadout", {"weapon": weapon})
+		net.request.rpc_id(1, "loadout", {"weapon": weapon, "arsenal": arsenal})
 	elif sim != null:
-		sim.set_loadout(my_id, weapon)
+		sim.set_loadout(my_id, weapon, arsenal)
 		if mode == "host":
 			_send_state()
 
@@ -1143,7 +1184,7 @@ func _tick_local(delta: float) -> void:
 	if p.sprinting:
 		ads = false
 
-	var weapon: String = me["slot"]
+	var weapon := MatchSim.held(me)
 	if weapon != p.weapon:
 		audio.play("equip")
 	p.set_weapon(weapon)
@@ -1204,8 +1245,8 @@ func _update_avatars() -> void:
 			continue
 		var data: Dictionary = view["players"].get(id, {})
 		var life: String = data.get("life", "active")
-		if Cfg.WEAPONS.has(data.get("slot", "")) and data["slot"] != p.weapon:
-			p.set_weapon(data["slot"])
+		if data.has("arsenal") and MatchSim.held(data) != p.weapon:
+			p.set_weapon(MatchSim.held(data))
 		p.animate(get_physics_process_delta_time(), 0.0)
 		p.down = life == "down"
 		p.visual.visible = life != "dead"
@@ -1227,7 +1268,7 @@ func _try_fire(p, weapon: String) -> void:
 	var dir: Vector3 = Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
 	p.kick(weapon, profile.data["settings"]["camera_shake"])
 	audio.shot(my_id, weapon, p.global_position, true)
-	if mode == "client" or weapon == "knife":
+	if mode == "client" or Cfg.kind(weapon) == "knife":
 		# Semburan langsung tampil; jejak dan kena datang dari host.
 		fx.fire(weapon, p.muzzle_world(), dir)
 	if mode == "client":
@@ -1245,7 +1286,8 @@ func handle_request(id: int, kind: String, data: Dictionary) -> void:
 		"ready":
 			sim.set_ready(id, bool(data.get("value", false)))
 		"loadout":
-			sim.set_loadout(id, str(data.get("weapon", "")))
+			var arsenal = data.get("arsenal")
+			sim.set_loadout(id, str(data.get("weapon", "")), arsenal if arsenal is Dictionary else {})
 			_send_state()
 		"upgrade":
 			sim.upgrade_weapon(id, int(data.get("tier", -1)))
@@ -1311,7 +1353,7 @@ func _ray(from: Vector3, to: Vector3, mask: int, exclude: Array = []) -> Diction
 
 
 func _spread(dir: Vector3, weapon: String, rng: RandomNumberGenerator) -> Vector3:
-	if weapon != "shotgun":
+	if Cfg.kind(weapon) != "shotgun":
 		return dir
 	var side := dir.cross(Vector3.UP).normalized()
 	var up := side.cross(dir).normalized()
@@ -1332,10 +1374,10 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 		return
 	if id != my_id:
 		audio.shot(id, weapon, p.global_position, false)
-	if weapon == "knife":
+	if Cfg.kind(weapon) == "knife":
 		if id != my_id:
 			fx.fire(weapon, p.muzzle_world(), dir)
-		_resolve_melee(id, p, origin, dir)
+		_resolve_melee(id, p, weapon, origin, dir)
 		return
 	var def: Dictionary = Cfg.WEAPONS[weapon]
 	var level: int = sim.players[id]["upgrade"]
@@ -1402,7 +1444,7 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 		_deliver(id, "hit", {"kind": best})
 
 
-func _resolve_melee(id: int, p, origin: Vector3, dir: Vector3) -> void:
+func _resolve_melee(id: int, p, weapon: String, origin: Vector3, dir: Vector3) -> void:
 	var flat := Vector3(dir.x, 0, dir.z).normalized()
 	var best := 0
 	var best_d := 999.0
@@ -1410,7 +1452,7 @@ func _resolve_melee(id: int, p, origin: Vector3, dir: Vector3) -> void:
 		var e = enemies[eid]
 		var to: Vector3 = e.global_position - p.global_position
 		to.y = 0
-		var reach: float = 1.5 + Cfg.ENEMIES[e.type]["radius"]
+		var reach: float = Cfg.WEAPONS[weapon]["range"] + Cfg.ENEMIES[e.type]["radius"]
 		if to.length() > reach or to.length() >= best_d or flat.dot(to.normalized()) < 0.6:
 			continue
 		if not _ray(origin, e.global_position + Vector3(0, 1.1, 0), Build.WORLD).is_empty():
@@ -1418,15 +1460,15 @@ func _resolve_melee(id: int, p, origin: Vector3, dir: Vector3) -> void:
 		best = eid
 		best_d = to.length()
 	if best != 0:
-		var amount := int(round(Cfg.pellet_damage("knife", 0, best_d, "torso", sim.enemies[best]["type"])))
+		var amount := int(round(Cfg.pellet_damage(weapon, 0, best_d, "torso", sim.enemies[best]["type"])))
 		var kind := _apply_hit(best, id, amount, false)
 		if kind != "":
 			_deliver(id, "hit", {"kind": kind})
 		var hit_at := origin + flat * best_d
-		fx.blood(hit_at, flat)
+		fx.blood(hit_at, flat, false, weapon)
 		if mode == "host":
 			for peer in net.accepted:
-				net.shot.rpc_id(peer, {"id": id, "weapon": "knife", "dir": flat, "ends": PackedVector3Array([hit_at]), "kinds": PackedByteArray([2])})
+				net.shot.rpc_id(peer, {"id": id, "weapon": weapon, "dir": flat, "ends": PackedVector3Array([hit_at]), "kinds": PackedByteArray([2])})
 
 
 ## Mengembalikan "hit", "head", "kill", atau "" bila tidak ada damage.
@@ -1510,16 +1552,16 @@ func show_shot(data: Dictionary) -> void:
 		if line.dot(dir) > 0.0 and i < 6:
 			fx.tracer(weapon, muzzle, end)
 		if kinds[i] == 1:
-			fx.impact(end, dir)
-			audio.play_at("splash", end, "Effects")
+			fx.impact(end, dir, weapon)
+			audio.impact(weapon, end)
 		elif kinds[i] >= 2:
-			fx.blood(end, dir, kinds[i] == 3)
+			fx.blood(end, dir, kinds[i] == 3, weapon)
 			if mode == "client":
 				_flash_enemy_at(end)
 	var wounds: PackedVector3Array = data.get("wounds", PackedVector3Array())
 	var heads: PackedByteArray = data.get("heads", PackedByteArray())
 	for i in mini(wounds.size(), heads.size()):
-		fx.blood(wounds[i], dir, heads[i] == 1)
+		fx.blood(wounds[i], dir, heads[i] == 1, weapon)
 		if mode == "client":
 			_flash_enemy_at(wounds[i])
 
@@ -1883,6 +1925,7 @@ func _process(delta: float) -> void:
 	world.visible = watching or _in_match()
 	render.set_active(world.visible)
 	_sync_wave()
+	_bank_coins()
 	_update_occlusion()
 	_update_effects()
 	_update_sounds(delta)
@@ -1955,14 +1998,16 @@ func _hud_info(delta: float) -> Dictionary:
 				info["wave"] = Txt.t("hud.finished")
 		if view["boss_max"] > 0:
 			panel["boss"] = float(view["boss_hp"]) / view["boss_max"]
-		var weapon: String = me["slot"]
+		var weapon := MatchSim.held(me)
 		panel["title"] = info.get("wave", "")
 		panel["weapon"] = Txt.weapon(weapon)
-		panel["melee"] = weapon == "knife"
+		panel["melee"] = me["slot"] == "knife"
 		panel["tier_no"] = me.get("tier", 0)
-		panel["slot"] = weapon
+		panel["slot"] = me["slot"]
+		panel["arsenal"] = me["arsenal"]
+		touch.arsenal = me["arsenal"]
 		panel["owned"] = me["weapons"]
-		panel["gun"] = maxi(0, Cfg.TIERS.find(weapon))
+		panel["gun"] = weapon
 		if phase in ["PREPARE", "WAVE", "SHOP"] and me["life"] == "active":
 			var tier: int = me.get("tier", 0)
 			var next := MatchSim.next_weapon(me)
@@ -1987,8 +2032,8 @@ func _hud_info(delta: float) -> Dictionary:
 				shown[key] = true
 			for id in me["weapons"]:
 				shown[id] = true
-			for id in Cfg.WEAPONS:
-				touch.glowing[id] = weapon == id
+			for id in Cfg.SLOTS:
+				touch.glowing[id] = me["slot"] == id
 			var ally := _downed_ally()
 			if me["target"] != 0 and view["players"].has(me["target"]):
 				info["progress"] = view["players"][me["target"]]["revive_prog"] / Cfg.REVIVE_TIME
@@ -2145,9 +2190,11 @@ func save_settings() -> void:
 func reset_settings() -> void:
 	var language: String = profile.data["settings"]["language"]
 	var loadout: String = profile.data["settings"]["loadout"]
+	var arsenal: Dictionary = profile.data["settings"]["arsenal"]
 	profile.data["settings"] = ProfileStore.defaults()["settings"]
 	profile.data["settings"]["language"] = language
 	profile.data["settings"]["loadout"] = loadout
+	profile.data["settings"]["arsenal"] = arsenal
 	apply_settings()
 	hud.open("settings")
 

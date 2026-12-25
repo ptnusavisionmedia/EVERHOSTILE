@@ -4,12 +4,23 @@ extends Node3D
 
 const TRACER_SPEED := 120.0
 
-## Senjata laut: [kekuatan, warna air, gelembung di jejak].
-const SEA := {
-	"pistol": [0.9, Color(0.04, 0.66, 0.98), 2],
-	"shotgun": [1.65, Color(0.18, 0.74, 0.95), 1],
-	"rifle": [1.05, Color(0.0, 0.82, 0.62), 3],
-	"minigun": [1.3, Color(0.14, 0.34, 1.0), 1],
+## Senjata: [kekuatan, warna, gelembung di jejak, unsur].
+const STYLE := {
+	"pistol": [0.9, Color(0.04, 0.66, 0.98), 2, "water"],
+	"shotgun": [1.65, Color(0.18, 0.74, 0.95), 1, "water"],
+	"rifle": [1.05, Color(0.0, 0.82, 0.62), 3, "water"],
+	"minigun": [1.3, Color(0.14, 0.34, 1.0), 1, "water"],
+	"knife": [1.0, Color(0.05, 0.62, 0.95), 0, "water"],
+	"classic_pistol": [0.8, Color(1.0, 0.56, 0.14), 0, "lead"],
+	"classic_shotgun": [1.55, Color(1.0, 0.5, 0.12), 0, "lead"],
+	"classic_rifle": [1.0, Color(1.0, 0.6, 0.18), 0, "lead"],
+	"classic_minigun": [1.25, Color(1.0, 0.42, 0.1), 0, "lead"],
+	"classic_knife": [1.0, Color(0.72, 0.78, 0.86), 0, "lead"],
+	"arcane_pistol": [1.0, Color(0.25, 0.55, 1.0), 0, "spark"],
+	"arcane_shotgun": [1.8, Color(1.0, 0.36, 0.04), 0, "fire"],
+	"arcane_rifle": [1.05, Color(0.42, 0.82, 1.0), 0, "ice"],
+	"arcane_minigun": [1.3, Color(0.56, 0.2, 1.0), 0, "soul"],
+	"arcane_knife": [1.0, Color(0.55, 0.42, 1.0), 0, "soul"],
 }
 const FOAM := Color(0.86, 0.97, 1.0)
 
@@ -159,6 +170,9 @@ var _smoke: Layer
 var _drops: Layer
 var _bubbles: Layer
 var _slashes: Layer
+var _arcs: Layer            # petir
+var _chips: Layer           # selongsong peluru dan pecahan es
+var _element := "water"     # unsur tembakan terakhir, untuk iblis yang mati
 var _blood: Layer
 var _stains: Layer
 var _rings: Layer
@@ -202,6 +216,16 @@ func _ready() -> void:
 	_bubbles.fade = false
 	_slashes = _layer(_crescent_mesh(), _material(false), 8)
 	_slashes.grow = 0.3
+	var arc := ShaderMaterial.new()
+	arc.shader = preload("res://shaders/arc_bolt.gdshader")
+	_arcs = _layer(_strip_mesh(), arc, 32)
+	_arcs.align = true
+	_chips = _layer(box, _material(false), 110)
+	_chips.align = true
+	_chips.gravity = 12.0
+	_chips.floor_y = 0.03
+	_chips.bounce = 0.4
+	_chips.fade = false
 	_drops = _layer(box, _material(false), 220)
 	_drops.align = true
 	_drops.gravity = 13.0
@@ -377,7 +401,7 @@ func _quads(list: Array) -> ArrayMesh:
 
 func _process(delta: float) -> void:
 	_spent = 0
-	_crowded = _drops.used + _blood.used + _smoke.used + _bubbles.used + _sparks.used > CROWDED
+	_crowded = _drops.used + _blood.used + _smoke.used + _bubbles.used + _sparks.used + _chips.used > CROWDED
 	if paused:
 		return
 	for layer in _layers:
@@ -434,40 +458,98 @@ func _bubble(at: Vector3, size := 0.1) -> void:
 		Color(0.75, 0.96, 1.0, 0.85), _rng.randf_range(0.35, 0.85))
 
 
-## Semburan air di mulut laras, atau sabetan air untuk belati.
+func _scatter(amount: float) -> Vector3:
+	return Vector3(_rng.randf_range(-amount, amount), _rng.randf_range(-amount * 0.5, amount), _rng.randf_range(-amount, amount))
+
+
+## Pecahan es yang memantul di tanah.
+func _shards(at: Vector3, push: Vector3, count: int) -> void:
+	for i in count:
+		var s := _rng.randf_range(0.03, 0.055)
+		_chips.emit(at, push * _rng.randf_range(0.5, 3.0) + _scatter(1.8) + Vector3(0, 1.4, 0), Vector3(s, s * 0.6, s * 3.0),
+			Color(_rng.randf_range(0.55, 0.85), 0.92, 1.0, 0.9), _rng.randf_range(0.4, 0.8))
+
+
+## Hiasan khas tiap unsur di satu titik: `push` arah lemparannya.
+func _burst(element: String, at: Vector3, push: Vector3, count: int, color: Color) -> void:
+	match element:
+		"water":
+			_splash(at, push, count, color)
+		"lead":
+			for i in count:
+				_sparks.emit(at, push * _rng.randf_range(1.0, 4.0) + _scatter(2.4), Vector3(0.03, 0.03, _rng.randf_range(0.12, 0.3)), Color(1.0, _rng.randf_range(0.6, 0.9), 0.3), _rng.randf_range(0.1, 0.26))
+		"spark":
+			for i in count:
+				_sparks.emit(at, push * _rng.randf_range(0.6, 4.0) + _scatter(3.4), Vector3(0.028, 0.028, _rng.randf_range(0.16, 0.36)), Color(0.45, 0.75, 1.0), _rng.randf_range(0.08, 0.22))
+		"fire":
+			for i in count:
+				_sparks.emit(at, push * _rng.randf_range(0.8, 3.6) + _scatter(1.6) + Vector3(0, 1.0, 0), Vector3(0.04, 0.04, 0.12), Color(1.0, _rng.randf_range(0.14, 0.42), 0.03), _rng.randf_range(0.25, 0.6))
+		"ice":
+			_shards(at, push, count)
+		"soul":
+			for i in count:
+				_glows.emit(at + _scatter(0.12), push * _rng.randf_range(0.3, 1.6) + _scatter(0.7) + Vector3(0, 0.8, 0), Vector3.ONE * _rng.randf_range(0.14, 0.26),
+					Color(0.2, 0.9, 0.5, 0.55) if i % 3 == 2 else Color(color, 0.6), _rng.randf_range(0.2, 0.45))
+
+
+## Semburan di mulut laras, atau sabetan untuk senjata tangan.
 func fire(weapon: String, muzzle: Vector3, dir: Vector3) -> void:
+	if not STYLE.has(weapon):
+		return
 	var lean := _lean()
 	var yaw := atan2(dir.x, dir.z)
-	if weapon == "knife":
+	var power: float = STYLE[weapon][0]
+	var color: Color = STYLE[weapon][1]
+	var element: String = STYLE[weapon][3]
+	var core := color.lerp(Color.WHITE, 0.86)
+	var kind := Cfg.kind(weapon)
+	_element = element
+	if kind == "knife":
 		var center := muzzle - dir * 0.55
-		_slashes.emit(center, dir * 1.2, Vector3(1.35, 1.0, 1.35), Color(0.05, 0.62, 0.95, 0.95), 0.2, yaw)
-		_slashes.emit(center + Vector3(0, 0.03, 0), dir * 1.2, Vector3(1.38, 1.0, 1.38), Color(FOAM, 0.5), 0.1, yaw)
+		var reach: float = 1.35 * Cfg.WEAPONS[weapon]["range"] / 1.5
+		_slashes.emit(center, dir * 1.2, Vector3(reach, 1.0, reach), Color(color, 0.95), 0.2, yaw)
+		_slashes.emit(center + Vector3(0, 0.03, 0), dir * 1.2, Vector3(reach * 1.02, 1.0, reach * 1.02), Color(core, 0.5), 0.1, yaw)
+		if element == "lead":
+			return
 		var across := dir.cross(Vector3.UP)
 		for i in (2 if lean else 6):
 			var a := _rng.randf_range(-1.0, 1.0)
-			_splash(center + (dir * cos(a) + across * sin(a)) * 1.25, (dir * cos(a) + across * sin(a)), 1, SEA["pistol"][1])
+			var out := dir * cos(a) + across * sin(a)
+			_burst(element, center + out * reach * 0.92, out, 1, color)
 		return
-	if not SEA.has(weapon):
-		return
-	var power: float = SEA[weapon][0]
-	var color: Color = SEA[weapon][1]
+	var side := dir.cross(Vector3.UP).normalized()
+	var spray := kind == "shotgun"
 	if not reduce_flashes:
 		var length := 0.75 * power * _rng.randf_range(0.8, 1.2)
 		_flashes.emit(muzzle, Vector3.ZERO, Vector3(0.55 * power, 0.55 * power, length), Color(color, 0.9), 0.06, yaw)
-		_flashes.emit(muzzle, Vector3.ZERO, Vector3(0.26 * power, 0.26 * power, length * 0.7), FOAM, 0.045, yaw)
+		_flashes.emit(muzzle, Vector3.ZERO, Vector3(0.26 * power, 0.26 * power, length * 0.7), core, 0.045, yaw)
 		_glows.emit(muzzle + dir * 0.15, Vector3.ZERO, Vector3.ONE * 1.25 * power, Color(color, 0.42), 0.07)
 		if not low:
 			_flash_light(muzzle + dir * 0.25 + Vector3(0, 0.25, 0))
+	if element == "lead":
+		# Selongsong terlempar ke samping.
+		var big := 1.35 if spray else 1.0
+		_chips.emit(muzzle - dir * 0.35, side * _rng.randf_range(1.2, 2.4) + Vector3(0, _rng.randf_range(1.6, 2.8), 0) - dir * _rng.randf_range(0.0, 0.6),
+			Vector3(0.035, 0.035, 0.09) * big, Color("c73a2a") if spray else Color("e0ac45"), _rng.randf_range(0.8, 1.2))
 	if lean:
-		_splash(muzzle, dir, 1, color)
+		if element != "lead":
+			_burst(element, muzzle, dir, 1, color)
 		return
-	_splash(muzzle, dir * 1.3, 7 if weapon == "shotgun" else 2, color)
-	for i in (3 if weapon == "shotgun" else 1):
+	if element != "lead":
+		_burst(element, muzzle, dir * 1.3, 7 if spray else 2, color)
+	if element == "fire":
+		# Lidah api naga yang melebar.
+		for i in 9:
+			var t := _rng.randf()
+			_glows.emit(muzzle + dir * (0.2 + t * 0.5), dir * _rng.randf_range(1.5, 9.0) + side * _rng.randf_range(-1.7, 1.7) + Vector3(0, 0.5, 0),
+				Vector3.ONE * _rng.randf_range(0.4, 0.85), Color(1.0, 0.1 + t * 0.2, 0.01, 0.62), _rng.randf_range(0.18, 0.4))
+	var puff: Color = {"water": Color(0.66, 0.86, 0.95, 0.24), "lead": Color(0.7, 0.7, 0.72, 0.22), "spark": Color(0.45, 0.6, 0.9, 0.12),
+		"fire": Color(0.16, 0.12, 0.11, 0.4), "ice": Color(0.82, 0.94, 1.0, 0.26), "soul": Color(0.3, 0.12, 0.45, 0.3)}[element]
+	for i in (3 if spray else 1):
 		_smoke.emit(muzzle + dir * 0.15, dir * _rng.randf_range(0.8, 2.2) + Vector3(_rng.randf_range(-0.4, 0.4), 0.35, _rng.randf_range(-0.4, 0.4)),
-			Vector3.ONE * 0.15 * power, Color(0.66, 0.86, 0.95, 0.24), _rng.randf_range(0.3, 0.5))
-	if weapon == "shotgun":
-		# Cincin tekanan dari corong kerang.
-		_rings.emit(Vector3(muzzle.x, 0.09, muzzle.z) + dir * 0.4, dir * 2.0, Vector3(0.45, 1, 0.45), Color(0.6, 0.92, 1.0, 0.5), 0.28)
+			Vector3.ONE * 0.15 * power, puff, _rng.randf_range(0.3, 0.5))
+	if spray and element != "lead":
+		_rings.emit(Vector3(muzzle.x, 0.09, muzzle.z) + dir * 0.4, dir * 2.0, Vector3(0.45, 1, 0.45), Color(color.lerp(Color.WHITE, 0.4), 0.5), 0.28)
 
 
 func _flash_light(at: Vector3) -> void:
@@ -482,60 +564,83 @@ func _set_flash(i: int) -> void:
 	RenderingServer.global_shader_parameter_set(FLASH[i], Vector4(at.x, at.y, at.z, _light_time[i] / 0.07 * 1.3))
 
 
-## Panah air melesat dari laras ke titik akhir, meninggalkan gelembung.
+## Peluru melesat dari laras ke titik akhir; bentuknya mengikuti unsur senjata.
 func tracer(weapon: String, from: Vector3, to: Vector3) -> void:
 	var delta := to - from
 	var distance := delta.length()
-	if distance < 0.5:
+	if distance < 0.5 or not STYLE.has(weapon):
 		return
 	var dir := delta / distance
-	var streak := minf(distance * 0.75, {"shotgun": 3.2, "rifle": 8.0}.get(weapon, 5.5))
-	var width: float = {"shotgun": 0.2, "minigun": 0.3, "rifle": 0.2}.get(weapon, 0.24)
-	var duration := maxf(0.018, (distance - streak) / TRACER_SPEED)
-	var color: Color = SEA[weapon][1] if SEA.has(weapon) else FOAM
+	var kind := Cfg.kind(weapon)
+	var color: Color = STYLE[weapon][1]
+	var element: String = STYLE[weapon][3]
 	var lean := _lean()
-	# Satu bidang per tembakan: ekor, badan dan inti putih digambar shader yang sama.
-	_tracers.emit(from + dir * streak * 0.5, dir * TRACER_SPEED, Vector3(width, 1.0, streak), color, duration)
-	if lean or not SEA.has(weapon):
+	if element == "spark":
+		# Kilat langsung menyambar sepanjang jalurnya.
+		_arcs.emit((from + to) * 0.5, dir * 0.2, Vector3(0.62, 1.0, distance), Color(color, 1.0), 0.075)
 		return
-	for i in int(SEA[weapon][2]):
-		_bubble(from + dir * _rng.randf_range(0.6, minf(distance, 9.0)), 0.1)
-
-
-## Panah air pecah di batu, tanah atau besi.
-func impact(at: Vector3, incoming: Vector3) -> void:
-	var back := -incoming.normalized()
-	var lean := _lean()
-	_splash(at, back, 2 if lean else 7, SEA["pistol"][1])
-	for i in (1 if lean else 3):
-		var v := back * _rng.randf_range(1.0, 3.5) + Vector3(_rng.randf_range(-2.0, 2.0), _rng.randf_range(0.5, 3.0), _rng.randf_range(-2.0, 2.0))
-		_sparks.emit(at, v, Vector3(0.03, 0.03, _rng.randf_range(0.12, 0.26)), Color(0.3, 0.9, 1.0, 1.0), _rng.randf_range(0.12, 0.26))
-	_glows.emit(at + back * 0.08, Vector3.ZERO, Vector3.ONE * 0.55, Color(0.2, 0.75, 1.0, 0.5), 0.08)
+	var streak := minf(distance * 0.75, {"shotgun": 3.2, "rifle": 8.0}.get(kind, 5.5))
+	var width: float = {"shotgun": 0.2, "minigun": 0.3, "rifle": 0.2}.get(kind, 0.24)
+	if element == "lead":
+		streak *= 0.6
+		width *= 0.6
+	elif element == "fire":
+		width *= 1.7
+	var duration := maxf(0.018, (distance - streak) / TRACER_SPEED)
+	# Satu bidang per tembakan: ekor, badan dan inti terang digambar shader yang sama.
+	_tracers.emit(from + dir * streak * 0.5, dir * TRACER_SPEED, Vector3(width, 1.0, streak), color, duration)
 	if lean:
 		return
-	_smoke.emit(at + back * 0.1, back * 1.0 + Vector3(0, 0.6, 0), Vector3.ONE * 0.2, Color(0.7, 0.88, 0.96, 0.34), 0.42)
+	for i in int(STYLE[weapon][2]):
+		_bubble(from + dir * _rng.randf_range(0.6, minf(distance, 9.0)), 0.1)
+	if element in ["ice", "soul"] and _rng.randf() < 0.6:
+		var at := from + dir * _rng.randf_range(0.8, minf(distance, 8.0))
+		_glows.emit(at, Vector3(0, 0.5, 0), Vector3.ONE * _rng.randf_range(0.16, 0.3), Color(color, 0.5), 0.3)
+
+
+## Peluru pecah di batu, tanah atau besi.
+func impact(at: Vector3, incoming: Vector3, weapon := "pistol") -> void:
+	var back := -incoming.normalized()
+	var lean := _lean()
+	var color: Color = STYLE[weapon][1]
+	var element: String = STYLE[weapon][3]
+	_burst(element, at, back, 2 if lean else 7, color)
+	if element != "lead":
+		for i in (1 if lean else 3):
+			var v := back * _rng.randf_range(1.0, 3.5) + Vector3(_rng.randf_range(-2.0, 2.0), _rng.randf_range(0.5, 3.0), _rng.randf_range(-2.0, 2.0))
+			_sparks.emit(at, v, Vector3(0.03, 0.03, _rng.randf_range(0.12, 0.26)), color.lerp(Color.WHITE, 0.25), _rng.randf_range(0.12, 0.26))
+	_glows.emit(at + back * 0.08, Vector3.ZERO, Vector3.ONE * (0.9 if element == "fire" else 0.55), Color(color, 0.5), 0.08)
+	if lean:
+		return
+	_smoke.emit(at + back * 0.1, back * 1.0 + Vector3(0, 0.6, 0), Vector3.ONE * 0.2,
+		{"water": Color(0.7, 0.88, 0.96, 0.34), "ice": Color(0.85, 0.95, 1.0, 0.34), "soul": Color(0.35, 0.15, 0.5, 0.34)}.get(element, Color(0.5, 0.47, 0.44, 0.34)), 0.42)
 	if _rng.randf() < 0.3:
-		_bubble(at + back * 0.15)
-		_stain(at + back * 0.3, _rng.randf_range(0.4, 0.7), Color(0.01, 0.03, 0.05, 0.5), 3.5)
+		if element == "water":
+			_bubble(at + back * 0.15)
+		_stain(at + back * 0.3, _rng.randf_range(0.4, 0.7), Color(0.01, 0.03, 0.05, 0.5) if element in ["water", "ice"] else Color(0.03, 0.02, 0.02, 0.55), 3.5)
 
 
 ## Peluru kena iblis.
-func blood(at: Vector3, incoming: Vector3, head := false) -> void:
+func blood(at: Vector3, incoming: Vector3, head := false, weapon := "pistol") -> void:
 	var forward := incoming.normalized()
 	var lean := _lean()
+	var element: String = STYLE[weapon][3]
 	var count := (3 if lean else 7) + (5 if head else 0)
 	for i in count:
 		var v := forward * _rng.randf_range(0.8, 4.0) + Vector3(_rng.randf_range(-1.4, 1.4), _rng.randf_range(0.2, 3.0), _rng.randf_range(-1.4, 1.4))
 		var s := _rng.randf_range(0.04, 0.072)
 		_blood.emit(at, v, Vector3(s, s, s * 2.6), Color(_rng.randf_range(0.55, 0.8), 0.02, 0.02, 1.0), 0.8)
 	_glows.emit(at, Vector3.ZERO, Vector3.ONE * (1.1 if head else 0.75), Color(1.0, 0.08, 0.05, 0.6), 0.09)
-	_splash(at, forward, 0 if lean else 3, FOAM)
-	if not lean:
-		# Air mengenai iblis yang membara: mendesis menjadi uap.
-		_smoke.emit(at, forward * 0.6 + Vector3(0, 1.1, 0), Vector3.ONE * 0.2, Color(0.8, 0.88, 0.92, 0.34), _rng.randf_range(0.3, 0.5))
+	if lean:
+		return
+	if element != "lead":
+		_burst(element, at, forward, 3, FOAM if element == "water" else STYLE[weapon][1])
+	# Air dan es mengenai iblis yang membara: mendesis menjadi uap.
+	var wet := element in ["water", "ice"]
+	_smoke.emit(at, forward * 0.6 + Vector3(0, 1.1 if wet else 0.4, 0), Vector3.ONE * 0.2, Color(0.8, 0.88, 0.92, 0.34) if wet else Color(0.3, 0.05, 0.05, 0.4), _rng.randf_range(0.3, 0.5))
 
 
-## Iblis mati: baranya padam disiram air, meledak jadi uap dan abu, meninggalkan bekas hangus.
+## Iblis mati: meledak jadi bara dan abu (uap bila padam oleh air atau es), meninggalkan bekas hangus.
 func death(at: Vector3, big := false) -> void:
 	var chest := at + Vector3(0, 1.0, 0)
 	var scale_up := 1.8 if big else 1.0
@@ -551,9 +656,12 @@ func death(at: Vector3, big := false) -> void:
 	if not low:
 		for i in 4:
 			_smoke.emit(chest + Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3)), Vector3(0, _rng.randf_range(0.8, 1.6), 0),
-				Vector3.ONE * 0.35 * scale_up, Color(0.12, 0.09, 0.09, 0.6) if i % 2 == 0 else Color(0.72, 0.8, 0.85, 0.32), _rng.randf_range(0.5, 0.9))
-		for i in 3:
-			_bubble(chest, 0.09 * scale_up)
+				Vector3.ONE * 0.35 * scale_up, Color(0.72, 0.8, 0.85, 0.32) if i % 2 == 1 and _element in ["water", "ice"] else Color(0.12, 0.09, 0.09, 0.6), _rng.randf_range(0.5, 0.9))
+		if _element == "water":
+			for i in 3:
+				_bubble(chest, 0.09 * scale_up)
+		elif _element != "lead":
+			_burst(_element, chest, Vector3.UP, 5, Color(0.5, 0.6, 1.0))
 	_stain(at, 1.5 * scale_up * _rng.randf_range(0.8, 1.2), Color(0.04, 0.015, 0.01, 0.85), 12.0)
 	_stain(at, 0.7 * scale_up, Color(0.55, 0.14, 0.02, 0.7), 2.5)
 

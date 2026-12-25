@@ -26,13 +26,19 @@ static func home() -> Control:
 	return page
 
 
-## Kartu statistik di kanan dan deretan senjata di bawah; modelnya berputar di panggung.
+## Tabungan dan keluarga senjata di kiri, statistik di kanan, kartu senjata di bawah;
+## modelnya berputar di panggung. Senjata arkana dibeli dengan koin tabungan.
 class Weapons extends Control:
 	var selected := "pistol"
 	var cards := {}
 	var stage
 	var game
 	var equip: Button
+	var family := "sea"
+	var tabs := {}
+	var _rows := {}
+	var _coins: Label
+	var _asked := ""          # senjata yang menunggu tekanan kedua untuk dibeli
 	var _badges := {}
 	var reduce_motion := false
 	var _name: Label
@@ -50,7 +56,7 @@ class Weapons extends Control:
 		var info := VBoxContainer.new()
 		info.add_theme_constant_override("separation", 2)
 		info_panel.add_child(info)
-		_name = UI.text(info, "", 34, WHITE, true)
+		_name = UI.text(info, "", 30, WHITE, true)
 		_price = UI.text(info, "", 13, AMBER)
 		for key in ["damage", "rate", "range"]:
 			var row := HBoxContainer.new()
@@ -73,18 +79,69 @@ class Weapons extends Control:
 		equip.custom_minimum_size = Vector2(0, 48)
 		equip.pressed.connect(_equip)
 		info.add_child(equip)
+		_build_left()
+		for id in Cfg.FAMILIES:
+			_build_row(id)
+		choose(game.profile.data["settings"]["loadout"])
+		visibility_changed.connect(func():
+			if is_visible_in_tree():
+				_asked = ""
+				_describe())
+		add_to_group(Txt.LIVE)
+
+	func _build_left() -> void:
+		var left := VBoxContainer.new()
+		left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		left.add_theme_constant_override("separation", 6)
+		left.custom_minimum_size = Vector2(148, 0)
+		add_child(left)
+		var purse := PanelContainer.new()
+		purse.add_theme_stylebox_override("panel", UI.box("glass", 8))
+		left.add_child(purse)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 8)
+		purse.add_child(line)
+		var icon := Control.new()
+		icon.custom_minimum_size = Vector2(26, 26)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.draw.connect(func(): UI.coin(icon, Vector2(13, 13), 12.0))
+		line.add_child(icon)
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", -4)
+		line.add_child(box)
+		_coins = UI.text(box, "0", 24, WHITE, true)
+		Txt.bind(UI.text(box, "", 12, SOFT), "weapons.coins")
+		for id in Cfg.FAMILIES:
+			var b := Button.new()
+			b.custom_minimum_size = Vector2(0, 48)
+			b.pressed.connect(func(): choose(Cfg.weapon_id(id, Cfg.kind(selected))))
+			Txt.bind(b, "family." + id)
+			left.add_child(b)
+			tabs[id] = b
+
+	## Tombol dibuat langsung; gambar 3D-nya baru saat keluarga itu dibuka.
+	func _build_row(id: String) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		row.visible = false
 		add_child(row)
-		for id in ["pistol", "shotgun", "rifle", "minigun", "knife"]:
+		_rows[id] = row
+		for slot in Cfg.SLOTS:
+			var weapon := Cfg.weapon_id(id, slot)
 			var b := Button.new()
 			b.custom_minimum_size = Vector2(0, 96)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			Txt.bind(b, "weapon." + id, "tooltip_text")
-			b.pressed.connect(func(): choose(id))
+			Txt.bind(b, "weapon." + weapon, "tooltip_text")
+			b.pressed.connect(func(): choose(weapon))
 			row.add_child(b)
+			cards[weapon] = b
+
+	func _fill_row(id: String) -> void:
+		for slot in Cfg.SLOTS:
+			var weapon := Cfg.weapon_id(id, slot)
+			var b: Button = cards[weapon]
 			var box := VBoxContainer.new()
 			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
@@ -92,20 +149,16 @@ class Weapons extends Control:
 			var thumb = View3D.new()
 			thumb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			box.add_child(thumb)
-			thumb.show_model(Models3D.weapon(id), PI / 2)
-			thumb.look(Vector3(0, 0.15, {"pistol": 1.1, "knife": 1.3, "shotgun": 1.9, "rifle": 2.0, "minigun": 2.1}[id]), Vector3(0, -0.04, 0), 30.0)
+			thumb.show_model(Models3D.weapon(weapon), PI / 2)
+			thumb.look(Vector3(0, 0.15, {"pistol": 1.1, "knife": 1.75 if weapon == "arcane_knife" else 1.3, "shotgun": 1.9, "rifle": 2.0, "minigun": 2.1}[slot]), Vector3(0, -0.04, 0), 30.0)
 			thumb.freeze()
 			var tag := UI.text(box, "", 15, WHITE, true)
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			Txt.bind(tag, "weapon." + id)
-			cards[id] = b
+			tag.clip_text = true
+			Txt.bind(tag, "weapon." + weapon)
 			var badge := UI.text(b, "", 12, AMBER, true)
 			badge.position = Vector2(8, 4)
-			Txt.bind(badge, "weapons.badge")
-			_badges[id] = badge
-		selected = game.profile.data["settings"]["loadout"]
-		choose(selected)
-		add_to_group(Txt.LIVE)
+			_badges[weapon] = badge
 
 	func retranslate() -> void:
 		_describe()
@@ -118,33 +171,72 @@ class Weapons extends Control:
 
 	func choose(id: String) -> void:
 		selected = id
+		_asked = ""
+		family = Cfg.family(id)
+		if not _badges.has(id):
+			_fill_row(family)
+		for other in _rows:
+			_rows[other].visible = other == family
+			UI.paint(tabs[other], "pick" if other == family else "")
 		var w: Dictionary = Cfg.WEAPONS[id]
 		stage.show_weapon(id)
 		_describe()
 		var damage: int = w["damage"] * w["pellets"]
 		var rate: float = 1.0 / w["cooldown"]
-		_stat("damage", damage, 130.0, "%d x %d" % [w["pellets"], w["damage"]] if w["pellets"] > 1 else str(damage))
+		_stat("damage", damage, 165.0, "%d x %d" % [w["pellets"], w["damage"]] if w["pellets"] > 1 else str(damage))
 		_stat("rate", rate, 23.0, Txt.t("stat.per_sec", [rate]))
 		_stat("range", w["range"], 75.0, "%.1f m" % w["range"])
 		for other in cards:
-			var on: bool = other == id
-			UI.paint(cards[other], "pick" if on else "")
+			UI.paint(cards[other], "pick" if other == id else "")
 
 	func _equip() -> void:
-		game.set_loadout(selected)
+		var problem := ""
+		if game.profile.owns(selected):
+			game.set_loadout(selected)
+		elif _asked != selected:
+			# Tekanan pertama hanya bertanya, supaya koin tidak terpakai karena salah sentuh.
+			_asked = selected
+		else:
+			_asked = ""
+			if not game.buy_weapon(selected):
+				problem = Txt.t("weapons.failed")
 		_describe()
+		if problem != "":
+			_price.text = problem
 
 	func _describe() -> void:
-		var loadout: String = game.profile.data["settings"]["loadout"]
+		var profile = game.profile
+		var coins: int = profile.data["coins"]
+		var loadout: String = profile.data["settings"]["loadout"]
+		var arsenal: Dictionary = profile.data["settings"]["arsenal"]
+		_coins.text = str(coins)
 		for id in _badges:
-			_badges[id].visible = id == loadout
-		var free: bool = selected != "knife" and selected != loadout
-		equip.disabled = not free
-		equip.text = Txt.t("weapons.equip" if free else ("weapons.always" if selected == "knife" else "weapons.equipped"))
-		UI.paint(equip, "on" if free else "")
+			var text := ""
+			if not profile.owns(id):
+				text = str(Cfg.cost(id))
+			elif id == loadout:
+				text = Txt.t("weapons.badge")
+			elif arsenal[Cfg.kind(id)] == id:
+				text = Txt.t("weapons.carried")
+			_badges[id].text = text
+			_badges[id].add_theme_color_override("font_color", AMBER if id == loadout or not profile.owns(id) else SOFT)
+		var slot := Cfg.kind(selected)
+		var melee := slot == "knife"
+		var used: bool = arsenal[slot] == selected if melee else selected == loadout
+		var price := Cfg.cost(selected)
+		var style := "on"
+		if not profile.owns(selected):
+			equip.text = Txt.t("weapons.short", [price - coins]) if coins < price else (Txt.t("weapons.confirm") if _asked == selected else Txt.t("weapons.buy", [price]))
+			equip.disabled = coins < price
+			style = "" if equip.disabled else "on"
+		else:
+			equip.text = Txt.t(("weapons.always" if melee else "weapons.equipped") if used else "weapons.equip")
+			equip.disabled = used
+			style = "" if used else "on"
+		UI.paint(equip, style)
 		var w: Dictionary = Cfg.WEAPONS[selected]
 		_name.text = Txt.weapon(selected).to_upper()
-		_price.text = Txt.t("weapons.side") if selected == "knife" else (Txt.t("weapons.first") if w["price"] == 0 else Txt.t("weapons.tier", [Cfg.TIERS.find(selected) + 1, w["price"]]))
+		_price.text = Txt.t("weapons.side") if melee else (Txt.t("weapons.first") if w["price"] == 0 else Txt.t("weapons.tier", [Cfg.TIERS.find(slot) + 1, w["price"]]))
 		_values["rate"].text = Txt.t("stat.per_sec", [1.0 / w["cooldown"]])
 
 	func _stat(key: String, value: float, top: float, label: String) -> void:

@@ -18,10 +18,10 @@ void fragment() {
 	vec3 d = texture(detail_map, uv * 2.4).rgb;
 	float fine = texture(detail_map, uv * 7.0).r;
 	float kind = UV.y;
-	float metal = 1.0 - abs(kind - 0.5) * 2.0;
+	float metal = 1.0 - min(1.0, abs(abs(kind) - 0.5) * 2.0);
 	float pearl = max(0.0, kind - 0.5) * 2.0;
 	// Relief halus dari tekstur, tanpa peta normal tambahan.
-	float h = (d.r + fine * 0.6 - d.b * 0.7) * mix(0.0011, 0.0002, pearl);
+	float h = (d.r + fine * 0.6 - d.b * 0.7) * mix(0.0011, 0.0002, pearl) * (kind < -0.1 ? 0.22 : 1.0);
 	vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
 	vec3 r1 = cross(py, NORMAL), r2 = cross(NORMAL, px);
 	float area = dot(px, r1);
@@ -35,5 +35,5 @@ void fragment() {
 	ALBEDO = col * (1.0 - glow * 0.92);
 	METALLIC = metal * 0.85;
 	ROUGHNESS = clamp(UV.x + (fine - 0.5) * 0.25, 0.08, 1.0);
-	EMISSION = water_glow(facing, flow) * glow;
+	EMISSION = relic_glow(COLOR.rgb, kind, facing, flow) * glow;
 }

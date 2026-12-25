@@ -44,7 +44,13 @@ static func weapon(id: String) -> Node3D:
 static func weapon_mesh(id: String) -> ArrayMesh:
 	if _baked.has(id):
 		return _baked[id]
-	_baked[id] = SeaWeapons.build(id)
+	match Cfg.family(id):
+		"classic":
+			_baked[id] = ClassicWeapons.build(Cfg.kind(id))
+		"arcane":
+			_baked[id] = ArcaneWeapons.build(Cfg.kind(id))
+		_:
+			_baked[id] = SeaWeapons.build(id)
 	return _baked[id]
 
 
@@ -91,7 +97,7 @@ static func operator_parts(suit: Color) -> Array:
 
 ## Lengan pose santai di lobby, tanpa senjatanya; ganti senjata tidak membangun ulang badan.
 static func lobby_arms(weapon_id: String, suit: Color) -> ArrayMesh:
-	var key := "rest|%s|%s" % [weapon_id, suit.to_html()]
+	var key := "rest|%s|%s" % [Cfg.kind(weapon_id), suit.to_html()]
 	if not _baked.has(key):
 		var n := Node3D.new()
 		_build_hands(n, weapon_id, suit, false, false)
@@ -182,15 +188,15 @@ static func _build_hands(n: Node3D, weapon_id: String, suit: Color, aiming: bool
 		piece.mesh = weapon_mesh(weapon_id)
 		piece.transform = pose
 		n.add_child(piece)
-	var hands := [pose * (GRIPS[weapon_id][0] as Vector3), pose * (GRIPS[weapon_id][1] as Vector3)]
-	if weapon_id == "knife":
+	var hands := [pose * (GRIPS[Cfg.kind(weapon_id)][0] as Vector3), pose * (GRIPS[Cfg.kind(weapon_id)][1] as Vector3)]
+	if Cfg.kind(weapon_id) == "knife":
 		hands[1] = Vector3(-0.34, 0.88, -0.06)
 	for i in 2:
 		var side := 1.0 if i == 0 else -1.0
 		var shoulder := Vector3(side * 0.235, 1.445, 0.005)
 		var hand: Vector3 = hands[i]
 		var elbow := (shoulder + hand) * 0.5 + Vector3(side * 0.13, -0.13, 0.07)
-		if weapon_id == "knife" and i == 1:
+		if Cfg.kind(weapon_id) == "knife" and i == 1:
 			elbow = Vector3(-0.32, 1.15, 0.03)
 		var wrist := hand.lerp(elbow, 0.2)
 		Kit.ball(n, shoulder, 0.078, cloth, Vector3(1.0, 0.95, 1.0))
@@ -208,16 +214,16 @@ static func _build_hands(n: Node3D, weapon_id: String, suit: Color, aiming: bool
 
 ## Posisi senjata terhadap operator. `aiming` = lurus ke depan, searah peluru.
 static func gun_pose(weapon_id: String, aiming: bool) -> Transform3D:
-	if aiming and weapon_id != "knife":
+	if aiming and Cfg.kind(weapon_id) != "knife":
 		return _aim_pose(weapon_id)
 	var yaw := 1.0
 	var pitch := -0.2
 	var center := Vector3(0.05, 1.19, -0.31)
-	if weapon_id == "pistol":
+	if Cfg.kind(weapon_id) == "pistol":
 		yaw = 0.25
 		pitch = -0.35
 		center = Vector3(0.05, 1.19, -0.4)
-	elif weapon_id == "knife":
+	elif Cfg.kind(weapon_id) == "knife":
 		yaw = 0.15
 		pitch = 0.5
 		center = Vector3(0.3, 1.05, -0.3)
@@ -239,7 +245,7 @@ static func body_mesh(suit: Color) -> ArrayMesh:
 
 ## Lengan yang memegang senjata (tanpa senjatanya); ringan, jadi ganti senjata tidak tersendat.
 static func arms_mesh(weapon_id: String, suit: Color) -> ArrayMesh:
-	var key := "arms|%s|%s" % [weapon_id, suit.to_html()]
+	var key := "arms|%s|%s" % [Cfg.kind(weapon_id), suit.to_html()]
 	if not _baked.has(key):
 		var n := Node3D.new()
 		Kit.coarse = true
@@ -252,9 +258,9 @@ static func arms_mesh(weapon_id: String, suit: Color) -> ArrayMesh:
 
 static func _aim_pose(weapon_id: String) -> Transform3D:
 	var center := Vector3(0.11, 1.27, -0.42)
-	if weapon_id == "pistol":
+	if Cfg.kind(weapon_id) == "pistol":
 		center = Vector3(0.05, 1.3, -0.48)
-	elif weapon_id == "minigun":
+	elif Cfg.kind(weapon_id) == "minigun":
 		center = Vector3(0.16, 1.12, -0.42)
 	return Transform3D(Basis.from_euler(Vector3(0.0, 0.04, 0.0)), center)
 
@@ -267,9 +273,9 @@ static func muzzle_local(weapon_id: String) -> Vector3:
 	if _muzzles.has(weapon_id):
 		return _muzzles[weapon_id]
 	var out := Vector3(0.1, 1.2, -0.7)
-	if weapon_id != "knife":
+	if Cfg.kind(weapon_id) != "knife":
 		var box := weapon_mesh(weapon_id).get_aabb()
-		var height: float = {"pistol": 0.062, "shotgun": 0.03, "rifle": 0.02}.get(weapon_id, 0.0)
+		var height: float = {"pistol": 0.062, "shotgun": 0.03, "rifle": 0.02}.get(Cfg.kind(weapon_id), 0.0)
 		out = _aim_pose(weapon_id) * Vector3(0, height, box.position.z)
 	_muzzles[weapon_id] = out
 	return out

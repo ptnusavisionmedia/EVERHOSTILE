@@ -2,7 +2,7 @@ class_name Cfg
 extends RefCounted
 ## Satu sumber konfigurasi: senjata, musuh, harga dan rumus wave.
 
-const PROTOCOL := 4
+const PROTOCOL := 5
 const BUILD := "0.2.0"
 const PORT := 24580
 const MAX_PLAYERS := 8
@@ -27,13 +27,26 @@ const CRAWL_SPEED := 0.9
 const ACCEL := 24.0
 const DECEL := 30.0
 
+## Tiga keluarga senjata dengan lima kelas yang sama. Id = keluarga + "_" + kelas; senjata
+## laut memakai nama kelasnya saja. "cost" = harga di lobby memakai koin tabungan.
 const WEAPONS := {
 	"knife": {"damage": 45, "pellets": 1, "range": 1.5, "cooldown": 0.45, "auto": true, "price": 0, "head": 1.0, "ads_fov": 70.0},
 	"pistol": {"damage": 34, "pellets": 1, "range": 75.0, "cooldown": 0.115, "auto": true, "price": 0, "head": 2.0, "ads_fov": 62.0},
 	"shotgun": {"damage": 16, "pellets": 8, "range": 18.0, "cooldown": 0.33, "auto": true, "price": 400, "head": 1.5, "ads_fov": 65.0},
 	"rifle": {"damage": 27, "pellets": 1, "range": 75.0, "cooldown": 0.065, "auto": true, "price": 1200, "head": 2.0, "ads_fov": 55.0},
 	"minigun": {"damage": 32, "pellets": 1, "range": 75.0, "cooldown": 0.045, "auto": true, "price": 3000, "head": 1.5, "ads_fov": 60.0},
+	"classic_knife": {"damage": 45, "pellets": 1, "range": 1.5, "cooldown": 0.45, "auto": true, "price": 0, "head": 1.0, "ads_fov": 70.0},
+	"classic_pistol": {"damage": 34, "pellets": 1, "range": 75.0, "cooldown": 0.115, "auto": true, "price": 0, "head": 2.0, "ads_fov": 62.0},
+	"classic_shotgun": {"damage": 16, "pellets": 8, "range": 18.0, "cooldown": 0.33, "auto": true, "price": 400, "head": 1.5, "ads_fov": 65.0},
+	"classic_rifle": {"damage": 27, "pellets": 1, "range": 75.0, "cooldown": 0.065, "auto": true, "price": 1200, "head": 2.0, "ads_fov": 55.0},
+	"classic_minigun": {"damage": 32, "pellets": 1, "range": 75.0, "cooldown": 0.045, "auto": true, "price": 3000, "head": 1.5, "ads_fov": 60.0},
+	"arcane_knife": {"damage": 65, "pellets": 1, "range": 2.0, "cooldown": 0.42, "auto": true, "price": 0, "head": 1.0, "ads_fov": 70.0, "cost": 4000},
+	"arcane_pistol": {"damage": 42, "pellets": 1, "range": 75.0, "cooldown": 0.115, "auto": true, "price": 0, "head": 2.0, "ads_fov": 62.0, "cost": 6000},
+	"arcane_shotgun": {"damage": 18, "pellets": 9, "range": 20.0, "cooldown": 0.33, "auto": true, "price": 400, "head": 1.5, "ads_fov": 65.0, "cost": 12000},
+	"arcane_rifle": {"damage": 34, "pellets": 1, "range": 75.0, "cooldown": 0.065, "auto": true, "price": 1200, "head": 2.0, "ads_fov": 55.0, "cost": 20000},
+	"arcane_minigun": {"damage": 40, "pellets": 1, "range": 75.0, "cooldown": 0.045, "auto": true, "price": 3000, "head": 1.5, "ads_fov": 60.0, "cost": 30000},
 }
+const FAMILIES := ["classic", "sea", "arcane"]
 
 const ENEMIES := {
 	"walker": {"hp": 60, "speed": 2.4, "damage": 15, "windup": 0.5, "cooldown": 1.6, "cash": 25, "radius": 0.35},
@@ -48,8 +61,35 @@ const CRUSHER_RADIUS := 3.0
 ## Urutan item di toko.
 ## Tahap senjata: dibeli berurutan dengan koin kapan saja saat bermain.
 const TIERS := ["pistol", "shotgun", "rifle", "minigun"]
+const SLOTS := ["pistol", "shotgun", "rifle", "minigun", "knife"]
 const SHOP := ["heal", "upgrade1", "upgrade2"]
 const PRICES := {"heal": 100, "upgrade1": 600, "upgrade2": 1200}
+
+
+## Kelas senjata: pistol, shotgun, rifle, minigun, atau knife.
+static func kind(id: String) -> String:
+	return id.get_slice("_", id.get_slice_count("_") - 1)
+
+
+static func family(id: String) -> String:
+	return id.get_slice("_", 0) if id.contains("_") else "sea"
+
+
+static func weapon_id(from_family: String, slot: String) -> String:
+	return slot if from_family == "sea" else from_family + "_" + slot
+
+
+static func cost(id: String) -> int:
+	return int(WEAPONS[id].get("cost", 0))
+
+
+## Senjata yang dibawa untuk tiap kelas; pilihan yang tidak sah kembali ke bawaan.
+static func arsenal(choice: Dictionary) -> Dictionary:
+	var out := {}
+	for slot in SLOTS:
+		var id = choice.get(slot, slot)
+		out[slot] = id if id is String and WEAPONS.has(id) and kind(id) == slot else slot
+	return out
 
 
 static func wave_regular(w: int, p: int) -> int:
@@ -127,13 +167,12 @@ static func upgrade_factor(level: int) -> float:
 
 
 static func distance_factor(weapon: String, dist: float) -> float:
-	if weapon != "shotgun":
-		return 1.0 if dist <= float(WEAPONS[weapon]["range"]) else 0.0
-	if dist <= 5.4:
-		return 1.0
-	if dist > 18.0:
+	var reach: float = WEAPONS[weapon]["range"]
+	if dist > reach:
 		return 0.0
-	return lerpf(1.0, 0.3, (dist - 5.4) / (18.0 - 5.4))
+	if kind(weapon) != "shotgun" or dist <= reach * 0.3:
+		return 1.0
+	return lerpf(1.0, 0.3, (dist / reach - 0.3) / 0.7)
 
 
 ## Peluru menembus iblis: tiap iblis yang ditembus mengurangi damage 15%, paling rendah separuh.
@@ -149,7 +188,7 @@ static func pierce_factor(passed: int) -> float:
 ## Damage satu pelet, belum dibulatkan. part = "head" | "torso".
 static func pellet_damage(weapon: String, level: int, dist: float, part: String, type: String) -> float:
 	var d: float = WEAPONS[weapon]["damage"]
-	if weapon != "knife":
+	if kind(weapon) != "knife":
 		d *= upgrade_factor(level)
 		d *= distance_factor(weapon, dist)
 	if part == "head":

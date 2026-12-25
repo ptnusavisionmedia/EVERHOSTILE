@@ -38,6 +38,7 @@ var left_handed := false
 var floating_stick := false
 var safe := Rect2()
 var labels := {}                     # label kontekstual
+var arsenal := Cfg.arsenal({})       # senjata untuk tiap tombol kelas
 var glowing := {}                    # tombol yang sedang menyala
 var shown := {"stick": true, "menu": true}
 
@@ -243,15 +244,15 @@ func _draw() -> void:
 		var at := c - Vector2(0, r * 0.18)
 		match id:
 			"pistol":
-				UI.gun(self, at - Vector2(20, 11) * r / 38.0, 0, r / 38.0, ink)
+				UI.gun(self, at - Vector2(20, 11) * r / 38.0, arsenal[id], r / 38.0, ink)
 			"shotgun", "rifle", "minigun":
-				UI.gun(self, at - Vector2(43, 8) * r / 72.0, Cfg.TIERS.find(id), r / 72.0, ink)
+				UI.gun(self, at - Vector2(43, 8) * r / 72.0, arsenal[id], r / 72.0, ink)
 			"spec_prev", "spec_next":
 				UI.icon(self, id, c, r * 0.5, ink)
 				continue
 			_:
 				UI.icon(self, "fire" if main else ("stop" if id == "skip" and ready else id), at, r * (0.46 if main else 0.38), ink)
-		var text: String = labels.get(id, Txt.t(DEFS[id][2]))
+		var text: String = labels.get(id, Txt.t("touch." + arsenal[id] if arsenal.has(id) else DEFS[id][2]))
 		var fs := int(clampf(r * 0.27, 11.0, 24.0))
 		# Teks panjang dikecilkan agar tetap di dalam lingkaran.
 		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
