@@ -155,7 +155,7 @@ class Layer extends MultiMeshInstance3D:
 ## Pita peluru. CPU hanya menulis satu instance saat ditembakkan; gerak, belokan dan
 ## hilangnya dihitung shader, jadi ratusan peluru tidak menambah kerja tiap frame.
 class Ribbons extends MultiMeshInstance3D:
-	const COUNT := 128
+	const COUNT := 256
 	var clock := 0.0
 	var shown := 0             # total yang pernah ditembakkan
 	var _next := 0
@@ -184,13 +184,13 @@ class Ribbons extends MultiMeshInstance3D:
 		_next = 0
 		_until = 0.0
 
-	func emit(from: Vector3, bend: Vector3, goal: Vector3, tail: float, length: float, width: float, color: Color) -> void:
-		multimesh.set_instance_transform(_next, Transform3D(Basis(bend - from, goal - from, Vector3(clock, length, width)), from))
+	func emit(from: Vector3, bend: Vector3, goal: Vector3, tail: float, length: float, width: float, color: Color, delay := 0.0) -> void:
+		multimesh.set_instance_transform(_next, Transform3D(Basis(bend - from, goal - from, Vector3(clock + delay, length, width)), from))
 		multimesh.set_instance_color(_next, Color(color.r, color.g, color.b, tail))
 		_next = (_next + 1) % COUNT
 		shown += 1
 		multimesh.visible_instance_count = maxi(multimesh.visible_instance_count, _next if _next > 0 else COUNT)
-		_until = maxf(_until, clock + (goal.distance_to(from) * 1.2 + tail) / TRACER_SPEED + 0.05)
+		_until = maxf(_until, clock + delay + (goal.distance_to(from) * 1.2 + tail) / TRACER_SPEED + 0.05)
 
 	func step(delta: float) -> void:
 		clock += delta
@@ -241,6 +241,12 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
+	# Tetesan air dan darah: bulir lonjong, bukan kotak.
+	var bead := SphereMesh.new()
+	bead.radius = 0.5
+	bead.height = 1.0
+	bead.radial_segments = 6
+	bead.rings = 2
 	var soft := _radial(1.0)
 	var disc := _radial(2.6)
 	# Air memakai campuran biasa, bukan tambah cahaya, supaya birunya tetap terbaca di batu terang.
@@ -277,7 +283,7 @@ func _ready() -> void:
 	_chips.floor_y = 0.03
 	_chips.bounce = 0.4
 	_chips.fade = false
-	_drops = _layer(box, _material(false), 220)
+	_drops = _layer(bead, _material(false), 220)
 	_drops.align = true
 	_drops.gravity = 13.0
 	_drops.floor_y = 0.05
@@ -285,7 +291,7 @@ func _ready() -> void:
 	_drops.on_land = func(at: Vector3):
 		if not low and _rng.randf() < 0.16:
 			_rings.emit(at + Vector3(0, 0.03, 0), Vector3.ZERO, Vector3(0.09, 1, 0.09), Color(0.7, 0.94, 1.0, 0.5), 0.35)
-	_blood = _layer(box, _material(false), 200)
+	_blood = _layer(bead, _material(false), 200)
 	_blood.align = true
 	_blood.gravity = 13.0
 	_blood.floor_y = 0.055
@@ -679,6 +685,63 @@ func tracer(weapon: String, from: Vector3, to: Vector3, bend := Vector3.ZERO, go
 		_glows.emit(at, Vector3(0, 0.5, 0), Vector3.ONE * _rng.randf_range(0.16, 0.3), Color(color, 0.5), 0.3)
 
 
+## Ruas-ruas jalur peluru yang memutari tembok: [awal, titik belok, akhir], sudutnya dibulatkan.
+## `route` berakhir di badan iblis, dan `end` searah dengan ruas terakhirnya.
+func winding(from: Vector3, route: PackedVector3Array, end: Vector3) -> Array:
+	var out: Array = []
+	var here := from
+	for i in route.size() - 1:
+		var corner := route[i]
+		var next := route[i + 1] if i + 1 < route.size() - 1 else end
+		var before := corner + (here - corner).limit_length(minf(1.5, here.distance_to(corner) * 0.5))
+		var after := corner + (next - corner).limit_length(minf(1.5, next.distance_to(corner) * 0.5))
+		out.append([here, (here + before) * 0.5, before])
+		out.append([before, corner, after])
+		here = after
+	out.append([here, (here + end) * 0.5, end])
+	return out
+
+
+## Peluru yang mengunci iblis tampak menikung ke badannya, lalu lurus ke titik akhir. Hanya tampilan.
+func swerve(from: Vector3, goal: Vector3, end: Vector3, left: bool) -> Array:
+	var way := goal - from
+	var side := way.cross(Vector3.UP).normalized() * minf(way.length() * 0.18, 2.4) * (1.0 if left else -1.0)
+	return [[from, from + way * 0.4 + side, goal], [goal, (goal + end) * 0.5, end]]
+
+
+## Satu peluru melewati beberapa ruas berurutan tanpa terputus.
+func snake(weapon: String, pieces: Array) -> void:
+	if not STYLE.has(weapon):
+		return
+	var color: Color = STYLE[weapon][1]
+	var element: String = STYLE[weapon][3]
+	if element == "spark":
+		for p in pieces:
+			var middle: Vector3 = p[0] * 0.25 + p[1] * 0.5 + p[2] * 0.25
+			_arc(p[0], middle, color)
+			_arc(middle, p[2], color)
+		return
+	var width := 0.3 if Cfg.kind(weapon) == "minigun" else 0.22
+	if element == "lead":
+		width *= 0.6
+	elif element == "fire":
+		width *= 1.7
+	# Pita dibuat panjang supaya tikungannya terbaca.
+	var whole := 0.0
+	for p in pieces.slice(0, maxi(1, pieces.size() - 1)):
+		whole += p[0].distance_to(p[2])
+	var streak := clampf(whole * 0.9, 4.0, 14.0)
+	var gone := -streak         # pita pertama langsung tampak utuh di laras
+	for p in pieces:
+		var bend: Vector3 = p[1] - p[0]
+		var goal: Vector3 = p[2] - p[0]
+		if goal.length() < 0.05:
+			continue
+		_tracers.emit(p[0], p[1], p[2], 0.0, streak, width, color, (gone + streak) / TRACER_SPEED)
+		# Rumus panjang yang sama dengan water_bolt.gdshader.
+		gone += (bend.length() + (goal - bend).length() + 2.0 * goal.length()) / 3.0
+
+
 func _arc(from: Vector3, to: Vector3, color: Color) -> void:
 	var line := to - from
 	if line.length() > 0.1:
@@ -716,7 +779,7 @@ func blood(at: Vector3, incoming: Vector3, head := false, weapon := "pistol") ->
 	for i in count:
 		var v := forward * _rng.randf_range(0.8, 4.0) + Vector3(_rng.randf_range(-1.4, 1.4), _rng.randf_range(0.2, 3.0), _rng.randf_range(-1.4, 1.4))
 		var s := _rng.randf_range(0.04, 0.072)
-		_blood.emit(at, v, Vector3(s, s, s * 2.6), Color(_rng.randf_range(0.55, 0.8), 0.02, 0.02, 1.0), 0.8)
+		_blood.emit(at, v, Vector3(s, s, s * 2.6), Color(_rng.randf_range(0.3, 0.5), 0.012, 0.012, 1.0), 0.8)
 	_glows.emit(at, Vector3.ZERO, Vector3.ONE * (1.1 if head else 0.75), Color(1.0, 0.08, 0.05, 0.6), 0.09)
 	if lean:
 		return

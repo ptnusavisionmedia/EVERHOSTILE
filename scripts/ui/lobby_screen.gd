@@ -328,6 +328,8 @@ func show_page(id: String, instant := false) -> void:
 	stage.reduce_motion = reduce_motion
 	stage.go(id, instant)
 	next.visible = true
+	# Halaman senjata memakai seluruh layar; tombol Siap ada di halaman lain.
+	_side.visible = id != "weapons"
 	var leaving_training := old_id == "training"
 	if leaving_training:
 		training.holding = false
@@ -416,6 +418,8 @@ func render(d: Dictionary) -> void:
 	_scroll.visible = not rows.is_empty()
 	# Panel tim memanjang hanya bila ada daftar.
 	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if not rows.is_empty() else Control.SIZE_SHRINK_END
+	if pages.has("weapons"):
+		pages["weapons"].show_countdown(d.get("countdown", ""))
 	stage.set_team(d.get("team", [{"id": 1, "name": d.get("name", ""), "ok": false, "me": true}]))
 
 

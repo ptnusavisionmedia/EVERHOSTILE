@@ -3,19 +3,14 @@ extends CanvasLayer
 ## sehingga teks dan tombol tetap tajam. Skala 3D bawaan Godot tidak dipakai karena
 ## di renderer Compatibility justru jauh lebih lambat (diukur 29 -> 70 ms).
 
-const VIGNETTE := "shader_type canvas_item;
-uniform float dark = 0.0;
-void fragment() {
-	vec2 d = UV * 2.0 - 1.0;
-	COLOR = vec4(texture(TEXTURE, UV).rgb * (1.0 - dark * smoothstep(0.65, 2.1, dot(d, d))), 1.0);
-}"
-const MIN_SCALE := 0.6
+const Finish := preload("res://shaders/finish.gdshader")
 const WINDOW := 1.5            # lama satu kali pengukuran (detik)
 
 var source: Camera3D           # kamera permainan yang ditiru
-var lines := 720               # tinggi gambar 3D paling besar
+var lines := 1080              # tinggi gambar 3D paling besar
 var auto := true               # turunkan resolusi sendiri bila frame terlambat
 var scale_now := 1.0
+var min_scale := 0.6        # batas penurunan resolusi otomatis
 
 var _view: SubViewport
 var _camera: Camera3D
@@ -48,20 +43,24 @@ func setup(camera: Camera3D) -> void:
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rect.visible = false
 	_material = ShaderMaterial.new()
-	_material.shader = Shader.new()
-	_material.shader.code = VIGNETTE
+	_material.shader = Finish
 	_rect.material = _material
 	add_child(_rect)
 	get_viewport().disable_3d = true
 
 
-func configure(max_lines: int, vignette: bool) -> void:
+## msaa: hanya untuk preset Tinggi; preset lain cukup dihaluskan shader finish.
+func configure(max_lines: int, vignette: bool, msaa: bool, smooth_edges: bool) -> void:
 	if max_lines != lines:
 		scale_now = 1.0
 		_before = 0.0
 		auto = true
 	lines = max_lines
-	_material.set_shader_parameter("dark", 0.62 if vignette else 0.0)
+	# Seimbang dan Tinggi mengutamakan ketajaman: paling rendah sekitar 940 garis dari 1080.
+	min_scale = 0.8 if max_lines >= 1080 else 0.6
+	_view.msaa_3d = Viewport.MSAA_4X if msaa else Viewport.MSAA_DISABLED
+	_material.set_shader_parameter("dark", 0.5 if vignette else 0.0)
+	_material.set_shader_parameter("smooth_edges", 1.0 if smooth_edges else 0.0)
 
 
 ## Di lobby arena tidak digambar sama sekali.
@@ -113,7 +112,7 @@ func _adapt(delta: float) -> void:
 		auto = false
 		return
 	_before = 0.0
-	if average > target * 1.12 and scale_now * 0.87 >= MIN_SCALE:
+	if average > target * 1.12 and scale_now * 0.87 >= min_scale:
 		_before = average
 		scale_now *= 0.87
 		_time = -0.3

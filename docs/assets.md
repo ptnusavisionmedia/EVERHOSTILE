@@ -13,7 +13,7 @@
 | Ikon aplikasi `icon.svg` | ikon bawaan proyek baru Godot | logo Godot, ganti sebelum rilis |
 | Font judul dan tombol `assets/fonts/Oswald-*.ttf` | Oswald, The Oswald Project Authors; salinan yang sudah ada di PC pengembang (folder font Roblox), lisensi dibaca dari berkasnya | SIL OFL 1.1, teks lisensi disertakan |
 | Font isi | font bawaan Godot | mengikuti lisensi Godot |
-| Engine | Godot 4.7.2 | MIT |
+| Engine | Godot 4.8 | MIT |
 
 ## Sumber suara dan musik
 

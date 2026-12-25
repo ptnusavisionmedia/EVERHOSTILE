@@ -451,7 +451,7 @@ func _setting(box: Node, key: String) -> void:
 			for code in Txt.LANGS:
 				_choice(h, Txt.LANGS[code], code == Txt.lang, func(): game.set_language(code))
 		"preset":
-			for preset in ["hemat", "seimbang", "lancar"]:
+			for preset in ["hemat", "lancar", "seimbang", "tinggi"]:
 				_choice(h, Txt.t("set." + preset), s["preset"] == preset, func():
 					s["preset"] = preset
 					game.apply_settings()

@@ -3,7 +3,7 @@
 > [!info] Ringkasan per 25 Desember 2026
 > Game **bisa dimainkan di PC** (F5 dan build Windows). Solo lengkap dan co-op LAN lulus tes otomatis. **APK Android belum ada** (ditunda, JDK dan Android SDK belum dipasang). Belum ada playtest manusia yang dicatat.
 
-Versi: 0.2.0 • Godot 4.7.2 stable • GDScript • renderer Compatibility
+Versi: 0.2.0 • Godot 4.8 stable • GDScript • renderer Compatibility
 Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemakaman]]
 
 ![[01_solo.png]]
@@ -80,7 +80,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - [x] Beranda: pemakaman malam, operator di panggung bercahaya (bisa diseret untuk memutar), rekan tim berdiri di sampingnya sampai 8 orang
 - [x] Atas: logo, tab Beranda, Senjata, Latihan, Rekor, lalu nama dan rekor, bahasa, dan pengaturan
 - [x] Kanan bawah: panel tim, pilihan Solo/LAN, tombol Siap besar
-- [x] Senjata: gudang senjata dengan tiga tab keluarga, saldo tabungan, model 3D berputar, batang statistik, tombol Pakai dan Beli
+- [x] Senjata: gudang senjata satu layar penuh; rincian di [[#Gudang senjata baru dan grafik lebih tajam (25 Des 2026)]]
 - [x] Karakter memegang senjata pilihan pemainnya, termasuk rekan LAN
 - [x] Latihan: lorong tembak bawah tanah tanpa hadiah untuk semua senjata, termasuk yang belum dibeli
 - [x] Rekor: aula marmer dengan piala Solo dan Co-op
@@ -113,7 +113,7 @@ Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 p
 Kecepatan pemain: jalan 4,2 • lari 6,0 • merangkak saat down 0,9 (m/dtk).
 
 ### Setelan yang bisa diubah
-Bahasa (Indonesia, English), nama pemain, sensitivitas, jarak kamera (14–28), volume utama/musik/efek, guncangan kamera, kurangi kilatan, preset grafis (Hemat, Seimbang, Lancar), skala UI (80–140%), transparansi tombol sentuh, tata letak kidal, kontras tinggi, dan beberapa pilihan kontrol sentuh.
+Bahasa (Indonesia, English), nama pemain, sensitivitas, jarak kamera (14–28), volume utama/musik/efek, guncangan kamera, kurangi kilatan, preset grafis (Hemat, Lancar, Seimbang, Tinggi), skala UI (80–140%), transparansi tombol sentuh, tata letak kidal, kontras tinggi, dan beberapa pilihan kontrol sentuh.
 
 ### Karakter dan senjata
 - [x] Operator: seragam loreng, rompi, ransel, helm, wajah, sarung tangan, sepatu bot; warna berbeda tiap pemain; senjata di tangan ikut berganti
@@ -631,7 +631,7 @@ Belati Hiu (45 damage) selalu tersedia sebagai senjata samping. Tabel ini berlak
 
 Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
-**Peluru pencari (25 Des 2026).** Tembakan yang nyaris kena berbelok sedikit ke iblis di dekat garis tembak. Lihat [[#Peluru pencari dan semburan minigun (25 Des 2026)]].
+**Peluru pencari (25 Des 2026).** Tembakan yang nyaris kena berbelok sedikit ke iblis di dekat garis tembak. Lihat [[#Peluru pencari dan semburan minigun (25 Des 2026)]]. Diperkuat di [[#Peluru pengejar dan tembakan jauh (25 Des 2026)]].
 
 **Peluru tembus (23 Des 2026).** Peluru semua senjata tembak menembus iblis dan hanya berhenti di tembok atau gerbang. Iblis pertama kena damage penuh; tiap iblis berikutnya 15% lebih sedikit, paling rendah separuh, sampai 12 iblis per peluru. Contoh Duri Karang pada enam Imp sebaris: 34, 29, 25, 21, 18, 17. Angkanya ada di `scripts/config.gd` (`PIERCE_KEEP`, `PIERCE_LOWEST`, `PIERCE_MAX`). Belati Hiu tetap mengenai satu iblis. Permainan jadi lebih mudah dan koin lebih cepat terkumpul; belum diseimbangkan lewat playtest.
 
@@ -917,6 +917,8 @@ Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
 - [ ] Kecepatan mendapat koin sampai tahap 4 terasa pas
 
 ### Peluru pencari dan semburan minigun (25 Des 2026)
+> Angka belokan di bagian ini sudah diganti. Yang berlaku: [[#Peluru pengejar dan tembakan jauh (25 Des 2026)]].
+
 ![[33_peluru_pencari.png]]
 *Diambil dalam gerak lambat. Atas ke bawah: Pusaran Kraken, Minigun, Tongkat Petir.*
 
@@ -975,7 +977,7 @@ Kekuatannya diatur di `scripts/config.gd`: `SEEK_EDGE` (0,45), `SEEK_SLOPE` (0,1
 | Iblis dalam 3,5 m dan yang sedang menyerang dinaikkan | bahaya langsung ditangani dulu |
 | Arah yang berisi barisan iblis mendapat nilai tambah | peluru tembus mengenai lebih banyak |
 | Sasaran lama mendapat sedikit nilai tambah | bidikan tidak meloncat-loncat |
-| Di balik tembok, di luar jangkauan, atau di luar layar (lebih dari 7 m) dilewati | tidak menembak sia-sia |
+| Di luar jangkauan senjata atau masih di gerbang dilewati; di balik tembok ditembak dengan jalur memutar | tidak menembak sia-sia |
 
 **Supaya tidak merugikan pemain**
 - Tanpa sasaran, tembakan berhenti dulu dan pemain bisa berlari; lanjut sendiri saat ada sasaran
@@ -1060,6 +1062,95 @@ Batas 72 dibatalkan karena lebih tersendat. Ini tetap sedikit lebih berat daripa
 - [ ] FPS di HP dengan 64 iblis
 - [ ] Co-op 8 pemain, wave 30: hampir 4.000 iblis, kemungkinan terlalu panjang
 
+### Pindah ke Godot 4.8 (25 Des 2026)
+
+**Permintaan:** pakai Godot terbaru dan buat game mendukungnya. Sebelumnya 4.7.2.
+
+- Kode, scene, dan shader tidak perlu diubah
+- `project.godot` ditandai 4.8, dan Godot menambah tiga setelan bawaan baru di 46 berkas `.import`
+- Semua tes di bagian 3 dijalankan ulang di 4.8 dan lulus, kecuali uji tahan, LAN 3 proses, dan build Windows
+- Lobby, arena, ketiga skill, toko, pengaturan, dan layar hasil dilihat lewat gambar; tidak ditemukan perbedaan
+- Tes yang ditutup saat suara masih diputar mencetak peringatan `resources still in use at exit`. Isinya hanya berkas suara dan musik
+
+| Layar penuh, Seimbang, wave 12 | 4.7.2 | 4.8 |
+|---|---|---|
+| Pistol | 62–65 FPS, p95 29–30 ms | 62 FPS, p95 29 ms |
+| Minigun | 59–60 FPS, p95 34–36 ms | 61 FPS, p95 31 ms |
+
+Angka 4.8 dari satu kali jalan.
+
+- [ ] Pasang export template 4.8, lalu buat ulang build Windows
+
+### Gudang senjata baru dan grafik lebih tajam (25 Des 2026)
+![[37_gudang_senjata.png]]
+![[38_grafik_tajam.png]]
+
+**Permintaan:** cara melihat dan memilih senjata seperti Free Fire, dan grafik yang lebih bagus serta tidak buram. Susunan layarnya mengikuti gaya itu; gambar, ikon, nama, dan model tetap buatan sendiri.
+
+**Halaman Senjata**
+
+| Bagian | Isi |
+|---|---|
+| Kiri | saldo tabungan dan lima kelas, masing-masing dengan siluet dan nama senjata yang dipakai |
+| Tengah | model besar di panggung bercahaya; seret untuk memutar |
+| Bawah | pilihan Klasik (biru), Laut (ungu), Arkana (emas) dengan harga atau tanda DIPAKAI |
+| Kanan | nama, damage, laju tembak, jangkauan, damage per detik, skill, tombol Pakai atau Beli. Angka hijau atau merah = selisih dengan senjata yang dipakai |
+
+- Panel tim dan tombol Siap disembunyikan di halaman ini; hitung mundur tetap tampil di atas
+- Gudang senjata laut yang lama tidak dimuat lagi. Kodenya masih ada di `rooms.gd` dan berkasnya di `assets/rooms/armory.scn`
+- Angka senjata, harga, dan aturan main tidak berubah
+
+**Grafik**
+- Penyebab buram: arena digambar 720 baris, bisa turun sampai 432, lalu dibesarkan tanpa penghalus tepi
+- Preset Seimbang kini 1080 baris dan paling rendah sekitar 940. Lancar 720, Hemat 540
+- `shaders/finish.gdshader`: tepi dihaluskan, detail dipertajam, warna dan kontras diperkaya. Dipakai di arena dan lobby
+- Kulit iblis lebih gelap dan bertekstur; darah dan air berbentuk bulir, bukan kotak
+- Preset baru **Tinggi**: resolusi layar penuh, MSAA 4x, dan pendar. Untuk PC dengan kartu grafis yang lebih kuat
+
+| Layar penuh, wave 12, sekitar 60 iblis, Intel HD 4600 | FPS |
+|---|---|
+| Sebelum, 720 baris | 62 |
+| Seimbang baru, 1080 baris | 46 |
+| Seimbang baru setelah turun otomatis ke 940 baris | 50 |
+| Lancar, 720 baris dengan penghalus tepi | 56 |
+| Hemat, 540 baris | 68 |
+| Tinggi, 1080 baris dengan MSAA dan pendar | 26 |
+
+- [ ] Belum dicoba di HP. Seimbang adalah bawaan dan bisa terlalu berat di sana
+
+### Peluru pengejar dan tembakan jauh (25 Des 2026)
+![[39_peluru_memutar.png]]
+*Satu tembakan dibekukan: peluru membelok di sudut bangunan dan kena iblis di sampingnya.*
+
+**Permintaan:** peluru berbelok mengejar iblis supaya lebih mudah, dan bisa menembak dari jauh walaupun iblisnya tidak terlihat.
+
+| | Sebelum | Sesudah |
+|---|---|---|
+| Jangkauan auto aim | 22 m dan harus tampak di layar | sejauh senjatanya: 75 m, shotgun 18–20 m |
+| Iblis di balik tembok | dilewati | peluru memutar lewat celah, paling banyak 6 belokan |
+| Mulai menembak | laras sudah lurus | selisih 34 derajat sudah boleh, peluru berbelok sendiri |
+| Bidikan manual | belokan paling jauh 1,7 m, sampai 20 m | sampai sekitar 25 derajat, paling jauh 9 m, sampai 75 m |
+
+- Yang dekat dan yang terlihat langsung tetap didahulukan
+- Peluru tidak menembus tembok. Iblis yang belum keluar gerbang tetap kebal
+- Peluru yang mengunci iblis tampak menikung; damage tidak berubah
+- Skill tetap keluar ke arah iblis yang dibidik
+
+**Teknis:** `scripts/homing.gd` mencari jalur, `scripts/auto_aim.gd` memilih sasaran, host yang memutuskan kena atau tidak. Pesan tembakan memuat sasaran dan jalur, jadi `PROTOCOL` naik dari 8 ke 9: semua pemain LAN harus memakai versi yang sama.
+
+**Hasil ukur**
+- 60 pasang titik acak di peta: 60 kena, 29 di antaranya memutar, 0 jalur menembus tembok. Mencari jalur rata-rata 0,25 ms, terlama 1,5 ms
+- FPS layar penuh, Seimbang, wave 12, sekitar 60 iblis: pistol 52, minigun 45
+- Pemain diam dengan Duri Karang: wave 1 dan 5 selesai tanpa kehilangan HP, wave 10 tetap kalah
+
+**Bug yang ditemukan dan diperbaiki saat pengerjaan**
+- Jalur memutar yang lama dipakai lagi setelah iblisnya pindah
+- Peluru terkunci tertahan iblis lain yang kebetulan di depan laras
+
+**Yang perlu dicek**
+- [ ] Tingkat kesulitan wave 1–9 terasa pas; bila terlalu mudah, naikkan jumlah atau HP iblis
+- [ ] Dicoba di HP
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1068,22 +1159,22 @@ Batas 72 dibatalkan karena lebih tersendat. Ini tetap sedikit lebih berat daripa
 
 ## 3. Hasil pengujian terakhir (25 Des 2026)
 
-Dijalankan ulang 25 Desember setelah iblis diperbanyak dan dipercepat, kecuali uji tahan. Lobby LAN 4 proses dijalankan saat batasnya masih 72 iblis.
+Dijalankan ulang 25 Desember di Godot 4.8, kecuali uji tahan dan build Windows yang masih dari 4.7.2.
 
 | Tes | Hasil |
 |---|---|
 | Aturan (`tests/run_tests.gd`) | 188 / 188 lulus, termasuk kecepatan iblis per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, pembelian, dan tabungan |
 | Dua bahasa (`tests/language_test.gd`) | sekitar 3.700 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
-| Auto aim (`tests/aim_test.gd`) | 27 / 27 lulus: tombol ON/OFF, pilihan sasaran, lari, pisau, panel, sentuh, cara lama |
-| Peluru tembus (`tests/pierce_test.gd`) | 20 / 20 lulus, termasuk peluru pencari dan sebaran minigun |
+| Auto aim (`tests/aim_test.gd`) | 35 / 35 lulus: iblis di luar layar dan di balik bangunan, tombol ON/OFF, pilihan sasaran, lari, pisau, panel, sentuh, cara lama |
+| Peluru tembus (`tests/pierce_test.gd`) | 37 / 37 lulus, termasuk peluru pengejar dan sebaran minigun |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
 | Skill (`tests/skill_test.gd`) | 147 / 147 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
-| Lobby (`tests/lobby_test.gd`) | 45 / 45 lulus, termasuk beli dan pakai senjata |
+| Lobby (`tests/lobby_test.gd`) | 46 / 46 lulus, termasuk beli dan pakai senjata |
 | LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri. Client juga melihat skill host |
 | Lobby LAN 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 64 iblis | p50 2,4 ms, p95 5,2 ms per langkah (satu kali jalan; angka p95 naik turun di PC ini) |
+| Beban 8 peserta, wave 30, 64 iblis | p50 2,6 ms, p95 6,7 ms per langkah (satu kali jalan; angka p95 naik turun di PC ini) |
 | Build Windows | jalan 300 frame tanpa error skrip |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
@@ -1150,7 +1241,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `tests/` | tes aturan, alur, lobby, LAN, beban, screenshot |
 
 ### Cara menjalankan tes
-Dari folder proyek, dengan `godot` berupa Godot 4.7.2 versi console:
+Dari folder proyek, dengan `godot` berupa Godot 4.8 versi console:
 
 ```powershell
 godot --headless --path . -s tests/run_tests.gd
@@ -1200,6 +1291,9 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, peluru kini berbelok mengejar iblis dan auto aim menembak sampai 75 m, juga ke iblis di luar layar dan di balik bangunan lewat jalur memutar. `PROTOCOL` naik ke 9. Wave awal jadi lebih mudah
+- **25 Des 2026** — Atas permintaan, halaman Senjata dirombak menjadi gudang satu layar penuh bergaya Free Fire, dan grafik dipertajam. FPS tempur preset Seimbang turun dari 62 ke sekitar 50 di PC uji; preset Lancar tersedia bila ingin lebih mulus. Belum dicoba di HP
+- **25 Des 2026** — Atas permintaan, proyek dipindah dari Godot 4.7.2 ke 4.8. Kode game tidak berubah dan semua tes yang diulang lulus. Build Windows belum dibuat ulang di 4.8
 - **25 Des 2026** — Atas permintaan, iblis diperbanyak dan dipercepat (wave 1: 12 → 30, wave 10: 79 → 205), kecepatannya naik tiap wave, dan koin per iblis diturunkan. Pemain otomatis yang dulu tidak tersentuh sampai wave 14 kini tumbang di wave 6–8 pada 4 dari 9 percobaan. Galat acak pada tes tanpa layar diperbaiki
 - **25 Des 2026** — Atas permintaan, bidikan menjadi otomatis dan tombol tembak menjadi ON/OFF. Permainan jadi jauh lebih mudah dan belum diseimbangkan. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, peluru semua senjata tembak sedikit mengejar iblis di dekat garis tembak, dan tembakan minigun tampil lebih menyebar. Versi LAN naik ke 8. Belum dicoba di HP

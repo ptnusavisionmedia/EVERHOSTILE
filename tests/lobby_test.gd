@@ -47,9 +47,9 @@ func _run() -> void:
 	for id in ["weapons", "records", "home"]:
 		game.menu_action(id)
 		await wait(0.5)
-	# Gambar kartu tiap keluarga dibuat sekali saat pertama dibuka.
-	for family in ["classic", "arcane", "sea"]:
-		game.hud.lobby.pages["weapons"].tabs[family].pressed.emit()
+	# Gambar kartu tiap kelas dibuat sekali saat pertama dibuka.
+	for slot in ["knife", "minigun", "rifle", "shotgun", "pistol"]:
+		game.hud.lobby.pages["weapons"].tabs[slot].pressed.emit()
 	var baseline: int = game.world.find_children("*", "", true, false).size()
 	var ui_base: int = game.hud.find_children("*", "", true, false).size()
 	check(game.mode == "solo" and game.hud.lobby.visible and primary().text == "Siap", "LB01 dashboard Solo langsung tampil")
@@ -120,14 +120,15 @@ func _run() -> void:
 	check(shown == ["home"] and lobby.training == null, "ganti cepat: hanya beranda tampil")
 	game.menu_action("weapons")
 	await wait(0.5)
-	lobby.pages["weapons"].cards["rifle"].pressed.emit()
-	check(lobby.pages["weapons"].selected == "rifle", "kartu senjata memilih model")
+	check(not primary().is_visible_in_tree(), "halaman senjata memakai seluruh layar")
 	var shop = lobby.pages["weapons"]
-	shop.tabs["classic"].pressed.emit()
-	check(shop.selected == "classic_rifle", "keluarga lain, kelas tetap")
+	shop.tabs["rifle"].pressed.emit()
+	check(shop.selected == "rifle", "daftar kiri membuka senjata yang dipakai di kelas itu")
+	shop.cards["classic_rifle"].pressed.emit()
+	check(shop.selected == "classic_rifle", "kartu bawah memilih keluarga lain, kelas tetap")
 	shop.equip.pressed.emit()
 	check(game.sim.peers[1]["loadout"] == "classic_rifle" and shop.equip.disabled, "senjata klasik dipakai")
-	shop.tabs["arcane"].pressed.emit()
+	shop.cards["arcane_rifle"].pressed.emit()
 	check(shop.equip.disabled and shop.equip.text == "Kurang 20000 Koin", "koin kurang: tombol beli mati")
 	game.profile.data["coins"] = 21000
 	shop.choose("arcane_rifle")
@@ -144,7 +145,7 @@ func _run() -> void:
 	check(game.sim.peers[1]["arsenal"]["knife"] == "classic_knife" and game.sim.peers[1]["loadout"] == "arcane_rifle", "pisau hanya mengganti senjata cadangan")
 	game.back_pressed()
 	await wait(0.5)
-	check(lobby.page == "home" and game.hud.modal_name == "", "Kembali menuju beranda")
+	check(lobby.page == "home" and game.hud.modal_name == "" and primary().is_visible_in_tree(), "Kembali menuju beranda")
 
 	# LB13: tiga sesi, kembali lebih awal.
 	for i in 3:

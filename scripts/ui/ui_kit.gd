@@ -7,6 +7,8 @@ const GREEN := Color("86dd96")
 const WHITE := Color("f3f5f7")
 const SOFT := Color("a9b4c0")
 const DARK := Color("14181d")
+## Warna kelangkaan tiap keluarga senjata.
+const FAMILY := {"classic": Color("4aa3ff"), "sea": Color("b066ff"), "arcane": Color("ffae2b")}
 
 const REGULAR := preload("res://assets/fonts/Oswald-Regular.ttf")
 const BOLD := preload("res://assets/fonts/Oswald-Bold.ttf")

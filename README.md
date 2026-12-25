@@ -1,10 +1,10 @@
 # EVERHOSTILE
 
-Game bertahan melawan gerombolan iblis tanpa batas dengan tampilan dari atas (2.5D), solo atau co-op LAN 2–8 pemain. Diuji dengan **Godot 4.7.2 stable**, GDScript, renderer Compatibility.
+Game bertahan melawan gerombolan iblis tanpa batas dengan tampilan dari atas (2.5D), solo atau co-op LAN 2–8 pemain. Diuji dengan **Godot 4.8 stable**, GDScript, renderer Compatibility.
 
 ## Menjalankan
 
-1. Buka `project.godot` di Godot 4.7.
+1. Buka `project.godot` di Godot 4.8.
 2. Tekan **F5**. Game langsung membuka lobby 3D dalam mode Solo, offline. Tekan **Siap**, pertandingan mulai 5 detik kemudian.
 
 Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folder dengan `.pck`).
@@ -38,13 +38,13 @@ Khusus build debug: **F9** membunuh semua iblis yang hidup, **F10** kebal.
 |---|---|
 | Solo / LAN | pilih mode; keluar dari sesi LAN selalu meminta konfirmasi |
 | Beranda | operator di pemakaman 3D; rekan tim berdiri di sampingnya (seret untuk memutar) |
-| Senjata | 15 senjata dalam tab Klasik, Laut, dan Arkana; tombol Pakai memilih senjata tiap tahap (pertandingan selalu mulai dari tahap 1), Arkana dibeli dengan koin tabungan. Senjata tahap 4 punya skill yang keluar otomatis ke arah tembakan |
+| Senjata | gudang senjata satu layar penuh: kelas di kiri, model besar di tengah (seret untuk memutar), pilihan Klasik, Laut, dan Arkana di bawah, statistik di kanan; tombol Pakai memilih senjata tiap tahap (pertandingan selalu mulai dari tahap 1), Arkana dibeli dengan koin tabungan. Senjata tahap 4 punya skill yang keluar otomatis ke arah tembakan |
 | Latihan | lorong tembak bawah tanah, tanpa hadiah; tahan TEMBAK |
 | Rekor | aula piala dengan rekor Solo dan Co-op |
 | Pengaturan | bahasa, audio, grafis, kamera, kontrol sentuh, nama |
 | Tonton | muncul bila arena sedang dipakai orang lain; "Kembali ke Menu" untuk berhenti |
 
-Beranda, Senjata, Latihan dan Rekor adalah halaman yang bergeser; panel tim dan tombol Siap tetap terlihat. "Kurangi kilatan dan animasi" mematikan geseran, putaran, dan peralihan antar ruang.
+Beranda, Senjata, Latihan dan Rekor adalah halaman yang bergeser; panel tim dan tombol Siap tetap terlihat, kecuali di halaman Senjata yang memakai seluruh layar. "Kurangi kilatan dan animasi" mematikan geseran, putaran, dan peralihan antar ruang.
 
 ## LAN
 
@@ -58,7 +58,7 @@ Beranda, Senjata, Latihan dan Rekor adalah halaman yang bergeser; panel tim dan 
 
 ## Tes
 
-Jalankan dari folder proyek. Ganti `godot` dengan path `Godot_v4.7.2-stable_win64_console.exe`.
+Jalankan dari folder proyek. Ganti `godot` dengan path `Godot_v4.8-stable_win64_console.exe`.
 
 ```powershell
 godot --headless --path . -s tests/run_tests.gd
@@ -130,7 +130,7 @@ python tools/make_textures.py
 godot --headless --path . -s tools/bake_arena.gd
 ```
 
-Setelah mengubah `scripts/ui/rooms.gd` (gudang senjata, lorong latihan, aula rekor):
+Setelah mengubah `scripts/ui/rooms.gd` (lorong latihan, aula rekor):
 
 ```powershell
 godot --headless --path . -s tools/bake_rooms.gd
@@ -183,4 +183,4 @@ godot --headless --path . --import
 
 ## Preset grafis
 
-Bayangan bangunan ada di semua preset karena sudah dihitung lebih dulu. Tinggi gambar 3D dibatasi 720 baris (Seimbang), 600 (Lancar), atau 480 (Hemat) dan turun otomatis bila perangkat tidak kuat; teks dan tombol tetap tajam. Hemat juga mengurangi rumput, semak, daun, dan partikel. Ganti di Pengaturan.
+Bayangan bangunan ada di semua preset karena sudah dihitung lebih dulu. Tinggi gambar 3D dibatasi sebesar layar (Tinggi, dengan MSAA dan pendar), 1080 baris (Seimbang), 720 (Lancar), atau 540 (Hemat) dan turun otomatis bila perangkat tidak kuat; teks dan tombol tetap tajam. Hemat juga mengurangi rumput, semak, daun, dan partikel. Ganti di Pengaturan.

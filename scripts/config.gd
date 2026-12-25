@@ -2,7 +2,7 @@ class_name Cfg
 extends RefCounted
 ## Satu sumber konfigurasi: senjata, musuh, harga dan rumus wave.
 
-const PROTOCOL := 8
+const PROTOCOL := 9
 const BUILD := "0.2.0"
 const PORT := 24580
 const MAX_PLAYERS := 8
@@ -200,12 +200,12 @@ static func pierce_factor(passed: int) -> float:
 	return maxf(PIERCE_LOWEST, pow(PIERCE_KEEP, passed))
 
 
-## Peluru pencari: tembakan yang nyaris kena berbelok ke iblis di dekat garis tembak.
-## Hanya bantuan kecil: batas melesetnya sekitar 7 derajat, dan belokan tidak pernah kena kepala.
-const SEEK_RANGE := 20.0
-const SEEK_EDGE := 0.45        # meter dari tengah badan, berlaku di jarak berapa pun
-const SEEK_SLOPE := 0.12       # tambahan meter per meter jarak
-const SEEK_MAX := 1.7
+## Peluru pengejar untuk bidikan manual: tembakan yang meleset berbelok ke iblis di dekat garis tembak,
+## sampai sekitar 25 derajat. Belokan tidak pernah kena kepala. Auto aim mengunci iblisnya langsung.
+const SEEK_RANGE := 75.0
+const SEEK_EDGE := 0.6         # meter dari tengah badan, berlaku di jarak berapa pun
+const SEEK_SLOPE := 0.4        # tambahan meter per meter jarak
+const SEEK_MAX := 9.0
 const SEEK_TAIL := 6.0         # sisa jalur lurus setelah mengenai sasaran
 const MINIGUN_SPREAD := 3.5    # derajat
 

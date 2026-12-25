@@ -87,6 +87,7 @@ var _mouse_aim := false      # true setelah mouse dipakai
 var _aim_line: MeshInstance3D
 var auto_fire := false        # tombol tembak ON/OFF, dipakai bila auto aim menyala
 var auto_aim := preload("res://scripts/auto_aim.gd").new()
+var homing := preload("res://scripts/homing.gd").new()
 var _target_ring: MeshInstance3D
 var _focus := Vector3.ZERO
 
@@ -96,6 +97,7 @@ func _ready() -> void:
 		get_tree().quit_on_go_back = false
 	_register_actions()
 	auto_aim.game = self
+	homing.game = self
 	if profile.path == "":
 		profile.path = "user://profile.json"
 	profile.load_profile()
@@ -138,7 +140,7 @@ func _register_actions() -> void:
 
 
 ## Tinggi gambar 3D (piksel) tiap preset grafis.
-const LINES := {"hemat": 480, "lancar": 600, "seimbang": 720}
+const LINES := {"hemat": 540, "lancar": 720, "seimbang": 1080, "tinggi": 2160}
 
 var environment: Environment
 var render        # render_view.gd: gambar 3D beresolusi terbatas
@@ -158,6 +160,10 @@ func _build_world() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 1.25
 	e.tonemap_white = 2.2
+	# Pendar layar penuh hanya di preset Tinggi: di PC uji 46 -> 36 FPS.
+	e.glow_intensity = 0.7
+	e.glow_bloom = 0.04
+	e.glow_hdr_threshold = 0.85
 	environment = e
 	env.environment = e
 	world.add_child(env)
@@ -1389,9 +1395,9 @@ func _try_fire(p, weapon: String) -> void:
 		# Semburan langsung tampil; jejak dan kena datang dari host.
 		fx.fire(weapon, p.muzzle_world(), dir)
 	if mode == "client":
-		net.request.rpc_id(1, "attack", {"origin": origin, "dir": dir})
+		net.request.rpc_id(1, "attack", {"origin": origin, "dir": dir, "target": auto_aim.target})
 	else:
-		handle_request(my_id, "attack", {"origin": origin, "dir": dir})
+		handle_request(my_id, "attack", {"origin": origin, "dir": dir, "target": auto_aim.target})
 
 
 # --- Permintaan (host dan solo) ---------------------------------------------
@@ -1414,7 +1420,7 @@ func handle_request(id: int, kind: String, data: Dictionary) -> void:
 			sim.switch_slot(id, str(data.get("slot", "")))
 		"attack":
 			if data.get("origin") is Vector3 and data.get("dir") is Vector3:
-				_resolve_attack(id, data["origin"], data["dir"])
+				_resolve_attack(id, data["origin"], data["dir"], data["target"] if data.get("target") is int else 0)
 		"buy":
 			var res := sim.buy(id, str(data.get("item", "")), str(data.get("request_id", "")), int(data.get("match_id", 0)), int(data.get("phase_seq", 0)))
 			_deliver(id, "purchase", res)
@@ -1501,20 +1507,27 @@ func _seek_list(from: Vector3, dir: Vector3, reach: float) -> Array:
 
 
 ## Jalur melengkung ke iblis terdekat dari garis tembak, atau {} bila tidak ada yang pantas.
+## Yang jalurnya tertutup tembok dilewati; paling banyak tiga calon dicoba.
 func _seek(from: Vector3, dir: Vector3, reach: float, spots: Array) -> Dictionary:
-	var goal := Vector3.ZERO
-	var best := 1.0
+	var near: Array = []
 	for spot: Vector3 in spots:
 		var to := spot - from
 		var along := to.dot(dir)
 		if along < 1.0 or along > reach:
 			continue
 		var off := Vector2(to.x - dir.x * along, to.z - dir.z * along).length() / Cfg.seek_reach(along)
-		if off < best:
-			best = off
-			goal = spot
-	if goal == Vector3.ZERO:
-		return {}
+		if off < 1.0:
+			near.append([off, spot])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	for i in mini(near.size(), 3):
+		var curve := _curve(from, dir, near[i][1], reach)
+		if not curve.is_empty():
+			return curve
+	return {}
+
+
+## Peluru keluar searah laras lalu melengkung ke `goal`; {} bila lengkungnya menyentuh tembok.
+func _curve(from: Vector3, dir: Vector3, goal: Vector3, reach: float) -> Dictionary:
 	var bend := from + dir * (goal - from).dot(dir) * 0.5
 	var path: Array = [from]
 	for t: float in [0.35, 0.7, 1.0]:
@@ -1522,20 +1535,44 @@ func _seek(from: Vector3, dir: Vector3, reach: float, spots: Array) -> Dictionar
 		if not _ray(path.back(), at, Build.WORLD | Build.GATEBLOCK).is_empty():
 			return {}
 		path.append(at)
-	var end := goal + (goal - bend).normalized() * minf(Cfg.SEEK_TAIL, maxf(0.1, reach - from.distance_to(goal)))
+	return _with_tail(path, bend, reach - from.distance_to(goal))
+
+
+## Sisa jalur lurus setelah sasaran, supaya peluru tetap tembus ke iblis di belakangnya.
+func _with_tail(path: Array, bend: Vector3, left: float) -> Dictionary:
+	var goal: Vector3 = path.back()
+	var end := goal + (goal - bend).normalized() * clampf(left, 0.1, Cfg.SEEK_TAIL)
 	var wall := _ray(goal, end, Build.WORLD | Build.GATEBLOCK)
 	path.append(end if wall.is_empty() else wall["position"])
 	return {"path": path, "bend": bend, "goal": goal, "wall": not wall.is_empty()}
 
 
-func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
-	skills.fired(id, dir)
+## Peluru yang mengunci satu iblis: melengkung bila bisa, kalau tidak lurus atau memutari tembok.
+func _chase(from: Vector3, dir: Vector3, route: PackedVector3Array, reach: float) -> Dictionary:
+	var goal := route[-1]
+	if route.size() == 1 and (goal - from).dot(dir) > 1.0:
+		var curve := _curve(from, dir, goal, reach)
+		if not curve.is_empty():
+			return curve
+	var path: Array = [from]
+	path.append_array(route)
+	return _with_tail(path, path[-2], reach - homing.length(from, route))
+
+
+## `target`: eid iblis yang dikunci auto aim, 0 bila membidik sendiri.
+func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> void:
 	var p = players.get(id)
 	if p == null or not origin.is_finite() or not dir.is_finite() or dir.length_squared() < 0.5:
 		return
 	if origin.distance_to(p.eye_position()) > 1.5:
 		origin = p.eye_position()
 	dir = dir.normalized()
+	var route := PackedVector3Array()
+	if target != 0 and sim.enemies.has(target) and sim.players.has(id) and Cfg.kind(MatchSim.held(sim.players[id])) != "knife":
+		route = homing.route(id, origin, target, Cfg.WEAPONS[MatchSim.held(sim.players[id])]["range"])
+	var around := route.size() > 1
+	# Skill mengikuti arah iblisnya, bukan laras yang masih berputar.
+	skills.fired(id, dir if route.is_empty() else route[0] - origin)
 	var weapon := sim.try_attack(id)
 	if weapon == "":
 		return
@@ -1554,7 +1591,8 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 	rng.seed = sim.rng.randi()
 	var side := dir.cross(Vector3.UP).normalized()
 	var muzzle := origin + side * 0.18 - Vector3(0, 0.14, 0) + dir * 0.4
-	var muzzle_block := _ray(origin, muzzle, Build.WORLD)
+	# Jalur ke sasaran sudah pasti bersih dari mata pemain.
+	var muzzle_block := _ray(origin, muzzle, Build.WORLD) if route.is_empty() else {}
 	var ends := PackedVector3Array()
 	var kinds := PackedByteArray()      # 0 meleset, 1 benda, 2 badan, 3 kepala
 	var wounds := PackedVector3Array()  # titik kena pada iblis yang ditembus
@@ -1581,12 +1619,22 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 		var last: Vector3 = origin + d * maxf(0.0, (stop - origin).dot(d))
 		var skip: Array = [p.get_rid()]
 		var path: Array = [origin, last]
-		var hit := _ray(origin, last, Build.HIT, skip)
+		# Sasaran terkunci yang tidak persis di garis tembak dikejar, walau ada iblis lain di depan laras.
+		var chase := around
+		if route.size() == 1:
+			var to := route[0] - origin
+			chase = (to - d * to.dot(d)).length() > 0.5
+		var hit := _ray(origin, last, Build.HIT, skip) if not chase else {}
 		if hit.is_empty():
 			# Meleset: kejar iblis di dekat garis tembak. Tembakan yang sudah kena tidak dibelokkan.
-			if spots == null:
-				spots = _seek_list(origin, dir, seek_range)
-			var curve := _seek(origin, d, seek_range, spots) if not spots.is_empty() else {}
+			var curve := {}
+			if not route.is_empty():
+				curve = _chase(origin, d, route, def["range"])
+			else:
+				if spots == null:
+					spots = _seek_list(origin, dir, seek_range)
+				if not spots.is_empty():
+					curve = _seek(origin, d, seek_range, spots)
 			if curve.is_empty():
 				continue
 			path = curve["path"]
@@ -1598,9 +1646,11 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 			bends[i * 2 + 1] = curve["goal"]
 			hit = _ray(path[0], path[1], Build.HIT, skip)
 		var leg := 0
+		var gone := 0.0             # jarak tempuh sebelum ruas ini
 		var depth := -1
 		while depth < Cfg.PIERCE_MAX - 1:
 			if hit.is_empty():
+				gone += path[leg].distance_to(path[leg + 1])
 				leg += 1
 				if leg >= path.size() - 1:
 					break
@@ -1616,16 +1666,18 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3) -> void:
 			if not bends.is_empty() and bends[i * 2] != Vector3.ZERO:
 				part = "torso"
 			var at: Vector3 = hit["position"]
+			var far: float = minf(gone + path[leg].distance_to(at), def["range"]) if around else origin.distance_to(at)
 			hit = _ray(path[leg], path[leg + 1], Build.HIT, skip) if depth < Cfg.PIERCE_MAX - 1 else {}
 			if not sim.enemies.has(eid):
 				continue
 			if not totals.has(eid) and wounds.size() < 14:
 				wounds.append(at)
 				wound_heads.append(1 if part == "head" else 0)
-			totals[eid] = totals.get(eid, 0.0) + Cfg.pierce_factor(depth) * Cfg.pellet_damage(weapon, level, origin.distance_to(at), part, sim.enemies[eid]["type"])
+			totals[eid] = totals.get(eid, 0.0) + Cfg.pierce_factor(depth) * Cfg.pellet_damage(weapon, level, far, part, sim.enemies[eid]["type"])
 			if part == "head":
 				head[eid] = true
-	var shot := {"id": id, "weapon": weapon, "dir": dir, "ends": ends, "kinds": kinds, "wounds": wounds, "heads": wound_heads, "bends": bends}
+	var shot := {"id": id, "weapon": weapon, "dir": dir, "ends": ends, "kinds": kinds, "wounds": wounds, "heads": wound_heads, "bends": bends,
+		"route": route if around else PackedVector3Array(), "locked": not route.is_empty()}
 	show_shot(shot)
 	if mode == "host":
 		for peer in net.accepted:
@@ -1771,13 +1823,20 @@ func show_shot(data: Dictionary) -> void:
 	var ends: PackedVector3Array = data.get("ends", PackedVector3Array())
 	var kinds: PackedByteArray = data.get("kinds", PackedByteArray())
 	var bends: PackedVector3Array = data.get("bends", PackedVector3Array())
+	var route: PackedVector3Array = data.get("route", PackedVector3Array())
+	var pierced: PackedVector3Array = data.get("wounds", PackedVector3Array())
 	for i in mini(ends.size(), kinds.size()):
 		var end := ends[i]
 		var line := end - muzzle
 		# Sasaran menempel: tidak ada jejak ke belakang.
-		if line.dot(dir) > 0.0 and i < 6:
+		if route.size() > 1:
+			if i < 3:
+				fx.snake(weapon, fx.winding(muzzle, route, end))
+		elif line.dot(dir) > 0.0 and i < 6:
 			if bends.size() >= i * 2 + 2:
 				fx.tracer(weapon, muzzle, end, bends[i * 2], bends[i * 2 + 1])
+			elif data.get("locked", false) and ends.size() == 1 and not pierced.is_empty() and muzzle.distance_to(pierced[0]) > 4.0:
+				fx.snake(weapon, fx.swerve(muzzle, pierced[0], end, shots_shown % 2 == 0))
 			else:
 				fx.tracer(weapon, muzzle, end)
 			if Cfg.kind(weapon) == "minigun":
@@ -2423,8 +2482,9 @@ func apply_settings() -> void:
 		Engine.max_fps = 60 if s["preset"] == "lancar" or not OS.has_feature("mobile") else 30
 	arena.set_detail(s["preset"] == "hemat")
 	fx.low = s["preset"] == "hemat"
-	hud.lobby.stage.set_shadows(s["preset"] == "seimbang")
-	render.configure(LINES[s["preset"]], not fx.low)
+	hud.lobby.stage.set_quality(s["preset"])
+	environment.glow_enabled = s["preset"] == "tinggi"
+	render.configure(LINES[s["preset"]], not fx.low, s["preset"] == "tinggi", not fx.low)
 	fx.reduce_flashes = s["reduce_flashes"]
 	hud.update_safe_area()
 

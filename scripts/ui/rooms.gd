@@ -1,5 +1,6 @@
 extends RefCounted
-## Ruang tertutup lobby: gudang senjata laut, lorong latihan, dan aula rekor.
+## Ruang tertutup lobby: lorong latihan dan aula rekor. Gudang senjata laut (armory) tidak dipakai lagi;
+## halaman Senjata memakai ruang pamer di stage3d.gd.
 ## Tiap ruang berpusat di (0, 0, 0) dan hanya satu yang tampil. Bagian diamnya
 ## digabung menjadi satu mesh dengan satu perintah gambar per bahan.
 ## Hasilnya disimpan di assets/rooms oleh tools/bake_rooms.gd; jalankan lagi alat itu
@@ -10,7 +11,7 @@ const Cemetery := preload("res://scripts/cemetery_kit.gd")
 
 const FLOOR := -0.14
 const BAKED := "res://assets/rooms/%s.scn"
-const NAMES := ["armory", "gallery", "hall"]
+const NAMES := ["gallery", "hall"]
 
 
 ## Mulai memuat berkas ruang di latar belakang. Tanpa layar (server, tes) ruang dimuat saat dibuka:

@@ -1,22 +1,24 @@
 extends SubViewportContainer
 ## Adegan 3D layar penuh di belakang menu. Tiap halaman punya ruang sendiri:
-## Beranda di pemakaman, Senjata di gudang laut, Latihan di lorong tembak, Rekor di aula.
+## Beranda di pemakaman, Senjata di ruang pamer, Latihan di lorong tembak, Rekor di aula.
 ## Hanya ruang yang sedang dibuka yang digambar.
 
 const Kit := preload("res://scripts/ui/model_kit.gd")
 const Cemetery := preload("res://scripts/cemetery_kit.gd")
 const Rooms := preload("res://scripts/ui/rooms.gd")
+const UI := preload("res://scripts/ui/ui_kit.gd")
 
 const AMBER := Color("ffae38")
 ## halaman -> [posisi kamera, titik pandang, fov, geser gambar ke atas (bagian tinggi layar)]
 const Effects := preload("res://scripts/effects.gd")
 const SPOTS := {
 	"home": [Vector3(0.0, 1.55, 5.3), Vector3(0.0, 1.02, 0.0), 32.0, 0.0],
-	"weapons": [Vector3(0.0, 1.72, 3.7), Vector3(0.0, 1.36, 0.0), 40.0, 0.0],
+	"weapons": [Vector3(0.0, 1.75, 3.7), Vector3(0.0, 1.22, 0.0), 40.0, 0.0],
 	"training": [Vector3(0.0, 1.62, 4.2), Vector3(0.0, 1.62, -6.0), 42.0, 0.0],
 	"records": [Vector3(0.0, 1.75, 4.9), Vector3(0.0, 1.42, 0.0), 40.0, 0.0],
 }
-const ROOMS := {"weapons": "armory", "training": "gallery", "records": "hall"}
+const ROOMS := {"training": "gallery", "records": "hall"}
+const GUN_Y := 1.4
 const FADE := 0.16
 const NEAR := 0.05
 const FAR := 120.0
@@ -51,6 +53,9 @@ var _splash: CPUParticles3D
 var _weapon_pivot: Node3D
 var _weapon_id := ""
 var _weapon_yaw := PI / 2
+var _weapon_pop := 0.0         # sisa animasi muncul saat senjata diganti
+var _show_mats: Array = []      # bahan ruang pamer yang ikut warna keluarga senjata
+var _dust: CPUParticles3D
 var _hero_yaw := 0.0
 var _trophies: Array = []
 var _time := 0.0
@@ -68,13 +73,17 @@ func _init() -> void:
 	viewport.gui_disable_input = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	add_child(viewport)
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://shaders/finish.gdshader")
+	finish.set_shader_parameter("punch", 0.6)
+	material = finish
 	_world = Node3D.new()
 	viewport.add_child(_world)
 	Rooms.prepare()
 	_env = WorldEnvironment.new()
 	_world.add_child(_env)
 	_weapon_pivot = Node3D.new()
-	_weapon_pivot.position = Vector3(0, 1.36, 0)
+	_weapon_pivot.position = Vector3(0, GUN_Y, 0)
 	_range_gun = Node3D.new()
 	_range_gun.position = GUN_AT
 	_into = Node3D.new()
@@ -105,7 +114,7 @@ func _build_room(id: String) -> void:
 	var made: Dictionary
 	match id:
 		"weapons":
-			made = Rooms.open(ROOMS[id])
+			made = _build_showroom()
 			made["root"].add_child(_weapon_pivot)
 		"training":
 			made = Rooms.open(ROOMS[id])
@@ -135,8 +144,10 @@ func _spot_transform(id: String) -> Transform3D:
 	return Transform3D(Basis.looking_at(at - from), from)
 
 
-func set_shadows(value: bool) -> void:
-	_key.shadow_enabled = value
+func set_quality(preset: String) -> void:
+	_key.shadow_enabled = preset in ["seimbang", "tinggi"]
+	viewport.msaa_3d = Viewport.MSAA_4X if preset == "tinggi" else Viewport.MSAA_DISABLED
+	(material as ShaderMaterial).set_shader_parameter("smooth_edges", 0.0 if preset == "hemat" else 1.0)
 
 
 # --- Adegan -----------------------------------------------------------------
@@ -327,6 +338,61 @@ func _platform(at: Vector3, radius: float) -> void:
 	_into.add_child(mi)
 
 
+## Ruang pamer senjata: dinding dan lantai bercahaya dengan warna keluarga senjata.
+func _build_showroom() -> Dictionary:
+	var root := Node3D.new()
+	var env: Environment = Rooms._light(root, Color("8fa0bd"), Color("aab6cc"), Color("4a4038"), Color("fff3e2"), Color("8fb4ff"))
+	for i in 2:
+		var quad := QuadMesh.new()
+		quad.size = Vector2(16, 9) if i == 0 else Vector2(16, 12)
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/showroom.gdshader")
+		m.set_shader_parameter("part", i)
+		quad.material = m
+		_show_mats.append(m)
+		var plane := MeshInstance3D.new()
+		plane.mesh = quad
+		plane.position = Vector3(0, 1.6, -3.2) if i == 0 else Vector3(0, 0, 0)
+		plane.rotation.x = 0.0 if i == 0 else -PI / 2
+		root.add_child(plane)
+	var speck := QuadMesh.new()
+	speck.size = Vector2(0.014, 0.014)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	speck.material = glow
+	_show_mats.append(glow)
+	_dust = CPUParticles3D.new()
+	_dust.mesh = speck
+	_dust.amount = 40
+	_dust.lifetime = 5.0
+	_dust.preprocess = 5.0
+	_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_dust.emission_box_extents = Vector3(2.4, 0.2, 1.2)
+	_dust.direction = Vector3.UP
+	_dust.spread = 12.0
+	_dust.gravity = Vector3.ZERO
+	_dust.initial_velocity_min = 0.15
+	_dust.initial_velocity_max = 0.45
+	_dust.position = Vector3(0, 0.2, -0.4)
+	_dust.emitting = not reduce_motion
+	root.add_child(_dust)
+	_tint_showroom()
+	return {"root": root, "env": env}
+
+
+func _tint_showroom() -> void:
+	var color: Color = UI.FAMILY[Cfg.family(_weapon_id)] if _weapon_id != "" else AMBER
+	var linear := color.srgb_to_linear()
+	for m in _show_mats:
+		if m is ShaderMaterial:
+			m.set_shader_parameter("accent", Vector3(linear.r, linear.g, linear.b))
+		else:
+			m.albedo_color = color
+	if _dust != null:
+		_dust.emitting = not reduce_motion
+
+
 ## Panah air dan percikan untuk halaman Latihan.
 func _build_shot(root: Node3D) -> void:
 	var strip := QuadMesh.new()
@@ -370,9 +436,11 @@ func show_weapon(id: String) -> void:
 		_weapon_pivot.remove_child(child)
 		child.queue_free()
 	var model := Models3D.weapon(id)
-	model.scale = Vector3.ONE * {"pistol": 2.4, "knife": 1.35 if id == "arcane_knife" else 1.9, "shotgun": 1.25, "rifle": 1.2, "minigun": 1.2}[Cfg.kind(id)]
+	model.scale = Vector3.ONE * {"pistol": 3.0, "knife": 1.7 if id == "arcane_knife" else 2.4, "shotgun": 1.7, "rifle": 1.6, "minigun": 1.6}[Cfg.kind(id)]
 	_weapon_pivot.add_child(model)
-	_weapon_yaw = PI / 2 - 0.3
+	_weapon_yaw = PI / 2 - 0.22
+	_weapon_pop = 0.0 if reduce_motion else 1.0
+	_tint_showroom()
 
 
 ## Halaman Latihan: senjata di tangan dan jarak sasaran.
@@ -562,9 +630,12 @@ func _process(delta: float) -> void:
 	camera.h_offset = _slide
 	if not reduce_motion:
 		_time += delta
-		_weapon_yaw += delta * 0.5
-	_weapon_pivot.rotation.y = _weapon_yaw
-	_weapon_pivot.position.y = 1.36 + sin(_time * 1.4) * 0.025
+	# Senjata berayun pelan di sisi terbaiknya; diseret untuk melihat sisi lain.
+	_weapon_pop = move_toward(_weapon_pop, 0.0, delta * 3.2)
+	var pop := _weapon_pop * _weapon_pop
+	_weapon_pivot.rotation.y = _weapon_yaw + sin(_time * 0.6) * 0.16 - pop * 1.1
+	_weapon_pivot.scale = Vector3.ONE * (1.0 - pop * 0.3)
+	_weapon_pivot.position.y = GUN_Y + sin(_time * 1.4) * 0.02
 	for cup in _trophies:
 		cup.rotation.y = _time * 0.6
 	if _shown == "training":

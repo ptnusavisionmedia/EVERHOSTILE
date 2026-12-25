@@ -69,16 +69,23 @@ void vertex() {
 	fire = COLOR.a < 0.5 ? 1.0 : 0.0;
 	vec3 base = pow(COLOR.rgb, vec3(2.2));
 	float pulse = 0.8 + 0.25 * sin(TIME * 5.0 + p.x * 2.0 + p.z);
-	skin = mix(mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, 0.86) * mix(0.55, 1.0, smoothstep(0.0, 0.8, p.y)),
+	skin = mix(mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, 0.80) * mix(0.42, 0.85, smoothstep(0.0, 1.0, p.y)),
 		base * 2.6 * pulse * (1.0 - state.y), fire);
 }
 
 void fragment() {
 	vec2 uv = face.y > max(face.x, face.z) ? at.xz : (face.x > face.z ? at.zy : at.xy);
 	vec3 d = texture(detail_map, uv * 1.6).rgb;
-	vec3 col = mix(skin * (0.95 + 1.1 * d.r) * (1.0 - 0.45 * d.b), vec3(0.012), state.y);
-	float edge = 1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
-	col = mix(col * light, skin, fire) + edge_lit * edge * edge;
+	float pore = texture(detail_map, uv * 5.5).r;
+	// Kulit kasar: noda besar, pori halus, dan retakan gelap.
+	vec3 col = mix(skin * (0.35 + 1.25 * d.r + 0.9 * pore) * (1.0 - 0.7 * d.b), vec3(0.012), state.y);
+	float facing = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
+	float edge = 1.0 - facing;
+	// Lekuk badan digelapkan dan bagian yang menghadap kamera diberi kilau lembap.
+	vec3 lit = light * mix(0.55, 1.0, smoothstep(0.0, 0.75, facing));
+	col = mix(col * lit + light * pow(facing, 14.0) * (0.25 + pore) * 0.045 * (1.0 - state.y), skin, fire) + edge_lit * edge * edge;
+	// Terang berlebih diredam supaya warnanya tidak rata seperti plastik.
+	col = mix(col / (1.0 + 0.55 * max(col.r, max(col.g, col.b))), col, fire);
 	col += ember * d.b * (0.10 + state.y * (1.0 - state.y) * 9.0);
 	ALBEDO = col + vec3(1.0, 0.75, 0.6) * state.x * 1.1;
 }

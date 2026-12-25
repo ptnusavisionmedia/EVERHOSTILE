@@ -128,6 +128,36 @@ func _run() -> void:
 	check(aim.choose(p, "pistol") == ids[0], "sasaran tidak berpindah bila selisihnya kecil")
 	await stage([Vector3(0, 0, 21)])
 	check(aim.choose(p, "shotgun") == 0, "di luar jangkauan shotgun diabaikan")
+	# Jauh di luar layar, dan di balik bangunan.
+	await stage([Vector3(0, 0, 21), Vector3(0, 0, 5)])
+	check(aim.choose(p, "pistol") == ids[1], "yang dekat tetap didahulukan dari yang jauh")
+	var spot := Vector3.ZERO
+	var hidden := Vector3.ZERO
+	for ix in range(-80, 80, 4):
+		for iz in range(-68, 68, 4):
+			var cell := Vector2i(ix, iz)
+			if game.arena.astar.is_point_solid(cell):
+				continue
+			var at: Vector2 = game.arena.astar.get_point_position(cell)
+			var there: Vector3 = Vector3(at.x, 0, at.y) + game.arena.global_position
+			var far: float = there.distance_to(p.global_position)
+			if far < 25.0 or far > 40.0 or game.homing.in_gate(there) or game.spectator_cam.is_position_in_frustum(there):
+				continue
+			if game.homing.open(p.global_position + Vector3(0, 1.1, 0), there + Vector3(0, 1.1, 0)):
+				spot = there
+			else:
+				hidden = there
+	for pair in [["di luar layar", spot], ["di balik bangunan", hidden]]:
+		check(pair[1] != Vector3.ZERO, "ada titik %s" % pair[0])
+		await stage([pair[1] - p.global_position])
+		check(aim.choose(p, "pistol") == ids[0], "iblis %.0f m %s dipilih" % [pair[1].distance_to(p.global_position), pair[0]])
+		game.auto_fire = true
+		await wait(0.8)
+		game.auto_fire = false
+		check(hp(0) < 9999999, "dan kena: %d damage" % (9999999 - hp(0)))
+	var gate = game.arena.gates.filter(func(g): return g.active)[0]
+	await stage([gate.to_global(Vector3(0, 0, -3)) - p.global_position])
+	check(aim.choose(p, "pistol") == 0, "iblis di dalam gerbang belum dibidik")
 	var wall := StaticBody3D.new()
 	wall.collision_layer = Build.WORLD
 	var cs := CollisionShape3D.new()
