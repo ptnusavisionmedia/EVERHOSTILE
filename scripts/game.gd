@@ -891,7 +891,7 @@ func _warm_up() -> void:
 	for id in players:
 		for weapon in view["players"].get(id, {}).get("arsenal", {}).values():
 			Models3D.arms_mesh(weapon, players[id].suit_color())
-			Models3D.weapon_mesh(weapon)
+			Models3D.weapon_arena_mesh(weapon)
 	var at := ARENA_ORIGIN + Vector3(0, 0, 10)
 	fx.warm_up(at)
 	skills.warm = 20

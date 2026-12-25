@@ -37,7 +37,24 @@ func primary() -> Button:
 	return game.hud.lobby.primary
 
 
+## Model dari Blender: lengkap, satu bahan, dan tetap dalam batas segitiga.
+func _weapon_models() -> void:
+	for family in ["classic", "sea", "arcane"]:
+		for slot in ["pistol", "shotgun", "rifle", "minigun", "knife"]:
+			var id := Cfg.weapon_id(family, slot)
+			var full := Models3D.weapon_mesh(id)
+			var arena := Models3D.weapon_arena_mesh(id)
+			var many := full.surface_get_array_index_len(0) / 3
+			var few := arena.surface_get_array_index_len(0) / 3
+			check(full.get_surface_count() == 1 and arena.get_surface_count() == 1, "model %s satu bahan" % id)
+			check(many <= 36000 and few <= 2000, "model %s ringan (%d dan %d segitiga)" % [id, many, few])
+			var a := full.get_aabb()
+			var b := arena.get_aabb()
+			check(a.position.distance_to(b.position) < 0.07 and a.end.distance_to(b.end) < 0.07, "model arena %s seukuran model lobby" % id)
+
+
 func _run() -> void:
+	_weapon_models()
 	for suffix in ["", ".bak", ".tmp"]:
 		DirAccess.remove_absolute("user://lobby_profile.json" + suffix)
 	game = load("res://scenes/Main.tscn").instantiate()

@@ -136,6 +136,16 @@ Setelah mengubah `scripts/ui/rooms.gd` (lorong latihan, aula rekor):
 godot --headless --path . -s tools/bake_rooms.gd
 ```
 
+Setelan model senjata ada di `tools/blender/` (butuh Blender 4.5). Ganti `D:/keluaran` dengan folder kosong mana saja:
+
+```powershell
+blender -b --factory-startup -P tools/blender/build_weapons.py -- D:/keluaran
+```
+
+```powershell
+godot --headless --path . -s tools/import_weapons.gd -- D:/keluaran
+```
+
 Terakhir, impor ulang:
 
 ```powershell
@@ -156,7 +166,7 @@ godot --headless --path . --import
 | `scripts/ui/` | HUD, menu lobby, halaman dan model 3D, latihan, kontrol sentuh, toko, hasil |
 | `scenes/` | scene (geometri dibangun lewat script) |
 | `shaders/`, `assets/` | shader, tekstur, dan cahaya arena yang sudah dihitung |
-| `tools/` | pembuat tekstur, cahaya, ruang lobby, suara, dan panel UI |
+| `tools/` | pembuat tekstur, cahaya, ruang lobby, suara, panel UI, dan model senjata (Blender) |
 | `scripts/txt.gd` | semua teks, Indonesia dan Inggris (ganti lewat tombol ID/EN di lobby) |
 | `tests/` | tes logika, alur penuh, beban, LAN, screenshot |
 

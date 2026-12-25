@@ -41,17 +41,22 @@ static func weapon(id: String) -> Node3D:
 	return out
 
 
+## Model rinci untuk lobby. Dibuat di Blender lewat tools/blender/build_weapons.py.
 static func weapon_mesh(id: String) -> ArrayMesh:
-	if _baked.has(id):
-		return _baked[id]
-	match Cfg.family(id):
-		"classic":
-			_baked[id] = ClassicWeapons.build(Cfg.kind(id))
-		"arcane":
-			_baked[id] = ArcaneWeapons.build(Cfg.kind(id))
-		_:
-			_baked[id] = SeaWeapons.build(id)
-	return _baked[id]
+	return _load_weapon(id, SeaWeapons.lobby_material())
+
+
+## Model ringan untuk arena, bentuk dan warnanya sama.
+static func weapon_arena_mesh(id: String) -> ArrayMesh:
+	return _load_weapon(id + "_arena", SeaWeapons.arena_material())
+
+
+static func _load_weapon(file: String, material: Material) -> ArrayMesh:
+	if not _baked.has(file):
+		var mesh: ArrayMesh = load("res://assets/weapons/%s.res" % file)
+		mesh.surface_set_material(0, material)
+		_baked[file] = mesh
+	return _baked[file]
 
 
 ## Prajurit dengan rompi, helm dan senjata; tangan mengikuti titik genggam senjata.
@@ -274,7 +279,7 @@ static func muzzle_local(weapon_id: String) -> Vector3:
 		return _muzzles[weapon_id]
 	var out := Vector3(0.1, 1.2, -0.7)
 	if Cfg.kind(weapon_id) != "knife":
-		var box := weapon_mesh(weapon_id).get_aabb()
+		var box := weapon_arena_mesh(weapon_id).get_aabb()
 		var height: float = {"pistol": 0.062, "shotgun": 0.03, "rifle": 0.02}.get(Cfg.kind(weapon_id), 0.0)
 		out = _aim_pose(weapon_id) * Vector3(0, height, box.position.z)
 	_muzzles[weapon_id] = out

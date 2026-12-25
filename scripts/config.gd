@@ -49,10 +49,10 @@ const WEAPONS := {
 const FAMILIES := ["classic", "sea", "arcane"]
 
 const ENEMIES := {
-	"walker": {"hp": 60, "speed": 4.6, "damage": 15, "windup": 0.3, "cooldown": 1.3, "cash": 6, "radius": 0.35},
-	"runner": {"hp": 40, "speed": 8.0, "damage": 10, "windup": 0.22, "cooldown": 1.0, "cash": 8, "radius": 0.32},
-	"armored": {"hp": 130, "speed": 4.0, "damage": 25, "windup": 0.45, "cooldown": 1.7, "cash": 12, "radius": 0.4},
-	"crusher": {"hp": 800, "speed": 4.2, "damage": 40, "windup": 1.2, "cooldown": 3.2, "cash": 100, "radius": 0.55},
+	"walker": {"hp": 30, "speed": 3.2, "damage": 15, "windup": 0.3, "cooldown": 1.3, "cash": 6, "radius": 0.35},
+	"runner": {"hp": 24, "speed": 5.4, "damage": 10, "windup": 0.22, "cooldown": 1.0, "cash": 8, "radius": 0.32},
+	"armored": {"hp": 80, "speed": 2.8, "damage": 25, "windup": 0.45, "cooldown": 1.7, "cash": 12, "radius": 0.4},
+	"crusher": {"hp": 480, "speed": 3.0, "damage": 40, "windup": 1.2, "cooldown": 3.2, "cash": 100, "radius": 0.55},
 }
 
 const ATTACK_RANGE := 1.2
@@ -155,11 +155,11 @@ static func spawn_batch(w: int) -> int:
 	return mini(3 + (w - 1) / 2, 8)
 
 
-## Kecepatan jalan naik 5,5% tiap wave sampai batasnya. Pemain berjalan 4,2 dan berlari 6: Imp bisa ditinggal
-## lari di wave awal, sesudahnya harus ditembak.
+## Kecepatan jalan naik 3% tiap wave sampai batasnya. Pemain berjalan 4,2 dan berlari 6: Imp kalah cepat dari
+## pemain yang berjalan sampai wave 11 dan selalu bisa ditinggal lari; Anjing Neraka hanya di wave awal.
 static func enemy_speed(type: String, w: int) -> float:
-	var top: float = {"walker": 7.5, "runner": 11.5, "armored": 6.5, "crusher": 6.5}[type]
-	return minf(top, ENEMIES[type]["speed"] * (1.0 + 0.055 * (w - 1)))
+	var top: float = {"walker": 5.0, "runner": 7.5, "armored": 4.4, "crusher": 4.6}[type]
+	return minf(top, ENEMIES[type]["speed"] * (1.0 + 0.03 * (w - 1)))
 
 
 ## Ancang-ancang serangan 3% lebih singkat tiap wave, paling cepat separuhnya.
@@ -169,7 +169,7 @@ static func enemy_windup(type: String, w: int) -> float:
 
 static func enemy_hp(type: String, w: int, p: int) -> int:
 	if type == "crusher":
-		return int(round(800.0 * (1.0 + 0.6 * (p - 1)) * w / 10.0))
+		return int(round(ENEMIES[type]["hp"] * (1.0 + 0.6 * (p - 1)) * w / 10.0))
 	return int(round(ENEMIES[type]["hp"] * (1.0 + 0.025 * (w - 1))))
 
 

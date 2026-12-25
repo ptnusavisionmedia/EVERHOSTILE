@@ -35,5 +35,10 @@ void fragment() {
 	ALBEDO = col * (1.0 - glow * 0.92);
 	METALLIC = metal * 0.85;
 	ROUGHNESS = clamp(UV.x + (fine - 0.5) * 0.25, 0.08, 1.0);
-	EMISSION = relic_glow(COLOR.rgb, kind, facing, flow) * glow;
+	vec3 mirror = reflect(-VIEW, NORMAL);
+	float rim = pow(1.0 - facing, 5.0);
+	vec3 shine = mix(vec3(0.045), col, metal) + (1.0 - ROUGHNESS) * rim * 0.5;
+	float sharp = 1.0 - ROUGHNESS * 0.72;
+	EMISSION = relic_glow(COLOR.rgb, kind, facing, flow) * glow
+		+ (shine * studio(mirror, ROUGHNESS) * sharp * mix(0.9, 1.7, metal) + col * (0.10 + 0.10 * NORMAL.y)) * (1.0 - glow);
 }

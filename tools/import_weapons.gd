@@ -1,0 +1,29 @@
+extends SceneTree
+## Ubah hasil Blender menjadi mesh Godot di assets/weapons.
+## godot --headless --path . -s tools/import_weapons.gd -- <folder keluaran Blender>
+
+
+func _init() -> void:
+	var from: String = OS.get_cmdline_user_args()[0]
+	DirAccess.make_dir_recursive_absolute("res://assets/weapons")
+	for file in DirAccess.get_files_at(from):
+		if not file.ends_with(".bin"):
+			continue
+		var f := FileAccess.open(from.path_join(file), FileAccess.READ)
+		var count := f.get_32()
+		var size := f.get_32()
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = f.get_buffer(count * 12).to_vector3_array()
+		arrays[Mesh.ARRAY_NORMAL] = f.get_buffer(count * 12).to_vector3_array()
+		arrays[Mesh.ARRAY_COLOR] = f.get_buffer(count * 16).to_color_array()
+		arrays[Mesh.ARRAY_TEX_UV] = f.get_buffer(count * 8).to_vector2_array()
+		arrays[Mesh.ARRAY_INDEX] = f.get_buffer(size * 4).to_int32_array()
+		var st := SurfaceTool.new()
+		st.create_from_arrays(arrays)
+		st.optimize_indices_for_cache()
+		var mesh := st.commit()
+		var path := "res://assets/weapons/%s.res" % file.get_basename()
+		ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
+		print("%s: %d segitiga, %d KB" % [path.get_file(), size / 3, FileAccess.get_file_as_bytes(path).size() / 1024])
+	quit()

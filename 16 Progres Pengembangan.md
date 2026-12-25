@@ -480,15 +480,15 @@ Semua layar memakai satu sistem desain di `scripts/ui/ui_kit.gd`: warna, huruf, 
 
 | Jenis | Wujud | HP dasar | Kecepatan | Damage / jeda serang | Koin |
 |---|---|---:|---:|---|---:|
-| Imp | iblis merah kecil bertanduk, bersayap, berekor | 60 | 4,6 (maks 7,5) | 15 / 1,3 dtk | 6 |
-| Anjing Neraka | berkaki empat, surai dan retakan bara; mendongak lalu menerkam | 40 | 8,0 (maks 11,5) | 10 / 1 dtk | 8 |
-| Ksatria Neraka | berzirah, helm bermata bara, pedang besar, jubah robek (dada tahan 35%) | 130 | 4,0 (maks 6,5) | 25 / 1,7 dtk | 12 |
-| Raja Iblis | raksasa ungu bertanduk mahkota, sayap lebar, inti api di dada | 800 × wave ÷ 10 | 4,2 (maks 6,5) | 40 / 3,2 dtk, area 3 m | 100 |
+| Imp | iblis merah kecil bertanduk, bersayap, berekor | 30 | 3,2 (maks 5,0) | 15 / 1,3 dtk | 6 |
+| Anjing Neraka | berkaki empat, surai dan retakan bara; mendongak lalu menerkam | 24 | 5,4 (maks 7,5) | 10 / 1 dtk | 8 |
+| Ksatria Neraka | berzirah, helm bermata bara, pedang besar, jubah robek (dada tahan 35%) | 80 | 2,8 (maks 4,4) | 25 / 1,7 dtk | 12 |
+| Raja Iblis | raksasa ungu bertanduk mahkota, sayap lebar, inti api di dada | 480 × wave ÷ 10 | 3,0 (maks 4,6) | 40 / 3,2 dtk, area 3 m | 100 |
 
 - Jumlah iblis biasa per wave: (30 + 15 × (wave − 1) + (wave − 1)² ÷ 2) × (1 + 0,5 × (pemain − 1)); pembagian dibulatkan ke bawah, hasil akhir ke atas
 - Hidup bersamaan: 30 + 4 × (pemain − 1) + 5 × (wave − 1), paling banyak 64
 - Keluar sekaligus: 3 di wave 1–2, tambah 1 tiap 2 wave, paling banyak 8 (mulai wave 11)
-- Kecepatan naik 5,5% per wave sampai batasnya; ancang-ancang serangan 3% lebih singkat per wave, paling cepat separuh
+- Kecepatan naik 3% per wave sampai batasnya; ancang-ancang serangan 3% lebih singkat per wave, paling cepat separuh
 - Anjing Neraka mulai wave 2, Ksatria mulai wave 6, Raja Iblis tiap kelipatan 10
 - HP naik 2,5% per wave (Raja Iblis mengikuti nomor wave, dan bertambah 60% per pemain tambahan)
 - Bonus selesai wave: 150 + 10 × wave, paling banyak 400 koin
@@ -1006,6 +1006,8 @@ Kekuatannya diatur di `scripts/config.gd`: `SEEK_EDGE` (0,45), `SEEK_SLOPE` (0,1
 - [ ] Tingkat kesulitan setelah auto aim
 
 ### Iblis lebih banyak dan lebih cepat (25 Des 2026)
+> Kecepatan di bagian ini sudah diganti. Yang berlaku: [[#Iblis lebih pelan dan HP lebih kecil (25 Des 2026)]].
+
 ![[36_iblis_ramai.png]]
 
 **Permintaan:** tambah jumlah dan kecepatan iblis karena game masih terlalu gampang setelah auto aim. Angka di bagian ini menggantikan angka di bagian 23 Desember.
@@ -1151,6 +1153,53 @@ Angka 4.8 dari satu kali jalan.
 - [ ] Tingkat kesulitan wave 1–9 terasa pas; bila terlalu mudah, naikkan jumlah atau HP iblis
 - [ ] Dicoba di HP
 
+### Iblis lebih pelan dan HP lebih kecil (25 Des 2026)
+**Permintaan:** kecepatan musuh dipelankan dan HP-nya dikecilkan.
+
+| | HP dasar | Kecepatan wave 1 (m/dtk) | Kecepatan paling tinggi |
+|---|---|---|---|
+| Imp | 60 → 30 | 4,6 → 3,2 | 7,5 → 5,0 |
+| Anjing Neraka | 40 → 24 | 8,0 → 5,4 | 11,5 → 7,5 |
+| Ksatria Neraka | 130 → 80 | 4,0 → 2,8 | 6,5 → 4,4 |
+| Raja Iblis (wave 10, solo) | 800 → 480 | 4,2 → 3,0 | 6,5 → 4,6 |
+
+- Kecepatan naik 3% per wave, sebelumnya 5,5%
+- Pemain berjalan 4,2 dan berlari 6: Imp kalah cepat dari pemain yang berjalan sampai wave 11, dan selalu bisa ditinggal lari
+- Jumlah iblis, damage, koin, dan ancang-ancang serangan tidak berubah
+- Diatur di `ENEMIES` dan `enemy_speed` di `scripts/config.gd`
+
+**Hasil ukur** (satu percobaan tiap wave; pemain diam, Duri Karang, auto aim): wave 1, 5, dan 10 tanpa kehilangan HP; wave 15 lolos dengan sisa 20 HP; wave 20 dan 25 kalah. Sebelumnya sudah kalah di wave 10.
+
+### Semua model senjata dibuat ulang di Blender (25 Des 2026)
+
+Atas permintaan, 15 senjata dibuat ulang dari nol lewat skrip Blender 4.5 LTS.
+
+- [x] **Klasik lebih realistis**: slide berventilasi, rel bergerigi, pelindung laras berlubang, tulisan timbul, gagang bertekstur, sabuk peluru, tepi logam yang aus.
+- [x] **Laut dan Arkana lebih fantasi**: naga dan leviathan bersisik dengan mulut menganga, kraken dengan tentakel berpengisap, sayap, tengkorak, kristal, dan aksara menyala.
+- [x] **Dua versi per senjata**: rinci untuk lobby (12–35 ribu segitiga) dan ringan untuk arena (750–1.800 segitiga). Satu senjata tetap satu bahan.
+- [x] Bayangan celah dipanggang ke warna titik. Bahan lobby mendapat pantulan lampu studio.
+- [x] Pola kotak-kotak pada logam dan mutiara hilang: `assets/tex/detail.png` tidak lagi memakai kompresi blok.
+- [x] Titik genggam dan tinggi laras tetap, jadi pose tangan dan arah tembak tidak berubah. Damage dan laju tembak juga tidak berubah.
+
+Berkas model di `assets/weapons` berukuran 6,5 MB. Perakit lama (`classic_weapons.gd`, `arcane_weapons.gd`, dan isi senjata di `sea_weapons.gd`) dihapus.
+
+| Ukuran, layar penuh, sekitar 60 iblis | Sebelum | Sesudah |
+|---|---|---|
+| FPS dengan pistol | 52 | 49 dan 50 |
+| FPS dengan minigun | 46 | 47 dan 47 |
+| FPS halaman Senjata | tidak diukur | 68–70 |
+
+Cara membuat ulang model (Blender 4.5, lalu Godot):
+
+```
+blender -b --factory-startup -P tools/blender/build_weapons.py -- <folder keluaran> [id ...]
+godot --headless --path . -s tools/import_weapons.gd -- <folder keluaran>
+```
+
+Batasan: siluet senjata di HUD masih gambar lama. Belum dicoba di HP.
+
+Gambar: `docs/screenshots/40_model_senjata_blender.png`, `41_gudang_model_baru.png`.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1232,10 +1281,10 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `tools/bake_rooms.gd` | menyimpan ruang lobby sebagai scene jadi |
 | `shaders/room.gdshader`, `sea_window`, `pool`, `range_bolt` | bahan ruang, laut di jendela, kolam, panah air latihan |
 | `scripts/ui/models3d.gd`, `model_kit.gd` | model operator dan alat pembentuk mesh |
-| `scripts/ui/sea_weapons.gd`, `shaders/relic*` | model dan bahan senjata laut |
+| `scripts/ui/sea_weapons.gd`, `shaders/relic*` | bahan senjata dan alat rakit model skill |
 | `scripts/skills.gd`, `scripts/ui/skill_models.gd` | skill senjata tahap 4 dan modelnya |
 | `shaders/tentacle.gdshader`, `maelstrom.gdshader` | tentakel dan pusaran air |
-| `scripts/ui/classic_weapons.gd`, `arcane_weapons.gd` | model senjata klasik dan arkana |
+| `assets/weapons/`, `tools/blender/`, `tools/import_weapons.gd` | model 15 senjata, skrip pembuatnya, dan pengubahnya ke mesh Godot |
 | `shaders/water_bolt.gdshader`, `arc_bolt.gdshader` | peluru bercahaya dan kilat |
 | `scripts/ui/training_panel.gd` | latihan |
 | `tests/` | tes aturan, alur, lobby, LAN, beban, screenshot |
@@ -1291,6 +1340,8 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, 15 model senjata dibuat ulang di Blender: Klasik lebih realistis, Laut dan Arkana lebih fantasi, masing-masing dengan versi ringan untuk arena. FPS tempur hampir sama. Belum dicoba di HP
+- **25 Des 2026** — Atas permintaan, iblis dipelankan sekitar 30% dan HP-nya dikecilkan 40–50%
 - **25 Des 2026** — Atas permintaan, peluru kini berbelok mengejar iblis dan auto aim menembak sampai 75 m, juga ke iblis di luar layar dan di balik bangunan lewat jalur memutar. `PROTOCOL` naik ke 9. Wave awal jadi lebih mudah
 - **25 Des 2026** — Atas permintaan, halaman Senjata dirombak menjadi gudang satu layar penuh bergaya Free Fire, dan grafik dipertajam. FPS tempur preset Seimbang turun dari 62 ke sekitar 50 di PC uji; preset Lancar tersedia bila ingin lebih mulus. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, proyek dipindah dari Godot 4.7.2 ke 4.8. Kode game tidak berubah dan semua tes yang diulang lulus. Build Windows belum dibuat ulang di 4.8

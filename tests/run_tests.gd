@@ -88,8 +88,8 @@ func test_waves() -> void:
 	eq(Cfg.alive_cap(10, 4), 64, "cap W10 P4")
 	eq(Cfg.alive_cap(20, 4), 64, "cap W20 P4")
 	eq(Cfg.alive_cap(30, 8), 64, "cap W30 P8")
-	eq(Cfg.enemy_hp("crusher", 10, 4), 2240, "HP boss W10 P4")
-	eq(Cfg.enemy_hp("armored", 10, 1), 159, "HP armored W10")
+	eq(Cfg.enemy_hp("crusher", 10, 4), 1344, "HP boss W10 P4")
+	eq(Cfg.enemy_hp("armored", 10, 1), 98, "HP armored W10")
 	eq(Cfg.wave_regular(1, 3), 60, "3 peserta W1")
 	eq(Cfg.wave_regular(1, 2), 45, "2 peserta W1")
 	for w in range(1, 40):
@@ -100,7 +100,7 @@ func test_waves() -> void:
 		for w in range(1, 40):
 			if Cfg.enemy_speed(type, w + 1) < Cfg.enemy_speed(type, w) or Cfg.enemy_windup(type, w + 1) > Cfg.enemy_windup(type, w):
 				check(false, "%s wave %d tidak boleh melambat" % [type, w + 1])
-	eq([Cfg.enemy_speed("walker", 1), Cfg.enemy_speed("walker", 40), Cfg.enemy_speed("runner", 40)], [4.6, 7.5, 11.5], "kecepatan awal dan batas")
+	eq([Cfg.enemy_speed("walker", 1), Cfg.enemy_speed("walker", 40), Cfg.enemy_speed("runner", 40)], [3.2, 5.0, 7.5], "kecepatan awal dan batas")
 	eq([Cfg.enemy_windup("walker", 1), Cfg.enemy_windup("walker", 60)], [0.3, 0.15], "ancang-ancang awal dan batas")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
@@ -291,10 +291,10 @@ func test_assist_down_revive() -> void:
 	var sim := begin(3)
 	spawn_all(sim)
 	var eid: int = sim.enemies.keys()[0]
-	sim.damage_enemy(eid, 1, 20)
-	sim.damage_enemy(eid, 2, 20)
+	sim.damage_enemy(eid, 1, 10)
+	sim.damage_enemy(eid, 2, 10)
 	var out := sim.damage_enemy(eid, 3, 34)
-	eq(out["applied"], 20, "kontribusi dibatasi")
+	eq(out["applied"], 10, "kontribusi dibatasi")
 	eq([sim.players[1]["cash"], sim.players[2]["cash"], sim.players[3]["cash"]], [2, 2, 6], "assist")
 	sim.damage_player(2, 200)
 	eq(sim.players[2]["life"], "down", "down")
@@ -322,7 +322,7 @@ func test_defeat_and_queue() -> void:
 	spawn_all(sim)
 	eq(sim.remaining(), 30, "sisa utuh")
 	var eid: int = sim.enemies.keys()[0]
-	sim.damage_enemy(eid, 1, 40)
+	sim.damage_enemy(eid, 1, 10)
 	eid = sim.enemies.keys()[0]
 	sim.requeue_enemy(eid)
 	eq(sim.remaining(), 30, "antre ulang")
