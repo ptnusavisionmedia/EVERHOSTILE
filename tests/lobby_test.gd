@@ -83,7 +83,36 @@ func _weapon_models() -> void:
 			var a := full.get_aabb()
 			var b := arena.get_aabb()
 			check(a.position.distance_to(b.position) < 0.1 and a.end.distance_to(b.end) < 0.1, "model arena %s seukuran model lobby" % id)
+			for mesh in [full, arena]:
+				_weapon_motion(id, family != "classic", mesh)
 			check(preload("res://scripts/ui/ui_kit.gd").gun_art(id).get_reference_count() > 1, "siluet %s ada dan tetap dipegang" % id)
+
+
+## Senjata fantasy bergerak, gagang yang digenggam tetap diam; senjata klasik tidak bergerak.
+func _weapon_motion(id: String, alive: bool, mesh: ArrayMesh) -> void:
+	var moving := mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_CUSTOM0 != 0
+	check(moving == alive, "gerak senjata %s sesuai keluarganya" % id)
+	if not moving:
+		return
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var sway: PackedByteArray = arrays[Mesh.ARRAY_CUSTOM0]
+	var axle: PackedByteArray = arrays[Mesh.ARRAY_CUSTOM2]
+	check(sway.size() == points.size() * 8 and axle.size() == points.size() * 4, "data gerak %s lengkap" % id)
+	var grip: Vector3 = Models3D.GRIPS[Cfg.kind(id)][0]
+	var busy := 0
+	var widest := 0.0
+	var held := 0.0
+	for i in points.size():
+		var way := Vector3(sway.decode_half(i * 8), sway.decode_half(i * 8 + 2), sway.decode_half(i * 8 + 4)).length()
+		if way > 0.002 or axle.decode_u32(i * 4) & 0xffffff != 0:
+			busy += 1
+		widest = maxf(widest, way)
+		if points[i].distance_to(grip) < 0.035:
+			held = maxf(held, way)
+	check(busy > points.size() / 4, "%s: %d dari %d titik bergerak" % [id, busy, points.size()])
+	check(widest < 0.08, "%s: goyangan paling lebar %.3f m" % [id, widest])
+	check(held < 0.012, "%s: gagang tetap diam (%.3f m)" % [id, held])
 
 
 func _run() -> void:

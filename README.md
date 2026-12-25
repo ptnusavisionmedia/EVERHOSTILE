@@ -148,6 +148,8 @@ blender -b --factory-startup -P tools/blender/build_weapons.py -- D:/keluaran
 godot --headless --path . -s tools/import_weapons.gd -- D:/keluaran
 ```
 
+Gerak senjata fantasy ditandai lewat `tools/blender/alive.py` dan dijalankan `shaders/relic_motion.gdshaderinc`.
+
 Terakhir, impor ulang:
 
 ```powershell

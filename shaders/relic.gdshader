@@ -1,6 +1,7 @@
 shader_type spatial;
 // Senjata laut di lobby: memakai lampu dan pantulan langit.
 #include "relic.gdshaderinc"
+#include "relic_motion.gdshaderinc"
 
 uniform sampler2D detail_map : filter_linear_mipmap, repeat_enable;
 
@@ -8,8 +9,10 @@ varying vec3 at;
 varying vec3 face;
 
 void vertex() {
+	// Tekstur memakai letak diam supaya tidak meluncur di permukaan.
 	at = VERTEX;
 	face = abs(NORMAL);
+	relic_move(VERTEX, NORMAL, CUSTOM0, CUSTOM1, CUSTOM2);
 	COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
 }
 

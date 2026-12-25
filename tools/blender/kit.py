@@ -13,6 +13,8 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
+import alive
+
 PLAIN, METAL, PEARL, CLEAN, TINTED = 0.0, 0.5, 1.0, -0.5, -1.0
 LOW = False          # True saat membuat versi arena
 PARTS = []
@@ -37,6 +39,7 @@ def reset(low):
     LOW = low
     PARTS.clear()
     MATS.clear()
+    alive.reset()
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
@@ -532,7 +535,7 @@ def export(path, budget):
             elif ob.get("flat") is not True:
                 ob.data.shade_smooth()
                 ob.data.set_sharp_from_angle(angle=math.radians(50))
-    pos, nrm, col, info = [], [], [], []
+    pos, nrm, col, info, act = [], [], [], [], []
     for ob in PARTS:
         me = ob.data
         me.calc_loop_triangles()
@@ -561,11 +564,15 @@ def export(path, budget):
                 shade = np.array([np.clip(m.paint(Vector(a), Vector(b), m.rgb), 0, 1) for a, b in zip(p[pick], q[pick])])
                 c[np.ix_(pick, range(shade.shape[1]))] = shade
         pos.append(p); nrm.append(q); col.append(c); info.append(u)
-    pos, nrm, col, info = map(np.concatenate, (pos, nrm, col, info))
+        act.append(np.concatenate(alive.solve(ob, p), axis=1))
+    pos, nrm, col, info, act = map(np.concatenate, (pos, nrm, col, info, act))
     size = np.linalg.norm(np.cross(pos[1::3] - pos[0::3], pos[2::3] - pos[0::3]), axis=1)
     good = np.repeat(size > 1e-10, 3)
-    pos, nrm, col, info = pos[good], nrm[good], col[good], info[good]
+    pos, nrm, col, info, act = pos[good], nrm[good], col[good], info[good], act[good]
     key = np.concatenate([np.round(pos, 5), np.round(nrm, 2), np.round(col, 3), np.round(info, 2)], axis=1)
+    moving = bool(np.abs(act).max() > 0)
+    if moving:
+        key = np.concatenate([key, np.round(act, 4)], axis=1)
     _, first, index = np.unique(key, axis=0, return_index=True, return_inverse=True)
     index = index.reshape(-1, 3)[:, ::-1]          # Godot: muka depan searah jarum jam
     v, n, c, u = pos[first], nrm[first], col[first], info[first]
@@ -579,5 +586,11 @@ def export(path, budget):
         f.write(np.clip(c, 0, 1).astype("<f4").tobytes())
         f.write(u.astype("<f4").tobytes())
         f.write(index.astype("<i4").tobytes())
+        if moving:
+            # Hanya senjata yang bergerak membawa data ini; bentuknya sama dengan CUSTOM0..2 di Godot.
+            a = act[first]
+            f.write(a[:, :4].astype("<f2").tobytes())
+            f.write(a[:, 4:8].astype("<f2").tobytes())
+            f.write(np.round(a[:, 8:] * 127).astype("i1").tobytes())
     lo, hi = v.min(0), v.max(0)
     print("%s: %d segitiga, %d titik, z %.3f..%.3f, y %.3f..%.3f, lebar %.3f" % (path.split("/")[-1], len(index), len(v), lo[2], hi[2], lo[1], hi[1], hi[0] - lo[0]))

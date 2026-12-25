@@ -10,7 +10,7 @@ Tanggal 2026-12-25 • Windows 11 • Godot 4.8 • Intel HD 4600. Pengecualian:
 | tests/aim_test.gd | 35 pemeriksaan, 0 gagal: iblis di luar layar dan di balik bangunan, tombol tembak ON/OFF, pilihan sasaran, lari, pisau, panel terbuka, sentuh, cara lama |
 | tests/pierce_test.gd | 37 pemeriksaan, 0 gagal: 60 pasang titik acak di peta kena tanpa menembus tembok, iblis di gerbang kebal, peluru menembus enam iblis, berhenti di tembok, berbelok ke iblis yang nyaris kena, tetap meleset bila bidikan jauh |
 | tests/skill_test.gd | 147 pemeriksaan, 0 gagal: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, pesan rusak ditolak, semua berkas suara ada |
-| tests/lobby_test.gd | 110 pemeriksaan, 0 gagal |
+| tests/lobby_test.gd | 220 pemeriksaan, 0 gagal; termasuk gerak senjata fantasy: data lengkap, gagang diam, senjata klasik tidak bergerak |
 | tests/lan_lobby_test.gd (3 dan 4 proses) | semua proses 0 gagal |
 | tests/lan_test.gd (2 proses, 127.0.0.1) | host dan client, 0 gagal; termasuk client melihat skill host dan menembak dengan auto aim |
 | tests/load_test.gd | 8 peserta, wave 30, 64 iblis: p50 2,6–3,5 ms; p95 6,0–6,7 ms (dua kali jalan; angka p95 naik turun di PC uji) |

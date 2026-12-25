@@ -30,6 +30,8 @@ var name_tag: Label3D
 var shake := 0.0
 var step_from := Vector3.ZERO      # titik langkah kaki terakhir
 var _kick := 0.0
+var _fire := 0.0
+var _wound := 0.0             # putaran senjata yang terkumpul selama menembak
 var _bob := 0.0
 var _swing := 0.0
 
@@ -183,11 +185,22 @@ func kick(used: String, amount: float) -> void:
 		_swing = 0.25
 
 
+## Senjata fantasy ikut bereaksi: rahang membuka, sirip mengembang, pusaran makin cepat.
+func _stir(delta: float) -> void:
+	var fire := maxf(_kick / 0.16, _swing / 0.25)
+	if fire < 0.01 and _fire == 0.0:
+		return
+	_fire = fire if fire >= 0.01 else 0.0
+	_wound = fmod(_wound + delta * _fire * 14.0, TAU)
+	SeaWeapons.react(_gun, _fire, _wound)
+
+
 ## Hanya visual: recoil, ayunan pisau, langkah.
 func animate(delta: float, moving: float) -> void:
 	_kick = lerpf(_kick, 0.0, minf(1.0, delta * 14.0))
 	shake = maxf(0.0, shake - delta * 4.0)
 	_swing = maxf(0.0, _swing - delta)
+	_stir(delta)
 	_bob += delta * moving * 2.2
 	if down:
 		return

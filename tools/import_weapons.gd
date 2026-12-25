@@ -22,7 +22,19 @@ func _init() -> void:
 		var st := SurfaceTool.new()
 		st.create_from_arrays(arrays)
 		st.optimize_indices_for_cache()
-		var mesh := st.commit()
+		var mesh: ArrayMesh
+		if f.get_position() < f.get_length():
+			# Senjata fantasy: cara tiap titik bergerak (tools/blender/alive.py).
+			arrays[Mesh.ARRAY_INDEX] = st.commit_to_arrays()[Mesh.ARRAY_INDEX]
+			var kinds := [Mesh.ARRAY_CUSTOM_RGBA_HALF, Mesh.ARRAY_CUSTOM_RGBA_HALF, Mesh.ARRAY_CUSTOM_RGBA8_SNORM]
+			var flags := 0
+			for i in 3:
+				arrays[Mesh.ARRAY_CUSTOM0 + i] = f.get_buffer(count * (8 if i < 2 else 4))
+				flags |= kinds[i] << (Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + i * Mesh.ARRAY_FORMAT_CUSTOM_BITS)
+			mesh = ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+		else:
+			mesh = st.commit()
 		var path := "res://assets/weapons/%s.res" % file.get_basename()
 		ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
 		print("%s: %d segitiga, %d KB" % [path.get_file(), size / 3, FileAccess.get_file_as_bytes(path).size() / 1024])

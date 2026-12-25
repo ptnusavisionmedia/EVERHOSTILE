@@ -2478,6 +2478,7 @@ func apply_settings() -> void:
 	t.queue_redraw()
 	hud.reticle.reduce_flashes = s["reduce_flashes"]
 	hud.lobby.reduce_motion = s["reduce_flashes"]
+	SeaWeapons.set_still(s["reduce_flashes"])
 	if get_tree().current_scene == self:
 		get_window().content_scale_factor = s["ui_scale"]
 		Engine.max_fps = 60

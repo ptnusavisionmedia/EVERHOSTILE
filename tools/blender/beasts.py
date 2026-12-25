@@ -2,6 +2,8 @@
 import kit
 from kit import *
 from kit import _lerp_list
+import alive
+from alive import mark, tag
 
 
 def scales(size, height, stretch=1.0):
@@ -24,7 +26,7 @@ def shade(dark, light, axis, lo, hi, spots=0.0, freq=40):
     return paint
 
 
-def dragon_head(at, s, skin, jaw, tooth, eye, horn, tris=9000, relief=0.0022, open_=1.0):
+def dragon_head(at, s, skin, jaw, tooth, eye, horn, tris=9000, relief=0.0022, open_=1.0, bite_at=0.0):
     """Kepala naga menghadap -Z. `at` = engsel rahang; mulut terbuka di ketinggian `at`."""
     ox, oy, oz = at
     P = lambda x, y, z: (ox + x * s, oy + y * s, oz + z * s)
@@ -43,7 +45,10 @@ def dragon_head(at, s, skin, jaw, tooth, eye, horn, tris=9000, relief=0.0022, op
     low = [sweep([P(0, 0.02, 0.03), P(0, -0.03 * o, -0.03), P(0, -0.056 * o, -0.13), P(0, -0.07 * o, -0.235)], [0.038 * s, 0.036 * s, 0.028 * s, 0.013 * s], jaw, 14, 12, (1.12, 0.5))]
     for q in (1, -1):
         low.append(sweep([P(q * 0.038, 0.03, 0.02), P(q * 0.038, -0.018 * o, -0.04), P(q * 0.029, -0.042 * o, -0.14), P(q * 0.011, -0.058 * o, -0.235)], [0.016 * s, 0.012 * s, 0.009 * s, 0.006 * s], jaw, 12, 7))
+    bite = alive.hinge(P(0, 0.03, 0.02), (-1, 0, 0), 0.13, bite_at)
+    k = mark()
     fuse(low, 0.006 * s, 3, jaw, tris * 0.45, scales(0.015 * s, relief * s))
+    tag(k, bite)
     for q in (1, -1):
         for i in range(8):
             t = i / 7
@@ -53,7 +58,9 @@ def dragon_head(at, s, skin, jaw, tooth, eye, horn, tris=9000, relief=0.0022, op
             spike(P(q * x, 0.038, z), P(q * x * 0.96, 0.038 - long, z + 0.006), 0.0062 * s, tooth, 6)
             if i < 7:
                 y = -0.034 * o - t * 0.024 * o
+                k = mark()
                 spike(P(q * x * 0.88, y, z + 0.012), P(q * x * 0.86, y + 0.02 + 0.012 * (i == 5), z + 0.008), 0.0054 * s, tooth, 6)
+                tag(k, bite)
         ball(P(q * 0.047, 0.086, -0.058), 0.0145 * s, eye, (0.6, 0.85, 1.35), sub=2)
         ball(P(q * 0.022, 0.082, -0.281), 0.0052 * s, Mat("120608", 0.9), sub=1, small=True)
         # Tanduk utama beralur, tanduk pipi, duri rahang.
@@ -125,6 +132,7 @@ class moved:
         for o in PARTS:
             if o.name not in self.old:
                 o.data.transform(self.m)
+                alive.shift(o, self.m)
 
 
 def along(points, count, steps=0):
@@ -199,7 +207,7 @@ def suckers(points, radii, count, mat, core, turn=0.0, spread=0.5, start=0.05, e
             ball(at + d * r * 0.9, r * 0.2, core, sub=1, small=True)
 
 
-def serpent_head(at, s, skin, inner, tooth, eye, fin, rib, rot=(0, 0, 0), tris=4200, throat=None):
+def serpent_head(at, s, skin, inner, tooth, eye, fin, rib, rot=(0, 0, 0), tris=4200, throat=None, bite_at=0.0):
     """Kepala ular laut: rahang menganga lebar, taring jarum, dan kerah sirip yang mengembang."""
     with moved(at, rot, s):
         top = [sweep([(0, 0.0, 0.1), (0, 0.035, 0.03), (0, 0.055, -0.05), (0, 0.045, -0.15), (0, 0.034, -0.25), (0, 0.03, -0.285)], [0.047, 0.057, 0.055, 0.038, 0.024, 0.012], skin, 18, 14, (1.12, 0.66)),
@@ -212,9 +220,15 @@ def serpent_head(at, s, skin, inner, tooth, eye, fin, rib, rot=(0, 0, 0), tris=4
         low = [sweep([(0, -0.008, 0.07), (0, -0.05, 0.0), (0, -0.1, -0.08), (0, -0.128, -0.2)], [0.042, 0.038, 0.029, 0.011], skin, 14, 12, (1.12, 0.5))]
         for q in (1, -1):
             low.append(sweep([(q * 0.044, 0.01, 0.03), (q * 0.044, -0.045, -0.02), (q * 0.031, -0.088, -0.1), (q * 0.011, -0.118, -0.2)], [0.017, 0.013, 0.01, 0.006], skin, 12, 7))
+        bite = alive.hinge((0, 0.0, 0.05), (-1, 0, 0), 0.15, bite_at)
+        k = mark()
         fuse(low, 0.006, 3, skin, tris * 0.45, scales(0.018, 0.0025))
+        tag(k, bite)
         ball((0, -0.012, -0.015), 0.036, throat or inner, (1.0, 0.95, 1.5))
-        sweep([(0, -0.03, -0.02), (0, -0.05, -0.1), (0, -0.045, -0.17), (0, -0.07, -0.24)], [0.013, 0.012, 0.008, 0.001], inner, 14, 8, (1.4, 0.5))
+        k = mark()
+        tongue = [(0, -0.03, -0.02), (0, -0.05, -0.1), (0, -0.045, -0.17), (0, -0.07, -0.24)]
+        sweep(tongue, [0.013, 0.012, 0.008, 0.001], inner, 14, 8, (1.4, 0.5))
+        tag(k, bite, alive.bend(tongue, (0.012, 0.03, 0), rate=8))
         for q in (1, -1):
             for i in range(9):
                 t = i / 8
@@ -222,9 +236,12 @@ def serpent_head(at, s, skin, inner, tooth, eye, fin, rib, rot=(0, 0, 0), tris=4
                 long = 0.072 if i in (6, 7) else 0.026 + 0.016 * (i % 2)
                 spike((x, 0.032 - 0.006 * t, z), (x * 0.92, 0.032 - long, z + 0.012), 0.0062, tooth, 6, bend=(q * 0.003, 0, -0.005))
                 y = -0.058 - t * 0.055
+                k = mark()
                 spike((x * 0.92, y, z + 0.015), (x * 0.88, y + (0.058 if i == 7 else 0.02 + 0.012 * (i % 2)), z), 0.0056, tooth, 6, bend=(q * 0.003, 0, -0.004))
+                tag(k, bite)
             ball((q * 0.052, 0.067, -0.055), 0.0165, eye, (0.6, 0.85, 1.4), sub=2)
             # Kerah sirip.
+            k = mark()
             ribs = []
             for i in range(6):
                 a = 1.25 - i * 0.52
@@ -235,7 +252,11 @@ def serpent_head(at, s, skin, inner, tooth, eye, fin, rib, rot=(0, 0, 0), tris=4
             fan(ribs, fin, 0.0028, 0.3, 5)
             for r in ribs:
                 sweep(r, [0.0062, 0.0046, 0.0004], rib, 10, 6)
-            sweep([(q * 0.018, 0.045, -0.27), (q * 0.05, 0.02, -0.31), (q * 0.075, -0.03, -0.29), (q * 0.085, -0.065, -0.22)], [0.0052, 0.004, 0.003, 0.0004], rib, 16, 6)
+            tag(k, alive.fringe([(0, 0.012, 0.03), (0, 0.012, 0.05)], 0.12, lambda p: np.stack([p[:, 0] * -0.12, p[:, 1] * -0.12, np.full(len(p), 0.03)], 1), 0.05, 0, bite_at))
+            k = mark()
+            feeler = [(q * 0.018, 0.045, -0.27), (q * 0.05, 0.02, -0.31), (q * 0.075, -0.03, -0.29), (q * 0.085, -0.065, -0.22)]
+            sweep(feeler, [0.0052, 0.004, 0.003, 0.0004], rib, 16, 6)
+            tag(k, alive.bend(feeler, (q * 0.022, 0.02, 0.012), phase=q))
 
 
 def chain(a, b, count, mat, r=0.0095):

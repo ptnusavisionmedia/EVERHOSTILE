@@ -640,6 +640,8 @@ func _process(delta: float) -> void:
 	var pop := _weapon_pop * _weapon_pop
 	_weapon_pivot.rotation.y = _weapon_yaw + sin(_time * 0.6) * 0.16 - pop * 1.1
 	_weapon_pivot.scale = Vector3.ONE * (1.0 - pop * 0.3)
+	if _shown == "weapons":
+		_stir(_weapon_pivot, pop)
 	_weapon_pivot.position.y = GUN_Y + sin(_time * 1.4) * 0.02
 	for cup in _trophies:
 		cup.rotation.y = _time * 0.6
@@ -669,3 +671,10 @@ func _animate_range(delta: float) -> void:
 	var stab := 0.35 if Cfg.kind(_range_weapon) == "knife" else -0.07
 	_range_gun.position = GUN_AT + Vector3(0, sin(_time * 1.5) * 0.006, -stab * _recoil)
 	_range_gun.rotation = Vector3(0.05 + _recoil * 0.08, 0.10, 0)
+	_stir(_range_gun, _recoil)
+
+
+## Senjata fantasy bereaksi saat menembak dan saat baru muncul.
+func _stir(holder: Node3D, fire: float) -> void:
+	if holder.get_child_count() > 0:
+		SeaWeapons.react(holder.get_child(0).get_child(0), fire, 0.0)

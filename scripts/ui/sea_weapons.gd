@@ -30,6 +30,18 @@ static func arena_material() -> ShaderMaterial:
 	return _arena
 
 
+## Hentakan (0..1) dan putaran tambahan untuk satu senjata; lihat shaders/relic_motion.gdshaderinc.
+static func react(gun: GeometryInstance3D, fire: float, wound: float) -> void:
+	gun.set_instance_shader_parameter("fire", fire)
+	gun.set_instance_shader_parameter("wound", wound)
+
+
+## Pilihan "kurangi gerak": senjata fantasy diam di pose aslinya.
+static func set_still(still: bool) -> void:
+	for m in [lobby_material(), arena_material()]:
+		m.set_shader_parameter("life", 0.0 if still else 1.0)
+
+
 # --- Bahan -------------------------------------------------------------------
 
 static func _m(hex: String, rough: float, kind := PLAIN, glow := 0.0) -> Material:

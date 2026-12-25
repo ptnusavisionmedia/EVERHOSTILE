@@ -1300,6 +1300,53 @@ Jadi di PC ini Blender dipakai dengan `-b`, dan render hanya dengan Cycles CPU.
 - [ ] Coba jendela Blender biasa di PC ini
 - [ ] Mainkan build Windows yang baru
 
+### Senjata fantasy bergerak (25 Des 2026)
+
+Permintaan: semua senjata fantasy dianimasikan supaya tidak kaku. Kesepuluh senjata Laut dan Arkana kini bergerak di lobby dan di arena. Senjata Klasik tetap diam.
+
+| Senjata | Gerak |
+|---|---|
+| Duri Karang | sirip punggung berombak, sirip pipi mengepak, kumis melambai, gulungan ekor mengencang |
+| Kerang Badai | capit menggigit, tangkai mata, antena, anemon, dan kaki bergoyang, cincin bola badai berputar |
+| Tombak Leviathan | badan dua ular bergelombang, rahang dan kerah sirip membuka, ekor mengibas |
+| Pusaran Kraken | tentakel menggeliat, pusaran air dan roda kemudi berputar, mantel bernapas, jangkar berayun |
+| Belati Hiu | bilah meliuk seperti ikan berenang, rahang pelindung dan ekor bergerak |
+| Tongkat Petir | inti dan cincin berputar, bilah membuka menutup, kilat bergetar |
+| Naga Api | dua kepala samping mengayun, tiga rahang membuka, sayap mengepak, api menjilat, ekor mengibas |
+| Busur Silang Es | tanduk melentur bersama tali busur, rahang bergerak, kepingan salju berputar, kristal mengambang |
+| Meriam Arwah | arwah mengitari laras, pipa orgel naik turun, gelang batu berputar, lonceng berayun |
+| Pedang Bulan | enam potong bilah melayang sendiri-sendiri, bulan, cincin, dan korona berputar |
+
+![[43_senjata_bergerak.png]]
+
+Kiri: diam. Kanan: saat menembak.
+
+#### Cara kerjanya
+1. Di skrip Blender, bagian model diberi tanda gerak (`tools/blender/alive.py`): goyangan, engsel, atau putaran.
+2. Tiap titik model menyimpan arah goyang, titik engsel, dan sumbu putarnya sendiri (CUSTOM0–2, 20 byte per titik).
+3. `shaders/relic_motion.gdshaderinc` menggerakkannya di kartu grafis. Satu senjata tetap satu mesh, satu bahan, satu perintah gambar.
+4. Saat menembak, `player.gd` mengirim besar hentakan: rahang dan capit membuka lebih lebar, putaran makin cepat. Di lobby, reaksi yang sama muncul saat senjata diganti dan di halaman Latihan.
+5. Setelan "Kurangi kilatan dan animasi" membuat semuanya diam.
+
+Pose tangan, arah tembak, damage, dan laju tembak tidak berubah. Data LAN juga tidak berubah, jadi `PROTOCOL` tetap 9.
+
+#### Masalah yang ditemukan dan diperbaiki
+- Rahang bawah naga, ular, dan rusa menutup saat menembak; arah engselnya dibalik.
+- Gulungan ekor Duri Karang sobek saat bergerak karena titiknya mengikuti ruas yang salah; diganti satu engsel.
+- Kilat di gagang Tongkat Petir bergetar terlalu lebar; dikecilkan.
+
+#### Hasil ukur di PC uji (Intel HD 4600)
+| Keadaan | Sebelum | Sesudah |
+|---|---|---|
+| Arena wave 12, layar penuh, Seimbang, sekitar 60 iblis: pistol | 48–49 FPS | 51 FPS |
+| Sama, minigun | 47–48 FPS | 51–52 FPS |
+| Lobby 1280 × 720, Naga Api | 66 FPS | 67 FPS |
+| Lobby 1280 × 720, Pusaran Kraken | 75 FPS | 68 FPS |
+
+Angka arena diukur bergantian, dua kali tiap versi; selisih kecilnya wajar naik turun, jadi artinya tidak bertambah berat. Angka lobby hanya diukur sekali. FPS di HP belum diukur.
+
+Bila mengubah gerak: ubah tanda di `sea.py`, `arcane.py`, atau `beasts.py`, lalu buat ulang dan impor senjatanya seperti di bagian model Blender.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1319,12 +1366,12 @@ Dijalankan ulang 25 Desember di Godot 4.8, termasuk setelah pull di PC uji, kecu
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
 | Skill (`tests/skill_test.gd`) | 147 / 147 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
-| Lobby (`tests/lobby_test.gd`) | 110 / 110 lulus, termasuk beli dan pakai senjata, model, siluet, dan tombol sentuh |
+| Lobby (`tests/lobby_test.gd`) | 220 / 220 lulus, termasuk gerak senjata fantasy, beli dan pakai senjata, model, siluet, dan tombol sentuh |
 | LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri. Client juga melihat skill host |
-| Lobby LAN 4 proses | lulus |
+| Lobby LAN 4 proses | lulus (belum diulang setelah animasi senjata) |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
 | Beban 8 peserta, wave 30, 64 iblis | p50 2,6–3,5 ms, p95 6,0–6,7 ms per langkah (dua kali jalan; angka p95 naik turun di PC ini) |
-| Build Windows (Godot 4.8) | jalan 400 frame tanpa error skrip |
+| Build Windows (Godot 4.8) | dibuat ulang setelah animasi senjata; jalan 300 frame tanpa error, belum dimainkan |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
 
@@ -1383,6 +1430,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/ui/models3d.gd`, `model_kit.gd` | model operator dan alat pembentuk mesh |
 | `scripts/ui/sea_weapons.gd`, `shaders/relic*` | bahan senjata dan alat rakit model skill |
 | `scripts/skills.gd`, `scripts/ui/skill_models.gd` | skill senjata tahap 4 dan modelnya |
+| `shaders/relic_motion.gdshaderinc`, `tools/blender/alive.py` | gerak senjata fantasy: shader dan penandanya |
 | `shaders/tentacle.gdshader`, `maelstrom.gdshader` | tentakel dan pusaran air |
 | `assets/weapons/`, `tools/blender/`, `tools/import_weapons.gd` | model 15 senjata, skrip pembuatnya, dan pengubahnya ke mesh Godot |
 | `shaders/water_bolt.gdshader`, `arc_bolt.gdshader` | peluru bercahaya dan kilat |
@@ -1400,7 +1448,8 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] APK baru dicoba di satu HP dan memakai kunci debug; multi-sentuh asli belum dites
 - [ ] Belum playtest manusia yang dicatat; tanpa isi ulang dan dengan peluru tembus game menjadi lebih mudah dan perlu diseimbangkan
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
-- [ ] Animasi masih sederhana
+- [ ] Animasi karakter masih sederhana
+- [ ] Senjata fantasy yang bergerak belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Teks Inggris belum dibaca penutur asli
 - [ ] Suara senjata laut dan arkana belum didengar dan dinilai manusia
 - [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak; Duri Karang paling sederhana bentuknya
@@ -1439,6 +1488,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, 10 senjata fantasy dianimasikan di lobby dan arena, dan bereaksi saat menembak. FPS arena tidak turun; di lobby Pusaran Kraken 75 → 68 FPS. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, Godot 4.8, export template, dan Blender 4.5.18 LTS dipasang di PC uji. Skrip senjata Blender menghasilkan berkas yang sama persis dengan repositori. Build Windows dibuat ulang di 4.8. EEVEE dan Workbench crash di Intel HD 4600; Cycles CPU bisa
 - **25 Des 2026** — Atas permintaan, game dioptimasi untuk HP dan APK 0.3.0 dipasang di Galaxy A53 5G. Penyebab lag utama: kunci 30 FPS dan tombol sentuh yang digambar ulang tiap frame. Tempur kini 57–60 FPS. Waktu buka masih lama
 - **25 Des 2026** — Atas permintaan, 10 senjata fantasi didesain ulang dari nol dengan bentuk yang jauh lebih liar. Siluet senjata di HUD kini dibuat dari model 3D. FPS tempur tidak turun, halaman Senjata sedikit lebih berat (60–68 FPS). Belum dicoba di HP
