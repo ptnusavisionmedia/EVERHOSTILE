@@ -17,6 +17,7 @@ const DEFS := {
 	"shotgun": [Vector2(0.50, 0.92), 48.0, "touch.shotgun"],
 	"rifle": [Vector2(0.585, 0.92), 48.0, "touch.rifle"],
 	"minigun": [Vector2(0.67, 0.92), 48.0, "touch.minigun"],
+	"view": [Vector2(0.77, 0.42), 48.0, "touch.view"],
 	"shop": [Vector2(0.77, 0.27), 54.0, "touch.shop"],
 	"ready": [Vector2(0.50, 0.74), 72.0, "touch.ready"],
 	"spec_prev": [Vector2(0.40, 0.78), 56.0, "<"],
@@ -46,6 +47,9 @@ var move_vector := Vector2.ZERO
 var aim_vector := Vector2.ZERO     # arah bidik di layar, nol = bantuan bidik
 var _aim_start := {}
 var stick_sprint := false
+var look_mode := false             # first person: geseran sisi kanan memutar kamera
+var _look := Vector2.ZERO          # geseran yang belum diambil, dalam dp
+var _last := {}                    # id -> posisi jari terakhir
 
 var _fingers := {}                   # id -> peran
 var _stick_center := Vector2.ZERO
@@ -119,7 +123,16 @@ func held(action: String) -> bool:
 	return _held.get(action, 0) > 0
 
 
+## Geseran kamera sejak pemanggilan terakhir (dp).
+func take_look() -> Vector2:
+	var out := _look
+	_look = Vector2.ZERO
+	return out
+
+
 func release_all() -> void:
+	_look = Vector2.ZERO
+	_last.clear()
 	for id in _fingers:
 		var role: String = _fingers[id]
 		if role.begins_with("btn:") or role == "fire" or role == "fire_left":
@@ -161,6 +174,7 @@ func _input(event: InputEvent) -> void:
 func _down(id: int, pos: Vector2) -> void:
 	if _fingers.has(id):
 		_up(id)
+	_last[id] = pos
 	if editing:
 		var target := _button_at(pos)
 		if target == "" and pos.distance_to(center_of("stick")) <= radius_of("stick"):
@@ -203,6 +217,12 @@ func _update_stick(pos: Vector2) -> void:
 
 func _drag(id: int, pos: Vector2) -> void:
 	var role: String = _fingers.get(id, "")
+	var moved: Vector2 = pos - _last.get(id, pos)
+	_last[id] = pos
+	if look_mode and role in ["look", "fire", "fire_left"]:
+		# Jari di tombol tembak juga boleh memutar kamera sambil terus menembak.
+		_look += moved / dp()
+		return
 	if role.begins_with("edit:"):
 		var n := (pos - safe.position) / safe.size
 		n = n.clamp(Vector2.ZERO, Vector2.ONE)
@@ -221,6 +241,7 @@ func _drag(id: int, pos: Vector2) -> void:
 func _up(id: int) -> void:
 	var role: String = _fingers.get(id, "")
 	_fingers.erase(id)
+	_last.erase(id)
 	if role == "look" or role == "fire" or role == "fire_left":
 		aim_vector = Vector2.ZERO
 	if role == "stick":

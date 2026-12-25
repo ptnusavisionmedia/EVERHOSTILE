@@ -1,6 +1,6 @@
 # EVERHOSTILE
 
-Game bertahan melawan gerombolan iblis tanpa batas dengan tampilan dari atas (2.5D), solo atau co-op LAN 2–8 pemain. Diuji dengan **Godot 4.8 stable**, GDScript, renderer Compatibility.
+Game bertahan melawan gerombolan iblis tanpa batas dengan kamera dari atas (2.5D) atau first person, solo atau co-op LAN 2–8 pemain. Diuji dengan **Godot 4.8 stable**, GDScript, renderer Compatibility.
 
 ## Menjalankan
 
@@ -14,10 +14,11 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Aksi | PC | Sentuh |
 |---|---|---|
 | Bergerak | WASD (arah layar) | joystick kiri |
-| Arah bidik | otomatis ke iblis yang paling berbahaya; manual: tahan klik kanan dan arahkan kursor | otomatis; manual: geser sisi kanan layar |
-| Lari (tembakan berhenti sebentar) | Shift | LARI, atau dorong stik penuh saat tidak ada sasaran |
-| Tembak ON/OFF | klik kiri atau Spasi | ketuk TEMBAK |
-| Cara lama (tahan untuk menembak, bidik sendiri) | matikan auto aim di Pengaturan → Kontrol | sama |
+| Ganti kamera (atas / first person) | V, atau Pengaturan → Tampilan | KAMERA |
+| Arah hadap | kamera atas: kursor; first person: gerakkan mouse | kamera atas: arah jalan atau geser sisi kanan; first person: geser sisi kanan |
+| Tembak (tahan) | klik kiri atau Spasi | tahan TEMBAK |
+| Membidik dekat (first person) | tahan klik kanan | BIDIK |
+| Lari (menahan tembak didahulukan) | Shift | LARI, atau dorong stik penuh |
 | Ganti senjata (tahap 1–4) / senjata cadangan | 1–4 / 5, atau roda mouse | tombol bawah |
 | Revive (tahan) | E | AKSI |
 | Siap / Batal Siap (di menu) | F atau tombol Siap | tombol Siap |
@@ -28,6 +29,8 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Menu | Esc | MENU / tombol Kembali Android |
 | Ganti target penonton | panah kiri / kanan | < > |
 
+Tidak ada bidik otomatis. Pelurunya yang mengejar iblis, dan hanya iblis yang terlihat, berjarak sampai 38 m, dan ada di depan pemain (sekitar 63° tiap sisi). Iblis di belakang, di balik bangunan, atau masih di dalam gerbang tidak dikejar.
+
 Kontrol sentuh dapat dicoba di PC lewat Pengaturan → "Tampilkan kontrol sentuh di PC" (hanya satu jari dengan mouse).
 
 Khusus build debug: **F9** membunuh semua iblis yang hidup, **F10** kebal.
@@ -37,7 +40,7 @@ Khusus build debug: **F9** membunuh semua iblis yang hidup, **F10** kebal.
 | Tombol | Isi |
 |---|---|
 | Solo / LAN | pilih mode; keluar dari sesi LAN selalu meminta konfirmasi |
-| Beranda | operator di pemakaman 3D; rekan tim berdiri di sampingnya (seret untuk memutar) |
+| Beranda | prajurit di pemakaman 3D; rekan tim berdiri di sampingnya (seret untuk memutar) |
 | Senjata | gudang senjata satu layar penuh: kelas di kiri, model besar di tengah (seret untuk memutar), pilihan Klasik, Laut, dan Arkana di bawah, statistik di kanan; tombol Pakai memilih senjata tiap tahap (pertandingan selalu mulai dari tahap 1), Arkana dibeli dengan koin tabungan. Senjata tahap 4 punya skill yang keluar otomatis ke arah tembakan |
 | Latihan | lorong tembak bawah tanah, tanpa hadiah; tahan TEMBAK |
 | Rekor | aula piala dengan rekor Solo dan Co-op |
@@ -81,7 +84,7 @@ godot --headless --path . -s tests/language_test.gd
 ```
 
 ```powershell
-godot --headless --path . -s tests/aim_test.gd
+godot --headless --path . -s tests/view_test.gd
 ```
 
 ```powershell
@@ -150,6 +153,18 @@ godot --headless --path . -s tools/import_weapons.gd -- D:/keluaran
 
 Gerak senjata fantasy ditandai lewat `tools/blender/alive.py` dan dijalankan `shaders/relic_motion.gdshaderinc`.
 
+Model prajurit dibuat dengan cara yang sama:
+
+```powershell
+blender -b --factory-startup -P tools/blender/soldier.py -- D:/keluaran
+```
+
+```powershell
+godot --headless --path . -s tools/import_soldier.gd -- D:/keluaran
+```
+
+Pola loreng dibuat `tools/make_camo.py`; tulangnya dihitung di `shaders/soldier.gdshaderinc`.
+
 Terakhir, impor ulang:
 
 ```powershell
@@ -162,7 +177,9 @@ godot --headless --path . --import
 |---|---|
 | `scripts/config.gd` | angka senjata, musuh, harga, rumus wave |
 | `scripts/match_sim.gd` | aturan pertandingan (dipakai solo dan host) |
-| `scripts/auto_aim.gd` | pemilihan sasaran otomatis |
+| `scripts/seeker.gd`, `homing.gd` | memilih iblis yang dikejar peluru, dan batas pengejarannya |
+| `scripts/soldier_rig.gd` | rangka dan animasi prajurit TNI (jalan, lari, tangan di senjata) |
+| `scripts/viewmodel.gd` | senjata dan tangan di first person |
 | `scripts/game.gd` | dunia, input, AI, combat, sinkronisasi |
 | `scripts/skills.gd` | skill senjata tahap 4 |
 | `scripts/net.gd` | ENet LAN |

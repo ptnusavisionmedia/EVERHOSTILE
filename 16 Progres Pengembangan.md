@@ -12,7 +12,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 
 | Bagian | Keadaan |
 |---|---|
-| Jenis game | Survival melawan iblis tanpa akhir, tampilan atas 2.5D (awalnya dirancang sebagai FPS zombie) |
+| Jenis game | Survival melawan iblis tanpa akhir, kamera atas 2.5D atau first person, bisa diganti saat bermain |
 | Platform | Windows bisa dimainkan; APK Android jadi dan jalan di Galaxy A53 5G |
 | Mode | Solo (offline) dan co-op LAN 2–8 pemain |
 | Peta | 1 peta: pemakaman malam ([[17 Peta Pemakaman]]) |
@@ -21,7 +21,8 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Skill | tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, Panen Arwah |
 | Mata uang | koin untuk upgrade di pertandingan; jumlah yang sama masuk tabungan untuk membeli senjata Arkana |
 | Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
-| Peluru | menembus iblis, berhenti di tembok |
+| Peluru | mengejar iblis di depan pemain, menembus iblis, berhenti di tembok |
+| Karakter | prajurit berkostum TNI, dibuat di Blender |
 | Tampilan | UI logam gelap, huruf Oswald (dirombak 23 Des 2026) |
 | Lobby | 4 halaman, masing-masing dengan ruang 3D sendiri |
 
@@ -53,7 +54,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 1. Buka game: tampil lobby 3D. Pilih senjata untuk tiap tahap di halaman **Senjata** (tombol **Pakai**), pilih **Solo** atau **LAN**, lalu tekan **Siap**.
 2. Hitung mundur, lalu 10 detik persiapan di tengah pemakaman.
 3. Iblis keluar dari gerbang G1 dan G2. Gerbang G3 terbuka di wave 5, G4 di wave 10.
-4. Semua pemain mulai dengan senjata tahap 1. Nyalakan tembakan sekali (**TEMBAK**, klik kiri, atau Spasi); bidikan otomatis. Tembak iblis untuk mendapat koin. Tekan **Q** / **UPGRADE** bila koin cukup untuk senjata berikutnya. Senjata lama tetap bisa dipakai lagi.
+4. Semua pemain mulai dengan senjata tahap 1. Hadapkan pemain ke iblis, lalu tahan **TEMBAK**, klik kiri, atau Spasi; pelurunya mengejar sendiri. **V** / **KAMERA** mengganti kamera. Tembak iblis untuk mendapat koin. Tekan **Q** / **UPGRADE** bila koin cukup untuk senjata berikutnya. Senjata lama tetap bisa dipakai lagi.
 5. Wave habis: bonus koin, lalu toko 20 detik (HP dan upgrade damage). Pemain yang gugur hidup lagi.
 6. Ingin lebih menantang: **Skip Wave** (G / SKIP).
 7. HP habis: down 30 detik, bisa di-revive rekan. Semua tumbang = kalah.
@@ -77,7 +78,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 
 ### Lobby 3D
 - [x] Tiap halaman punya ruang sendiri; rincian di [[#Ruang lobby per halaman (25 Des 2026)]]
-- [x] Beranda: pemakaman malam, operator di panggung bercahaya (bisa diseret untuk memutar), rekan tim berdiri di sampingnya sampai 8 orang
+- [x] Beranda: pemakaman malam, prajurit di panggung bercahaya (bisa diseret untuk memutar), rekan tim berdiri di sampingnya sampai 8 orang
 - [x] Atas: logo, tab Beranda, Senjata, Latihan, Rekor, lalu nama dan rekor, bahasa, dan pengaturan
 - [x] Kanan bawah: panel tim, pilihan Solo/LAN, tombol Siap besar
 - [x] Senjata: gudang senjata satu layar penuh; rincian di [[#Gudang senjata baru dan grafik lebih tajam (25 Des 2026)]]
@@ -92,16 +93,18 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 petak keluarga, 2 teras makam, 38 nisan berdiri, 4 gerbang, pohon mati, lentera. Bangunan tembus pandang saat menutupi pemain.
 
 ### Kamera dan kontrol
-- [x] Tampilan atas 2.5D (miring 62°, jarak bisa diatur)
-- [x] PC: WASD gerak, bidikan otomatis, klik kiri atau Spasi menyalakan/mematikan tembakan, Shift lari, 1/2/3 senjata, E revive, B toko, G skip wave, Esc menu
-- [x] Sentuh: joystick, tombol TEMBAK ON/OFF dengan bidikan otomatis, lari, slot, aksi, belanja, skip, menu
+- [x] Kamera atas 2.5D (miring 62°, jarak bisa diatur) dan first person (sudut pandang 60–100°)
+- [x] PC: WASD gerak, mouse untuk arah, tahan klik kiri atau Spasi untuk menembak, V ganti kamera, Shift lari, 1–5 senjata, E revive, B toko, G skip wave, Esc menu
+- [x] Sentuh: joystick, tombol TEMBAK ditahan, KAMERA, lari, slot, aksi, belanja, skip, menu
 - [x] Tata letak kidal, tombol bisa dipindah, transparansi, skala UI, kontras tinggi
 
 | Aksi | PC | HP |
 |---|---|---|
 | Gerak | WASD | joystick kiri |
-| Bidik | otomatis; manual: tahan klik kanan | otomatis; manual: geser sisi kanan |
-| Tembak ON/OFF | klik kiri atau Spasi | ketuk TEMBAK |
+| Ganti kamera | V | KAMERA |
+| Arah hadap | kamera atas: kursor; first person: gerakkan mouse | arah jalan atau geser sisi kanan; first person: geser sisi kanan |
+| Tembak | tahan klik kiri atau Spasi | tahan TEMBAK |
+| Membidik dekat (first person) | tahan klik kanan | BIDIK |
 | Lari | Shift | LARI |
 | Ganti senjata | 1–4 senjata tahap 1–4, 5 Belati Hiu, atau roda mouse | satu tombol per senjata |
 | Upgrade senjata | Q | NAIK |
@@ -113,10 +116,10 @@ Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 p
 Kecepatan pemain: jalan 4,2 • lari 6,0 • merangkak saat down 0,9 (m/dtk).
 
 ### Setelan yang bisa diubah
-Bahasa (Indonesia, English), nama pemain, sensitivitas, jarak kamera (14–28), volume utama/musik/efek, guncangan kamera, kurangi kilatan, preset grafis (Hemat, Lancar, Seimbang, Tinggi), skala UI (80–140%), transparansi tombol sentuh, tata letak kidal, kontras tinggi, dan beberapa pilihan kontrol sentuh.
+Bahasa (Indonesia, English), nama pemain, jenis kamera, sensitivitas, sudut pandang, jarak kamera (14–28), volume utama/musik/efek, guncangan kamera, kurangi kilatan, preset grafis (Hemat, Lancar, Seimbang, Tinggi), skala UI (80–140%), transparansi tombol sentuh, tata letak kidal, kontras tinggi, dan beberapa pilihan kontrol sentuh.
 
 ### Karakter dan senjata
-- [x] Operator: seragam loreng, rompi, ransel, helm, wajah, sarung tangan, sepatu bot; warna berbeda tiap pemain; senjata di tangan ikut berganti
+- [x] Prajurit TNI: loreng hijau sage, baret hijau, rompi, sarung tangan, sepatu lars; pita lengan berwarna berbeda tiap pemain (rincian di bagian First person dan prajurit TNI)
 - [x] Lima senjata laut fantasy (rincian di bagian Senjata laut)
 
 ### Efek tembakan
@@ -959,6 +962,8 @@ Kekuatannya diatur di `scripts/config.gd`: `SEEK_EDGE` (0,45), `SEEK_SLOPE` (0,1
 - [ ] FPS minigun di HP
 
 ### Auto aim dan tombol tembak ON/OFF (25 Des 2026)
+
+> Catatan lama. Auto aim dihapus; lihat bagian First person dan prajurit TNI.
 ![[34_auto_tembak_pc.png]]
 ![[35_auto_tembak_sentuh.png]]
 
@@ -1121,6 +1126,8 @@ Angka 4.8 dari satu kali jalan.
 - [ ] Belum dicoba di HP. Seimbang adalah bawaan dan bisa terlalu berat di sana
 
 ### Peluru pengejar dan tembakan jauh (25 Des 2026)
+
+> Catatan lama. Peluru kini hanya mengejar iblis di depan pemain sampai 38 m dan tidak memutari bangunan; lihat bagian First person dan prajurit TNI.
 ![[39_peluru_memutar.png]]
 *Satu tembakan dibekukan: peluru membelok di sudut bangunan dan kena iblis di sampingnya.*
 
@@ -1347,6 +1354,59 @@ Angka arena diukur bergantian, dua kali tiap versi; selisih kecilnya wajar naik 
 
 Bila mengubah gerak: ubah tanda di `sea.py`, `arcane.py`, atau `beasts.py`, lalu buat ulang dan impor senjatanya seperti di bagian model Blender.
 
+### First person dan prajurit TNI (25 Des 2026)
+
+![[44_prajurit_tni_lobby.png]]
+![[45_prajurit_tni.png]]
+![[46_first_person.png]]
+
+**Permintaan:** kamera first person dengan senjata dan tangan yang jelas, tanpa auto aim, tembakan ditahan, peluru mengejar sendiri tetapi tidak menyebar, serta karakter baru berkostum TNI dengan animasi yang halus.
+
+**Kamera**
+- V atau tombol KAMERA berpindah antara kamera atas dan first person dalam 0,3 detik. Pilihannya tersimpan
+- Kursor mouse dikunci hanya saat bermain di first person; panel, jeda, dan pindah jendela melepasnya
+- Penonton dan pemain yang gugur selalu memakai kamera atas
+- Langit malam dengan bulan, bintang, dan awan hanya digambar saat first person
+
+**Tembakan**
+
+| | Sebelum | Sekarang |
+|---|---|---|
+| Menembak | tombol ON/OFF | ditahan |
+| Arah pemain | diputar otomatis ke iblis | hanya digerakkan pemain |
+| Yang dikejar peluru | iblis mana pun sejauh senjatanya, sampai 75 m, juga lewat jalan memutar | iblis yang terlihat di depan (sekitar 63° tiap sisi; di first person harus tampak di layar), paling jauh 38 m |
+| Sebaran minigun | 3,5° | 1,2° |
+
+- Iblis di belakang, di balik bangunan, dan di dalam gerbang tidak dikejar
+- Menahan tembak didahulukan dari lari
+- Host yang memutuskan kena atau tidak. `PROTOCOL` naik dari 9 ke 10, jadi semua pemain LAN harus memakai versi yang sama
+
+**Prajurit**
+- Loreng digital hijau sage, baret hijau berlambang, headset, rompi bertulisan TNI AD, kantong magasin, radio, ransel, pelindung lutut dan siku, sarung tangan, sepatu lars, bendera merah putih di lengan kanan
+- Acuannya foto prajurit dan berita seragam baru TNI Oktober 2025. Pola loreng dan lambang buatan sendiri yang mirip, bukan salinan resmi; aturan resmi letak atribut tidak ditemukan
+- Tiga ukuran: rinci untuk lobby (59.615 segitiga), ringan untuk arena (6.237), dan lengan saja untuk first person (12.804, atau 2.904 di preset Hemat)
+- Rangka 51 tulang. Langkah mengikuti jarak tempuh dan 8 arah; ada lari, berputar di tempat, bernapas, hentakan senjata, dan pose tumbang. Tangan selalu dihitung ke pegangan senjata
+
+**Masalah yang ditemukan dan diperbaiki**
+- Rangka bawaan Godot memakan 2,6 ms per frame di Intel HD 4600. Tulang kini dihitung di shader sendiri (`shaders/soldier.gdshaderinc`) dan biayanya hampir hilang
+- Percikan iblis yang mati tepat di depan mata menutupi layar: partikel dekat kamera kini memudar
+- Iblis yang kena tembak dari dekat menjadi putih seluruhnya: kilatannya dilemahkan pada jarak dekat
+- Rumput lebih dari 30 m tidak digambar di first person
+
+**Hasil ukur** (PC uji, layar penuh, Seimbang, wave 12, sekitar 60 iblis, Duri Karang)
+
+| Kamera | FPS |
+|---|---|
+| Atas | 51 (versi sebelumnya 53, diukur bergantian) |
+| First person | 44 |
+
+**Belum diuji**
+- [ ] Dimainkan manusia, baik di PC maupun HP
+- [ ] FPS first person di HP
+- [ ] Tingkat kesulitan tanpa auto aim
+
+Dari jarak sangat dekat, model iblis masih tampak kasar.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1361,17 +1421,17 @@ Dijalankan ulang 25 Desember di Godot 4.8, termasuk setelah pull di PC uji, kecu
 |---|---|
 | Aturan (`tests/run_tests.gd`) | 188 / 188 lulus, termasuk kecepatan iblis per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, pembelian, dan tabungan |
 | Dua bahasa (`tests/language_test.gd`) | sekitar 3.700 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
-| Auto aim (`tests/aim_test.gd`) | 35 / 35 lulus: iblis di luar layar dan di balik bangunan, tombol ON/OFF, pilihan sasaran, lari, pisau, panel, sentuh, cara lama |
-| Peluru tembus (`tests/pierce_test.gd`) | 37 / 37 lulus, termasuk peluru pengejar dan sebaran minigun |
+| Kamera, tembakan, dan rangka (`tests/view_test.gd`) | 50 / 50 lulus: ganti kamera, tembakan ditahan, pemain tidak diputar, tangan di senjata, kaki tidak meluncur, sentuh, kursor |
+| Peluru (`tests/pierce_test.gd`) | 39 / 39 lulus: posisi dan arah acak di seluruh peta, tembus iblis, berhenti di tembok |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
 | Skill (`tests/skill_test.gd`) | 147 / 147 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
 | Lobby (`tests/lobby_test.gd`) | 220 / 220 lulus, termasuk gerak senjata fantasy, beli dan pakai senjata, model, siluet, dan tombol sentuh |
 | LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri. Client juga melihat skill host |
-| Lobby LAN 4 proses | lulus (belum diulang setelah animasi senjata) |
+| Lobby LAN 3 dan 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 64 iblis | p50 2,6–3,5 ms, p95 6,0–6,7 ms per langkah (dua kali jalan; angka p95 naik turun di PC ini) |
-| Build Windows (Godot 4.8) | dibuat ulang setelah animasi senjata; jalan 300 frame tanpa error, belum dimainkan |
+| Beban 8 peserta, wave 30, 64 iblis | p50 2,7 ms, p95 7,8 ms per langkah bila badan pemain di luar layar; 4,2 dan 9,2 ms bila delapan badan dianimasikan semua |
+| Build Windows (Godot 4.8) | dibuat ulang setelah first person dan prajurit TNI; jalan 300 frame tanpa error, belum dimainkan |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
 
@@ -1379,7 +1439,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 
 | Desain awal | Sekarang |
 |---|---|
-| Sudut pandang orang pertama | tampilan atas 2.5D |
+| Sudut pandang orang pertama | kamera atas 2.5D dan first person, bisa diganti |
 | Magasin, cadangan, isi ulang | peluru tak terbatas |
 | Lobby 2D tanpa render 3D | lobby 3D satu layar |
 | Arena bengkel Foundry | peta pemakaman |
@@ -1407,6 +1467,10 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/cemetery.gd`, `cemetery_kit.gd` | peta dan model bangunan |
 | `scripts/gate.gd`, `occluder.gd` | gerbang dan bangunan tembus pandang |
 | `scripts/topdown.gd` | kamera atas |
+| `scripts/viewmodel.gd` | senjata dan tangan di first person |
+| `scripts/seeker.gd`, `homing.gd` | memilih iblis yang dikejar peluru dan batasnya |
+| `scripts/soldier_rig.gd`, `shaders/soldier*` | rangka, animasi, dan bahan prajurit |
+| `tools/blender/soldier.py`, `tools/import_soldier.gd`, `tools/make_camo.py`, `assets/soldier/` | pembuat model prajurit dan loreng, beserta hasilnya |
 | `scripts/build.gd`, `audio.gd` | bentuk dasar; pemutar suara dan aturan volumenya |
 | `tools/make_sounds.py` | mengolah rekaman menjadi `assets/sfx` dan `assets/music` |
 | `scripts/look.gd`, `shaders/` | bahan dan shader arena, iblis, pemain |
@@ -1427,7 +1491,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/ui/rooms.gd`, `assets/rooms/` | pembuat tiga ruang lobby dan hasil jadinya |
 | `tools/bake_rooms.gd` | menyimpan ruang lobby sebagai scene jadi |
 | `shaders/room.gdshader`, `sea_window`, `pool`, `range_bolt` | bahan ruang, laut di jendela, kolam, panah air latihan |
-| `scripts/ui/models3d.gd`, `model_kit.gd` | model operator dan alat pembentuk mesh |
+| `scripts/ui/models3d.gd`, `model_kit.gd` | pemuat model senjata dan prajurit, alat pembentuk mesh |
 | `scripts/ui/sea_weapons.gd`, `shaders/relic*` | bahan senjata dan alat rakit model skill |
 | `scripts/skills.gd`, `scripts/ui/skill_models.gd` | skill senjata tahap 4 dan modelnya |
 | `shaders/relic_motion.gdshaderinc`, `tools/blender/alive.py` | gerak senjata fantasy: shader dan penandanya |
@@ -1448,7 +1512,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] APK baru dicoba di satu HP dan memakai kunci debug; multi-sentuh asli belum dites
 - [ ] Belum playtest manusia yang dicatat; tanpa isi ulang dan dengan peluru tembus game menjadi lebih mudah dan perlu diseimbangkan
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
-- [ ] Animasi karakter masih sederhana
+- [ ] First person dan prajurit TNI belum dimainkan manusia dan belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Senjata fantasy yang bergerak belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Teks Inggris belum dibaca penutur asli
 - [ ] Suara senjata laut dan arkana belum didengar dan dinilai manusia
@@ -1488,6 +1552,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, ditambah kamera first person dengan senjata dan tangan, auto aim dihapus, tembakan ditahan, dan peluru hanya mengejar iblis di depan pemain. Karakter diganti prajurit berkostum TNI dari Blender dengan animasi baru. `PROTOCOL` naik ke 10. Kamera atas 51 FPS, first person 44 FPS di PC uji. Belum dimainkan manusia
 - **25 Des 2026** — Atas permintaan, 10 senjata fantasy dianimasikan di lobby dan arena, dan bereaksi saat menembak. FPS arena tidak turun; di lobby Pusaran Kraken 75 → 68 FPS. Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, Godot 4.8, export template, dan Blender 4.5.18 LTS dipasang di PC uji. Skrip senjata Blender menghasilkan berkas yang sama persis dengan repositori. Build Windows dibuat ulang di 4.8. EEVEE dan Workbench crash di Intel HD 4600; Cycles CPU bisa
 - **25 Des 2026** — Atas permintaan, game dioptimasi untuk HP dan APK 0.3.0 dipasang di Galaxy A53 5G. Penyebab lag utama: kunci 30 FPS dan tombol sentuh yang digambar ulang tiap frame. Tempur kini 57–60 FPS. Waktu buka masih lama

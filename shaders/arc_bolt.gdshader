@@ -1,6 +1,15 @@
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, world_vertex_coords;
 // Petir dalam satu bidang: garis patah-patah yang berubah bentuk beberapa kali selama hidupnya.
+
+// Bidangnya berputar pada sumbu kilat supaya selalu menghadap kamera.
+void vertex() {
+	vec3 axis = MODEL_MATRIX[2].xyz;
+	vec3 at = MODEL_MATRIX[3].xyz + axis * (UV.y - 0.5);
+	vec3 eye = CAMERA_POSITION_WORLD - at;
+	vec3 side = normalize(cross(eye, axis) + vec3(0.0, 0.0, 0.00001));
+	VERTEX = at + side * (UV.x - 0.5) * length(MODEL_MATRIX[0].xyz) * clamp(length(eye) / 9.0, 0.12, 1.0);
+}
 
 float hash(float n) {
 	return fract(sin(n) * 43758.5453);

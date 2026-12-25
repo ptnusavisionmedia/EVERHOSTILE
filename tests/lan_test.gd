@@ -155,9 +155,9 @@ func run_client() -> void:
 		await wait(0.4)
 	check(game.shots_shown > 0, "client menerima efek tembakan")
 	var shown: int = game.shots_shown
-	game.toggle_auto_fire()
-	check(await until(func(): return game.shots_shown >= shown + 4, 25), "auto aim client menembak lewat host")
-	game.toggle_auto_fire()
+	game._mouse_fire = true
+	check(await until(func(): return game.shots_shown >= shown + 4, 25), "tembakan ditahan di client terus keluar lewat host")
+	game._mouse_fire = false
 	check(game.audio.played.has("gate") and game.audio.played.has("growl_walker"), "client mendengar gerbang dan iblis")
 	check(await until(func(): return game.skills.used.has("kraken"), 35), "client melihat skill host")
 	check(await until(func(): return int(game.my_data()["charge"]) == 7, 5), "pengisi skill client tersinkron")

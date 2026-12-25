@@ -16,6 +16,7 @@ const TINTED := -1.0        # nyala memakai warnanya sendiri, bukan warna air
 static var _mats := {}
 static var _lobby: ShaderMaterial
 static var _arena: ShaderMaterial
+static var _view: ShaderMaterial
 
 
 static func lobby_material() -> ShaderMaterial:
@@ -30,6 +31,14 @@ static func arena_material() -> ShaderMaterial:
 	return _arena
 
 
+## Senjata di tangan saat first person.
+static func view_material() -> ShaderMaterial:
+	if _view == null:
+		_view = Look._shader("relic_view")
+		_view.set_shader_parameter("shrink", preload("res://scripts/viewmodel.gd").SHRINK)
+	return _view
+
+
 ## Hentakan (0..1) dan putaran tambahan untuk satu senjata; lihat shaders/relic_motion.gdshaderinc.
 static func react(gun: GeometryInstance3D, fire: float, wound: float) -> void:
 	gun.set_instance_shader_parameter("fire", fire)
@@ -38,7 +47,7 @@ static func react(gun: GeometryInstance3D, fire: float, wound: float) -> void:
 
 ## Pilihan "kurangi gerak": senjata fantasy diam di pose aslinya.
 static func set_still(still: bool) -> void:
-	for m in [lobby_material(), arena_material()]:
+	for m in [lobby_material(), arena_material(), view_material()]:
 		m.set_shader_parameter("life", 0.0 if still else 1.0)
 
 

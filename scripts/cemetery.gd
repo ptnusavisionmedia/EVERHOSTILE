@@ -404,6 +404,12 @@ func _scatter(mesh: Mesh, list: Array) -> void:
 	foliage.append(node)
 
 
+## First person melihat seluruh peta; rumput dan bunga yang jauh tidak terbaca lagi, jadi dilewati.
+func set_far(limited: bool) -> void:
+	for node in foliage:
+		node.visibility_range_end = 30.0 if limited else 0.0
+
+
 func set_detail(low: bool) -> void:
 	for node in foliage:
 		node.visible = not low

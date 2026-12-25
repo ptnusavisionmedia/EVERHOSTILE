@@ -85,8 +85,16 @@ var _wave_seen := Vector2i.ZERO
 var _mouse_ads := false
 var _mouse_aim := false      # true setelah mouse dipakai
 var _aim_line: MeshInstance3D
-var auto_fire := false        # tombol tembak ON/OFF, dipakai bila auto aim menyala
-var auto_aim := preload("res://scripts/auto_aim.gd").new()
+var seeker := preload("res://scripts/seeker.gd").new()      # memilih iblis yang dikejar peluru
+var viewmodel                 # viewmodel.gd: senjata di layar first person
+var _blend := 0.0             # 0 = kamera atas, 1 = first person
+var _sky: MeshInstance3D      # hanya digambar saat first person
+var _zoom := 0.0              # membidik saat first person
+var _from := Vector3.ZERO     # posisi pemain dua langkah fisika terakhir, agar kamera mulus
+var _to := Vector3.ZERO
+var _eye := 1.6
+var _top := Transform3D.IDENTITY
+var _focused := true
 var homing := preload("res://scripts/homing.gd").new()
 var _target_ring: MeshInstance3D
 var _focus := Vector3.ZERO
@@ -96,7 +104,7 @@ func _ready() -> void:
 	if get_tree().current_scene == self:
 		get_tree().quit_on_go_back = false
 	_register_actions()
-	auto_aim.game = self
+	seeker.game = self
 	homing.game = self
 	if profile.path == "":
 		profile.path = "user://profile.json"
@@ -124,7 +132,7 @@ func _ready() -> void:
 func _register_actions() -> void:
 	var keys := {"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D, "sprint": KEY_SHIFT,
 		"slot_pistol": KEY_1, "slot_shotgun": KEY_2, "slot_rifle": KEY_3, "slot_minigun": KEY_4, "slot_knife": KEY_5, "interact": KEY_E,
-		"ready_toggle": KEY_F, "auto_fire": KEY_SPACE, "skip_wave": KEY_G, "upgrade_weapon": KEY_Q, "shop": KEY_B, "menu": KEY_ESCAPE, "spectate_next": KEY_RIGHT, "spectate_prev": KEY_LEFT}
+		"ready_toggle": KEY_F, "fire_key": KEY_SPACE, "camera_view": KEY_V, "skip_wave": KEY_G, "upgrade_weapon": KEY_Q, "shop": KEY_B, "menu": KEY_ESCAPE, "spectate_next": KEY_RIGHT, "spectate_prev": KEY_LEFT}
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -195,7 +203,22 @@ func _build_world() -> void:
 	spectator_cam = Camera3D.new()
 	world.add_child(spectator_cam)
 	spectator_cam.current = true
+	spectator_cam.near = 0.02
+	spectator_cam.far = 160.0
 	TopDown.place_camera(spectator_cam, ARENA_ORIGIN, 20.0)
+	_top = spectator_cam.global_transform
+	viewmodel = preload("res://scripts/viewmodel.gd").new()
+	viewmodel.name = "ViewModel"
+	world.add_child(viewmodel)
+	var dome := SphereMesh.new()
+	dome.radius = 140.0
+	dome.height = 280.0
+	dome.radial_segments = 24
+	dome.rings = 12
+	dome.material = Look._shader("night_sky")
+	_sky = Build.mesh(world, dome, Vector3.ZERO, dome.material)
+	_sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sky.visible = false
 	audio.listener = AudioListener3D.new()
 	world.add_child(audio.listener)
 	audio.listener.make_current()
@@ -577,8 +600,8 @@ func _on_phase(previous: String, phase: String) -> void:
 			returned = false
 			# Menyusul setelah pesan persiapan terbaca.
 			get_tree().create_timer(3.5).timeout.connect(func():
-				if auto_mode() and not auto_fire and _in_match() and view["phase"] == "PREPARE":
-					hud.toast(["say.auto_touch" if touch_ui else "say.auto_key"], 6.0))
+				if _in_match() and view["phase"] == "PREPARE":
+					hud.toast(["say.hold_touch" if touch_ui else "say.hold_key"], 7.0))
 			new_record = false
 			_seen_respawn = 0
 			_gate_history.clear()
@@ -618,7 +641,6 @@ func _on_phase(previous: String, phase: String) -> void:
 			arena.set_wave(0)
 		"LOBBY":
 			arena.set_wave(0)
-			auto_fire = false
 			if previous in ["PREPARE", "WAVE", "SHOP", "RESULTS"]:
 				watching = false
 				returned = false
@@ -641,14 +663,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		_mouse_aim = true
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and first_person():
+			var s: Dictionary = profile.data["settings"]
+			turn_camera(event.screen_relative * 0.13 * lerpf(1.0, s["ads_sensitivity"], _zoom))
 		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_mouse_aim = true
-			if auto_mode():
-				if event.pressed and not touch_ui:
-					toggle_auto_fire()
-				return
 			_mouse_fire = event.pressed and not touch_ui
 			if _mouse_fire:
 				_fire_queued = true
@@ -671,8 +692,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		upgrade_weapon()
 	elif event.is_action_pressed("skip_wave"):
 		toggle_rush()
-	elif event.is_action_pressed("auto_fire") and auto_mode():
-		toggle_auto_fire()
+	elif event.is_action_pressed("fire_key"):
+		_fire_queued = true
+	elif event.is_action_pressed("camera_view"):
+		toggle_view()
 	elif _slot_of(event) != "":
 		select_slot(_slot_of(event))
 	elif event.is_action_pressed("interact"):
@@ -696,10 +719,9 @@ func _on_touch_pressed(action: String) -> void:
 	audio.play("tick", "UI", -12.0)
 	match action:
 		"fire", "fire_left":
-			if auto_mode():
-				toggle_auto_fire()
-			else:
-				_fire_queued = true
+			_fire_queued = true
+		"view":
+			toggle_view()
 		"ads":
 			ads = true if profile.data["settings"]["hold_ads"] else not ads
 		"knife", "pistol", "shotgun", "rifle", "minigun":
@@ -742,56 +764,142 @@ func _release_input() -> void:
 		_send_revive(false, 0)
 
 
-func auto_mode() -> bool:
-	return profile.data["settings"]["auto_aim"]
+# --- Kamera -------------------------------------------------------------------
+
+## Pemain sendiri sedang dilihat dari matanya. Penonton, yang gugur, dan lobby memakai kamera atas.
+func first_person() -> bool:
+	return profile.data["settings"]["camera_view"] == "fps" and _in_match() and not watching and players.has(my_id) and my_data()["life"] != "dead"
 
 
-func toggle_auto_fire() -> void:
-	if not _in_match() or hud.modal_name != "" or paused:
+func toggle_view() -> void:
+	if not _in_match() or watching or hud.modal_name != "" or paused:
 		return
-	auto_fire = not auto_fire
-	audio.play("ready" if auto_fire else "tick", "UI")
+	var next := "top" if profile.data["settings"]["camera_view"] == "fps" else "fps"
+	set_camera_view(next)
+	profile.save()
+	audio.play("tick", "UI")
+	hud.toast(["say.view_" + next], 1.6)
 
 
-## Auto aim: joystick untuk bergerak, sasaran dipilih otomatis. Hasil: true bila menembak.
-## Bidikan manual tetap bisa: geser sisi kanan layar, atau tahan klik kanan di PC.
-func _auto_attack(p, move: Vector2, weapon: String, armed: bool, running: bool, delta: float) -> bool:
-	var firing := auto_fire and armed and not running and not _reviving
-	if hud.modal_name != "" or paused:
-		auto_aim.reset()
-		return false
-	var touch = hud.touch
-	if (touch.enabled and touch.aim_vector != Vector2.ZERO) or (not touch.enabled and _mouse_ads):
-		auto_aim.reset()
-		_update_aim(p, move, false, armed)
-		return firing
-	if firing and auto_aim.track(p, weapon, delta):
-		return true
-	if not firing:
-		auto_aim.reset()
-	if auto_aim.target == 0:
-		if move.length() > 0.2:
-			p.yaw = rotate_toward(p.yaw, TopDown.yaw_of(move.x, move.y), auto_aim.TURN * delta)
-	p.pitch = 0.0
+func set_camera_view(value: String) -> void:
+	profile.data["settings"]["camera_view"] = value
+	ads = false
+	hud.touch.release_all()
+	if players.has(my_id):
+		players[my_id].pitch = 0.0
+
+
+## Putar kamera first person; `amount` dalam derajat (kanan dan bawah positif).
+func turn_camera(amount: Vector2) -> void:
+	if not players.has(my_id) or hud.modal_name != "" or paused:
+		return
+	var p = players[my_id]
+	var turn := amount * deg_to_rad(profile.data["settings"]["look_sensitivity"])
+	p.yaw = wrapf(p.yaw - turn.x, -PI, PI)
+	p.pitch = clampf(p.pitch - turn.y, -1.4, 1.4)
 	p.apply_look()
-	return false
 
 
-## Bidik: PC mengikuti kursor, sentuh mengikuti geseran atau iblis terdekat.
-func _update_aim(p, move: Vector2, attacking: bool, armed: bool) -> void:
+## Mouse hanya dikunci selama benar-benar bermain; panel, jeda, dan pindah jendela melepasnya.
+func wants_mouse() -> bool:
+	return first_person() and _focused and not touch_ui and not paused and not _layout_editing and hud.modal_name == "" and view["phase"] != "RESULTS"
+
+
+func _update_mouse() -> void:
+	var want := wants_mouse()
+	if want != (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if want else Input.MOUSE_MODE_VISIBLE
+
+
+## Tiap frame: gabungkan kamera atas dan first person, lalu letakkan senjata di depannya.
+func _update_view(delta: float) -> void:
+	_update_mouse()
+	var on := first_person()
+	hud.touch.look_mode = on
+	if on:
+		var drag: Vector2 = hud.touch.take_look()
+		if drag != Vector2.ZERO:
+			turn_camera(drag * 0.30 * lerpf(1.0, profile.data["settings"]["ads_sensitivity"], _zoom))
+	_blend = move_toward(_blend, 1.0 if on else 0.0, delta / 0.3)
+	if not world.visible or not players.has(my_id):
+		_blend = 0.0
+		_show_sky(false)
+		viewmodel.visible = false
+		return
+	var p = players[my_id]
+	p.hide_body(_blend > 0.55)
+	_show_sky(_blend > 0.0)
+	if _blend <= 0.0:
+		viewmodel.visible = false
+		return
+	var s: Dictionary = profile.data["settings"]
+	_zoom = move_toward(_zoom, 1.0 if on and _aiming() and not p.sprinting else 0.0, 0.0 if paused else delta / 0.16)
+	_eye = lerpf(_eye, p.eye_position().y - p.global_position.y, minf(1.0, delta * 10.0))
+	var at: Vector3 = _from.lerp(_to, Engine.get_physics_interpolation_fraction()) if not paused else _to
+	var shake: float = p.shake * 0.011
+	var eye := Transform3D(Basis.from_euler(Vector3(p.pitch + randf_range(-1, 1) * shake, p.yaw + randf_range(-1, 1) * shake, 0)), at + Vector3(0, _eye, 0))
+	var wide: float = lerpf(s["fov"], minf(s["fov"], Cfg.WEAPONS[p.weapon]["ads_fov"]), _zoom)
+	var mix := smoothstep(0.0, 1.0, _blend)
+	spectator_cam.global_transform = eye if _blend >= 1.0 else _top.interpolate_with(eye, mix)
+	spectator_cam.fov = lerpf(TopDown.FOV, wide, mix)
+	spectator_cam.h_offset = 0.0
+	spectator_cam.v_offset = 0.0
+	_sky.global_position = spectator_cam.global_position
+	viewmodel.equip(p.weapon, fx.low)
+	viewmodel.follow(spectator_cam.global_transform, p, Vector2(p.velocity.x, p.velocity.z).length(), _zoom, 0.0 if paused else delta, _blend > 0.9)
+
+
+func _show_sky(on: bool) -> void:
+	if _sky.visible != on:
+		_sky.visible = on
+		arena.set_far(on)
+
+
+## Lingkaran di kaki iblis yang sedang dikejar peluru (kamera atas).
+func _show_target() -> void:
+	var on: bool = seeker.target != 0 and enemies.has(seeker.target) and not first_person()
+	_target_ring.visible = on
+	if on:
+		var e = enemies[seeker.target]
+		var wide: float = 2.0 if e.type == "crusher" else 1.0
+		_target_ring.scale = Vector3(wide, 0.15, wide)
+		_target_ring.global_position = Vector3(e.global_position.x, 0.08, e.global_position.z)
+
+
+## Tanda sasaran di layar first person: x, y dan setengah lebarnya; nol bila tidak terlihat.
+func _lock_mark() -> Vector3:
+	if seeker.target == 0 or not enemies.has(seeker.target) or _blend < 1.0:
+		return Vector3.ZERO
+	var e = enemies[seeker.target]
+	var at: Vector3 = e.torso.global_position
+	if spectator_cam.is_position_behind(at):
+		return Vector3.ZERO
+	var spot := spectator_cam.unproject_position(at)
+	var edge := spectator_cam.unproject_position(at + spectator_cam.global_basis.x * (0.9 if e.type == "crusher" else 0.5))
+	return Vector3(spot.x, spot.y, clampf(spot.distance_to(edge), 10.0, 150.0))
+
+
+# --- Tembakan ------------------------------------------------------------------
+
+## Tombol tembak sedang ditahan (mouse, Spasi, atau layar sentuh).
+func fire_held() -> bool:
+	if hud.modal_name != "" or paused:
+		return false
+	return _mouse_fire or Input.is_action_pressed("fire_key") or hud.touch.held("fire") or hud.touch.held("fire_left")
+
+
+## Arah hadap saat kamera dari atas: kursor di PC, geseran atau arah jalan di layar sentuh.
+## Menembak tidak pernah mengubah arah hadap.
+func _update_aim(p, move: Vector2, delta: float) -> void:
 	if hud.modal_name != "" or paused:
 		return
 	var touch = hud.touch
 	if touch.enabled:
 		if touch.aim_vector != Vector2.ZERO:
 			p.yaw = TopDown.yaw_of(touch.aim_vector.x, touch.aim_vector.y)
-		elif attacking and armed:
-			var best = _nearest_visible_enemy(p)
-			if best != null:
-				p.yaw = TopDown.yaw_of(best.global_position.x - p.global_position.x, best.global_position.z - p.global_position.z)
 		elif move.length() > 0.2:
-			p.yaw = TopDown.yaw_of(move.x, move.y)
-	elif _mouse_aim and spectator_cam.current:
+			p.yaw = rotate_toward(p.yaw, TopDown.yaw_of(move.x, move.y), 18.0 * delta)
+	elif _mouse_aim and _blend <= 0.0:
 		var mouse := get_viewport().get_mouse_position()
 		var from := spectator_cam.project_ray_origin(mouse)
 		var ray := spectator_cam.project_ray_normal(mouse)
@@ -802,19 +910,6 @@ func _update_aim(p, move: Vector2, attacking: bool, armed: bool) -> void:
 				p.yaw = TopDown.yaw_of(to.x, to.z)
 	p.pitch = 0.0
 	p.apply_look()
-
-
-func _nearest_visible_enemy(p):
-	var best = null
-	var best_d := 16.0
-	var from: Vector3 = p.global_position + Vector3(0, 1.1, 0)
-	for eid in enemies:
-		var e = enemies[eid]
-		var d: float = e.global_position.distance_to(p.global_position)
-		if d < best_d and _ray(from, e.global_position + Vector3(0, 1.1, 0), Build.WORLD | Build.GATEBLOCK).is_empty():
-			best = e
-			best_d = d
-	return best
 
 
 func _aiming() -> bool:
@@ -865,7 +960,10 @@ func _notification(what: int) -> void:
 		if mode == "solo" and view.get("phase", "LOBBY") != "LOBBY":
 			hud.open_resume()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and hud != null:
+		_focused = false
 		_release_input()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_focused = true
 
 
 # --- Aksi --------------------------------------------------------------------
@@ -875,6 +973,9 @@ func _update_occlusion() -> void:
 	if not world.visible:
 		return
 	var points: Array = []
+	if _blend > 0.5:
+		arena.update_occlusion(points)
+		return
 	for id in players:
 		if players[id].visual.visible:
 			points.append(players[id].global_position)
@@ -889,11 +990,12 @@ func _update_occlusion() -> void:
 
 ## Gambar semua jenis iblis dan efek sekali di awal agar tidak tersendat saat muncul.
 func _warm_up() -> void:
-	# Lengan dan senjata semua tahap disiapkan sekarang, bukan saat upgrade.
+	# Senjata semua tahap disiapkan sekarang, bukan saat upgrade.
 	for id in players:
 		for weapon in view["players"].get(id, {}).get("arsenal", {}).values():
-			Models3D.arms_mesh(weapon, players[id].suit_color())
 			Models3D.weapon_arena_mesh(weapon)
+			if id == my_id:
+				Models3D.weapon_mesh(weapon)
 	var at := ARENA_ORIGIN + Vector3(0, 0, 10)
 	fx.warm_up(at)
 	skills.warm = 20
@@ -938,7 +1040,8 @@ func _update_sounds(delta: float) -> void:
 	audio.health = clampf(float(me["hp"]) / 100.0, 0.0, 1.0) if well else 1.0
 	if not world.visible or paused:
 		return
-	audio.listener.global_position = _focus + Vector3(0, 1.0, 0)
+	# First person: kiri dan kanan mengikuti arah kamera.
+	audio.listener.global_transform = Transform3D(Basis(Vector3.UP, players[my_id].yaw if first_person() else 0.0), _focus + Vector3(0, 1.0, 0))
 	for id in players:
 		var p = players[id]
 		var at: Vector3 = p.global_position
@@ -1253,7 +1356,7 @@ func _tick_local(delta: float) -> void:
 	if watching or not in_match or not players.has(my_id):
 		_aim_line.visible = false
 		_fire_queued = false
-		auto_aim.reset()
+		seeker.reset()
 		_target_ring.visible = false
 		if watching:
 			_update_camera(delta, null, false, false)
@@ -1276,36 +1379,35 @@ func _tick_local(delta: float) -> void:
 	if modal:
 		move = Vector2.ZERO
 		want_sprint = false
-	var by_hand: bool = _mouse_fire or (not auto_mode() and (touch.held("fire") or touch.held("fire_left")))
-	var attacking := by_hand
+	var fp := first_person()
+	if fp:
+		# Maju berarti ke arah kamera.
+		move = move.rotated(-p.yaw)
+	var attacking := fire_held()
 	var frozen: bool = dead or phase == "RESULTS"
 	var armed: bool = me["life"] == "active" and phase == "WAVE"
-	if not frozen:
-		if auto_mode() and not by_hand:
-			# Lari lewat tombol selalu menang supaya pemain bisa kabur; mendorong stik penuh
-			# hanya berlari bila sedang tidak ada sasaran.
-			var dash: bool = not modal and (Input.is_action_pressed("sprint") or touch.held("sprint"))
-			var running: bool = dash and move.length() > 0.3 and not p.exhausted and p.stamina > 0.0
-			attacking = _auto_attack(p, move, MatchSim.held(me), armed, running, delta)
-			if auto_aim.target != 0:
-				want_sprint = false
-			p.apply_look()
-		else:
-			auto_aim.reset()
-			_update_aim(p, move, attacking, armed)
+	if not frozen and not fp:
+		_update_aim(p, move, delta)
+	var weapon := MatchSim.held(me)
+	if armed and not modal and (attacking or _fire_queued) and Cfg.kind(weapon) != "knife":
+		seeker.track(p, weapon, delta, fp)
+	else:
+		seeker.reset()
 	_show_target()
+	_from = p.global_position
 	p.move(delta, move, want_sprint and not attacking and not _reviving, _aiming(), frozen)
+	_to = p.global_position
+	if _from.distance_squared_to(_to) > 1.0:
+		_from = _to
 	if p.sprinting:
 		ads = false
 
-	var weapon := MatchSim.held(me)
 	if weapon != p.weapon:
 		audio.equip(weapon)
 	p.set_weapon(weapon)
 
 	# Serangan
-	var auto: bool = Cfg.WEAPONS[weapon]["auto"]
-	if armed and not modal and (_fire_queued or (auto and attacking)):
+	if armed and not modal and (_fire_queued or attacking):
 		_try_fire(p, weapon)
 	_fire_queued = false
 
@@ -1316,25 +1418,13 @@ func _tick_local(delta: float) -> void:
 			net.send_input(move if not frozen else Vector2.ZERO, p.yaw, p.pitch, want_sprint and not attacking, _aiming())
 
 	# Visual dan kamera
-	var speed := Vector2(p.velocity.x, p.velocity.z).length()
-	p.animate(delta, speed)
+	p.animate(delta)
 	_update_camera(delta, p, in_match, dead)
-	_aim_line.visible = not frozen and not p.down and not attacking
+	_aim_line.visible = not fp and not frozen and not p.down and not attacking
 	if _aim_line.visible:
 		var forward := Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
 		_aim_line.global_position = p.global_position + Vector3(0, 0.06, 0) + forward * 2.6
 		_aim_line.rotation.y = p.yaw
-
-
-## Lingkaran di kaki iblis yang sedang dibidik auto aim.
-func _show_target() -> void:
-	var on: bool = auto_aim.target != 0 and enemies.has(auto_aim.target)
-	_target_ring.visible = on
-	if on:
-		var e = enemies[auto_aim.target]
-		var wide: float = 2.0 if e.type == "crusher" else 1.0
-		_target_ring.scale = Vector3(wide, 0.15, wide)
-		_target_ring.global_position = Vector3(e.global_position.x, 0.08, e.global_position.z)
 
 
 ## p bernilai null untuk pengunjung yang menonton.
@@ -1346,7 +1436,7 @@ func _update_camera(delta: float, p, in_match: bool, dead: bool) -> void:
 			if not ids.has(spectate_target):
 				spectate_target = ids[0]
 			target = players[spectate_target].global_position
-	elif _aiming() and p != null:
+	elif _aiming() and p != null and not first_person():
 		# Membidik: kamera mengintip ke arah hadap.
 		target += Basis(Vector3.UP, p.yaw) * Vector3.FORWARD * 4.0
 	if _focus.distance_to(target) > 15.0:
@@ -1356,6 +1446,7 @@ func _update_camera(delta: float, p, in_match: bool, dead: bool) -> void:
 	var shake: float = p.shake if p != null else 0.0
 	spectator_cam.h_offset = randf_range(-1, 1) * shake * 0.08
 	spectator_cam.v_offset = randf_range(-1, 1) * shake * 0.08
+	_top = spectator_cam.global_transform
 	if not spectator_cam.current:
 		spectator_cam.current = true
 	if p != null:
@@ -1372,10 +1463,9 @@ func _update_avatars() -> void:
 		var life: String = data.get("life", "active")
 		if data.has("arsenal") and MatchSim.held(data) != p.weapon:
 			p.set_weapon(MatchSim.held(data))
-		p.animate(get_physics_process_delta_time(), 0.0)
 		p.down = life == "down"
+		p.animate(get_physics_process_delta_time())
 		p.visual.visible = life != "dead"
-		p.visual.rotation.x = -PI / 2 + 0.2 if life == "down" else 0.0
 		p.collision_layer = 0 if life == "dead" else Build.PLAYER
 		var label: String = view["peers"].get(id, {}).get("name", "")
 		if life == "down":
@@ -1391,15 +1481,43 @@ func _try_fire(p, weapon: String) -> void:
 	p.sprinting = false
 	var origin: Vector3 = p.global_position + Vector3(0, 1.1, 0)
 	var dir: Vector3 = Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
+	if first_person() and Cfg.kind(weapon) != "knife":
+		dir = p.look_dir()
+		if seeker.target == 0:
+			# Tanpa sasaran, peluru menuju titik di tengah layar.
+			var eye: Vector3 = p.eye_position()
+			var far: Vector3 = eye + dir * float(Cfg.WEAPONS[weapon]["range"])
+			var hit := _ray(eye, far, Build.WORLD | Build.GATEBLOCK | Build.HIT)
+			var point: Vector3 = hit["position"] if not hit.is_empty() else far
+			if point.distance_to(eye) > 1.5:
+				dir = (point - origin).normalized()
 	p.kick(weapon, profile.data["settings"]["camera_shake"])
 	audio.shot(my_id, weapon, p.global_position, true)
 	if mode == "client" or Cfg.kind(weapon) == "knife":
 		# Semburan langsung tampil; jejak dan kena datang dari host.
-		fx.fire(weapon, p.muzzle_world(), dir)
+		_muzzle_fire(p, weapon, dir)
+	var shot := {"origin": origin, "dir": dir, "target": seeker.target}
 	if mode == "client":
-		net.request.rpc_id(1, "attack", {"origin": origin, "dir": dir, "target": auto_aim.target})
+		net.request.rpc_id(1, "attack", shot)
 	else:
-		handle_request(my_id, "attack", {"origin": origin, "dir": dir, "target": auto_aim.target})
+		handle_request(my_id, "attack", shot)
+
+
+## Mulut laras yang terlihat: senjata di layar first person, atau yang dipegang badan.
+func muzzle_of(p) -> Vector3:
+	if p.pid != my_id or not viewmodel.visible:
+		return p.muzzle_world()
+	var eye := spectator_cam.global_position
+	var tip: Vector3 = viewmodel.muzzle_world()
+	# Menempel tembok: efek diletakkan di depan tembok, bukan di dalamnya.
+	var wall := _ray(eye, tip, Build.WORLD)
+	return tip if wall.is_empty() else eye.lerp(wall["position"], 0.85)
+
+
+func _muzzle_fire(p, weapon: String, dir: Vector3) -> void:
+	fx.near = 0.34 if p.pid == my_id and viewmodel.visible else 1.0
+	fx.fire(weapon, muzzle_of(p), dir)
+	fx.near = 1.0
 
 
 # --- Permintaan (host dan solo) ---------------------------------------------
@@ -1549,19 +1667,17 @@ func _with_tail(path: Array, bend: Vector3, left: float) -> Dictionary:
 	return {"path": path, "bend": bend, "goal": goal, "wall": not wall.is_empty()}
 
 
-## Peluru yang mengunci satu iblis: melengkung bila bisa, kalau tidak lurus atau memutari tembok.
-func _chase(from: Vector3, dir: Vector3, route: PackedVector3Array, reach: float) -> Dictionary:
-	var goal := route[-1]
-	if route.size() == 1 and (goal - from).dot(dir) > 1.0:
+## Peluru yang mengejar satu iblis: melengkung bila bisa, kalau tidak lurus ke badannya.
+func _chase(from: Vector3, dir: Vector3, goal: Vector3, reach: float) -> Dictionary:
+	if (goal - from).dot(dir) > 1.0:
 		var curve := _curve(from, dir, goal, reach)
 		if not curve.is_empty():
 			return curve
-	var path: Array = [from]
-	path.append_array(route)
-	return _with_tail(path, path[-2], reach - homing.length(from, route))
+	return _with_tail([from, goal], from, reach - from.distance_to(goal))
 
 
-## `target`: eid iblis yang dikunci auto aim, 0 bila membidik sendiri.
+## `dir` = arah laras. `target` = eid iblis yang dikejar peluru, 0 bila tidak ada.
+## Peluru pengejar dihitung lurus dari pemain ke iblisnya; tikungannya hanya gambar (show_shot).
 func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> void:
 	var p = players.get(id)
 	if p == null or not origin.is_finite() or not dir.is_finite() or dir.length_squared() < 0.5:
@@ -1569,12 +1685,14 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 	if origin.distance_to(p.eye_position()) > 1.5:
 		origin = p.eye_position()
 	dir = dir.normalized()
-	var route := PackedVector3Array()
+	var face := dir
+	var goal := Vector3.INF
 	if target != 0 and sim.enemies.has(target) and sim.players.has(id) and Cfg.kind(MatchSim.held(sim.players[id])) != "knife":
-		route = homing.route(id, origin, target, Cfg.WEAPONS[MatchSim.held(sim.players[id])]["range"])
-	var around := route.size() > 1
-	# Skill mengikuti arah iblisnya, bukan laras yang masih berputar.
-	skills.fired(id, dir if route.is_empty() else route[0] - origin)
+		goal = homing.aim(origin, face, target, Cfg.WEAPONS[MatchSim.held(sim.players[id])]["range"])
+	var locked := goal != Vector3.INF
+	if locked:
+		dir = (goal - origin).normalized()
+	skills.fired(id, dir)
 	var weapon := sim.try_attack(id)
 	if weapon == "":
 		return
@@ -1582,7 +1700,7 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 		audio.shot(id, weapon, p.global_position, false)
 	if Cfg.kind(weapon) == "knife":
 		if id != my_id:
-			fx.fire(weapon, p.muzzle_world(), dir)
+			_muzzle_fire(p, weapon, dir)
 		_resolve_melee(id, p, weapon, origin, dir)
 		return
 	var def: Dictionary = Cfg.WEAPONS[weapon]
@@ -1594,7 +1712,7 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 	var side := dir.cross(Vector3.UP).normalized()
 	var muzzle := origin + side * 0.18 - Vector3(0, 0.14, 0) + dir * 0.4
 	# Jalur ke sasaran sudah pasti bersih dari mata pemain.
-	var muzzle_block := _ray(origin, muzzle, Build.WORLD) if route.is_empty() else {}
+	var muzzle_block := _ray(origin, muzzle, Build.WORLD) if not locked else {}
 	var ends := PackedVector3Array()
 	var kinds := PackedByteArray()      # 0 meleset, 1 benda, 2 badan, 3 kepala
 	var wounds := PackedVector3Array()  # titik kena pada iblis yang ditembus
@@ -1622,16 +1740,16 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 		var skip: Array = [p.get_rid()]
 		var path: Array = [origin, last]
 		# Sasaran terkunci yang tidak persis di garis tembak dikejar, walau ada iblis lain di depan laras.
-		var chase := around
-		if route.size() == 1:
-			var to := route[0] - origin
+		var chase := false
+		if locked:
+			var to := goal - origin
 			chase = (to - d * to.dot(d)).length() > 0.5
 		var hit := _ray(origin, last, Build.HIT, skip) if not chase else {}
 		if hit.is_empty():
 			# Meleset: kejar iblis di dekat garis tembak. Tembakan yang sudah kena tidak dibelokkan.
 			var curve := {}
-			if not route.is_empty():
-				curve = _chase(origin, d, route, def["range"])
+			if locked:
+				curve = _chase(origin, d, goal, def["range"])
 			else:
 				if spots == null:
 					spots = _seek_list(origin, dir, seek_range)
@@ -1648,11 +1766,9 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 			bends[i * 2 + 1] = curve["goal"]
 			hit = _ray(path[0], path[1], Build.HIT, skip)
 		var leg := 0
-		var gone := 0.0             # jarak tempuh sebelum ruas ini
 		var depth := -1
 		while depth < Cfg.PIERCE_MAX - 1:
 			if hit.is_empty():
-				gone += path[leg].distance_to(path[leg + 1])
 				leg += 1
 				if leg >= path.size() - 1:
 					break
@@ -1668,7 +1784,7 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 			if not bends.is_empty() and bends[i * 2] != Vector3.ZERO:
 				part = "torso"
 			var at: Vector3 = hit["position"]
-			var far: float = minf(gone + path[leg].distance_to(at), def["range"]) if around else origin.distance_to(at)
+			var far := origin.distance_to(at)
 			hit = _ray(path[leg], path[leg + 1], Build.HIT, skip) if depth < Cfg.PIERCE_MAX - 1 else {}
 			if not sim.enemies.has(eid):
 				continue
@@ -1678,8 +1794,8 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 			totals[eid] = totals.get(eid, 0.0) + Cfg.pierce_factor(depth) * Cfg.pellet_damage(weapon, level, far, part, sim.enemies[eid]["type"])
 			if part == "head":
 				head[eid] = true
-	var shot := {"id": id, "weapon": weapon, "dir": dir, "ends": ends, "kinds": kinds, "wounds": wounds, "heads": wound_heads, "bends": bends,
-		"route": route if around else PackedVector3Array(), "locked": not route.is_empty()}
+	var shot := {"id": id, "weapon": weapon, "dir": face, "ends": ends, "kinds": kinds, "wounds": wounds, "heads": wound_heads, "bends": bends,
+		"locked": locked}
 	show_shot(shot)
 	if mode == "host":
 		for peer in net.accepted:
@@ -1710,7 +1826,7 @@ func _resolve_melee(id: int, p, weapon: String, origin: Vector3, dir: Vector3) -
 		var to: Vector3 = e.global_position - p.global_position
 		to.y = 0
 		var reach: float = Cfg.WEAPONS[weapon]["range"] + Cfg.ENEMIES[e.type]["radius"]
-		if to.length() > reach or to.length() >= best_d or flat.dot(to.normalized()) < 0.6:
+		if to.length() > reach or to.length() >= best_d or flat.dot(to.normalized()) < homing.FRONT:
 			continue
 		if not _ray(origin, e.global_position + Vector3(0, 1.1, 0), Build.WORLD).is_empty():
 			continue
@@ -1805,6 +1921,9 @@ func show_fx(kind: String, data: Dictionary) -> void:
 			audio.play(str(data.get("key", "tick")), "Threats", float(data.get("db", 0.0)))
 
 
+const TURN_SEEN := 0.06        # radian; di bawah ini jejak peluru digambar lurus
+
+
 ## Gambar satu tembakan; dipakai solo, host dan client.
 func show_shot(data: Dictionary) -> void:
 	var id: int = data.get("id", 0)
@@ -1814,35 +1933,42 @@ func show_shot(data: Dictionary) -> void:
 		return
 	shots_shown += 1
 	var dir: Vector3 = data.get("dir", Vector3.FORWARD)
-	var muzzle: Vector3 = p.muzzle_world()
+	var muzzle := muzzle_of(p)
 	if mode == "client" and id != my_id:
 		audio.shot(id, weapon, p.global_position, false)
 		p.kick(weapon, 0.0)
 	elif mode != "client" and id != my_id:
 		p.kick(weapon, 0.0)
 	if not (mode == "client" and id == my_id):
-		fx.fire(weapon, muzzle, dir)
+		_muzzle_fire(p, weapon, dir)
 	var ends: PackedVector3Array = data.get("ends", PackedVector3Array())
 	var kinds: PackedByteArray = data.get("kinds", PackedByteArray())
 	var bends: PackedVector3Array = data.get("bends", PackedVector3Array())
-	var route: PackedVector3Array = data.get("route", PackedVector3Array())
 	var pierced: PackedVector3Array = data.get("wounds", PackedVector3Array())
+	var locked: bool = data.get("locked", false) and not ends.is_empty()
+	var goal := pierced[0] if ends.size() == 1 and not pierced.is_empty() else (ends[0] if locked else muzzle)
+	var turn := dir.angle_to(goal - muzzle) if locked and goal.distance_to(muzzle) > 0.05 else 0.0
+	var clear := 0.0
+	if turn > TURN_SEEN:
+		# Tikungannya tidak digambar menembus tembok di depan laras.
+		clear = minf(goal.distance_to(muzzle), 9.0)
+		var wall := _ray(muzzle, muzzle + dir * clear, Build.WORLD)
+		if not wall.is_empty():
+			clear = muzzle.distance_to(wall["position"]) * 0.8
 	for i in mini(ends.size(), kinds.size()):
 		var end := ends[i]
 		var line := end - muzzle
-		# Sasaran menempel: tidak ada jejak ke belakang.
-		if route.size() > 1:
-			if i < 3:
-				fx.snake(weapon, fx.winding(muzzle, route, end))
+		if i < 6 and turn > TURN_SEEN:
+			# Laras tidak persis menghadap iblisnya: peluru menikung sendiri.
+			fx.snake(weapon, fx.swerve(muzzle, goal if ends.size() == 1 else end, end, dir, clear))
 		elif line.dot(dir) > 0.0 and i < 6:
+			# Sasaran menempel: tidak ada jejak ke belakang.
 			if bends.size() >= i * 2 + 2:
 				fx.tracer(weapon, muzzle, end, bends[i * 2], bends[i * 2 + 1])
-			elif data.get("locked", false) and ends.size() == 1 and not pierced.is_empty() and muzzle.distance_to(pierced[0]) > 4.0:
-				fx.snake(weapon, fx.swerve(muzzle, pierced[0], end, shots_shown % 2 == 0))
 			else:
 				fx.tracer(weapon, muzzle, end)
-			if Cfg.kind(weapon) == "minigun":
-				fx.spray(weapon, muzzle, dir, line.length())
+		if i == 0 and Cfg.kind(weapon) == "minigun" and line.length() > 1.0:
+			fx.spray(weapon, muzzle, dir, line.length() if turn < TURN_SEEN else 3.0)
 		if kinds[i] == 1:
 			fx.impact(end, dir, weapon)
 			audio.impact(weapon, end)
@@ -1850,10 +1976,11 @@ func show_shot(data: Dictionary) -> void:
 			fx.blood(end, dir, kinds[i] == 3, weapon)
 			if mode == "client":
 				_flash_enemy_at(end)
+	var push := (goal - muzzle).normalized() if locked and goal.distance_to(muzzle) > 0.05 else dir
 	var wounds: PackedVector3Array = data.get("wounds", PackedVector3Array())
 	var heads: PackedByteArray = data.get("heads", PackedByteArray())
 	for i in mini(wounds.size(), heads.size()):
-		fx.blood(wounds[i], dir, heads[i] == 1, weapon)
+		fx.blood(wounds[i], push, heads[i] == 1, weapon)
 		if mode == "client":
 			_flash_enemy_at(wounds[i])
 
@@ -2223,6 +2350,7 @@ func _process(delta: float) -> void:
 	render.set_active(world.visible)
 	_sync_wave()
 	_bank_coins()
+	_update_view(delta)
 	_update_occlusion()
 	_update_effects()
 	_update_sounds(delta)
@@ -2327,17 +2455,15 @@ func _hud_info(delta: float) -> Dictionary:
 			touch.glowing["skip"] = info["rush"]
 			touch.labels["skip"] = Txt.t("touch.stop" if info["rush"] else "touch.skip")
 		if me["life"] == "active":
-			info["crosshair"] = true
-			for key in ["fire", "ads", "knife", "sprint"]:
+			var fp := first_person()
+			info["crosshair"] = _mouse_ads and not fp
+			info["fps"] = fp
+			info["lock"] = _lock_mark() if fp else Vector3.ZERO
+			panel["view"] = "fps" if fp else "top"
+			for key in ["fire", "knife", "sprint", "view"]:
 				shown[key] = true
-			if auto_mode():
-				shown.erase("ads")
-				info["crosshair"] = _mouse_ads
-				if info.has("panel"):
-					info["panel"]["auto_fire"] = auto_fire
-				for key in ["fire", "fire_left"]:
-					touch.glowing[key] = auto_fire
-					touch.labels[key] = Txt.t("touch.fire_on" if auto_fire else "touch.fire_off")
+			if fp:
+				shown["ads"] = true
 			for id in me["weapons"]:
 				shown[id] = true
 			for id in Cfg.SLOTS:
@@ -2372,10 +2498,33 @@ func _hud_info(delta: float) -> Dictionary:
 					var to: Vector3 = gate.global_position - p.global_position
 					info["arrows"].append(atan2(to.x, -to.z))
 
+		if first_person():
+			_threat_arrows(info["arrows"], p)
+
 	if profile.data["settings"]["left_fire"] and shown.has("fire"):
 		shown["fire_left"] = true
 	touch.shown = shown
 	return info
+
+
+## First person: putar panah ke arah kamera, lalu tambah iblis dekat yang berada di luar layar.
+func _threat_arrows(arrows: Array, p) -> void:
+	for i in arrows.size():
+		arrows[i] += p.yaw
+	var near: Array = []
+	for eid in enemies:
+		var to: Vector3 = enemies[eid].global_position - p.global_position
+		var d := Vector2(to.x, to.z).length()
+		if d < 7.0:
+			var angle := wrapf(atan2(to.x, -to.z) + p.yaw, -PI, PI)
+			if absf(angle) > 0.75:
+				near.append([d, angle])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	for row in near:
+		if arrows.size() >= 4:
+			break
+		if not arrows.any(func(a: float): return absf(angle_difference(a, row[1])) < 0.5):
+			arrows.append(row[1])
 
 
 func _menu_data() -> Dictionary:

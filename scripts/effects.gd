@@ -213,6 +213,7 @@ const CROWDED := 180
 var _spent := 0
 var _crowded := false
 var paused := false
+var near := 1.0               # ukuran efek laras; diperkecil untuk tembakan sendiri di first person
 
 var _tracers: Ribbons
 var _flashes: Layer
@@ -303,6 +304,12 @@ func _ready() -> void:
 			_stain(at, _rng.randf_range(0.12, 0.3), Color(0.28, 0.01, 0.01, 0.8), 9.0)
 	_rings = _layer(_floor_quad(), _material(false, _ring_texture()), 40)
 	_rings.grow = 3.0
+	# First person: butiran yang lewat tepat di depan mata memudar, tidak menutup layar.
+	for layer in [_sparks, _smoke, _bubbles, _chips, _drops, _blood]:
+		var m: StandardMaterial3D = layer.material_override
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		m.distance_fade_min_distance = 0.6
+		m.distance_fade_max_distance = 2.4
 
 	# Bayangan bulat murah untuk karakter.
 	_blobs = MultiMeshInstance3D.new()
@@ -328,7 +335,7 @@ func _layer(mesh: Mesh, material: Material, count: int) -> Layer:
 	return layer
 
 
-func _material(additive: bool, texture: Texture2D = null, billboard_free := false) -> StandardMaterial3D:
+func _material(additive: bool, texture: Texture2D = null, billboard := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.vertex_color_use_as_albedo = true
@@ -340,8 +347,9 @@ func _material(additive: bool, texture: Texture2D = null, billboard_free := fals
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	if texture != null:
 		m.albedo_texture = texture
-	if billboard_free:
-		m.no_depth_test = false
+	if billboard:
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.billboard_keep_scale = true
 	return m
 
 
@@ -413,10 +421,9 @@ func _crescent_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-## Kuad menghadap kamera atas (kemiringan kamera tetap).
+## Kuad tegak; bahannya memutar kuad ini ke arah kamera, dari atas maupun first person.
 func _flat_quad() -> ArrayMesh:
-	var tilt := Basis(Vector3.RIGHT, -deg_to_rad(TopDown.PITCH))
-	return _quads([[tilt.x * 0.5, tilt.y * 0.5]])
+	return _quads([[Vector3(0.5, 0, 0), Vector3(0, 0.5, 0)]])
 
 
 func _floor_quad() -> ArrayMesh:
@@ -439,6 +446,14 @@ func _star_mesh() -> ArrayMesh:
 			st.add_vertex(plane * points[i])
 			st.set_color(tip)
 			st.add_vertex(plane * points[(i + 1) % points.size()])
+	# Bunga api menghadap belakang: terlihat dari mata penembak (first person).
+	for i in 10:
+		st.set_color(core)
+		st.add_vertex(Vector3(0, 0, 0.05))
+		for k in [i, i + 1]:
+			var a: float = TAU * k / 10.0
+			st.set_color(tip)
+			st.add_vertex(Vector3(cos(a), sin(a), 0.0) * (0.42 if k % 2 == 0 else 0.13) + Vector3(0, 0, 0.05))
 	return st.commit()
 
 
@@ -509,7 +524,7 @@ func _lean() -> bool:
 ## Percikan air yang jatuh ke tanah.
 func _splash(at: Vector3, push: Vector3, count: int, color: Color) -> void:
 	for i in count:
-		var s := _rng.randf_range(0.028, 0.05)
+		var s := _rng.randf_range(0.028, 0.05) * near
 		_drops.emit(at, push * _rng.randf_range(0.6, 3.2) + Vector3(_rng.randf_range(-1.6, 1.6), _rng.randf_range(1.0, 3.4), _rng.randf_range(-1.6, 1.6)),
 			Vector3(s, s, s * 2.4), Color(color.lerp(FOAM, _rng.randf() * 0.7), 0.85), 0.9)
 
@@ -527,7 +542,7 @@ func _scatter(amount: float) -> Vector3:
 ## Pecahan es yang memantul di tanah.
 func _shards(at: Vector3, push: Vector3, count: int) -> void:
 	for i in count:
-		var s := _rng.randf_range(0.03, 0.055)
+		var s := _rng.randf_range(0.03, 0.055) * near
 		_chips.emit(at, push * _rng.randf_range(0.5, 3.0) + _scatter(1.8) + Vector3(0, 1.4, 0), Vector3(s, s * 0.6, s * 3.0),
 			Color(_rng.randf_range(0.55, 0.85), 0.92, 1.0, 0.9), _rng.randf_range(0.4, 0.8))
 
@@ -539,18 +554,18 @@ func _burst(element: String, at: Vector3, push: Vector3, count: int, color: Colo
 			_splash(at, push, count, color)
 		"lead":
 			for i in count:
-				_sparks.emit(at, push * _rng.randf_range(1.0, 4.0) + _scatter(2.4), Vector3(0.03, 0.03, _rng.randf_range(0.12, 0.3)), Color(1.0, _rng.randf_range(0.6, 0.9), 0.3), _rng.randf_range(0.1, 0.26))
+				_sparks.emit(at, push * _rng.randf_range(1.0, 4.0) + _scatter(2.4), Vector3(0.03, 0.03, _rng.randf_range(0.12, 0.3)) * near, Color(1.0, _rng.randf_range(0.6, 0.9), 0.3), _rng.randf_range(0.1, 0.26))
 		"spark":
 			for i in count:
-				_sparks.emit(at, push * _rng.randf_range(0.6, 4.0) + _scatter(3.4), Vector3(0.028, 0.028, _rng.randf_range(0.16, 0.36)), Color(0.45, 0.75, 1.0), _rng.randf_range(0.08, 0.22))
+				_sparks.emit(at, push * _rng.randf_range(0.6, 4.0) + _scatter(3.4), Vector3(0.028, 0.028, _rng.randf_range(0.16, 0.36)) * near, Color(0.45, 0.75, 1.0), _rng.randf_range(0.08, 0.22))
 		"fire":
 			for i in count:
-				_sparks.emit(at, push * _rng.randf_range(0.8, 3.6) + _scatter(1.6) + Vector3(0, 1.0, 0), Vector3(0.04, 0.04, 0.12), Color(1.0, _rng.randf_range(0.14, 0.42), 0.03), _rng.randf_range(0.25, 0.6))
+				_sparks.emit(at, push * _rng.randf_range(0.8, 3.6) + _scatter(1.6) + Vector3(0, 1.0, 0), Vector3(0.04, 0.04, 0.12) * near, Color(1.0, _rng.randf_range(0.14, 0.42), 0.03), _rng.randf_range(0.25, 0.6))
 		"ice":
 			_shards(at, push, count)
 		"soul":
 			for i in count:
-				_glows.emit(at + _scatter(0.12), push * _rng.randf_range(0.3, 1.6) + _scatter(0.7) + Vector3(0, 0.8, 0), Vector3.ONE * _rng.randf_range(0.14, 0.26),
+				_glows.emit(at + _scatter(0.12), push * _rng.randf_range(0.3, 1.6) + _scatter(0.7) + Vector3(0, 0.8, 0), Vector3.ONE * _rng.randf_range(0.14, 0.26) * near,
 					Color(0.2, 0.9, 0.5, 0.55) if i % 3 == 2 else Color(color, 0.6), _rng.randf_range(0.2, 0.45))
 
 
@@ -560,7 +575,7 @@ func fire(weapon: String, muzzle: Vector3, dir: Vector3) -> void:
 		return
 	var lean := _lean()
 	var yaw := atan2(dir.x, dir.z)
-	var power: float = STYLE[weapon][0]
+	var power: float = STYLE[weapon][0] * near
 	var color: Color = STYLE[weapon][1]
 	var element: String = STYLE[weapon][3]
 	var core := color.lerp(Color.WHITE, 0.86)
@@ -593,7 +608,7 @@ func fire(weapon: String, muzzle: Vector3, dir: Vector3) -> void:
 			_flash_light(muzzle + dir * 0.25 + Vector3(0, 0.25, 0))
 	if element == "lead":
 		# Selongsong terlempar ke samping.
-		var big := 1.35 if spray else 1.0
+		var big := (1.35 if spray else 1.0) * near
 		_chips.emit(muzzle - dir * 0.35, side * _rng.randf_range(1.2, 2.4) + Vector3(0, _rng.randf_range(1.6, 2.8), 0) - dir * _rng.randf_range(0.0, 0.6),
 			Vector3(0.035, 0.035, 0.09) * big, Color("c73a2a") if spray else Color("e0ac45"), _rng.randf_range(0.8, 1.2))
 	if lean:
@@ -607,7 +622,7 @@ func fire(weapon: String, muzzle: Vector3, dir: Vector3) -> void:
 		for i in 9:
 			var t := _rng.randf()
 			_glows.emit(muzzle + dir * (0.2 + t * 0.5), dir * _rng.randf_range(1.5, 9.0) + side * _rng.randf_range(-1.7, 1.7) + Vector3(0, 0.5, 0),
-				Vector3.ONE * _rng.randf_range(0.4, 0.85), Color(1.0, 0.1 + t * 0.2, 0.01, 0.62), _rng.randf_range(0.18, 0.4))
+				Vector3.ONE * _rng.randf_range(0.4, 0.85) * near, Color(1.0, 0.1 + t * 0.2, 0.01, 0.62), _rng.randf_range(0.18, 0.4))
 	var puff: Color = {"water": Color(0.66, 0.86, 0.95, 0.24), "lead": Color(0.7, 0.7, 0.72, 0.22), "spark": Color(0.45, 0.6, 0.9, 0.12),
 		"fire": Color(0.16, 0.12, 0.11, 0.4), "ice": Color(0.82, 0.94, 1.0, 0.26), "soul": Color(0.3, 0.12, 0.45, 0.3)}[element]
 	for i in (3 if spray else 1):
@@ -629,11 +644,11 @@ func _set_flash(i: int) -> void:
 	RenderingServer.global_shader_parameter_set(FLASH[i], Vector4(at.x, at.y, at.z, _light_time[i] / 0.07 * 1.3))
 
 
-## Peluru hias minigun: menyebar tipis di sekitar peluru asli, tanpa damage.
+## Peluru hias minigun: rapat di sekitar peluru asli, tanpa damage.
 func spray(weapon: String, from: Vector3, dir: Vector3, reach: float) -> void:
 	var color: Color = STYLE[weapon][1]
-	for i in (2 if _lean() else 6):
-		var way := dir.rotated(Vector3.UP, deg_to_rad(_rng.randf_range(1.0, 9.0) * (1.0 if _rng.randf() < 0.5 else -1.0)))
+	for i in (1 if _lean() else 3):
+		var way := dir.rotated(Vector3.UP, deg_to_rad(_rng.randf_range(-1.6, 1.6)))
 		var far := minf(reach, _rng.randf_range(5.0, 11.0))
 		if far < 1.0:
 			return
@@ -685,28 +700,11 @@ func tracer(weapon: String, from: Vector3, to: Vector3, bend := Vector3.ZERO, go
 		_glows.emit(at, Vector3(0, 0.5, 0), Vector3.ONE * _rng.randf_range(0.16, 0.3), Color(color, 0.5), 0.3)
 
 
-## Ruas-ruas jalur peluru yang memutari tembok: [awal, titik belok, akhir], sudutnya dibulatkan.
-## `route` berakhir di badan iblis, dan `end` searah dengan ruas terakhirnya.
-func winding(from: Vector3, route: PackedVector3Array, end: Vector3) -> Array:
-	var out: Array = []
-	var here := from
-	for i in route.size() - 1:
-		var corner := route[i]
-		var next := route[i + 1] if i + 1 < route.size() - 1 else end
-		var before := corner + (here - corner).limit_length(minf(1.5, here.distance_to(corner) * 0.5))
-		var after := corner + (next - corner).limit_length(minf(1.5, next.distance_to(corner) * 0.5))
-		out.append([here, (here + before) * 0.5, before])
-		out.append([before, corner, after])
-		here = after
-	out.append([here, (here + end) * 0.5, end])
-	return out
-
-
-## Peluru yang mengunci iblis tampak menikung ke badannya, lalu lurus ke titik akhir. Hanya tampilan.
-func swerve(from: Vector3, goal: Vector3, end: Vector3, left: bool) -> Array:
-	var way := goal - from
-	var side := way.cross(Vector3.UP).normalized() * minf(way.length() * 0.18, 2.4) * (1.0 if left else -1.0)
-	return [[from, from + way * 0.4 + side, goal], [goal, (goal + end) * 0.5, end]]
+## Peluru pengejar keluar searah laras (`face`), lalu menikung halus ke badan iblis dan lurus
+## ke titik akhir. Hanya tampilan; `clear` = jarak bebas di depan laras.
+func swerve(from: Vector3, goal: Vector3, end: Vector3, face: Vector3, clear: float) -> Array:
+	var bend := from + face * minf(from.distance_to(goal) * 0.5, clear)
+	return [[from, bend, goal], [goal, (goal + end) * 0.5, end]]
 
 
 ## Satu peluru melewati beberapa ruas berurutan tanpa terputus.
@@ -802,7 +800,9 @@ func death(at: Vector3, big := false) -> void:
 		var v := Vector3(_rng.randf_range(-2.0, 2.0), _rng.randf_range(0.5, 3.0), _rng.randf_range(-2.0, 2.0))
 		var s := _rng.randf_range(0.05, 0.09) * scale_up
 		_blood.emit(chest, v, Vector3(s, s, s * 2.0), Color(_rng.randf_range(0.3, 0.5), 0.02, 0.01, 1.0), 1.0)
-	_glows.emit(chest, Vector3.ZERO, Vector3.ONE * 2.2 * scale_up, Color(1.0, 0.35, 0.06, 0.75), 0.22)
+	var eye := get_viewport().get_camera_3d()
+	var near: float = 1.0 if eye == null else clampf(eye.global_position.distance_to(chest) / 6.0, 0.2, 1.0)
+	_glows.emit(chest, Vector3.ZERO, Vector3.ONE * 2.2 * scale_up * near, Color(1.0, 0.35, 0.06, 0.75 * near), 0.22)
 	if not low:
 		for i in 4:
 			_smoke.emit(chest + Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3)), Vector3(0, _rng.randf_range(0.8, 1.6), 0),

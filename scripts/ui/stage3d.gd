@@ -31,7 +31,7 @@ var _key: DirectionalLight3D
 var reduce_motion := false
 var spot := "home"
 var shift_px := 0.0           # geser gambar agar karakter di tengah area kosong
-var members := {}             # id -> {root, upper, tag, key}
+var members := {}             # id -> {root, rig, tag, ...}
 
 var _world: Node3D
 var _env: WorldEnvironment
@@ -494,12 +494,12 @@ func set_team(list: Array) -> void:
 		var id: int = entry["id"]
 		seen[id] = true
 		if not members.has(id):
-			members[id] = _make_member(id, entry.get("weapon", "pistol"))
+			members[id] = _make_member(id, entry.get("weapon", "pistol"), list.size() <= 3 or entry["me"])
 		var m: Dictionary = members[id]
 		if m["weapon"] != entry.get("weapon", "pistol"):
-			# Senjata pilihan berubah: badan atas diganti, sisanya tetap.
+			# Senjata pilihan berubah: tangan menyesuaikan pegangannya.
 			m["weapon"] = entry.get("weapon", "pistol")
-			_arm(m, id)
+			_arm(m)
 		var pos := Vector3.ZERO
 		var yaw := PI - 0.3
 		if not entry["me"]:
@@ -536,23 +536,17 @@ func set_team(list: Array) -> void:
 
 
 func _suit(id: int) -> Color:
-	return Color.from_hsv(fmod(0.2 + id * 0.17, 1.0), 0.42, 0.33)
+	return Color.from_hsv(fmod(0.2 + id * 0.17, 1.0), 0.45, 0.55)
 
 
-func _make_member(id: int, weapon: String) -> Dictionary:
+## `fine`: model rinci; tim besar memakai model arena untuk rekan supaya tetap ringan.
+func _make_member(id: int, weapon: String, fine: bool) -> Dictionary:
 	var root := Node3D.new()
 	_rooms["home"]["root"].add_child(root)
-	var parts := Models3D.operator_parts(_suit(id))
-	var lower := MeshInstance3D.new()
-	lower.mesh = parts[0]
-	root.add_child(lower)
-	var upper := MeshInstance3D.new()
-	upper.mesh = parts[1]
-	root.add_child(upper)
-	var arms := MeshInstance3D.new()
-	upper.add_child(arms)
-	var gun := MeshInstance3D.new()
-	upper.add_child(gun)
+	var rig := SoldierRig.new()
+	root.add_child(rig)
+	rig.setup(Models3D.soldier_mesh("soldier" if fine else "soldier_arena"), Look.soldier("soldier"), _suit(id))
+	rig.calm = true
 	var tag := Label3D.new()
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.pixel_size = 0.0022
@@ -560,15 +554,14 @@ func _make_member(id: int, weapon: String) -> Dictionary:
 	tag.outline_size = 14
 	tag.no_depth_test = true
 	root.add_child(tag)
-	var made := {"root": root, "upper": upper, "arms": arms, "gun": gun, "tag": tag, "base_yaw": PI - 0.3, "me": false, "weapon": weapon}
-	_arm(made, id)
+	var made := {"root": root, "rig": rig, "tag": tag, "base_yaw": PI - 0.3, "me": false, "weapon": weapon}
+	_arm(made)
+	rig.advance(0.0)
 	return made
 
 
-func _arm(m: Dictionary, id: int) -> void:
-	m["arms"].mesh = Models3D.lobby_arms(m["weapon"], _suit(id))
-	m["gun"].mesh = Models3D.weapon_mesh(m["weapon"])
-	m["gun"].transform = Models3D.gun_pose(m["weapon"], false)
+func _arm(m: Dictionary) -> void:
+	m["rig"].hold(m["weapon"], Models3D.weapon_mesh(m["weapon"]))
 
 
 # --- Kamera dan animasi -------------------------------------------------------
@@ -652,9 +645,10 @@ func _process(delta: float) -> void:
 		var m: Dictionary = members[id]
 		var phase := _time * 1.7 + i * 1.3
 		m["root"].rotation.y = m["base_yaw"] + (_hero_yaw if m["me"] else 0.0) + sin(phase * 0.3) * 0.03
-		var upper: MeshInstance3D = m["upper"]
-		upper.position.y = sin(phase) * 0.007
-		upper.rotation.y = sin(phase * 0.43) * 0.035
+		var rig: SoldierRig = m["rig"]
+		rig.facing = m["root"].rotation.y
+		if not reduce_motion and _shown == "home":
+			rig.advance(delta)
 		i += 1
 
 

@@ -254,7 +254,7 @@ func step(delta: float) -> void:
 		w[1] += delta
 		if game.players.has(w[2]):
 			var t := clampf(w[1] / 0.55, 0.0, 1.0)
-			var at: Vector3 = w[0].lerp(game.players[w[2]].muzzle_world(), t * t) + Vector3(0, sin(t * PI) * 1.1, 0)
+			var at: Vector3 = w[0].lerp(game.muzzle_of(game.players[w[2]]), t * t) + Vector3(0, sin(t * PI) * 1.1, 0)
 			if _clock % 2 == 0:
 				game.fx.wisp(at, 0.3)
 	_wisps = _wisps.filter(func(w): return w[1] < 0.55)

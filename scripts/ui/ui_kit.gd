@@ -208,6 +208,10 @@ static func icon(on: CanvasItem, kind: String, c: Vector2, r: float, color: Colo
 			_poly(on, [-10, -8, 0, 0, -10, 8], c, r / 11.0, color)
 			_poly(on, [0, -8, 8, 0, 0, 8], c, r / 11.0, color)
 			on.draw_rect(Rect2(c + Vector2(r * 0.74, -r * 0.72), Vector2(w, r * 1.44)), color)
+		"view":
+			on.draw_rect(Rect2(c - Vector2(0.95, 0.5) * r, Vector2(1.9, 1.25) * r), color, false, w)
+			on.draw_rect(Rect2(c - Vector2(0.4, 0.82) * r, Vector2(0.8, 0.32) * r), color)
+			on.draw_arc(c + Vector2(0, 0.12) * r, r * 0.36, 0, TAU, 24, color, w, true)
 		"stop":
 			on.draw_rect(Rect2(c - Vector2(r, r) * 0.6, Vector2(r, r) * 1.2), color)
 		"menu":

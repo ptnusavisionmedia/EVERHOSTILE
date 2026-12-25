@@ -73,6 +73,7 @@ Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (
 - Cahaya lentera, jendela, dan bayangan bulan dihitung lebih dulu (`assets/arena_light.png`), bukan saat bermain
 - Tekstur buatan kode dengan relief: rumput, tanah, batu, batu gelap, bata, sirap, batu jalan, kulit kayu, marmer
 - Bangunan **tembus pandang** bila menutupi pemain atau iblis yang dekat. Tampilan transparannya disiapkan sebelum wave supaya tidak membuat game membeku
+- Di first person tampak langit malam dengan bulan, bintang, dan awan; rumput lebih dari 30 m tidak digambar
 - Grafis **Hemat** mematikan rumpun rumput, semak, dan daun; bayangan tetap ada karena sudah tersimpan
 - Latar 3D lobby memakai pemakaman yang sama: kapel, mausoleum, kubah, pagar, nisan, lentera, bulan, kunang-kunang
 

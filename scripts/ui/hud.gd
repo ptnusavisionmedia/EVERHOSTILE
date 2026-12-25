@@ -229,6 +229,8 @@ func refresh(info: Dictionary) -> void:
 		for id in ["prompt", "center"]:
 			_labels[id].text = ""
 	reticle.show_crosshair = info.get("crosshair", false) and modal_name == "" and not touching
+	reticle.first_person = info.get("fps", false) and modal_name == ""
+	reticle.lock = info.get("lock", Vector3.ZERO)
 	reticle.arrows = info.get("arrows", [])
 	reticle.progress = info.get("progress", -1.0)
 	reticle.danger = combat and info.get("hp", 100) <= 30 and info.get("hp", 0) > 0
@@ -397,10 +399,10 @@ func _scroll(height: float) -> VBoxContainer:
 const SETTINGS := {
 	"general": ["language", "player_name", "preset", "ui_scale"],
 	"audio": ["master", "music", "effects"],
-	"view": ["cam_distance", "camera_shake", "reduce_flashes", "high_contrast"],
-	"controls": ["auto_aim", "hold_ads", "tap_revive", "touch_opacity", "left_handed", "left_fire", "floating_stick", "force_touch", "layout"],
+	"view": ["camera_view", "cam_distance", "fov", "camera_shake", "reduce_flashes", "high_contrast"],
+	"controls": ["look_sensitivity", "hold_ads", "tap_revive", "touch_opacity", "left_handed", "left_fire", "floating_stick", "force_touch", "layout"],
 }
-const RANGES := {"cam_distance": [14.0, 28.0, 1.0], "touch_opacity": [0.2, 1.0, 0.05], "ui_scale": [0.8, 1.4, 0.05]}
+const RANGES := {"fov": [60.0, 100.0, 1.0], "look_sensitivity": [0.1, 3.0, 0.05], "cam_distance": [14.0, 28.0, 1.0], "touch_opacity": [0.2, 1.0, 0.05], "ui_scale": [0.8, 1.4, 0.05]}
 
 
 func _build_settings(height: float) -> void:
@@ -463,6 +465,11 @@ func _setting(box: Node, key: String) -> void:
 					game.apply_settings()
 					toast(["set.preset_used", [["set." + preset]]])
 					open("settings"))
+		"camera_view":
+			for id in ["top", "fps"]:
+				_choice(h, Txt.t("set.view_" + id), s["camera_view"] == id, func():
+					game.set_camera_view(id)
+					open("settings"))
 		"player_name":
 			var edit := LineEdit.new()
 			edit.text = s["player_name"]
@@ -481,7 +488,13 @@ func _setting(box: Node, key: String) -> void:
 			slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			slider.custom_minimum_size = Vector2(200, 40)
 			h.add_child(slider)
-			var show_value := func(v: float) -> String: return "%d m" % int(v) if key == "cam_distance" else "%d%%" % int(round(v * 100.0))
+			var show_value := func(v: float) -> String:
+				match key:
+					"cam_distance":
+						return "%d m" % int(v)
+					"fov":
+						return "%d°" % int(v)
+				return "%d%%" % int(round(v * 100.0))
 			var value := UI.text(h, show_value.call(s[key]), 18, UI.AMBER, true)
 			value.custom_minimum_size = Vector2(60, 40)
 			value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

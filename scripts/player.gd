@@ -21,18 +21,18 @@ var input_seq := -1
 var input_age := 0.0
 
 var visual: Node3D
-var _body: Node3D
-var _arms: MeshInstance3D
-var _gun: MeshInstance3D
+var _rig: SoldierRig
+var _seen: VisibleOnScreenNotifier3D   # badan di luar layar tidak dianimasikan
+var _was := Vector3.ZERO           # letak pada langkah animasi sebelumnya
 var _suit: Color
 var head_pivot: Node3D
+var _ring: MeshInstance3D
 var name_tag: Label3D
 var shake := 0.0
 var step_from := Vector3.ZERO      # titik langkah kaki terakhir
 var _kick := 0.0
 var _fire := 0.0
 var _wound := 0.0             # putaran senjata yang terkumpul selama menembak
-var _bob := 0.0
 var _swing := 0.0
 
 
@@ -57,12 +57,16 @@ func _ready() -> void:
 	visual.name = "VisualRoot"
 	add_child(visual)
 	_suit = Color.from_hsv(fmod(0.2 + pid * 0.17, 1.0), 0.45, 0.55)
-	_body = Node3D.new()
-	visual.add_child(_body)
-	var torso := _piece(Look.slim(Models3D.body_mesh(_suit)))
-	torso.name = "Torso"
-	_arms = _piece(null)
-	_gun = _piece(null)
+	_rig = SoldierRig.new()
+	_rig.name = "Rig"
+	visual.add_child(_rig)
+	_rig.setup(Models3D.soldier_mesh("soldier_arena"), Look.soldier("soldier_arena"), _suit)
+	_seen = VisibleOnScreenNotifier3D.new()
+	_seen.aabb = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(5, 3.5, 5))
+	visual.add_child(_seen)
+	# Bayangan memakai bulatan murah dari Effects.
+	for node in [_rig.body, _rig.gun]:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_dress()
 	head_pivot = Node3D.new()
 	head_pivot.name = "HeadPivot"
@@ -78,9 +82,9 @@ func _ready() -> void:
 	torus.outer_radius = 0.56
 	torus.rings = 28
 	torus.ring_segments = 3
-	var ring := Build.mesh(self, torus, Vector3(0, 0.05, 0), _marker())
-	ring.scale.y = 0.1
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring = Build.mesh(self, torus, Vector3(0, 0.05, 0), _marker())
+	_ring.scale.y = 0.1
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _marker() -> StandardMaterial3D:
@@ -90,26 +94,41 @@ func _marker() -> StandardMaterial3D:
 	return m
 
 
-func _piece(mesh: Mesh) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	Look.dress(node, 1.4)
-	# Bayangan memakai bulatan murah dari Effects.
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_body.add_child(node)
-	return node
-
-
 func _dress() -> void:
-	_arms.mesh = Look.slim(Models3D.arms_mesh(weapon, _suit))
-	_gun.mesh = Models3D.weapon_arena_mesh(weapon)
-	_gun.transform = Models3D.gun_pose(weapon, true)
-	for node in [_arms]:
-		Look.dress(node, 1.4)
+	_rig.hold(weapon, Models3D.weapon_arena_mesh(weapon))
 
 
 func suit_color() -> Color:
 	return _suit
+
+
+## First person: badan sendiri tidak digambar, senjatanya memakai viewmodel.gd.
+func hide_body(value: bool) -> void:
+	_rig.visible = not value
+	if _ring:
+		_ring.visible = not value
+
+
+func recoil() -> float:
+	return _kick
+
+
+## Ayunan pisau 0..1, nol bila diam.
+func swing() -> float:
+	return 1.0 - _swing / 0.25 if _swing > 0.0 else 0.0
+
+
+func reaction() -> float:
+	return _fire
+
+
+func wound() -> float:
+	return _wound
+
+
+## Arah pandang penuh (yaw dan pitch).
+func look_dir() -> Vector3:
+	return Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
 
 
 ## Posisi mulut laras di dunia, mengikuti arah badan.
@@ -121,6 +140,7 @@ func place(pos: Vector3, facing: float) -> void:
 	global_position = pos
 	net_pos = pos
 	velocity = Vector3.ZERO
+	_was = pos
 	yaw = facing
 	pitch = 0.0
 	rotation.y = yaw
@@ -173,7 +193,7 @@ func set_weapon(id: String) -> void:
 	if id == weapon:
 		return
 	weapon = id
-	if _body:
+	if _rig:
 		_dress()
 
 
@@ -192,20 +212,30 @@ func _stir(delta: float) -> void:
 		return
 	_fire = fire if fire >= 0.01 else 0.0
 	_wound = fmod(_wound + delta * _fire * 14.0, TAU)
-	SeaWeapons.react(_gun, _fire, _wound)
+	SeaWeapons.react(_rig.gun, _fire, _wound)
 
 
-## Hanya visual: recoil, ayunan pisau, langkah.
-func animate(delta: float, moving: float) -> void:
+## Hanya visual: hentakan, ayunan pisau, dan rangka badan (scripts/soldier_rig.gd).
+func animate(delta: float) -> void:
 	_kick = lerpf(_kick, 0.0, minf(1.0, delta * 14.0))
 	shake = maxf(0.0, shake - delta * 4.0)
 	_swing = maxf(0.0, _swing - delta)
 	_stir(delta)
-	_bob += delta * moving * 2.2
-	if down:
+	# Pemain lain: kecepatan dibaca dari perpindahannya, karena client tidak menerima kecepatan.
+	var way := velocity
+	if not is_local and delta > 0.0:
+		way = (global_position - _was) / delta
+		if way.length() > Cfg.SPRINT_SPEED * 1.6:
+			way = Vector3.ZERO
+	_was = global_position
+	if not _rig.is_visible_in_tree() or not _seen.is_on_screen():
 		return
-	var turn := 0.0
-	if _swing > 0.0:
-		turn = sin((1.0 - _swing / 0.25) * PI) * 0.9
-	_body.position = Vector3(0, absf(sin(_bob)) * 0.035 if moving > 0.5 else 0.0, _kick)
-	_body.rotation = Vector3(_kick * 0.35, turn, 0)
+	_rig.velocity = global_basis.inverse() * way
+	_rig.facing = yaw
+	_rig.pitch = clampf(pitch, -0.9, 0.9)
+	_rig.kick = _kick
+	_rig.swing = swing()
+	_rig.firing = _kick > 0.012 or _swing > 0.0
+	_rig.sprinting = Vector2(way.x, way.z).length() > (Cfg.WALK_SPEED + Cfg.SPRINT_SPEED) * 0.5
+	_rig.down = down
+	_rig.advance(delta)

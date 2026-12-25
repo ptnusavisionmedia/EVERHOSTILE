@@ -87,5 +87,5 @@ void fragment() {
 	// Terang berlebih diredam supaya warnanya tidak rata seperti plastik.
 	col = mix(col / (1.0 + 0.55 * max(col.r, max(col.g, col.b))), col, fire);
 	col += ember * d.b * (0.10 + state.y * (1.0 - state.y) * 9.0);
-	ALBEDO = col + vec3(1.0, 0.75, 0.6) * state.x * 1.1;
+	ALBEDO = col + vec3(1.0, 0.75, 0.6) * state.x * mix(0.30, 1.1, smoothstep(4.0, 13.0, -VERTEX.z));
 }

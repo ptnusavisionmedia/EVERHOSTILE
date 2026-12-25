@@ -19,10 +19,10 @@ static func defaults() -> Dictionary:
 		"coins": 0,
 		"owned": [],
 		"settings": {
-			"look_sensitivity": 1.0, "ads_sensitivity": 0.7, "fov": 75.0, "cam_distance": 20.0, "master": 0.8, "music": 0.4,
+			"look_sensitivity": 1.0, "ads_sensitivity": 0.7, "fov": 75.0, "cam_distance": 20.0, "camera_view": "top", "master": 0.8, "music": 0.4,
 			"effects": 0.8, "camera_shake": 0.5, "reduce_flashes": false, "touch_layout": {},
 			"touch_opacity": 0.6, "left_handed": false, "preset": "seimbang", "ui_scale": 1.0,
-			"high_contrast": false, "tap_revive": false, "auto_aim": true, "hold_ads": false,
+			"high_contrast": false, "tap_revive": false, "hold_ads": false,
 			"left_fire": false, "floating_stick": false, "force_touch": false, "player_name": "Operator",
 			"language": "id", "loadout": "pistol", "arsenal": Cfg.arsenal({}),
 		},
@@ -94,6 +94,8 @@ func _apply(src) -> void:
 	s["arsenal"][Cfg.kind(s["loadout"])] = s["loadout"]
 	s["look_sensitivity"] = clampf(s["look_sensitivity"], 0.1, 3.0)
 	s["ads_sensitivity"] = clampf(s["ads_sensitivity"], 0.1, 3.0)
+	if not s["camera_view"] in ["top", "fps"]:
+		s["camera_view"] = "top"
 	s["fov"] = clampf(s["fov"], 60.0, 100.0)
 	s["cam_distance"] = clampf(s["cam_distance"], 14.0, 28.0)
 	s["ui_scale"] = clampf(s["ui_scale"], 0.8, 1.4)

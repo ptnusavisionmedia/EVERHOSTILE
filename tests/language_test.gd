@@ -48,7 +48,7 @@ func test_dictionary() -> void:
 		check(pair.size() == 2 and pair[0] != "" and pair[1] != "", "%s ada di dua bahasa" % key)
 		check(marks(pair[0]) == marks(pair[1]), "%s punya isian yang sama" % key)
 		var family: String = key.get_slice(".", 0) + "."
-		var built: bool = family in ["weapon.", "family.", "class.", "skill.", "touch.", "gate.", "item.", "info.", "stat.", "set.", "nav."] or key.begins_with("lobby.state_")
+		var built: bool = family in ["weapon.", "family.", "class.", "skill.", "touch.", "gate.", "item.", "info.", "stat.", "set.", "nav."] or key.begins_with("lobby.state_") or key.begins_with("hud.view_") or key.begins_with("say.view_")
 		check(built or source.contains('"%s"' % key), "%s masih dipakai" % key)
 	# Setiap kunci yang ditulis di kode harus ada di kamus.
 	var re := RegEx.create_from_string('"((?:lobby|hud|say|end|shop|res|pause|quit|leave|set|edit|lan|net|profile|touch|train|records|weapons|home|lang)\\.[a-z_0-9]+)"')

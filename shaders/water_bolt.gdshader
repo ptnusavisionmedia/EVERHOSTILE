@@ -21,10 +21,12 @@ void vertex() {
 	float t = min(s / max(curve, 0.01), 1.0);
 	vec3 way = normalize(mix(bend, goal - bend, t) + vec3(0.00001, 0.0, 0.0));
 	vec3 at = 2.0 * t * (1.0 - t) * bend + t * t * goal + way * max(s - curve, 0.0);
-	vec3 side = normalize(vec3(way.z, 0.0, -way.x) + vec3(0.0, 0.0, 0.00001));
+	// Pita selalu menghadap kamera. Dekat mata ia menipis, supaya tembakan sendiri tidak menutup layar.
+	vec3 eye = CAMERA_POSITION_WORLD - (MODEL_MATRIX[3].xyz + at);
+	vec3 side = normalize(cross(eye, way) + vec3(0.0, 0.0, 0.00001));
 	// Pita habis masuk ke titik akhir, lalu hilang.
 	float alive = step(head, whole + info.y * 0.6) * step(0.001, info.y);
-	VERTEX = MODEL_MATRIX[3].xyz + at + side * (UV.x - 0.5) * info.z * alive;
+	VERTEX = MODEL_MATRIX[3].xyz + at + side * (UV.x - 0.5) * info.z * clamp(length(eye) / 9.0, 0.12, 1.0) * alive;
 }
 
 void fragment() {

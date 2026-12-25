@@ -2,6 +2,8 @@ extends Control
 ## Crosshair, hitmarker, panah ancaman dan ring revive.
 
 var show_crosshair := false
+var first_person := false    # bidik di tengah layar
+var lock := Vector3.ZERO     # iblis yang dikejar peluru: x, y layar dan setengah lebar tanda
 var hit_time := 0.0
 var hit_kind := "hit"
 var arrows: Array = []        # sudut layar, 0 = depan
@@ -37,7 +39,7 @@ func mark(kind: String) -> void:
 func _process(delta: float) -> void:
 	hit_time = maxf(0.0, hit_time - delta)
 	hurt_time = maxf(0.0, hurt_time - delta)
-	var busy := show_crosshair or hit_time > 0.0 or hurt_time > 0.0 or danger or progress >= 0.0 or not arrows.is_empty()
+	var busy := show_crosshair or first_person or lock.z > 0.0 or hit_time > 0.0 or hurt_time > 0.0 or danger or progress >= 0.0 or not arrows.is_empty()
 	if busy or _was_busy:
 		queue_redraw()
 	_was_busy = busy
@@ -45,13 +47,15 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var c := size / 2.0
-	var aim := get_local_mouse_position() if show_crosshair else c
+	var aim := get_local_mouse_position() if show_crosshair and not first_person else c
 	var red := hurt_time * (0.5 if reduce_flashes else 1.3)
 	if danger:
 		red = maxf(red, 0.4 if reduce_flashes else 0.45 + 0.15 * sin(Time.get_ticks_msec() * 0.006))
 	if red > 0.0:
 		draw_texture_rect(_edge, Rect2(Vector2.ZERO, size), false, Color(1, 1, 1, minf(red, 0.85)))
-	if show_crosshair:
+	if lock.z > 0.0:
+		_draw_lock()
+	if show_crosshair or first_person:
 		# Kotak polos digabung dalam satu gambar; lingkaran halus mahal bila dibangun tiap frame.
 		for grow in [1.0, 0.0]:
 			var ink := Color(0, 0, 0, 0.6) if grow > 0.0 else Color("f3f5f7")
@@ -72,3 +76,14 @@ func _draw() -> void:
 	if progress >= 0.0:
 		draw_arc(c, 44.0, 0, TAU, 48, Color(0, 0, 0, 0.5), 8.0)
 		draw_arc(c, 44.0, -PI / 2, -PI / 2 + TAU * clampf(progress, 0.0, 1.0), 48, Color("a3d69c"), 8.0)
+
+
+## Empat siku tipis di sekeliling iblis yang sedang dikejar peluru.
+func _draw_lock() -> void:
+	var at := (get_global_transform().affine_inverse() * Vector2(lock.x, lock.y))
+	var arm := lock.z * 0.4
+	for d in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var corner: Vector2 = at + d * Vector2(lock.z, lock.z * 1.25)
+		var line := PackedVector2Array([corner - Vector2(d.x * arm, 0), corner, corner - Vector2(0, d.y * arm)])
+		draw_polyline(line, Color(0, 0, 0, 0.5), 4.0)
+		draw_polyline(line, Color("ff6a3c"), 2.0)

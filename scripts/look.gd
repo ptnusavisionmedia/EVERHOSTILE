@@ -23,6 +23,15 @@ static func _shader(name: String) -> ShaderMaterial:
 	return m
 
 
+## Bahan prajurit: "soldier" di lobby, "soldier_arena", "soldier_view" untuk tangan first person.
+static func soldier(name: String) -> ShaderMaterial:
+	if not _mats.has(name):
+		var m := _shader(name)
+		m.set_shader_parameter("camo_map", load(TEX % "camo"))
+		_mats[name] = m
+	return _mats[name]
+
+
 ## Permukaan bertekstur. flat_uv: untuk bidang datar di lantai.
 static func surface(kind: String, flat_uv := false) -> ShaderMaterial:
 	var key := kind + str(flat_uv)
