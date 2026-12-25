@@ -1081,7 +1081,7 @@ Batas 72 dibatalkan karena lebih tersendat. Ini tetap sedikit lebih berat daripa
 
 Angka 4.8 dari satu kali jalan.
 
-- [ ] Pasang export template 4.8, lalu buat ulang build Windows
+- [x] Pasang export template 4.8, lalu buat ulang build Windows
 
 ### Gudang senjata baru dan grafik lebih tajam (25 Des 2026)
 ![[37_gudang_senjata.png]]
@@ -1263,6 +1263,43 @@ Masih kurang:
 
 APK: `../build/android/EVERHOSTILE.apk` (78 MB). Gambar: `docs/screenshots/42_senjata_di_hp.png`.
 
+### Godot 4.8, Blender CLI, dan build Windows di PC uji (25 Des 2026)
+
+**Permintaan:** pull versi terbaru, pakai Blender lewat baris perintah di PC ini, dan buat ulang build Windows.
+
+**PC uji:** Intel i5-4460 (4 inti), RAM 16 GB, Intel HD Graphics 4600, Windows 11.
+
+| Program | Letak | Keterangan |
+|---|---|---|
+| Godot 4.8 | `C:\MAGANG SMKN 10\Godot_v4.8-stable_win64.exe\` | portable, dari GitHub resmi Godot |
+| Export template 4.8 | `%APPDATA%\Godot\export_templates\4.8.stable\` | 2 GB, semua platform |
+| Blender 4.5.18 LTS | `C:\MAGANG SMKN 10\blender-4.5.18-windows-x64\` | portable, dari blender.org |
+
+Checksum ketiganya cocok dengan yang diumumkan pembuatnya. Godot 4.7.2 tidak dihapus.
+
+**Blender CLI di Intel HD 4600**
+
+| Pemakaian | Hasil |
+|---|---|
+| Membuat 15 senjata lewat `tools/blender/build_weapons.py` | berhasil, sekitar 4 menit (bersamaan dengan pekerjaan lain) |
+| Hasilnya diubah lagi ke mesh Godot | 30 berkas, sama persis dengan `assets/weapons` di repositori |
+| Render Cycles dengan CPU (640 × 360, 32 sampel) | berhasil, 3,2 detik |
+| Render EEVEE | crash: `Out of resource error`, lalu `EXCEPTION_ACCESS_VIOLATION` |
+| Render Workbench | crash dengan pesan yang sama |
+| Jendela Blender biasa | belum dicoba, kemungkinan ikut crash |
+
+Jadi di PC ini Blender dipakai dengan `-b`, dan render hanya dengan Cycles CPU.
+
+**Build Windows:** dibuat ulang dengan Godot 4.8 dari commit `cbfa890`. Terbuka normal dan merespons, tetapi belum dimainkan.
+
+**FPS** (layar penuh, Seimbang, wave 12, sekitar 60 iblis): pistol 51, minigun 51, p95 sekitar 24 ms. Sejalan dengan ukuran setelah desain senjata baru.
+
+> [!warning] Jangan buka proyek ini dengan Godot 4.7.2
+> Editor 4.7.2 yang masih terbuka menghapus setelan khusus 4.8 dari 46 berkas `.import`. Berkasnya sudah dikembalikan dan diimpor ulang dengan 4.8.
+
+- [ ] Coba jendela Blender biasa di PC ini
+- [ ] Mainkan build Windows yang baru
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1271,7 +1308,7 @@ APK: `../build/android/EVERHOSTILE.apk` (78 MB). Gambar: `docs/screenshots/42_se
 
 ## 3. Hasil pengujian terakhir (25 Des 2026)
 
-Dijalankan ulang 25 Desember di Godot 4.8, kecuali uji tahan dan build Windows yang masih dari 4.7.2.
+Dijalankan ulang 25 Desember di Godot 4.8, termasuk setelah pull di PC uji, kecuali uji tahan yang masih dari 4.7.2.
 
 | Tes | Hasil |
 |---|---|
@@ -1286,8 +1323,8 @@ Dijalankan ulang 25 Desember di Godot 4.8, kecuali uji tahan dan build Windows y
 | LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri. Client juga melihat skill host |
 | Lobby LAN 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 64 iblis | p50 2,6 ms, p95 6,7 ms per langkah (satu kali jalan; angka p95 naik turun di PC ini) |
-| Build Windows | jalan 300 frame tanpa error skrip |
+| Beban 8 peserta, wave 30, 64 iblis | p50 2,6–3,5 ms, p95 6,0–6,7 ms per langkah (dua kali jalan; angka p95 naik turun di PC ini) |
+| Build Windows (Godot 4.8) | jalan 400 frame tanpa error skrip |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
 
@@ -1360,8 +1397,7 @@ godot --headless --path . -s tests/run_tests.gd
 ```
 
 ## 7. Batasan yang diketahui
-- [ ] APK belum dibuat (ditunda atas permintaan)
-- [ ] Belum ada tes di HP dan multi-sentuh asli
+- [ ] APK baru dicoba di satu HP dan memakai kunci debug; multi-sentuh asli belum dites
 - [ ] Belum playtest manusia yang dicatat; tanpa isi ulang dan dengan peluru tembus game menjadi lebih mudah dan perlu diseimbangkan
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
 - [ ] Animasi masih sederhana
@@ -1385,7 +1421,7 @@ godot --headless --path . -s tests/run_tests.gd
 3. Nilai tingkat kesulitan baru: wave awal, lonjakan di wave 8, dan bagian ringan di wave 10–14. Nilai juga kecepatan naik tahap dan harga Arkana: terlalu lama, terlalu cepat, atau pas
 4. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama senjata laut dan arkana: ada yang terlalu keras, pelan, atau tidak cocok
 5. Uji LAN dengan dua komputer
-6. Pasang JDK 17 + Android SDK saat disetujui, ekspor APK, jalankan uji [[15 Android dan Kontrol Sentuh]]
+6. Mainkan APK dengan jari sungguhan dan jalankan uji [[15 Android dan Kontrol Sentuh]]
 7. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
 
 ## 9. Letak berkas
@@ -1403,6 +1439,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **25 Des 2026** — Atas permintaan, Godot 4.8, export template, dan Blender 4.5.18 LTS dipasang di PC uji. Skrip senjata Blender menghasilkan berkas yang sama persis dengan repositori. Build Windows dibuat ulang di 4.8. EEVEE dan Workbench crash di Intel HD 4600; Cycles CPU bisa
 - **25 Des 2026** — Atas permintaan, game dioptimasi untuk HP dan APK 0.3.0 dipasang di Galaxy A53 5G. Penyebab lag utama: kunci 30 FPS dan tombol sentuh yang digambar ulang tiap frame. Tempur kini 57–60 FPS. Waktu buka masih lama
 - **25 Des 2026** — Atas permintaan, 10 senjata fantasi didesain ulang dari nol dengan bentuk yang jauh lebih liar. Siluet senjata di HUD kini dibuat dari model 3D. FPS tempur tidak turun, halaman Senjata sedikit lebih berat (60–68 FPS). Belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, 15 model senjata dibuat ulang di Blender: Klasik lebih realistis, Laut dan Arkana lebih fantasi, masing-masing dengan versi ringan untuk arena. FPS tempur hampir sama. Belum dicoba di HP

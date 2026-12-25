@@ -4,7 +4,7 @@ Game bertahan melawan gerombolan iblis tanpa batas dengan tampilan dari atas (2.
 
 ## Menjalankan
 
-1. Buka `project.godot` di Godot 4.8.
+1. Buka `project.godot` di Godot 4.8. Jangan pakai 4.7: setelan di berkas `.import` akan terhapus.
 2. Tekan **F5**. Game langsung membuka lobby 3D dalam mode Solo, offline. Tekan **Siap**, pertandingan mulai 5 detik kemudian.
 
 Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folder dengan `.pck`).
@@ -138,7 +138,7 @@ Setelah mengubah `scripts/ui/rooms.gd` (lorong latihan, aula rekor):
 godot --headless --path . -s tools/bake_rooms.gd
 ```
 
-Setelan model senjata ada di `tools/blender/` (butuh Blender 4.5). Ganti `D:/keluaran` dengan folder kosong mana saja:
+Setelan model senjata ada di `tools/blender/` (butuh Blender 4.5). Kartu grafis tua seperti Intel HD 4600 cukup untuk skrip ini, tetapi render EEVEE dan Workbench crash di sana; pakai Cycles CPU. Ganti `D:/keluaran` dengan folder kosong mana saja:
 
 ```powershell
 blender -b --factory-startup -P tools/blender/build_weapons.py -- D:/keluaran
