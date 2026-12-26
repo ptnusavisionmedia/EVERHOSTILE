@@ -91,8 +91,8 @@ func _place_knob() -> void:
 
 func _draw_knob() -> void:
 	var r := radius_of("stick")
-	_knob.draw_circle(Vector2.ZERO, r * 0.36, Color(1.0, 0.68, 0.22, opacity), true, -1.0, true)
-	_knob.draw_circle(Vector2.ZERO, r * 0.26, Color(1.0, 0.80, 0.42, opacity), true, -1.0, true)
+	_knob.draw_circle(Vector2.ZERO, r * 0.36, Color(0.98, 0.62, 0.10, opacity), true, -1.0, true)
+	_knob.draw_circle(Vector2.ZERO, r * 0.26, Color(1.0, 0.86, 0.36, opacity), true, -1.0, true)
 
 
 
@@ -280,18 +280,18 @@ func _draw() -> void:
 		var r := radius_of(id)
 		if id == "stick":
 			c = _stick_at()
-			draw_circle(c, r, Color(0.035, 0.045, 0.065, opacity * 0.55), true, -1.0, true)
-			draw_arc(c, r, 0, TAU, 56, Color(1, 1, 1, opacity * 0.35), 2.0, true)
+			draw_circle(c, r, Color(0.21, 0.13, 0.49, opacity * 0.6), true, -1.0, true)
+			draw_arc(c, r, 0, TAU, 56, Color(UI.INK, opacity), 4.0, true)
 			for i in 4:
 				draw_arc(c, r * 0.86, i * PI / 2 - 0.22, i * PI / 2 + 0.22, 8, Color(1.0, 0.68, 0.22, opacity), 3.0, true)
 			continue
 		var active: bool = held(id)
 		var main: bool = id.begins_with("fire")
 		var ready: bool = active or glowing.get(id, false)
-		var ink := Color(0.08, 0.09, 0.11, minf(1.0, opacity + 0.35)) if ready else Color(1, 1, 1, minf(1.0, opacity + 0.3))
-		draw_circle(c, r, Color(1.0, 0.69, 0.18, opacity) if ready else (Color(0.70, 0.13, 0.10, opacity * 0.9) if main else Color(0.05, 0.065, 0.085, opacity * 0.85)), true, -1.0, true)
-		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, opacity * (0.75 if main else 0.4)), 2.5 if main else 1.5, true)
-		draw_arc(c, r * 0.9, -PI * 0.85, -PI * 0.15, 20, Color(1, 1, 1, opacity * 0.2), 2.0, true)
+		var ink := Color(UI.DARK, minf(1.0, opacity + 0.35)) if ready else Color(1, 1, 1, minf(1.0, opacity + 0.3))
+		draw_circle(c, r, Color(1.0, 0.80, 0.20, opacity) if ready else (Color(1.0, 0.27, 0.42, opacity) if main else Color(0.42, 0.32, 0.86, opacity * 0.92)), true, -1.0, true)
+		draw_arc(c, r, 0, TAU, 48, Color(UI.INK, minf(1.0, opacity + 0.25)), 5.0 if main else 3.5, true)
+		draw_arc(c, r * 0.86, -PI * 0.85, -PI * 0.15, 20, Color(1, 1, 1, opacity * 0.5), 3.0, true)
 		var at := c - Vector2(0, r * 0.18)
 		match id:
 			"pistol":

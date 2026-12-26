@@ -47,8 +47,8 @@ func _family(weapon: String) -> void:
 	me["life"] = "down"
 	check(sim.ready_skill(1) == "", key + ": tidak keluar saat tumbang")
 	me["life"] = "active"
-	# Tunggu iblis datang sendiri, lalu skill harus keluar sekali.
-	# Tanpa menembak, atau menembak menjauhi iblis, skill tidak boleh keluar.
+	# Tunggu zombie datang sendiri, lalu skill harus keluar sekali.
+	# Tanpa menembak, atau menembak menjauhi zombie, skill tidak boleh keluar.
 	var before: int = game.skills.used.get(key, 0)
 	var foe = await _nearest()
 	for i in 40:
@@ -66,7 +66,7 @@ func _family(weapon: String) -> void:
 	var cast: Dictionary = game.skills._casts[0]
 	var ahead: Array = [cast["at"]] if key == "kraken" else cast["shots"].map(func(s): return s["goal"])
 	check(ahead.all(func(at): return Vector3(at.x - game.players[1].global_position.x, 0, at.z - game.players[1].global_position.z).normalized().dot(cast["dir"]) > Cfg.SKILL_CONE - 0.05), key + ": keluar ke arah tembak")
-	check(game.skills.used.get(key, 0) == before + 1, key + ": keluar saat iblis mendekat")
+	check(game.skills.used.get(key, 0) == before + 1, key + ": keluar saat zombie mendekat")
 	check(me["charge"] == 0, key + ": pengisi kembali kosong")
 	var low := 0
 	limit = 60 * 8

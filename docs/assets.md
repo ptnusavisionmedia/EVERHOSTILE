@@ -40,13 +40,12 @@ Semuanya CC0 menurut halaman sumbernya, diperiksa saat diunduh, 23 dan 24 Desemb
 | Ayunan Pisau Tempur dan Pedang Bulan | Swishes Sound Pack (lihat di atas) |
 | Peluru kena daging | [8 Wet Squish, Slurp Impacts (independent.nu)](https://opengameart.org/content/8-wet-squish-slurp-impacts) |
 | Tulang | [Deep Bone Crack/Break SFX](https://opengameart.org/content/deep-bone-crackbreak-sfx) |
-| Imp, serangan, ksatria | [Big Scary Troll Sounds dan Monster Snarls (Darsycho)](https://opengameart.org/content/big-scary-troll-sounds) |
+| Zombie warga, serangan, ksatria | [Big Scary Troll Sounds dan Monster Snarls (Darsycho)](https://opengameart.org/content/big-scary-troll-sounds) |
 | Geraman, gigitan | [Monster Snarls (Darsycho)](https://opengameart.org/content/monster-snarls) |
-| Imp | [Monster Sound Effects Pack](https://opengameart.org/content/monster-sound-effects-pack) |
-| Anjing neraka | [Dog Growl](https://opengameart.org/content/dog-growl) |
+| Zombie warga (geraman) | [Monster Sound Effects Pack](https://opengameart.org/content/monster-sound-effects-pack) |
 | Ksatria, lolongan, skip wave | [Monster or Beast Sounds (pauliuw)](https://opengameart.org/content/monster-or-beast-sounds) |
-| Raja Iblis | [CC0 Deep Monster Roar](https://opengameart.org/content/cc0-deep-monster-roar) |
-| Hentakan, napas | [80 CC0 Creature SFX 1 dan 2 (rubberduck)](https://opengameart.org/content/80-cc0-creature-sfx) |
+| Raja Zombie | [CC0 Deep Monster Roar](https://opengameart.org/content/cc0-deep-monster-roar) |
+| Erangan zombie warga dan pelari, hentakan, napas | [80 CC0 Creature SFX 1 dan 2 (rubberduck)](https://opengameart.org/content/80-cc0-creature-sfx) |
 | Hentakan (dentuman) | [Muffled Distant Explosion (NenadSimic)](https://opengameart.org/content/muffled-distant-explosion) |
 | Roket, kunci peluncur, desis, pantulan peluru, siap, hitung mundur | 100 CC0 SFX, 100 CC0 Metal and Wood SFX, Tinysized Fantasy SFX, Silencers (lihat di daftar ini) |
 | Ledakan roket | The Free Firearm Sound Library, Muffled Distant Explosion, Tiny Naval Battle Sounds |

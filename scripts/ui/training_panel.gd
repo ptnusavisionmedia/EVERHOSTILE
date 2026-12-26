@@ -36,7 +36,7 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.clip_text = true
 	title.add_theme_font_override("font", UI.font(true, 1))
-	title.add_theme_color_override("font_color", Color("ffae38"))
+	title.add_theme_color_override("font_color", Color("ffd03a"))
 	var head := HBoxContainer.new()
 	top.add_child(head)
 	head.add_child(title)

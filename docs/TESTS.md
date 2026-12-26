@@ -1,6 +1,6 @@
 # Hasil pengujian
 
-Tanggal 2026-12-25 • Windows 11 • Godot 4.8 • Intel HD 4600. Pengecualian: uji tahan dan LAN 3 proses terakhir dijalankan di Godot 4.7.2.
+Tanggal 2026-12-26 • Windows 11 • Godot 4.8 • Intel HD 4600. Pengecualian: uji tahan dan LAN 3 proses terakhir dijalankan di Godot 4.7.2.
 
 | Berkas | Hasil |
 |---|---|
@@ -8,15 +8,15 @@ Tanggal 2026-12-25 • Windows 11 • Godot 4.8 • Intel HD 4600. Pengecualian:
 | tests/integration.gd (scene Main) | 55 pemeriksaan, 0 gagal |
 | tests/language_test.gd | sekitar 3.700 pemeriksaan, 0 gagal: kamus lengkap, ganti bahasa di semua layar, teks muat di 1280×720 dan 960×540 dengan UI 125% |
 | tests/view_test.gd | 70 pemeriksaan, 0 gagal: senjata tidak menutupi bidikan, model peluru tiap senjata keluar dan hilang, ganti kamera, tembakan ditahan, peluru mengejar tanpa memutar pemain, tangan di semua jenis senjata, kaki tidak meluncur, sentuh, kursor |
-| tests/pierce_test.gd | 39 pemeriksaan, 0 gagal: posisi dan arah acak di seluruh peta, iblis di belakang atau terhalang tidak dikejar, iblis di gerbang kebal, peluru menembus enam iblis, berhenti di tembok |
+| tests/pierce_test.gd | 39 pemeriksaan, 0 gagal: posisi dan arah acak di seluruh peta, zombie di belakang atau terhalang tidak dikejar, zombie di gerbang kebal, peluru menembus enam zombie, berhenti di tembok |
 | tests/skill_test.gd | 147 pemeriksaan, 0 gagal: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, pesan rusak ditolak, semua berkas suara ada |
 | tests/lobby_test.gd | 220 pemeriksaan, 0 gagal; termasuk gerak senjata fantasy: data lengkap, gagang diam, senjata klasik tidak bergerak |
 | tests/lan_lobby_test.gd (3 dan 4 proses) | semua proses 0 gagal |
 | tests/lan_test.gd (2 proses, 127.0.0.1) | host dan client, 0 gagal; termasuk client melihat skill host dan menembak dengan tombol ditahan |
-| tests/load_test.gd | 8 peserta, wave 30, 64 iblis: p50 3,0 ms; p95 7,9 ms tanpa layar (badan pemain tidak dianimasikan); 4,2 dan 9,2 ms bila semua badan dianimasikan |
-| FPS di PC uji, layar penuh, preset Seimbang, wave 12 | kamera atas 46–51, first person 43–44; versi sebelum peluru Blender 47–51 dan 42–44 pada pengukuran bergantian |
-| tests/screenshots.gd | diperiksa mata; 3 cacat UI ditemukan dan diperbaiki |
-| Ekspor Windows release | jadi dengan Godot 4.8, berjalan 400 frame tanpa error; belum dimainkan |
+| tests/load_test.gd | 8 peserta, wave 30, 64 zombie: p50 2,4–3,5 ms; p95 10–23 ms (versi sebelum tampilan kartun 8–16 ms, diukur bergantian). p95 mencakup detik pertama saat puluhan zombie muncul bersamaan; sesudahnya puncak per detik 2–5 ms |
+| FPS di PC uji, layar penuh, preset Seimbang, wave 12, bergantian dengan versi sebelum tampilan kartun | kamera atas 45–46 (sebelumnya 46–50); first person 34–36 (sebelumnya 38–41); Beranda lobby 46–48 (sebelumnya 40) |
+| tests/screenshots.gd | dijalankan untuk Indonesia dan Inggris tanpa error; layar utama diperiksa mata |
+| Ekspor Windows release | jadi dengan Godot 4.8, berjalan 300 frame tanpa error; belum dimainkan |
 | Ekspor Android | APK 0.3.0 jadi (kunci debug), terpasang di Galaxy A53 5G; rincian di catatan 16 |
 
 Uji tahan 6 pertandingan berturut-turut, sebelum skill ditambahkan (skip wave, upgrade, ganti senjata, jeda, kalah, kembali ke lobby): tanpa error dan tanpa kebocoran node.

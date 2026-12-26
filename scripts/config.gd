@@ -60,7 +60,7 @@ const CRUSHER_RADIUS := 3.0
 
 ## Urutan item di toko.
 ## Tahap senjata: dibeli berurutan dengan koin kapan saja saat bermain.
-## Skill senjata tahap 4. `by`: "shots" = tembakan, "kills" = iblis yang dibunuh senjata itu.
+## Skill senjata tahap 4. `by`: "shots" = tembakan, "kills" = zombie yang dibunuh senjata itu.
 const SKILLS := {
 	"classic_minigun": {"key": "rockets", "by": "shots", "need": 150, "count": 6, "damage": 110, "radius": 2.6},
 	"minigun": {"key": "kraken", "by": "kills", "need": 18, "count": 6, "damage": 28, "slam": 130, "radius": 4.5},
@@ -149,14 +149,14 @@ static func spawn_interval(w: int, p: int) -> float:
 	return maxf(0.05, 0.3 * pow(0.86, w - 1) / (1.0 + 0.25 * (p - 1)))
 
 
-## Jumlah iblis yang keluar sekaligus: 3 di awal, tambah 1 tiap 2 wave, paling banyak 8.
+## Jumlah zombie yang keluar sekaligus: 3 di awal, tambah 1 tiap 2 wave, paling banyak 8.
 static func spawn_batch(w: int) -> int:
 	@warning_ignore("integer_division")
 	return mini(3 + (w - 1) / 2, 8)
 
 
-## Kecepatan jalan naik 3% tiap wave sampai batasnya. Pemain berjalan 4,2 dan berlari 6: Imp kalah cepat dari
-## pemain yang berjalan sampai wave 11 dan selalu bisa ditinggal lari; Anjing Neraka hanya di wave awal.
+## Kecepatan jalan naik 3% tiap wave sampai batasnya. Pemain berjalan 4,2 dan berlari 6: Warga kalah cepat dari
+## pemain yang berjalan sampai wave 11 dan selalu bisa ditinggal lari; Pelari hanya di wave awal.
 static func enemy_speed(type: String, w: int) -> float:
 	var top: float = {"walker": 5.0, "runner": 7.5, "armored": 4.4, "crusher": 4.6}[type]
 	return minf(top, ENEMIES[type]["speed"] * (1.0 + 0.03 * (w - 1)))
@@ -190,7 +190,7 @@ static func distance_factor(weapon: String, dist: float) -> float:
 	return lerpf(1.0, 0.3, (dist / reach - 0.3) / 0.7)
 
 
-## Peluru menembus iblis: tiap iblis yang ditembus mengurangi damage 15%, paling rendah separuh.
+## Peluru menembus zombie: tiap zombie yang ditembus mengurangi damage 15%, paling rendah separuh.
 const PIERCE_KEEP := 0.85
 const PIERCE_LOWEST := 0.5
 const PIERCE_MAX := 12
@@ -200,8 +200,8 @@ static func pierce_factor(passed: int) -> float:
 	return maxf(PIERCE_LOWEST, pow(PIERCE_KEEP, passed))
 
 
-## Peluru pengejar untuk bidikan manual: tembakan yang meleset berbelok ke iblis di dekat garis tembak,
-## sampai sekitar 25 derajat. Belokan tidak pernah kena kepala. Auto aim mengunci iblisnya langsung.
+## Peluru pengejar untuk bidikan manual: tembakan yang meleset berbelok ke zombie di dekat garis tembak,
+## sampai sekitar 25 derajat. Belokan tidak pernah kena kepala. Auto aim mengunci zombienya langsung.
 const SEEK_RANGE := 38.0
 const SEEK_EDGE := 0.6         # meter dari tengah badan, berlaku di jarak berapa pun
 const SEEK_SLOPE := 0.4        # tambahan meter per meter jarak

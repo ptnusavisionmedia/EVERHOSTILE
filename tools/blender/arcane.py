@@ -272,7 +272,7 @@ def shotgun():
         tag(was, alive.drift((0.008 * math.sin(a), 0.022, 0.012), a, 3))
 
 
-# --- Busur Silang Es: tengkorak rusa iblis ---------------------------------------------------
+# --- Busur Silang Es: tengkorak rusa ---------------------------------------------------
 
 def rifle():
     m = palette()

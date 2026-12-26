@@ -290,7 +290,7 @@ var _bubbles: Layer
 var _slashes: Layer
 var _arcs: Layer            # petir
 var _chips: Layer           # selongsong peluru dan pecahan es
-var _element := "water"     # unsur tembakan terakhir, untuk iblis yang mati
+var _element := "water"     # unsur tembakan terakhir, untuk zombie yang mati
 var _blood: Layer
 var _stains: Layer
 var _rings: Layer
@@ -733,7 +733,7 @@ func _bolt(weapon: String, from: Vector3, bend: Vector3, goal: Vector3, tail: fl
 
 
 ## Peluru melesat dari laras ke titik akhir; bentuknya mengikuti unsur senjata.
-## `bend` dan `goal` diisi bila peluru berbelok mengejar iblis sebelum sampai ke `to`.
+## `bend` dan `goal` diisi bila peluru berbelok mengejar zombie sebelum sampai ke `to`.
 func tracer(weapon: String, from: Vector3, to: Vector3, bend := Vector3.ZERO, goal := Vector3.ZERO) -> void:
 	var delta := to - from
 	var distance := delta.length()
@@ -781,7 +781,7 @@ func tracer(weapon: String, from: Vector3, to: Vector3, bend := Vector3.ZERO, go
 		_glows.emit(at, Vector3(0, 0.5, 0), Vector3.ONE * _rng.randf_range(0.16, 0.3), Color(color, 0.5), 0.3)
 
 
-## Peluru pengejar keluar searah laras (`face`), lalu menikung halus ke badan iblis dan lurus
+## Peluru pengejar keluar searah laras (`face`), lalu menikung halus ke badan zombie dan lurus
 ## ke titik akhir. Hanya tampilan; `clear` = jarak bebas di depan laras.
 func swerve(from: Vector3, goal: Vector3, end: Vector3, face: Vector3, clear: float) -> Array:
 	var bend := from + face * minf(from.distance_to(goal) * 0.5, clear)
@@ -855,7 +855,7 @@ func impact(at: Vector3, incoming: Vector3, weapon := "pistol", wait := 0.0) -> 
 		_stain(at + back * 0.3, _rng.randf_range(0.4, 0.7), Color(0.01, 0.03, 0.05, 0.5) if element in ["water", "ice"] else Color(0.03, 0.02, 0.02, 0.55), 3.5)
 
 
-## Peluru kena iblis.
+## Peluru kena zombie.
 func blood(at: Vector3, incoming: Vector3, head := false, weapon := "pistol") -> void:
 	var forward := incoming.normalized()
 	var lean := _lean()
@@ -864,47 +864,47 @@ func blood(at: Vector3, incoming: Vector3, head := false, weapon := "pistol") ->
 	for i in count:
 		var v := forward * _rng.randf_range(0.8, 4.0) + Vector3(_rng.randf_range(-1.4, 1.4), _rng.randf_range(0.2, 3.0), _rng.randf_range(-1.4, 1.4))
 		var s := _rng.randf_range(0.04, 0.072)
-		_blood.emit(at, v, Vector3(s, s, s * 2.6), Color(_rng.randf_range(0.3, 0.5), 0.012, 0.012, 1.0), 0.8)
-	_glows.emit(at, Vector3.ZERO, Vector3.ONE * (1.1 if head else 0.75), Color(1.0, 0.08, 0.05, 0.6), 0.09)
+		_blood.emit(at, v, Vector3(s, s, s * 2.6), Color(0.28, _rng.randf_range(0.62, 0.95), 0.05, 1.0), 0.8)
+	_glows.emit(at, Vector3.ZERO, Vector3.ONE * (1.1 if head else 0.75), Color(0.45, 1.0, 0.15, 0.5), 0.09)
 	_bloom(element, at - forward * 0.25, -forward, 0.55 if head else 0.4, 0.18)
 	if lean:
 		return
 	if element != "lead":
 		_burst(element, at, forward, 3, FOAM if element == "water" else STYLE[weapon][1])
-	# Air dan es mengenai iblis yang membara: mendesis menjadi uap.
+	# Air dan es menguap saat mengenai zombie.
 	var wet := element in ["water", "ice"]
-	_smoke.emit(at, forward * 0.6 + Vector3(0, 1.1 if wet else 0.4, 0), Vector3.ONE * 0.2, Color(0.8, 0.88, 0.92, 0.34) if wet else Color(0.3, 0.05, 0.05, 0.4), _rng.randf_range(0.3, 0.5))
+	_smoke.emit(at, forward * 0.6 + Vector3(0, 1.1 if wet else 0.4, 0), Vector3.ONE * 0.2, Color(0.8, 0.88, 0.92, 0.34) if wet else Color(0.35, 0.62, 0.18, 0.4), _rng.randf_range(0.3, 0.5))
 
 
-## Iblis mati: meledak jadi bara dan abu (uap bila padam oleh air atau es), meninggalkan bekas hangus.
+## Zombie mati: pecah jadi cipratan lendir hijau dan kepulan ungu, meninggalkan genangan lendir.
 func death(at: Vector3, big := false) -> void:
 	var chest := at + Vector3(0, 1.0, 0)
 	var scale_up := 1.8 if big else 1.0
 	for i in (6 if low else 20):
 		var v := Vector3(_rng.randf_range(-2.0, 2.0), _rng.randf_range(1.5, 6.0), _rng.randf_range(-2.0, 2.0))
 		var s := _rng.randf_range(0.03, 0.06) * scale_up
-		_sparks.emit(chest, v, Vector3(s, s, s * 3.5), Color(1.0, _rng.randf_range(0.25, 0.7), 0.05, 1.0), _rng.randf_range(0.35, 0.8))
+		_sparks.emit(chest, v, Vector3(s, s, s * 3.5), Color(0.72, 1.0, _rng.randf_range(0.1, 0.4), 1.0), _rng.randf_range(0.35, 0.8))
 	for i in (2 if low else 6):
 		var v := Vector3(_rng.randf_range(-2.0, 2.0), _rng.randf_range(0.5, 3.0), _rng.randf_range(-2.0, 2.0))
 		var s := _rng.randf_range(0.05, 0.09) * scale_up
-		_blood.emit(chest, v, Vector3(s, s, s * 2.0), Color(_rng.randf_range(0.3, 0.5), 0.02, 0.01, 1.0), 1.0)
+		_blood.emit(chest, v, Vector3(s, s, s * 2.0), Color(0.30, _rng.randf_range(0.62, 0.95), 0.05, 1.0), 1.0)
 	var eye := get_viewport().get_camera_3d()
 	var near: float = 1.0 if eye == null else clampf(eye.global_position.distance_to(chest) / 6.0, 0.2, 1.0)
-	_glows.emit(chest, Vector3.ZERO, Vector3.ONE * 2.2 * scale_up * near, Color(1.0, 0.35, 0.06, 0.75 * near), 0.22)
+	_glows.emit(chest, Vector3.ZERO, Vector3.ONE * 2.2 * scale_up * near, Color(0.50, 1.0, 0.20, 0.55 * near), 0.2)
 	if not low:
 		for i in 4:
 			_smoke.emit(chest + Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3)), Vector3(0, _rng.randf_range(0.8, 1.6), 0),
-				Vector3.ONE * 0.35 * scale_up, Color(0.72, 0.8, 0.85, 0.32) if i % 2 == 1 and _element in ["water", "ice"] else Color(0.12, 0.09, 0.09, 0.6), _rng.randf_range(0.5, 0.9))
+				Vector3.ONE * 0.35 * scale_up, Color(0.72, 0.8, 0.85, 0.32) if i % 2 == 1 and _element in ["water", "ice"] else Color(0.42, 0.30, 0.62, 0.6), _rng.randf_range(0.5, 0.9))
 		if _element == "water":
 			for i in 3:
 				_bubble(chest, 0.09 * scale_up)
 		elif _element != "lead":
 			_burst(_element, chest, Vector3.UP, 5, Color(0.5, 0.6, 1.0))
-	_stain(at, 1.5 * scale_up * _rng.randf_range(0.8, 1.2), Color(0.04, 0.015, 0.01, 0.85), 12.0)
-	_stain(at, 0.7 * scale_up, Color(0.55, 0.14, 0.02, 0.7), 2.5)
+	_stain(at, 1.5 * scale_up * _rng.randf_range(0.8, 1.2), Color(0.10, 0.36, 0.06, 0.85), 12.0)
+	_stain(at, 0.7 * scale_up, Color(0.45, 0.85, 0.12, 0.75), 2.5)
 
 
-## Hantaman raja iblis: cincin debu dan puing.
+## Hantaman Raja Zombie: cincin debu dan puing.
 func slam(at: Vector3) -> void:
 	_rings.emit(at + Vector3(0, 0.08, 0), Vector3.ZERO, Vector3(1.6, 1, 1.6), Color(1.0, 0.45, 0.2, 0.85), 0.45)
 	for i in (8 if low else 26):

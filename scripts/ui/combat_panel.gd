@@ -8,7 +8,7 @@ const RED := UI.RED
 const SOFT := UI.SOFT
 const WHITE := UI.WHITE
 ## Warna tiap skill, sama dengan cahaya senjatanya.
-const SKILL_TINT := {"rockets": Color("ff9a3c"), "kraken": Color("3cc8ff"), "souls": Color("b27bff")}
+const SKILL_TINT := {"rockets": Color("ff9a3c"), "kraken": Color("3cd8ff"), "souls": Color("c98bff")}
 const CALL_TIME := 1.5
 
 var info := {}
@@ -16,7 +16,7 @@ var touching := false
 var _bold: Font
 var _glass: StyleBox
 var _wave := 0
-var _wave_total := 1.0    # iblis terbanyak yang terlihat pada wave ini
+var _wave_total := 1.0    # zombie terbanyak yang terlihat pada wave ini
 var _hp := 0.0            # HP yang tergambar, menyusul nilai asli
 var _ghost := 0.0         # jejak HP yang baru hilang
 var _stamina := 0.0
@@ -101,7 +101,7 @@ func announce(key: String) -> void:
 
 func _line(on: Control, at: Vector2, text: String, px: int, color: Color, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT, bold := true) -> void:
 	var font: Font = _bold if bold else ThemeDB.fallback_font
-	on.draw_string(font, at + Vector2(1, 1.5), text, align, width, px, Color(0, 0, 0, 0.7))
+	on.draw_string_outline(font, at, text, align, width, px, 5 if px < 24 else 9, UI.INK)
 	on.draw_string(font, at, text, align, width, px, color)
 
 
@@ -112,11 +112,10 @@ func _draw_meter() -> void:
 	var tint: Color = SKILL_TINT[info["skill"]]
 	var value: float = clampf(info["charge"], 0.0, 1.0)
 	var full := value >= 1.0
-	_meter.draw_rect(Rect2(Vector2.ZERO, r), Color(0.05, 0.06, 0.08, 0.8))
-	_meter.draw_rect(Rect2(0, 0, 3, r.y), tint)
+	UI.chip(_meter, Rect2(Vector2.ZERO, r), Color(UI.PLUM, 0.9), 8, 2, tint if full else UI.INK)
 	_line(_meter, Vector2(12, 16), Txt.t("skill." + str(info["skill"])), 13, tint if full else WHITE)
 	_line(_meter, Vector2(0, 16), Txt.t("skill.ready") if full else "%d%%" % int(value * 100.0), 12, tint if full else SOFT, r.x - 10, HORIZONTAL_ALIGNMENT_RIGHT, full)
-	_meter.draw_rect(Rect2(12, 21, r.x - 22, 4), Color(1, 1, 1, 0.14))
+	_meter.draw_rect(Rect2(11, 20, r.x - 20, 6), UI.INK)
 	_meter.draw_rect(Rect2(12, 21, (r.x - 22) * value, 4), tint)
 
 
@@ -134,23 +133,22 @@ func _draw_banner() -> void:
 
 func _text(at: Vector2, text: String, px: int, color: Color, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT, bold := false) -> void:
 	var font: Font = _bold if bold else ThemeDB.fallback_font
-	draw_string(font, at + Vector2(1, 1.5), text, align, width, px, Color(0, 0, 0, 0.6))
+	draw_string_outline(font, at, text, align, width, px, 4 if px < 24 else 8, UI.INK)
 	draw_string(font, at, text, align, width, px, color)
 
 
 ## Batang dengan jejak nilai yang baru hilang.
 func _bar(r: Rect2, value: float, trail: float, color: Color, parts: int) -> void:
-	draw_rect(r.grow(1.0), Color(0, 0, 0, 0.6))
-	draw_rect(r, Color(1, 1, 1, 0.08))
+	UI.chip(self, r.grow(2.5), UI.INK, 5, 0)
 	if trail > value + 0.004:
 		draw_rect(Rect2(r.position, Vector2(r.size.x * trail, r.size.y)), Color(1, 0.85, 0.6, 0.75))
 	if value > 0.004:
 		var fill := Rect2(r.position, Vector2(r.size.x * value, r.size.y))
-		draw_rect(fill, color.darkened(0.22))
-		draw_rect(Rect2(fill.position, Vector2(fill.size.x, fill.size.y * 0.5)), color)
+		draw_rect(fill, color.darkened(0.16))
+		draw_rect(Rect2(fill.position, Vector2(fill.size.x, fill.size.y * 0.5)), color.lightened(0.12))
 	for i in range(1, parts):
 		var x := r.position.x + r.size.x * i / parts
-		draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), Color(0, 0, 0, 0.45), 1.5)
+		draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), Color(UI.INK, 0.55), 2.0)
 
 
 func _draw() -> void:
@@ -170,13 +168,13 @@ func _draw() -> void:
 		_text(plaque.position + Vector2(0, 38), Txt.t("hud.left"), 12, SOFT, wide - room, HORIZONTAL_ALIGNMENT_RIGHT)
 		# Garis kemajuan wave.
 		var done := 1.0 - float(info["left"]) / maxf(1.0, _wave_total)
-		draw_rect(Rect2(plaque.position + Vector2(18, 50), Vector2(wide - 36, 3)), Color(1, 1, 1, 0.14))
-		draw_rect(Rect2(plaque.position + Vector2(18, 50), Vector2((wide - 36) * done, 3)), AMBER)
+		draw_rect(Rect2(plaque.position + Vector2(18, 50), Vector2(wide - 36, 4)), UI.INK)
+		draw_rect(Rect2(plaque.position + Vector2(18, 50), Vector2((wide - 36) * done, 4)), UI.GREEN)
 	else:
 		_text(plaque.position + Vector2(0, 39), info.get("title", ""), 26, WHITE, plaque.size.x, HORIZONTAL_ALIGNMENT_CENTER, true)
 	if info.get("boss", 0.0) > 0.0:
 		_text(Vector2(w / 2 - 190, 88), Txt.t("boss"), 17, Color("ff7a70"), 380, HORIZONTAL_ALIGNMENT_CENTER, true)
-		_bar(Rect2(w / 2 - 190, 94, 380, 9), info["boss"], info["boss"], Color("d8332f"), 10)
+		_bar(Rect2(w / 2 - 190, 94, 380, 9), info["boss"], info["boss"], Color("ff3f6a"), 10)
 	# Waktu dan koin di kanan atas.
 	var purse := Rect2(w - 156, 8, 144, 58)
 	draw_style_box(_glass, purse)
@@ -187,13 +185,12 @@ func _draw() -> void:
 	var y := 8.0
 	for mate in info.get("squad", []):
 		var row := Rect2(12, y, 184, 30)
-		draw_rect(row, Color(0.05, 0.06, 0.08, 0.72))
-		draw_rect(Rect2(row.position, Vector2(3, row.size.y)), mate["color"])
+		UI.chip(self, row, Color(UI.PLUM, 0.88), 8, 2, mate["color"])
 		var alive: bool = mate["note"] == ""
 		_text(row.position + Vector2(12, 17), mate["name"], 13, WHITE if alive else SOFT, 112)
 		_text(row.position + Vector2(0, 17), str(mate["hp"]) if alive else mate["note"], 14, WHITE if alive else RED, row.size.x - 9, HORIZONTAL_ALIGNMENT_RIGHT, true)
-		draw_rect(Rect2(row.position + Vector2(12, 23), Vector2(163, 3)), Color(1, 1, 1, 0.14))
-		draw_rect(Rect2(row.position + Vector2(12, 23), Vector2(163.0 * clampf(mate["hp"] / 100.0, 0, 1), 3)), UI.GREEN if mate["hp"] > 35 else RED)
+		draw_rect(Rect2(row.position + Vector2(11, 21), Vector2(163, 5)), UI.INK)
+		draw_rect(Rect2(row.position + Vector2(12, 22), Vector2(161.0 * clampf(mate["hp"] / 100.0, 0, 1), 3)), UI.GREEN if mate["hp"] > 35 else RED)
 		y += 34.0
 	# HP dan stamina.
 	var life := Rect2(w * 0.5 - 160, h * 0.863 - 64, 320, 60) if touching else Rect2(12, h - 78, 340, 66)
@@ -204,12 +201,11 @@ func _draw() -> void:
 	UI.icon(self, "heal", life.position + Vector2(28, life.size.y * 0.5), 10.0, tint)
 	_text(life.position + Vector2(48, life.size.y * 0.5 + 14), str(int(ceil(_hp))), 38, tint, 66, HORIZONTAL_ALIGNMENT_LEFT, true)
 	var line := life.position + Vector2(118, life.size.y * 0.5 - 13)
-	_bar(Rect2(line, Vector2(life.size.x - 138, 14)), _hp / 100.0, _ghost / 100.0, RED if low else Color("e9edf1"), 4)
+	_bar(Rect2(line, Vector2(life.size.x - 138, 14)), _hp / 100.0, _ghost / 100.0, RED if low else Color("4fe07a"), 4)
 	_bar(Rect2(line + Vector2(0, 22), Vector2(life.size.x - 138, 4)), _stamina / 100.0, 0.0, AMBER, 1)
 	if not touching and info.has("view"):
 		var chip := Rect2(12, h - 112, 340, 28)
-		draw_rect(chip, Color(0.05, 0.06, 0.08, 0.78))
-		draw_rect(Rect2(chip.position, Vector2(4, chip.size.y)), AMBER)
+		UI.chip(self, chip)
 		_text(chip.position + Vector2(16, 19), Txt.t("hud.view_" + info["view"]), 14, WHITE, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 	if not touching and info.has("owned"):
 		_rack(Rect2(w - 272, h - 122, 260, 38))
@@ -227,12 +223,12 @@ func _draw() -> void:
 			px -= 1
 		_text(arm.position + Vector2(18, 34), title, px, WHITE, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 		for i in 4:
-			draw_rect(Rect2(arm.position + Vector2(18 + i * 25, 44), Vector2(21, 4)), AMBER if i <= tier else Color(1, 1, 1, 0.18))
+			draw_rect(Rect2(arm.position + Vector2(18 + i * 25, 44), Vector2(21, 4)), AMBER if i <= tier else Color(UI.INK, 0.8))
 		var at := arm.position + Vector2(arm.size.x - 18 - UI.gun_width(shape), arm.size.y * 0.5 - 9)
 		UI.gun(self, at, shape, 1.0, WHITE)
 
 
-## Rak senjata di PC: nomor tombol, yang dimiliki terang, yang dipakai bergaris kuning.
+## Rak senjata di PC: nomor tombol, yang dimiliki terang, yang dipakai merah muda bertepi putih.
 func _rack(area: Rect2) -> void:
 	var ids: Array = Cfg.SLOTS
 	var step := area.size.x / ids.size()
@@ -240,10 +236,8 @@ func _rack(area: Rect2) -> void:
 		var cell := Rect2(area.position + Vector2(step * i, 0), Vector2(step - 4, area.size.y))
 		var used: bool = info["slot"] == ids[i]
 		var has: bool = ids[i] == "knife" or info["owned"].has(ids[i])
-		var ink := AMBER if used else Color(1, 1, 1, 0.85 if has else 0.22)
-		draw_rect(cell, Color(0.05, 0.06, 0.08, 0.78 if has else 0.5))
-		if used:
-			draw_rect(Rect2(cell.position + Vector2(0, cell.size.y - 3), Vector2(cell.size.x, 3)), AMBER)
+		var ink := WHITE if used else Color(1, 1, 1, 0.9 if has else 0.28)
+		UI.chip(self, cell, Color("ec3f8c") if used else Color(UI.PLUM, 0.88 if has else 0.55), 8, 2, WHITE if used else UI.INK)
 		_text(cell.position + Vector2(4, 13), str(i + 1), 11, ink, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 		var id: String = info["arsenal"][ids[i]]
 		UI.gun(self, cell.get_center() + Vector2(2.0 - UI.gun_width(id) * 0.2, -1.0), id, 0.4, ink)

@@ -29,14 +29,14 @@ func hold(slot: String) -> void:
 	game.sim.players[1]["slot"] = slot
 
 
-## Letakkan iblis diam di sekitar pemain; sisanya disingkirkan jauh.
+## Letakkan zombie diam di sekitar pemain; sisanya disingkirkan jauh.
 func stage(spots: Array) -> void:
 	for i in ids.size():
 		var e = game.enemies[ids[i]]
 		e.set_physics_process(false)
 		e.state = "frozen"
 		e.anim = 0
-		e.stuck_time = 0.0         # iblis yang sengaja dibekukan bukan iblis macet
+		e.stuck_time = 0.0         # zombie yang sengaja dibekukan bukan zombie macet
 		game.sim.enemies[ids[i]]["hp"] = 9999999
 		e.global_position = p.global_position + (spots[i] if i < spots.size() else Vector3(-90, 0, 3 * i))
 		e.force_update_transform()
@@ -89,8 +89,8 @@ func _run() -> void:
 		if ids.size() >= 6:
 			break
 	ids = ids.slice(0, 6)
-	check(ids.size() == 6, "enam iblis hadir")
-	# Iblis lain tidak ikut serta dan tidak ada yang datang lagi.
+	check(ids.size() == 6, "enam zombie hadir")
+	# Zombie lain tidak ikut serta dan tidak ada yang datang lagi.
 	game.sim.queue.clear()
 	await wait(1.5)
 	for eid in game.sim.enemies.keys():
@@ -133,20 +133,20 @@ func _run() -> void:
 	click(true)
 	await wait(0.6)
 	click(false)
-	check(hp(0) < 9999999, "iblis 39 derajat dari arah hadap tetap kena")
+	check(hp(0) < 9999999, "zombie 39 derajat dari arah hadap tetap kena")
 	check(absf(angle_difference(p.yaw, south)) < 0.001, "arah hadap tidak diputar otomatis")
 	await stage([Vector3(0, 0, -5)])
 	p.yaw = south
 	click(true)
 	await wait(0.6)
 	click(false)
-	check(hp(0) == 9999999 and seeker.target == 0, "iblis di belakang tidak dikejar")
+	check(hp(0) == 9999999 and seeker.target == 0, "zombie di belakang tidak dikejar")
 	check(absf(angle_difference(p.yaw, south)) < 0.001, "dan pemain tidak berbalik sendiri")
 
 	# --- Pilihan sasaran ---
 	p.yaw = south
 	await stage([Vector3(0, 0, 11), Vector3(2, 0, 4)])
-	check(seeker.choose(p, "pistol") == ids[1], "iblis terdekat didahulukan")
+	check(seeker.choose(p, "pistol") == ids[1], "zombie terdekat didahulukan")
 	await stage([Vector3(0, 0, 21)])
 	check(seeker.choose(p, "shotgun") == 0, "di luar jangkauan shotgun diabaikan")
 	await stage([Vector3(6, 0, 5), Vector3(0.5, 0, 8)])
@@ -161,13 +161,13 @@ func _run() -> void:
 	game.world.add_child(wall)
 	wall.global_position = p.global_position + Vector3(0, 1.5, 2.0)
 	await stage([Vector3(0, 0, 4), Vector3(6, 0, 5)])
-	check(seeker.choose(p, "pistol") == ids[1], "iblis di balik tembok dilewati")
+	check(seeker.choose(p, "pistol") == ids[1], "zombie di balik tembok dilewati")
 	wall.queue_free()
 	var gate = game.arena.gates.filter(func(g): return g.active)[0]
 	var inside: Vector3 = gate.to_global(Vector3(0, 0, -3)) - p.global_position
 	await stage([inside])
 	p.yaw = TopDown.yaw_of(inside.x, inside.z)
-	check(seeker.choose(p, "pistol") == 0, "iblis di dalam gerbang belum dikejar")
+	check(seeker.choose(p, "pistol") == 0, "zombie di dalam gerbang belum dikejar")
 
 	# --- First person ---
 	await press(KEY_V)
@@ -198,9 +198,9 @@ func _run() -> void:
 	click(false)
 	check(game.fx._bolts[p.weapon].shown > flown, "model peluru keluar dari laras")
 	check(hp(0) < 9999999 and hp(1) == 9999999, "ditahan: yang di layar kena, yang di belakang tidak")
-	check(absf(angle_difference(p.yaw, south)) < 0.001 and p.pitch == 0.0, "kamera tidak ditarik ke iblis")
+	check(absf(angle_difference(p.yaw, south)) < 0.001 and p.pitch == 0.0, "kamera tidak ditarik ke zombie")
 	await stage([Vector3(6, 0, 0.8)])
-	check(seeker.choose(p, "pistol", true) == 0, "iblis di luar tepi layar tidak dikejar")
+	check(seeker.choose(p, "pistol", true) == 0, "zombie di luar tepi layar tidak dikejar")
 
 	# Efek peluru: tiap senjata api punya modelnya, habis terbang tidak ada yang tersisa.
 	for id in Cfg.WEAPONS:

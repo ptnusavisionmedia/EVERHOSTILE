@@ -8,7 +8,7 @@ const MASK := "res://assets/arena_mask.png"
 const TEX := "res://assets/tex/%s.png"
 
 ## Meter per pengulangan tekstur.
-const TILE := {"stone": 1.7, "stone_dark": 1.7, "brick": 1.7, "slate": 2.0, "bark": 1.1, "marble": 2.2, "soil": 2.2, "grass": 2.8, "cobble": 2.5,
+const TILE := {"stone": 1.7, "stone_dark": 1.7, "brick": 1.7, "slate": 2.0, "bark": 1.1, "marble": 2.2, "soil": 3.3, "grass": 4.2, "cobble": 3.5,
 	"planks": 1.5, "tiles": 1.7, "flag": 2.1}
 
 static var _mats := {}
@@ -28,6 +28,9 @@ static func soldier(name: String) -> ShaderMaterial:
 	if not _mats.has(name):
 		var m := _shader(name)
 		m.set_shader_parameter("camo_map", load(TEX % "camo"))
+		# Tangan first person memakai garis tepi di shadernya sendiri; selubung menggandakan segitiganya.
+		if name != "soldier_view":
+			m.next_pass = _shader("soldier_ink")
 		_mats[name] = m
 	return _mats[name]
 
@@ -38,7 +41,6 @@ static func surface(kind: String, flat_uv := false) -> ShaderMaterial:
 	if not _mats.has(key):
 		var m := _shader("stone")
 		m.set_shader_parameter("tex_c", load(TEX % kind))
-		m.set_shader_parameter("tex_n", load(TEX % (kind + "_n")))
 		m.set_shader_parameter("tile", 1.0 / float(TILE[kind]))
 		m.set_shader_parameter("flat_uv", 1.0 if flat_uv else 0.0)
 		m.set_meta("unwrap", true)
@@ -54,7 +56,6 @@ static func room(kind: String, setup: Dictionary, metal := false) -> ShaderMater
 	m.set_shader_parameter("detail_map", load(TEX % "detail"))
 	if kind != "":
 		m.set_shader_parameter("tex_c", load(TEX % kind))
-		m.set_shader_parameter("tex_n", load(TEX % (kind + "_n")))
 		m.set_shader_parameter("tile", 1.0 / float(TILE[kind]))
 	m.set_shader_parameter("plain", kind == "")
 	m.set_shader_parameter("metal", 1.0 if metal else 0.0)
@@ -69,7 +70,7 @@ static func ground() -> ShaderMaterial:
 		if ResourceLoader.exists(MASK):
 			m.set_shader_parameter("arena_mask", load(MASK))
 		for kind in ["grass", "soil", "cobble"]:
-			m.set_shader_parameter(kind + "_c", load(TEX % (kind + "_lit")))
+			m.set_shader_parameter(kind + "_c", load(TEX % kind))
 		_mats["ground"] = m
 	return _mats["ground"]
 
@@ -88,7 +89,9 @@ static func crowd() -> ShaderMaterial:
 static func ghost(source: Material) -> Material:
 	var key := "ghost%d" % source.get_instance_id()
 	if not _mats.has(key):
-		if source is ShaderMaterial and source.has_meta("unwrap"):
+		if source.has_meta("ink"):
+			_mats[key] = _ink(true)
+		elif source is ShaderMaterial and source.has_meta("unwrap"):
 			var m := source.duplicate() as ShaderMaterial
 			m.shader = load("res://shaders/stone_ghost.gdshader")
 			_mats[key] = m
@@ -125,6 +128,71 @@ static func swap(source: Material, rim := 0.0) -> Material:
 		# Bahan asli ditahan agar nomor instance-nya tidak dipakai ulang.
 		_mats["keep" + key] = std
 	return _mats[key]
+
+
+static func _ink(hidden: bool) -> ShaderMaterial:
+	var key := "ink%s" % hidden
+	if not _mats.has(key):
+		var m := _shader("ink")
+		m.set_shader_parameter("hide", 1.0 if hidden else 0.0)
+		m.set_meta("ink", true)
+		_mats[key] = m
+	return _mats[key]
+
+
+## Tambahkan garis tinta: satu selubung terbalik untuk semua benda padat di mesh ini, jadi cukup
+## satu perintah gambar tambahan. Tanah, pagar, dan benda gelap dilewati.
+static func outline(mesh: ArrayMesh) -> ArrayMesh:
+	var seen := {}
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var index := PackedInt32Array()
+	for s in mesh.get_surface_count():
+		var material := mesh.surface_get_material(s)
+		var std := material as StandardMaterial3D
+		if material.get_meta("kind", "grass") in ["grass", "soil", "cobble"] and (std == null or not std.vertex_color_use_as_albedo):
+			continue
+		var arrays := mesh.surface_get_arrays(s)
+		var from: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var list: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var map := PackedInt32Array()
+		map.resize(from.size())
+		for i in from.size():
+			if std != null and (arrays[Mesh.ARRAY_COLOR][i] as Color).v < 0.4:
+				map[i] = -1
+				continue
+			# Titik di letak yang sama disatukan supaya selubungnya tidak terbelah di sudut.
+			var key := Vector3i((from[i] * 500.0).round())
+			if not seen.has(key):
+				seen[key] = v.size()
+				v.append(from[i])
+				n.append(Vector3.ZERO)
+			map[i] = seen[key]
+		for t in range(0, list.size(), 3):
+			var a := map[list[t]]
+			var b := map[list[t + 1]]
+			var c := map[list[t + 2]]
+			if a < 0 or b < 0 or c < 0 or a == b or b == c or a == c:
+				continue
+			var face := (v[c] - v[a]).cross(v[b] - v[a]).normalized()
+			# Dibobot sudut: kotak yang terbagi dua segitiga tetap melebar rata.
+			n[a] += face * (v[b] - v[a]).angle_to(v[c] - v[a])
+			n[b] += face * (v[a] - v[b]).angle_to(v[c] - v[b])
+			n[c] += face * (v[a] - v[c]).angle_to(v[b] - v[c])
+			index.append_array(PackedInt32Array([a, c, b]))
+	index = hull_index(v, index, 0.09, 0.02)
+	if index.is_empty():
+		return mesh
+	for i in n.size():
+		n[i] = n[i].normalized() if n[i].length_squared() > 0.0001 else Vector3.UP
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_NORMAL] = n
+	out[Mesh.ARRAY_INDEX] = index
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, _ink(false))
+	return mesh
 
 
 static func dress(node: MeshInstance3D, rim := 0.0) -> void:
@@ -177,6 +245,62 @@ static func slim(mesh: ArrayMesh) -> ArrayMesh:
 	out = lean(out, 0.04)
 	_slim[mesh] = out
 	return out
+
+
+## Permukaan untuk selubung tinta: benda yang lebih kecil dari `least` meter dibuang (garisnya
+## tidak terbaca), sisanya disederhanakan. Benda dikenali dari titik-titik yang saling terhubung.
+static func hull_index(v: PackedVector3Array, list: PackedInt32Array, least: float, error: float) -> PackedInt32Array:
+	var up := PackedInt32Array()
+	up.resize(v.size())
+	for i in up.size():
+		up[i] = i
+	for t in range(0, list.size(), 3):
+		var a := _root_of(up, list[t])
+		up[_root_of(up, list[t + 1])] = a
+		up[_root_of(up, list[t + 2])] = a
+	var boxes := {}
+	for i in list:
+		var r := _root_of(up, i)
+		boxes[r] = boxes[r].expand(v[i]) if boxes.has(r) else AABB(v[i], Vector3.ZERO)
+	var keep := PackedInt32Array()
+	for t in range(0, list.size(), 3):
+		var size: Vector3 = boxes[_root_of(up, list[t])].size
+		# Ukuran kedua terbesar: duri dan jahitan panjang yang tipis ikut dilewati.
+		var order := [size.x, size.y, size.z]
+		order.sort()
+		if order[1] >= least:
+			keep.append_array(list.slice(t, t + 3))
+	if keep.is_empty() or error <= 0.0:
+		return keep
+	# Hanya titik yang terpakai yang boleh ikut: penyederhana Godot salah hitung bila ada titik sisa.
+	var used := {}
+	var old := PackedInt32Array()
+	var points := PackedVector3Array()
+	for i in keep.size():
+		if not used.has(keep[i]):
+			used[keep[i]] = old.size()
+			old.append(keep[i])
+			points.append(v[keep[i]])
+		keep[i] = used[keep[i]]
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_INDEX] = keep
+	var tool := ImporterMesh.new()
+	tool.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	tool.generate_lods(60.0, 25.0, [])
+	for k in tool.get_surface_lod_count(0):
+		if tool.get_surface_lod_size(0, k) <= error:
+			keep = tool.get_surface_lod_indices(0, k)
+	for i in keep.size():
+		keep[i] = old[keep[i]]
+	return keep
+
+
+static func _root_of(up: PackedInt32Array, i: int) -> int:
+	while up[i] != i:
+		i = up[i]
+	return i
 
 
 ## Kurangi segitiga selama bentuknya tidak bergeser lebih dari `error` meter.

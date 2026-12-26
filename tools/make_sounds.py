@@ -197,23 +197,23 @@ def bodies():
     save("step_stone", *[level(fade(low(load("Fantozzi-Stone%s.flac" % s), 6500), 0.06), 0.12) for s in ("L1", "R1", "L2", "R2", "L3", "R3")])
 
 
-def demons():
+def zombies():
     def seg(name, at, length, p=1.0, hz=60):
         return level(fade(high(pitch(cut(name, at, length), p), hz), 0.15, 0.015), 0.24)
-    # Imp: geraman pendek serak.
-    save("growl_walker", *[seg("monster-%d.wav" % i, 0, None, 0.9) for i in (1, 2, 7, 10)], seg("troll-roars.ogg", 0.03, 0.95, 1.12), seg("troll-roars.ogg", 3.6, 0.85, 1.12))
+    # Zombie warga: erangan manusia yang diperlambat, diselingi geraman serak.
+    save("growl_walker", *[seg("human_%02d.ogg" % i, 0, None, 0.56) for i in (6, 7, 3)], *[seg("monster-%d.wav" % i, 0, None, 0.9) for i in (1, 7)], seg("troll-roars.ogg", 3.6, 0.85, 1.12))
     save("attack_walker", *[seg("monster-snarl-attack.ogg", t, d, 0.95) for t, d in ((0.07, 0.8), (6.74, 0.85), (10.56, 0.9))])
-    save("die_walker", *[seg("troll-roars.ogg", t, d, p) for t, d, p in ((1.85, 1.0, 1.05), (5.35, 0.9, 1.1), (9.37, 0.75, 0.95))], seg("Dieing Beast.wav", 0, 1.2, 0.9))
-    # Anjing neraka: geraman anjing asli dan sentakan gigitan.
-    save("growl_runner", seg("dog-growl.ogg", 0, None, 0.72), seg("dog-growl.ogg", 0, None, 0.85), seg("monster-snarl-5.ogg", 2.0, 1.2), seg("monster-snarl-5.ogg", 13.07, 1.2))
-    save("attack_runner", *[seg("monster-snarl-attack.ogg", t, d, 1.1) for t, d in ((3.4, 0.7), (5.18, 0.75), (8.77, 0.9))])
-    save("die_runner", *[seg("monster-snarl-attack.ogg", t, 0.75, 1.25) for t in (12.62, 14.25, 16.5)])
-    # Ksatria neraka: berat dan rendah.
+    save("die_walker", *[seg("troll-roars.ogg", t, d, p) for t, d, p in ((1.85, 1.0, 1.05), (5.35, 0.9, 1.1), (9.37, 0.75, 0.95))], seg("human_08.ogg", 0, None, 0.6))
+    # Pelari: suara lebih tinggi dan panik.
+    save("growl_runner", *[seg("human_%02d.ogg" % i, 0, None, 0.8) for i in (2, 5)], seg("monster-snarl-5.ogg", 2.0, 1.2), seg("monster-snarl-5.ogg", 13.07, 1.2))
+    save("attack_runner", *[seg("human_%02d.ogg" % i, 0, None, 0.88) for i in (1, 4)], seg("monster-snarl-attack.ogg", 5.18, 0.75, 1.1))
+    save("die_runner", *[seg("human_%02d.ogg" % i, 0, None, 0.7) for i in (4, 8)], seg("monster-snarl-attack.ogg", 14.25, 0.75, 1.25))
+    # Ksatria zombie: berat dan rendah.
     save("growl_armored", seg("Beast Growl 2.wav", 0.1, 1.7, 0.95, 45), seg("troll-idle.ogg", 6.92, 1.5, 0.9, 45), seg("troll-idle.ogg", 16.82, 1.8, 0.9, 45))
     clank = onset(load("metal_08.ogg"))
     save("attack_armored", *[level(fade(mix((cut("troll-roars.ogg", t, d), 0, 0.9), (clank, 0.25, 0.35)), 0.15), 0.26) for t, d in ((0.03, 0.95), (7.06, 1.3))])
     save("die_armored", *[level(fade(mix((pitch(cut("troll-roars.ogg", t, d), 0.78), 0, 0.9), (onset(load("metal_falling_01.ogg")), 0.45, 0.3)), 0.3), 0.26) for t, d in ((1.85, 1.05), (7.06, 1.6))])
-    # Raja iblis: raungan panjang dan dalam.
+    # Raja Zombie: raungan panjang dan dalam.
     save("growl_crusher", seg("troll-idle.ogg", 0.14, 2.6, 0.7, 35), seg("troll-idle.ogg", 8.75, 2.8, 0.7, 35))
     roar = pitch(cut("roar.wav", 0.1, 4.6), 1.15)
     save("boss", level(fade(bass(high(roar, 35), 300, 0.4) + 0.5 * np.pad(pitch(cut("troll-roars.ogg", 7.06, 1.6), 0.6), (int(0.15 * SR), len(roar)))[:len(roar)], 1.2, 0.03), 0.34, 2.0))
@@ -286,7 +286,7 @@ def skills():
 
 
 def details():
-    """Bunyi kecil yang melengkapi: mengganti senjata, benturan peluru, langkah raja iblis, menu."""
+    """Bunyi kecil yang melengkapi: mengganti senjata, benturan peluru, langkah Raja Zombie, menu."""
     g = lambda n, p=1.0, lev=0.08: pitch(onset(load(n), lev), p)
     save("classic_equip", level(fade(mix((g("clothBelt2.ogg"), 0, 0.4), (cut("Rack.mp3", 0.6, 0.45), 0.08, 0.8)), 0.1), 0.2))
     save("arcane_equip", level(fade(mix((g("seax-unsheathe-02.wav", 0.9), 0, 0.6), (g("spell_02.ogg", 1.1), 0.1, 0.5)), 0.2), 0.2))
@@ -296,7 +296,7 @@ def details():
     save("zap", *[level(fade(high(pitch(storm[peak + int(t * SR):][:int(0.5 * SR)], 2.0), 1500), 0.12), 0.12) for t in (0.0, 0.12, 0.2)])
     save("scorch", *[level(fade(high(g("spell_fire_0%d.ogg" % i, 1.25, 0.2)[:int(0.45 * SR)], 250), 0.25), 0.12) for i in (3, 5, 7)])
     save("haunt", *[level(fade(high(g(s, 0.8)[:int(0.3 * SR)], 250), 0.18), 0.11) for s in ("spell_01.ogg", "spell_02.ogg")])
-    # Tubuh iblis terbakar menjadi abu setelah roboh.
+    # Tubuh zombie larut setelah roboh.
     save("burn", *[level(fade(low(high(g("spell_fire_0%d.ogg" % i, 0.8, 0.2)[:int(1.3 * SR)], 200), 5000), 0.8, 0.12), 0.13) for i in (4, 6)])
     boom = cut("boom.wav", 0, 0.7)
     save("step_crusher", *[level(fade(bass(mix((low(g("stomp_01.ogg", p), 1400), 0, 0.9), (boom, 0, 0.6), (g("stones_01.ogg", 0.8), 0.03, 0.15)), 120, 0.6), 0.35), 0.28) for p in (0.62, 0.7)])
@@ -347,6 +347,6 @@ def beds():
 if __name__ == "__main__":
     for d in ("sfx", "music"):
         os.makedirs(os.path.join(OUT, d), exist_ok=True)
-    for part in sys.argv[2:] or ["guns", "classic", "arcane", "bodies", "demons", "world", "interface", "skills", "details", "beds"]:
+    for part in sys.argv[2:] or ["guns", "classic", "arcane", "bodies", "zombies", "world", "interface", "skills", "details", "beds"]:
         globals()[part]()
     print(len(glob.glob(os.path.join(OUT, "sfx", "*.wav"))), "suara,", sum(os.path.getsize(f) for f in glob.glob(os.path.join(OUT, "*", "*.wav")) + glob.glob(os.path.join(OUT, "music", "*.ogg"))) // 1024, "KB")

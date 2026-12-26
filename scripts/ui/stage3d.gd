@@ -27,7 +27,6 @@ const GUN_AT := Vector3(0.36, 1.38, 3.05)
 
 var viewport: SubViewport
 var camera: Camera3D
-var _key: DirectionalLight3D
 var reduce_motion := false
 var spot := "home"
 var shift_px := 0.0           # geser gambar agar karakter di tengah area kosong
@@ -75,7 +74,7 @@ func _init() -> void:
 	add_child(viewport)
 	var finish := ShaderMaterial.new()
 	finish.shader = preload("res://shaders/finish.gdshader")
-	finish.set_shader_parameter("punch", 0.6)
+	finish.set_shader_parameter("punch", 0.3)
 	material = finish
 	_world = Node3D.new()
 	viewport.add_child(_world)
@@ -145,58 +144,26 @@ func _spot_transform(id: String) -> Transform3D:
 
 
 func set_quality(preset: String) -> void:
-	# Bayangan menggambar seluruh ruang dua kali; di HP hanya untuk preset Tinggi.
-	_key.shadow_enabled = preset == "tinggi" or (preset == "seimbang" and not OS.has_feature("mobile"))
 	viewport.msaa_3d = Viewport.MSAA_4X if preset == "tinggi" else Viewport.MSAA_DISABLED
 	(material as ShaderMaterial).set_shader_parameter("smooth_edges", 0.0 if preset == "hemat" else 1.0)
 
 
 # --- Adegan -----------------------------------------------------------------
 
+## Semua bahan menghitung cahayanya sendiri (kartun), jadi tidak perlu lampu dan bayangan sungguhan.
 func _build_light() -> Environment:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("0d1530")
+	e.background_color = Color("5a2a86")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("7f93c4")
 	e.ambient_light_energy = 0.6
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("5d6f9e")
-	sm.sky_horizon_color = Color("8792b8")
-	sm.ground_bottom_color = Color("16181c")
-	sm.ground_horizon_color = Color("3a3f55")
-	sky.sky_material = sm
-	e.sky = sky
-	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.tonemap_white = 1.5
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	e.fog_enabled = true
 	e.fog_mode = Environment.FOG_MODE_DEPTH
-	e.fog_light_color = Color("1c2748")
+	e.fog_light_color = Color("5f42a0")
 	e.fog_depth_begin = 9.0
 	e.fog_depth_end = 34.0
-	var key := DirectionalLight3D.new()
-	key.rotation = Vector3(-0.75, 0.5, 0)
-	key.light_color = Color("cdd8ff")
-	key.light_energy = 1.0
-	key.shadow_enabled = true
-	_key = key
-	key.directional_shadow_max_distance = 25.0
-	_into.add_child(key)
-	var rim := DirectionalLight3D.new()
-	rim.rotation = Vector3(-0.35, -2.4, 0)
-	rim.light_color = Color("ff9a45")
-	rim.light_energy = 1.1
-	_into.add_child(rim)
-	var light := SpotLight3D.new()
-	light.position = Vector3(0, 4.2, 1.6)
-	light.light_color = Color("fff0d8")
-	light.light_energy = 5.0
-	light.spot_range = 8.0
-	light.spot_angle = 30.0
-	_into.add_child(light)
-	light.transform = light.transform.looking_at(Vector3(0, 0.6, 0), Vector3.UP)
 	return e
 
 
@@ -206,8 +173,8 @@ func _add(mesh: Mesh, pos := Vector3.ZERO, yaw := 0.0, scale := 1.0) -> void:
 	node.position = pos
 	node.rotation.y = yaw
 	node.scale = Vector3.ONE * scale
-	# Latar tidak menerima bayangan, jadi hanya karakter dan panggung yang menggambarnya.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Look.dress(node)
 	_into.add_child(node)
 
 
@@ -232,14 +199,14 @@ func _build_set() -> void:
 	walk.material = Look.surface("cobble", true)
 	_add(walk, Vector3(0, -0.132, -4.5))
 
-	_add(Cemetery.chapel(), Vector3(0.9, -0.14, -11.0), 0.0, 0.95)
+	_add(Cemetery.chapel(), Vector3(4.6, -0.14, -17.0), -0.12, 1.0)
 	_add(Cemetery.mausoleum(0), Vector3(-9.6, -0.14, -9.5), 0.35, 0.9)
 	_add(Cemetery.mausoleum(1), Vector3(-15.0, -0.14, -7.0), 0.55, 0.85)
 	_add(Cemetery.rotunda(), Vector3(9.2, -0.14, -8.5), 0.0, 0.85)
 	_add(Cemetery.mausoleum(0), Vector3(15.0, -0.14, -7.5), -0.5, 0.85)
 	var i := 0
 	for p in [Vector3(-6.2, 0, -6.8), Vector3(5.6, 0, -7.4), Vector3(-12.2, 0, -4.2), Vector3(12.6, 0, -4.6), Vector3(-3.6, 0, -12.5), Vector3(4.4, 0, -13.0), Vector3(-18.0, 0, -10.0), Vector3(18.0, 0, -10.5)]:
-		_add(Cemetery.dead_tree(i % 3), p + Vector3(0, -0.14, 0), i * 1.9, 0.9 + (i % 3) * 0.15)
+		_add(Cemetery.dead_tree(i % 3, true), p + Vector3(0, -0.14, 0), i * 1.9, 0.9 + (i % 3) * 0.15)
 		i += 1
 
 	var n := Node3D.new()
@@ -269,16 +236,22 @@ func _build_set() -> void:
 	Cemetery.candles(n, Vector3(-1.5, -0.1, 0.5), 6)
 	Cemetery.candles(n, Vector3(1.55, -0.1, 0.3), 5)
 	_add(Cemetery.finish(n))
-	# Bulan.
-	var moon := SphereMesh.new()
-	moon.radius = 1.3
-	moon.height = 2.6
-	moon.material = Kit.mat(Color("e8edff"), 1.0, 0.0, "", 1.3)
-	var disc := MeshInstance3D.new()
-	disc.mesh = moon
-	disc.position = Vector3(-11.0, 8.6, -30.0)
-	_into.add_child(disc)
-	(disc.mesh.material as StandardMaterial3D).disable_fog = true
+	var n2 := Node3D.new()
+	Cemetery.pumpkin(n2, Vector3(-1.95, -0.14, -0.4), 1.15, 0.35)
+	Cemetery.pumpkin(n2, Vector3(2.15, -0.14, -0.6), 0.95, -0.3)
+	Cemetery.pumpkin(n2, Vector3(2.6, -0.14, -0.2), 0.7, -0.5)
+	_add(Cemetery.finish(n2))
+	# Langit senja dengan bulan besar di kiri atas.
+	var dome := SphereMesh.new()
+	dome.radius = 90.0
+	dome.height = 180.0
+	dome.radial_segments = 24
+	dome.rings = 12
+	var sky := Look._shader("night_sky")
+	sky.set_shader_parameter("moon_way", Vector3(-0.17, 0.175, -0.97))
+	sky.set_shader_parameter("ground_tone", Vector3(0.40, 0.24, 0.62))
+	dome.material = sky
+	_add(dome)
 	_build_effects()
 
 
@@ -289,7 +262,7 @@ func _build_effects() -> void:
 	spark.height = 0.028
 	spark.radial_segments = 4
 	spark.rings = 2
-	spark.material = Kit.mat(Color("cfe58a"), 0.5, 0.0, "", 3.0)
+	spark.material = Kit.mat(Color("ffe27a"), 0.5, 0.0, "", 3.0)
 	var flies := CPUParticles3D.new()
 	flies.mesh = spark
 	flies.amount = 70
@@ -320,21 +293,22 @@ static func _cyl(p: Node3D, radius: float, height: float, pos: Vector3, material
 
 func _platform(at: Vector3, radius: float) -> void:
 	var n := Node3D.new()
-	_cyl(n, radius * 1.12, 0.07, Vector3(0, -0.11, 0), Kit.mat(Color("1b1f25"), 0.5, 0.6))
-	_cyl(n, radius, 0.1, Vector3(0, -0.05, 0), Kit.mat(Color("353d47"), 0.3, 0.75))
+	_cyl(n, radius * 1.12, 0.07, Vector3(0, -0.11, 0), Kit.mat(Color("5a3fb0"), 0.9))
+	_cyl(n, radius, 0.1, Vector3(0, -0.05, 0), Kit.mat(Color("8a68e8"), 0.9))
 	for i in 24:
 		var a := TAU * i / 24.0
-		_box(n, Vector3(0.03, 0.006, radius * 0.16), Vector3(sin(a) * radius * 0.8, 0.003, cos(a) * radius * 0.8), Kit.mat(Color("8b95a1"), 0.3, 0.8), Vector3(0, a, 0))
+		_box(n, Vector3(0.03, 0.006, radius * 0.16), Vector3(sin(a) * radius * 0.8, 0.003, cos(a) * radius * 0.8), Kit.mat(Color("c9b4ff"), 0.9), Vector3(0, a, 0))
 	for data in [[radius * 0.95, 0.018, 2.4], [radius * 0.62, 0.008, 1.2], [radius * 1.1, 0.01, 1.6]]:
 		var ring := TorusMesh.new()
 		ring.inner_radius = data[0] - data[1]
 		ring.outer_radius = data[0] + data[1]
 		ring.rings = 64
 		ring.ring_segments = 6
-		Kit.node(n, ring, Kit.mat(AMBER, 0.5, 0.0, "", data[2]), Vector3(0, 0.0 if data[0] < radius else -0.07, 0), Vector3.ZERO, Vector3(1, 0.4, 1))
+		Kit.node(n, ring, Kit.mat(Color("ffcc33"), 0.9), Vector3(0, 0.0 if data[0] < radius else -0.07, 0), Vector3.ZERO, Vector3(1, 0.4, 1))
 	var mi := MeshInstance3D.new()
-	mi.mesh = Kit.bake(n)
+	mi.mesh = Look.outline(Kit.bake(n))
 	mi.position = at
+	Look.dress(mi)
 	n.free()
 	_into.add_child(mi)
 
@@ -384,10 +358,9 @@ func _build_showroom() -> Dictionary:
 
 func _tint_showroom() -> void:
 	var color: Color = UI.FAMILY[Cfg.family(_weapon_id)] if _weapon_id != "" else AMBER
-	var linear := color.srgb_to_linear()
 	for m in _show_mats:
 		if m is ShaderMaterial:
-			m.set_shader_parameter("accent", Vector3(linear.r, linear.g, linear.b))
+			m.set_shader_parameter("accent", Vector3(color.r, color.g, color.b))
 		else:
 			m.albedo_color = color
 	if _dust != null:
@@ -547,6 +520,20 @@ func _make_member(id: int, weapon: String, fine: bool) -> Dictionary:
 	root.add_child(rig)
 	rig.setup(Models3D.soldier_mesh("soldier" if fine else "soldier_arena"), Look.soldier("soldier"), _suit(id))
 	rig.calm = true
+	# Bayangan bulat lembut di bawah kaki.
+	var blob := QuadMesh.new()
+	blob.size = Vector2(1.5, 1.2)
+	blob.orientation = PlaneMesh.FACE_Y
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dark.albedo_texture = Look.halo()
+	dark.albedo_color = Color(UI.INK, 0.9)
+	blob.material = dark
+	var under := MeshInstance3D.new()
+	under.mesh = blob
+	under.position.y = 0.012
+	root.add_child(under)
 	var tag := Label3D.new()
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.pixel_size = 0.0022

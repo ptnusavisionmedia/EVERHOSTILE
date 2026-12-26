@@ -6,22 +6,37 @@ vec2 box_uv(vec3 at, vec3 face) {
 	return face.y > max(face.x, face.z) ? at.xz : (face.x > face.z ? at.zy : at.xy);
 }
 
-// Logam tua berkarat hijau di sela-selanya; bahan lain bernoda halus.
+// Warna dasar kartun: rata, dengan bercak besar dua nada. Logam tua mendapat karat hijau bertepi tegas.
 vec3 relic_color(vec3 base, float kind, vec3 d) {
-	if (kind < -0.1) {
-		// Logam terawat: hanya goresan halus.
-		return base * (0.90 + d.r * 0.20) * (1.0 - 0.12 * d.b);
-	}
-	float metal = 1.0 - abs(kind - 0.5) * 2.0;
-	float patina = smoothstep(0.46, 0.66, d.g) * metal;
-	vec3 col = base * (0.80 + d.r * 0.42) * (1.0 - 0.22 * d.b);
-	return mix(col, vec3(0.040, 0.200, 0.165) * (0.55 + d.r), patina * 0.6);
+	base = pow(base, vec3(1.22)) * 1.12;
+	float metal = kind < -0.1 ? 0.0 : 1.0 - min(1.0, abs(kind - 0.5) * 2.0);
+	base *= mix(0.90, 1.0, smoothstep(0.47, 0.50, d.g));
+	return mix(base, vec3(0.16, 0.62, 0.54), smoothstep(0.585, 0.605, d.g) * metal * 0.75);
 }
 
-// Air di dalam kristal: biru tua di tepi, terang di tengah, dengan urat cahaya yang mengalir.
+// Kilau kartun: satu bercak terang tegas dan satu garis tipis, hanya di logam, mutiara, dan benda licin.
+float gleam(vec3 n, float rough, float kind) {
+	float metal = 1.0 - min(1.0, abs(abs(kind) - 0.5) * 2.0);
+	float slick = max(metal, 1.0 - rough);
+	float x = dot(n, normalize(vec3(-0.45, 0.72, 0.53)));
+	return (smoothstep(0.930, 0.945, x) + 0.45 * smoothstep(0.02, 0.0, abs(x - 0.82) - 0.03)) * smoothstep(0.35, 0.75, slick);
+}
+
+// Cahaya tiga tingkat dari kiri atas kamera, jadi bentuk selalu terbaca walau di tempat gelap.
+vec3 toon_fill(vec3 n) {
+	float x = n.y * 0.62 + n.z * 0.42 - n.x * 0.34;
+	return vec3(0.60, 0.54, 0.74) + vec3(0.24, 0.27, 0.18) * smoothstep(0.10, 0.15, x) + vec3(0.22, 0.24, 0.16) * smoothstep(0.55, 0.60, x);
+}
+
+// Garis tinta tanpa selubung: permukaan yang hampir menyamping terhadap mata menjadi tinta.
+float ink_edge(float facing) {
+	return smoothstep(0.30, 0.22, facing);
+}
+
+// Air di dalam kristal: biru di tepi, toska terang di tengah, dengan urat cahaya yang mengalir.
 vec3 water_glow(float facing, float flow) {
-	float vein = smoothstep(0.42, 0.62, flow);
-	return mix(vec3(0.010, 0.10, 0.24), vec3(0.03, 0.46, 0.66), facing * facing) + vec3(0.22, 0.52, 0.50) * vein * (0.35 + facing * 0.65);
+	vec3 col = mix(vec3(0.10, 0.36, 0.86), vec3(0.16, 0.78, 0.96), smoothstep(0.45, 0.52, facing));
+	return mix(col, vec3(0.78, 1.0, 1.0), smoothstep(0.52, 0.55, flow) * smoothstep(0.3, 0.6, facing));
 }
 
 // Nyala kristal; kind < -0.75 memakai warna bagian itu sendiri.
@@ -29,22 +44,11 @@ vec3 relic_glow(vec3 base, float kind, float facing, float flow) {
 	if (kind > -0.75) {
 		return water_glow(facing, flow);
 	}
-	float vein = smoothstep(0.40, 0.62, flow);
-	return base * (0.35 + 0.75 * facing * facing) + mix(base, vec3(1.0), 0.45) * vein * (0.12 + facing * 0.5);
-}
-
-// Lampu studio yang terpantul di permukaan licin: panel besar di atas, dua panel tegak, dan lantai redup.
-// `r` arah pantul di ruang kamera. Lebih murah dan lebih rapi daripada peta pantulan.
-vec3 studio(vec3 r, float rough) {
-	float blur = 0.04 + rough * 0.55;
-	float top = smoothstep(0.42 - blur, 0.42 + blur, r.y) * (1.0 - 0.45 * smoothstep(0.80 - blur, 0.80 + blur, r.y));
-	float left = smoothstep(blur, 0.0, abs(r.x + 0.72) - 0.10) * smoothstep(-0.75, -0.2, r.y);
-	float right = smoothstep(blur, 0.0, abs(r.x - 0.80) - 0.05) * smoothstep(-0.75, -0.2, r.y);
-	float sky = 0.16 + 0.12 * r.y;
-	return vec3(1.0, 0.97, 0.93) * top * 1.25 + vec3(0.72, 0.86, 1.0) * left * 0.85 + vec3(1.0, 0.80, 0.60) * right * 0.75 + vec3(0.55, 0.65, 0.8) * sky;
+	vec3 col = base * mix(0.74, 1.05, smoothstep(0.45, 0.52, facing));
+	return mix(col, mix(base, vec3(1.0), 0.65), smoothstep(0.52, 0.55, flow) * smoothstep(0.3, 0.6, facing));
 }
 
 // Kilau pelangi kulit kerang, bergeser menurut arah pandang.
 vec3 nacre(float facing, float d) {
-	return 0.80 + 0.20 * cos(6.2832 * (vec3(0.0, 0.30, 0.62) + facing * 1.1 + d * 0.5));
+	return 0.88 + 0.16 * cos(6.2832 * (vec3(0.0, 0.30, 0.62) + floor(facing * 5.0) / 5.0 * 1.1 + d * 0.3));
 }

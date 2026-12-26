@@ -25,11 +25,9 @@ vec3 uniform_kind(inout vec2 info) {
 	return kind;
 }
 
-vec3 cloth(vec2 uv) {
-	return mix(vec3(1.0), texture(camo_map, uv * vec2(2.4, -2.4)).rgb * 0.92, dress.x) * mix(vec3(1.0), dye * 0.9, dress.y);
-}
-
-// Kulit dan kain: noda dan relief tekstur diperhalus.
-vec3 calm(vec3 d) {
-	return mix(d, vec3(0.48, 0.30, 0.10), clamp(dress.z * 0.94 + (dress.x + dress.y) * 0.45, 0.0, 1.0));
+// Kain, kulit, dan karet berwarna rata; hanya loreng yang memakai tekstur.
+vec3 person_color(vec3 base, vec2 uv, float kind) {
+	base = pow(base, vec3(0.92)) * 1.06;
+	base = mix(base, texture(camo_map, uv * vec2(2.4, -2.4)).rgb, dress.x);
+	return base * mix(vec3(1.0), dye * 1.15, dress.y);
 }

@@ -22,7 +22,7 @@ static func home() -> Control:
 	for data in [["home.mode", 18, AMBER, true], ["home.map", 68, WHITE, true], ["home.tag", 17, SOFT, false]]:
 		var l := UI.text(titles, "", data[1], data[2], data[3])
 		Txt.bind(l, data[0])
-		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+		l.add_theme_color_override("font_shadow_color", Color(UI.INK, 0.8))
 		l.add_theme_constant_override("shadow_offset_y", 3)
 	return page
 
@@ -83,7 +83,7 @@ class Weapons extends Control:
 		_left.add_theme_constant_override("separation", 6)
 		add_child(_left)
 		var purse := PanelContainer.new()
-		purse.add_theme_stylebox_override("panel", UI.flat(Color(0.02, 0.03, 0.05, 0.72), 7))
+		purse.add_theme_stylebox_override("panel", UI.box("glass", 9))
 		_left.add_child(purse)
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 8)
@@ -122,24 +122,23 @@ class Weapons extends Control:
 			used.clip_text = true
 			_used[slot] = used
 
-	## Siluet senjata yang sedang dipakai dan garis penanda kelas terpilih.
+	## Siluet senjata yang sedang dipakai dan titik warna keluarganya.
 	func _draw_tab(b: Button, slot: String) -> void:
 		var on := Cfg.kind(selected) == slot
 		var weapon: String = _arsenal()[slot]
 		var tint: Color = UI.FAMILY[Cfg.family(weapon)]
-		if on:
-			b.draw_rect(Rect2(0, 0, 4, b.size.y), AMBER)
-		b.draw_rect(Rect2(b.size.x - 4, 6, 3, b.size.y - 12), tint)
+		b.draw_circle(Vector2(12, 13), 5.0, UI.INK, true, -1.0, true)
+		b.draw_circle(Vector2(12, 13), 3.4, tint, true, -1.0, true)
 		if b.size.x < 165.0:
 			return                 # terlalu sempit: nama kelas lebih penting
-		var color := Color.WHITE if on else Color(1, 1, 1, 0.55)
+		var color := Color.WHITE if on else Color(1, 1, 1, 0.8)
 		var room := b.size.x * 0.36
 		var s := minf(room / UI.gun_width(weapon), b.size.y / 52.0)
 		UI.gun(b, Vector2(b.size.x - UI.gun_width(weapon) * s - 12, b.size.y * 0.5 - 8.0 * s), weapon, s, color)
 
 	func _build_info() -> void:
 		_info = PanelContainer.new()
-		_info.add_theme_stylebox_override("panel", UI.flat(Color(0.02, 0.03, 0.05, 0.78), 16))
+		_info.add_theme_stylebox_override("panel", UI.box("panel", 18))
 		_info.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 		_info.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		add_child(_info)
@@ -164,8 +163,8 @@ class Weapons extends Control:
 			_values[key] = UI.text(row, "", 17, WHITE, true)
 			var bar := ProgressBar.new()
 			bar.show_percentage = false
-			bar.custom_minimum_size = Vector2(0, 6)
-			bar.add_theme_stylebox_override("background", UI.flat(Color(1, 1, 1, 0.12), 0.0, 0))
+			bar.custom_minimum_size = Vector2(0, 8)
+			bar.add_theme_stylebox_override("background", UI.flat(UI.INK, 0.0, 4))
 			info.add_child(bar)
 			_bars[key] = bar
 		# Skill senjata tahap 4.
@@ -245,7 +244,7 @@ class Weapons extends Control:
 
 	func _wash(tint: Color) -> GradientTexture2D:
 		var ramp := Gradient.new()
-		ramp.colors = PackedColorArray([Color(tint, 0.03), Color(tint, 0.38)])
+		ramp.colors = PackedColorArray([Color(tint, 0.25), Color(tint, 0.85)])
 		var t := GradientTexture2D.new()
 		t.gradient = ramp
 		t.width = 4
@@ -389,8 +388,6 @@ class Records extends Control:
 	func _ready() -> void:
 		var title := UI.text(self, "", 36, WHITE, true)
 		Txt.bind(title, "records.title")
-		title.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.8))
-		title.add_theme_constant_override("outline_size", 10)
 		title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 		title.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		var row := HBoxContainer.new()
@@ -415,7 +412,7 @@ class Records extends Control:
 					_waves[pair[0]] = l
 				elif data[0] == 15:
 					_times[pair[0]] = l
-		_warning = UI.text(self, "", 15, Color("ff9898"))
+		_warning = UI.text(self, "", 15, Color("ff9db0"))
 		_warning.position.y = 44
 
 	func update(game) -> void:

@@ -54,7 +54,7 @@ func _ready() -> void:
 	sun = DirectionalLight3D.new()
 	sun.rotation = Vector3(deg_to_rad(-40), deg_to_rad(122), 0)
 	sun.light_energy = 1.25
-	sun.light_color = Color("a9c0f5")
+	sun.light_color = Color("e4ecff")
 	sun.shadow_enabled = false
 	add_child(sun)
 	_halos()
@@ -112,30 +112,87 @@ func _ground() -> void:
 		_scatter(tuft, chunks[key])
 
 
-## Satu rumpun: 7 helai melengkung.
+## Satu rumpun: 6 helai lebar melengkung.
 func _tuft() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	for i in 7:
-		var a := TAU * i / 7.0 + rng.randf()
+	for i in 6:
+		var a := TAU * i / 6.0 + rng.randf() * 0.6
 		var out := Vector3(cos(a), 0, sin(a))
-		var wide := Vector3(-out.z, 0, out.x) * 0.014
-		var foot := out * rng.randf_range(0.01, 0.07)
-		var tall := rng.randf_range(0.13, 0.27)
-		var mid := foot + out * 0.035 + Vector3(0, tall * 0.62, 0)
-		var tip := foot + out * rng.randf_range(0.09, 0.17) + Vector3(0, tall, 0)
-		var shade := Color("3d4a24").lerp(Color("7d7a46"), rng.randf()).srgb_to_linear()
-		for item in [[foot - wide, 0.0], [mid - wide * 0.8, 0.6], [foot + wide, 0.0], [foot + wide, 0.0], [mid - wide * 0.8, 0.6], [mid + wide * 0.8, 0.6], [mid - wide * 0.8, 0.6], [tip, 1.0], [mid + wide * 0.8, 0.6]]:
+		var wide := Vector3(-out.z, 0, out.x) * 0.034
+		var foot := out * rng.randf_range(0.02, 0.06)
+		var tall := rng.randf_range(0.17, 0.33)
+		var mid := foot + out * 0.04 + Vector3(0, tall * 0.42, 0)
+		var tip := foot + out * rng.randf_range(0.12, 0.20) + Vector3(0, tall, 0)
+		var shade := Color("36b36c").lerp(Color("b4ea6e"), rng.randf())
+		_blade(st, [foot, mid - wide, tip, mid + wide], [0.0, 0.45, 1.0, 0.45], shade, 0.0)
+	return _plant(st)
+
+
+## Helai belah ketupat (dua segitiga); `high` = terang tiap titik, `glow` 1 untuk kelopak yang menyala.
+func _blade(st: SurfaceTool, p: Array, high: Array, shade: Color, glow: float) -> void:
+	for t in [[0, 1, 2], [0, 2, 3]]:
+		for k in t:
 			st.set_color(shade)
-			st.set_uv(Vector2(0, item[1]))
+			st.set_uv(Vector2(glow, high[k]))
 			st.set_normal(Vector3.UP)
-			st.add_vertex(item[0])
+			st.add_vertex(p[k])
+
+
+func _plant(st: SurfaceTool) -> ArrayMesh:
 	st.index()
 	var mesh := st.commit()
 	mesh.surface_set_material(0, Look.grass())
 	return mesh
+
+
+## Bunga lima kelopak; warnanya dari tiap salinan.
+func _flower() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top := Vector3(0.02, 0.24, 0)
+	for i in 5:
+		var a := TAU * i / 5.0
+		var out := Vector3(cos(a), 0.18, sin(a))
+		var side := Vector3(-sin(a), 0, cos(a)) * 0.045
+		_blade(st, [top, top + out * 0.07 - side, top + out * 0.125, top + out * 0.07 + side], [0.7, 1.0, 1.0, 1.0], Color.WHITE, 0.9)
+	for i in 4:
+		var a := TAU * i / 4.0
+		st.set_color(Color(1.4, 1.1, 0.35))
+		var k := Vector3(cos(a), 0, sin(a)) * 0.034
+		var next := Vector3(cos(a + TAU / 4), 0, sin(a + TAU / 4)) * 0.034
+		for p in [top + Vector3(0, 0.035, 0), top + k + Vector3(0, 0.025, 0), top + next + Vector3(0, 0.025, 0)]:
+			st.set_uv(Vector2(0.9, 1.0))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(p)
+	return _plant(st)
+
+
+## Jamur menyala berpayung bulat.
+func _mushroom() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for part in [[Vector3.ZERO, 0.15, 0.17], [Vector3(0.14, 0, 0.05), 0.09, 0.11]]:
+		var at: Vector3 = part[0]
+		var r: float = part[1]
+		var h: float = part[2]
+		for i in 7:
+			var a := TAU * i / 7.0
+			var b := TAU * (i + 1) / 7.0
+			var u := Vector3(cos(a), 0, sin(a))
+			var w := Vector3(cos(b), 0, sin(b))
+			var rings := [[0.30, 0.0, 0.1], [0.24, h, 0.8], [1.0, h, 0.45], [0.62, h + r * 0.6, 0.9], [0.0, h + r * 0.75, 1.0]]
+			for k in 4:
+				var low: Array = rings[k]
+				var top: Array = rings[k + 1]
+				for v in [[u, low], [w, low], [u, top], [w, low], [w, top], [u, top]]:
+					st.set_color(Color.WHITE if k > 0 else Color(0.9, 0.85, 1.0))
+					st.set_uv(Vector2(0.75 if k > 0 else 0.0, v[1][2]))
+					st.set_normal(Vector3.UP)
+					st.add_vertex(at + v[0] * r * v[1][0] + Vector3(0, v[1][1], 0))
+	return _plant(st)
 
 
 ## Pendar lembut di sekitar lentera: pengganti murah untuk efek glow layar penuh.
@@ -146,7 +203,7 @@ func _halos() -> void:
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.albedo_texture = Look.halo()
-	m.albedo_color = Color(1.0, 0.5, 0.18, 0.6)
+	m.albedo_color = Color(1.0, 0.55, 0.2, 0.5)
 	m.disable_fog = true
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2.4, 2.4)
@@ -295,16 +352,16 @@ func _scenery() -> void:
 		[-20, -28], [-9, -29.5], [11, -28.5], [23, -29], [-24, 28.5], [-11, 29], [10, 29.5], [21, 28]]
 	for i in trees.size():
 		var t: Array = trees[i]
-		_place(Cemetery.dead_tree(i % 3), Vector3(t[0], 0, t[1]), i * 1.7, 0.85 + (i % 4) * 0.1)
+		_place(Cemetery.dead_tree(i % 3, i > 3), Vector3(t[0], 0, t[1]), i * 1.7, 0.85 + (i % 4) * 0.1)
 	var n := Node3D.new()
 	for data in LANTERNS:
 		Cemetery.lantern_post(n, Vector3(data[0], 0, data[1]), data[2])
 	# Peti mati terbuka, gerobak tanah, dan lubang galian.
 	for data in [[-25.0, -16.0, 0.4], [25.5, 14.0, -0.6]]:
 		var pit := Vector3(data[0], 0, data[1])
-		Cemetery._box(n, Vector3(1.3, 0.03, 2.3), pit + Vector3(0, 0.015, 0), Cemetery.Kit.mat(Color("0b0907"), 1.0), Vector3(0, data[2], 0))
+		Cemetery._box(n, Vector3(1.3, 0.03, 2.3), pit + Vector3(0, 0.015, 0), Cemetery.Kit.mat(Color("2a1440"), 1.0), Vector3(0, data[2], 0))
 		Cemetery._blob(n, pit + Vector3(1.3, 0, 0), 0.8, Cemetery.surface("soil"), Vector3(0.9, 0.45, 1.3))
-		Cemetery._box(n, Vector3(0.8, 0.12, 2.0), pit + Vector3(-1.2, 0.1, 0.2), Cemetery.Kit.mat(Color("4a2f1c"), 0.8, 0.0, "wood"), Vector3(0, data[2] + 0.5, 0))
+		Cemetery._box(n, Vector3(0.8, 0.12, 2.0), pit + Vector3(-1.2, 0.1, 0.2), Cemetery.Kit.mat(Color("c4633a"), 0.8, 0.0, "wood"), Vector3(0, data[2] + 0.5, 0))
 	_place(Cemetery.finish(n))
 
 
@@ -334,14 +391,15 @@ func _litter() -> void:
 			for side in [-1.22, 1.22]:
 				Cemetery._box(n, Vector3(rng.randf_range(0.35, 0.6), 0.09, 0.2), Vector3(x + rng.randf_range(-0.15, 0.15), 0.035, z + side), Cemetery.surface("stone_dark"), Vector3(0, rng.randf_range(-0.2, 0.2), 0))
 			x += 0.85
-	_place(Cemetery.finish(n))
-	# Semak dan daun gugur.
-	var bush := SphereMesh.new()
-	bush.radius = 0.22
-	bush.height = 0.3
-	bush.radial_segments = 6
-	bush.rings = 2
-	bush.material = _flat_mat(Color("2c3a20"))
+	_place(Cemetery.finish(n, false))
+	# Labu ukir di kaki tembok dekat gerbang, di jalur yang memang tidak bisa dilewati.
+	var gourds := Node3D.new()
+	for data in [[-3.75, -23.65, 0.2, 1.3], [3.8, -23.65, -0.2, 1.0], [4.4, -23.6, -0.3, 0.75], [-3.8, 23.65, PI, 1.0], [3.75, 23.65, PI, 1.35], [-4.4, 23.6, PI, 0.7],
+			[29.65, 2.3, -PI / 2, 1.3], [29.65, 9.8, -PI / 2, 1.0], [-29.65, -9.8, PI / 2, 1.3], [-29.65, -2.2, PI / 2, 1.0]]:
+		Cemetery.pumpkin(gourds, Vector3(data[0], 0, data[1]), data[3], data[2])
+	_place(Cemetery.finish(gourds))
+	# Semak bulat di kaki tembok.
+	var bush := _bush()
 	var bushes: Array = []
 	for i in 170:
 		var edge := rng.randi() % 4
@@ -354,12 +412,63 @@ func _litter() -> void:
 			continue
 		for k in 3:
 			bushes.append(Transform3D(Basis().scaled(Vector3.ONE * rng.randf_range(0.6, 1.4)), p + Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.25, 0.25))))
-	_scatter(bush, bushes)
-	var leaf := _leaf()
+	_scatter(bush, bushes, ["2fa565", "45bd6b", "6bd06e", "239073"])
+	# Bunga, jamur menyala, dan daun gugur berwarna.
+	var flowers: Array = []
+	for i in 90:
+		var p := _lawn_spot(rng)
+		for k in rng.randi_range(2, 5):
+			flowers.append(_stand(rng, p + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)), 0.8, 1.35))
+	_scatter(_flower(), flowers, ["ff5fa2", "ffd23f", "8fe8ff", "ffffff", "c58bff", "ff8a4a"])
+	var caps: Array = []
+	for i in 80:
+		caps.append(_stand(rng, _lawn_spot(rng), 0.8, 1.7))
+	_scatter(_mushroom(), caps, ["6ff0f0", "ff9ad8", "c0b4ff"])
 	var leaves: Array = []
-	for i in 1500:
-		leaves.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.4)), Vector3(rng.randf_range(-29, 29), 0.014, rng.randf_range(-23, 23))))
-	_scatter(leaf, leaves)
+	for i in 900:
+		leaves.append(_stand(rng, Vector3(rng.randf_range(-29, 29), 0.014, rng.randf_range(-23, 23)), 0.8, 1.6))
+	_scatter(_leaf(), leaves, ["ff6f9f", "ff9a4a", "d779ff", "ffcf5a"])
+
+
+func _stand(rng: RandomNumberGenerator, at: Vector3, small: float, big: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(small, big)), at)
+
+
+## Titik acak di rumput: bukan di jalan dan bukan di dalam bangunan.
+func _lawn_spot(rng: RandomNumberGenerator) -> Vector3:
+	for i in 20:
+		var p := Vector2(rng.randf_range(-28.5, 28.5), rng.randf_range(-22.5, 22.5))
+		var free := true
+		for r in PATHS:
+			free = free and not r.grow(0.7).has_point(p)
+		for r in _rects:
+			free = free and not r.grow(0.25).has_point(p)
+		for c in _circles:
+			free = free and p.distance_to(Vector2(c.x, c.y)) > c.z + 0.4
+		if free:
+			return Vector3(p.x, 0, p.y)
+	return Vector3(28.5, 0, 22.5)
+
+
+## Semak bulat bergradasi: bawah gelap, atas terang.
+func _bush() -> ArrayMesh:
+	var ball := SphereMesh.new()
+	ball.radius = 0.30
+	ball.height = 0.46
+	ball.radial_segments = 7
+	ball.rings = 3
+	var arrays := ball.get_mesh_arrays()
+	var colors := PackedColorArray()
+	var uv := PackedVector2Array()
+	for p in arrays[Mesh.ARRAY_VERTEX]:
+		colors.append(Color.WHITE)
+		uv.append(Vector2(0, snappedf(clampf(p.y / 0.46 + 0.5, 0.0, 1.0), 0.5)))
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, Look.grass())
+	return mesh
 
 
 ## Daun gugur berujung lancip dan sedikit terlipat.
@@ -369,33 +478,23 @@ func _leaf() -> ArrayMesh:
 	var rim := [Vector3(-0.08, 0, 0), Vector3(-0.03, 0.014, -0.036), Vector3(0.03, 0.012, -0.03), Vector3(0.09, 0.004, 0), Vector3(0.03, 0.012, 0.03), Vector3(-0.03, 0.014, 0.036)]
 	for i in range(1, 5):
 		for k in [0, i, i + 1]:
+			st.set_color(Color.WHITE)
+			st.set_uv(Vector2(0.4, 1.0 if i < 3 else 0.5))
 			st.set_normal(Vector3.UP)
 			st.add_vertex(rim[k])
-	st.index()
-	var mesh := st.commit()
-	var m := _flat_mat(Color("5e4020"))
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mesh.surface_set_material(0, m)
-	return mesh
+	return _plant(st)
 
 
-func _flat_mat(color: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 1.0
-	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	return m
-
-
-func _scatter(mesh: Mesh, list: Array) -> void:
+## Banyak salinan satu mesh dalam satu perintah gambar; `tones` = pilihan warna tiap salinan.
+func _scatter(mesh: Mesh, list: Array, tones: Array = ["ffffff"]) -> void:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.use_colors = true
 	multi.mesh = mesh
 	multi.instance_count = list.size()
 	for i in list.size():
-		multi.set_instance_color(i, Color.WHITE.darkened((i * 7 % 10) * 0.045))
+		var tone := Color(tones[(i * 7 + i / 5) % tones.size()] as String)
+		multi.set_instance_color(i, tone.darkened((i * 7 % 10) * 0.03))
 		multi.set_instance_transform(i, list[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = multi

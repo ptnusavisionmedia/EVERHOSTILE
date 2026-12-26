@@ -19,15 +19,22 @@ static var _arena: ShaderMaterial
 static var _view: ShaderMaterial
 
 
+## Bahan senjata beserta garis tintanya.
+static func _inked(shader: String) -> ShaderMaterial:
+	var m := Look._shader(shader)
+	m.next_pass = Look._shader("relic_ink")
+	return m
+
+
 static func lobby_material() -> ShaderMaterial:
 	if _lobby == null:
-		_lobby = Look._shader("relic")
+		_lobby = _inked("relic")
 	return _lobby
 
 
 static func arena_material() -> ShaderMaterial:
 	if _arena == null:
-		_arena = Look._shader("relic_arena")
+		_arena = _inked("relic_arena")
 	return _arena
 
 
@@ -35,7 +42,6 @@ static func arena_material() -> ShaderMaterial:
 static func view_material() -> ShaderMaterial:
 	if _view == null:
 		_view = Look._shader("relic_view")
-		_view.set_shader_parameter("shrink", preload("res://scripts/viewmodel.gd").SHRINK)
 	return _view
 
 
@@ -49,6 +55,8 @@ static func react(gun: GeometryInstance3D, fire: float, wound: float) -> void:
 static func set_still(still: bool) -> void:
 	for m in [lobby_material(), arena_material(), view_material()]:
 		m.set_shader_parameter("life", 0.0 if still else 1.0)
+		if m.next_pass != null:
+			(m.next_pass as ShaderMaterial).set_shader_parameter("life", 0.0 if still else 1.0)
 
 
 # --- Bahan -------------------------------------------------------------------

@@ -85,7 +85,7 @@ var _wave_seen := Vector2i.ZERO
 var _mouse_ads := false
 var _mouse_aim := false      # true setelah mouse dipakai
 var _aim_line: MeshInstance3D
-var seeker := preload("res://scripts/seeker.gd").new()      # memilih iblis yang dikejar peluru
+var seeker := preload("res://scripts/seeker.gd").new()      # memilih zombie yang dikejar peluru
 var viewmodel                 # viewmodel.gd: senjata di layar first person
 var _blend := 0.0             # 0 = kamera atas, 1 = first person
 var _sky: MeshInstance3D      # hanya digambar saat first person
@@ -163,13 +163,12 @@ func _build_world() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("04070d")
+	e.background_color = Color(0.135, 0.075, 0.290)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("6c80b8")
-	e.ambient_light_energy = 0.62
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.tonemap_exposure = 1.25
-	e.tonemap_white = 2.2
+	e.ambient_light_color = Color("9d8fd8")
+	e.ambient_light_energy = 0.75
+	# Tanpa kurva film: warna kartun tampil persis seperti dilukis.
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	# Pendar layar penuh hanya di preset Tinggi: di PC uji 46 -> 36 FPS.
 	e.glow_intensity = 0.7
 	e.glow_bloom = 0.04
@@ -870,7 +869,7 @@ func _show_sky(on: bool) -> void:
 		arena.set_far(on)
 
 
-## Lingkaran di kaki iblis yang sedang dikejar peluru (kamera atas).
+## Lingkaran di kaki zombie yang sedang dikejar peluru (kamera atas).
 func _show_target() -> void:
 	var on: bool = seeker.target != 0 and enemies.has(seeker.target) and not first_person()
 	_target_ring.visible = on
@@ -983,7 +982,7 @@ func _notification(what: int) -> void:
 
 # --- Aksi --------------------------------------------------------------------
 
-## Bangunan menjadi tembus pandang bila pemain atau iblis dekat berada di baliknya.
+## Bangunan menjadi tembus pandang bila pemain atau zombie dekat berada di baliknya.
 func _update_occlusion() -> void:
 	if not world.visible:
 		return
@@ -1003,7 +1002,7 @@ func _update_occlusion() -> void:
 				break
 	arena.update_occlusion(points)
 
-## Gambar semua jenis iblis dan efek sekali di awal agar tidak tersendat saat muncul.
+## Gambar semua jenis zombie dan efek sekali di awal agar tidak tersendat saat muncul.
 func _warm_up() -> void:
 	# Senjata semua tahap disiapkan sekarang, bukan saat upgrade.
 	for id in players:
@@ -1039,7 +1038,7 @@ func _update_effects() -> void:
 	fx.set_blobs(list)
 
 
-## Langkah kaki dan suara iblis. Dihitung dari yang terlihat di layar, jadi host dan
+## Langkah kaki dan suara zombie. Dihitung dari yang terlihat di layar, jadi host dan
 ## client LAN mendengar hal yang sama tanpa pesan jaringan tambahan.
 func _update_sounds(delta: float) -> void:
 	audio.in_arena = world.visible
@@ -1079,7 +1078,7 @@ func _update_sounds(delta: float) -> void:
 		_was_tired = tired
 	for e in enemies.values():
 		if e.type == "crusher" and e.anim == 0:
-			# Langkah raja iblis menggetarkan tanah.
+			# Langkah Raja Zombie menggetarkan tanah.
 			var gone: float = e.global_position.distance_to(e.step_from)
 			if gone >= 1.9:
 				if gone < 5.0:
@@ -1626,7 +1625,7 @@ func _spread(dir: Vector3, weapon: String, rng: RandomNumberGenerator) -> Vector
 	return (dir + (side * cos(angle) + up * sin(angle)) * radius).normalized()
 
 
-## Iblis yang cukup dekat dengan garis tembak untuk dikejar peluru; dihitung sekali per tembakan.
+## Zombie yang cukup dekat dengan garis tembak untuk dikejar peluru; dihitung sekali per tembakan.
 func _seek_list(from: Vector3, dir: Vector3, reach: float) -> Array:
 	var out: Array = []
 	for eid in enemies:
@@ -1641,7 +1640,7 @@ func _seek_list(from: Vector3, dir: Vector3, reach: float) -> Array:
 	return out
 
 
-## Jalur melengkung ke iblis terdekat dari garis tembak, atau {} bila tidak ada yang pantas.
+## Jalur melengkung ke zombie terdekat dari garis tembak, atau {} bila tidak ada yang pantas.
 ## Yang jalurnya tertutup tembok dilewati; paling banyak tiga calon dicoba.
 func _seek(from: Vector3, dir: Vector3, reach: float, spots: Array) -> Dictionary:
 	var near: Array = []
@@ -1673,7 +1672,7 @@ func _curve(from: Vector3, dir: Vector3, goal: Vector3, reach: float) -> Diction
 	return _with_tail(path, bend, reach - from.distance_to(goal))
 
 
-## Sisa jalur lurus setelah sasaran, supaya peluru tetap tembus ke iblis di belakangnya.
+## Sisa jalur lurus setelah sasaran, supaya peluru tetap tembus ke zombie di belakangnya.
 func _with_tail(path: Array, bend: Vector3, left: float) -> Dictionary:
 	var goal: Vector3 = path.back()
 	var end := goal + (goal - bend).normalized() * clampf(left, 0.1, Cfg.SEEK_TAIL)
@@ -1682,7 +1681,7 @@ func _with_tail(path: Array, bend: Vector3, left: float) -> Dictionary:
 	return {"path": path, "bend": bend, "goal": goal, "wall": not wall.is_empty()}
 
 
-## Peluru yang mengejar satu iblis: melengkung bila bisa, kalau tidak lurus ke badannya.
+## Peluru yang mengejar satu zombie: melengkung bila bisa, kalau tidak lurus ke badannya.
 func _chase(from: Vector3, dir: Vector3, goal: Vector3, reach: float) -> Dictionary:
 	if (goal - from).dot(dir) > 1.0:
 		var curve := _curve(from, dir, goal, reach)
@@ -1691,8 +1690,8 @@ func _chase(from: Vector3, dir: Vector3, goal: Vector3, reach: float) -> Diction
 	return _with_tail([from, goal], from, reach - from.distance_to(goal))
 
 
-## `dir` = arah laras. `target` = eid iblis yang dikejar peluru, 0 bila tidak ada.
-## Peluru pengejar dihitung lurus dari pemain ke iblisnya; tikungannya hanya gambar (show_shot).
+## `dir` = arah laras. `target` = eid zombie yang dikejar peluru, 0 bila tidak ada.
+## Peluru pengejar dihitung lurus dari pemain ke zombienya; tikungannya hanya gambar (show_shot).
 func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> void:
 	var p = players.get(id)
 	if p == null or not origin.is_finite() or not dir.is_finite() or dir.length_squared() < 0.5:
@@ -1730,7 +1729,7 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 	var muzzle_block := _ray(origin, muzzle, Build.WORLD) if not locked else {}
 	var ends := PackedVector3Array()
 	var kinds := PackedByteArray()      # 0 meleset, 1 benda, 2 badan, 3 kepala
-	var wounds := PackedVector3Array()  # titik kena pada iblis yang ditembus
+	var wounds := PackedVector3Array()  # titik kena pada zombie yang ditembus
 	var wound_heads := PackedByteArray()
 	var bends := PackedVector3Array()   # dua titik per peluru: belokan dan sasaran; kosong bila semua lurus
 	var spots = null
@@ -1754,14 +1753,14 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 		var last: Vector3 = origin + d * maxf(0.0, (stop - origin).dot(d))
 		var skip: Array = [p.get_rid()]
 		var path: Array = [origin, last]
-		# Sasaran terkunci yang tidak persis di garis tembak dikejar, walau ada iblis lain di depan laras.
+		# Sasaran terkunci yang tidak persis di garis tembak dikejar, walau ada zombie lain di depan laras.
 		var chase := false
 		if locked:
 			var to := goal - origin
 			chase = (to - d * to.dot(d)).length() > 0.5
 		var hit := _ray(origin, last, Build.HIT, skip) if not chase else {}
 		if hit.is_empty():
-			# Meleset: kejar iblis di dekat garis tembak. Tembakan yang sudah kena tidak dibelokkan.
+			# Meleset: kejar zombie di dekat garis tembak. Tembakan yang sudah kena tidak dibelokkan.
 			var curve := {}
 			if locked:
 				curve = _chase(origin, d, goal, def["range"])
@@ -1791,7 +1790,7 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 				continue
 			depth += 1
 			var eid: int = hit["collider"].get_meta("eid")
-			# Tiap iblis hanya kena sekali per peluru, jadi kepala dan badannya dilewati bersama.
+			# Tiap zombie hanya kena sekali per peluru, jadi kepala dan badannya dilewati bersama.
 			skip.append(hit["rid"])
 			if enemies.has(eid):
 				skip.append_array(enemies[eid].hit_rids)
@@ -1815,7 +1814,7 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 	if mode == "host":
 		for peer in net.accepted:
 			net.shot.rpc_id(peer, shot)
-	# Satu tanda kena per tembakan, yang terpenting, walau banyak iblis tertembus.
+	# Satu tanda kena per tembakan, yang terpenting, walau banyak zombie tertembus.
 	var best := ""
 	var fallen := Vector3.ZERO
 	for eid in totals:
@@ -1974,7 +1973,7 @@ func show_shot(data: Dictionary) -> void:
 		var end := ends[i]
 		var line := end - muzzle
 		if i < 6 and turn > TURN_SEEN:
-			# Laras tidak persis menghadap iblisnya: peluru menikung sendiri.
+			# Laras tidak persis menghadap zombienya: peluru menikung sendiri.
 			fx.snake(weapon, fx.swerve(muzzle, goal if ends.size() == 1 else end, end, dir, clear))
 		elif line.dot(dir) > 0.0 and i < 6:
 			# Sasaran menempel: tidak ada jejak ke belakang.
@@ -2175,7 +2174,7 @@ func _think(e, targets: Array, delta: float) -> void:
 		move = (move + e.push * 1.2).normalized()
 		e.rotation.y = lerp_angle(e.rotation.y, atan2(-move.x, -move.z), minf(1.0, delta * 8.0))
 	e.velocity = move * Cfg.enemy_speed(e.type, sim.wave)
-	# Pusaran Kraken menyeret iblis; langkahnya sendiri hampir tidak berarti.
+	# Pusaran Kraken menyeret zombie; langkahnya sendiri hampir tidak berarti.
 	var grip: Vector3 = skills.grip(e)
 	if grip != Vector3.ZERO:
 		e.velocity = e.velocity * 0.2 + grip
@@ -2186,7 +2185,7 @@ func _think(e, targets: Array, delta: float) -> void:
 	_check_stuck(e, delta)
 
 
-## Dorongan menjauh dari iblis lain. Tiap iblis menghitungnya sekali per 4 langkah
+## Dorongan menjauh dari zombie lain. Tiap zombie menghitungnya sekali per 4 langkah
 ## (15 kali per detik), bergiliran, memakai daftar posisi yang dikumpulkan sekali.
 func _separation(e) -> Vector3:
 	var here := Vector2(e.global_position.x, e.global_position.z)
@@ -2522,7 +2521,7 @@ func _hud_info(delta: float) -> Dictionary:
 	return info
 
 
-## First person: putar panah ke arah kamera, lalu tambah iblis dekat yang berada di luar layar.
+## First person: putar panah ke arah kamera, lalu tambah zombie dekat yang berada di luar layar.
 func _threat_arrows(arrows: Array, p) -> void:
 	for i in arrows.size():
 		arrows[i] += p.yaw

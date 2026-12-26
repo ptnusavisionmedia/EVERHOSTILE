@@ -1,14 +1,17 @@
 extends RefCounted
 ## Sistem desain antarmuka: warna, huruf, panel, tombol, dan ikon yang dipakai semua layar.
 
-const AMBER := Color("ffb02e")
-const RED := Color("e5484d")
-const GREEN := Color("86dd96")
-const WHITE := Color("f3f5f7")
-const SOFT := Color("a9b4c0")
-const DARK := Color("14181d")
+const AMBER := Color("ffd03a")
+const RED := Color("ff4f64")
+const GREEN := Color("6ff08a")
+const WHITE := Color("ffffff")
+const SOFT := Color("d6ccff")
+const DARK := Color("3a1a08")
+## Garis tinta, sama dengan garis di dunia 3D, dan dasar kotak kecil di HUD.
+const INK := Color("180b2e")
+const PLUM := Color("35227e")
 ## Warna kelangkaan tiap keluarga senjata.
-const FAMILY := {"classic": Color("4aa3ff"), "sea": Color("b066ff"), "arcane": Color("ffae2b")}
+const FAMILY := {"classic": Color("4aa3ff"), "sea": Color("c06bff"), "arcane": Color("ffb52e")}
 
 const REGULAR := preload("res://assets/fonts/Oswald-Regular.ttf")
 const BOLD := preload("res://assets/fonts/Oswald-Bold.ttf")
@@ -49,7 +52,7 @@ static func box(kind: String, content := 10.0) -> StyleBoxTexture:
 	return s
 
 
-static func flat(color: Color, content := 0.0, radius := 2) -> StyleBoxFlat:
+static func flat(color: Color, content := 0.0, radius := 8) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = color
 	s.set_corner_radius_all(radius)
@@ -57,25 +60,41 @@ static func flat(color: Color, content := 0.0, radius := 2) -> StyleBoxFlat:
 	return s
 
 
+static var _chips := {}
+
+
+## Kotak kecil bertepi tinta untuk HUD yang digambar langsung.
+static func chip(on: CanvasItem, r: Rect2, color := Color(PLUM, 0.88), radius := 8, border := 2, line := INK) -> void:
+	var key := "%s%d%d%s" % [color.to_html(), radius, border, line.to_html()]
+	if not _chips.has(key):
+		var s := flat(color, 0.0, radius)
+		s.border_color = line
+		s.set_border_width_all(border)
+		_chips[key] = s
+	on.draw_style_box(_chips[key], r)
+
+
 static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 17
 	t.set_color("font_color", "Label", WHITE)
-	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.65))
-	t.set_constant("shadow_offset_y", "Label", 1)
+	t.set_color("font_shadow_color", "Label", Color(INK, 0.8))
+	t.set_constant("shadow_offset_y", "Label", 2)
 	t.set_font("font", "Button", font(false, 1))
 	t.set_font_size("font_size", "Button", 18)
+	t.set_color("font_outline_color", "Button", INK)
+	t.set_constant("outline_size", "Button", 5)
 	t.set_color("font_color", "Button", WHITE)
 	t.set_color("font_hover_color", "Button", WHITE)
 	t.set_color("font_pressed_color", "Button", WHITE)
-	t.set_color("font_disabled_color", "Button", SOFT.darkened(0.25))
+	t.set_color("font_disabled_color", "Button", Color("a99ed6"))
 	var ring := box("focus")
 	for pair in [["normal", "btn"], ["hover", "btn_hover"], ["pressed", "btn_down"], ["disabled", "btn_off"]]:
 		t.set_stylebox(pair[0], "Button", box(pair[1]))
 	t.set_stylebox("focus", "Button", ring)
 	# Sakelar: baris polos dengan garis tipis.
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		t.set_stylebox(state, "CheckButton", flat(Color(1, 1, 1, 0.09 if state.begins_with("hover") else 0.045), 10))
+		t.set_stylebox(state, "CheckButton", flat(Color(1, 1, 1, 0.16 if state.begins_with("hover") else 0.08), 10))
 	t.set_stylebox("focus", "CheckButton", ring)
 	t.set_font("font", "CheckButton", ThemeDB.fallback_font)
 	t.set_font_size("font_size", "CheckButton", 16)
@@ -85,20 +104,20 @@ static func theme() -> Theme:
 		t.set_icon("checked" + side, "CheckButton", preload("res://assets/ui/toggle_on.png"))
 		t.set_icon("unchecked" + side, "CheckButton", preload("res://assets/ui/toggle_off.png"))
 	t.set_stylebox("panel", "PanelContainer", box("panel", 20))
-	var field := flat(Color(0, 0, 0, 0.45), 12)
-	field.border_color = Color(1, 1, 1, 0.16)
-	field.set_border_width_all(1)
+	var field := flat(Color("22114f"), 12)
+	field.border_color = INK
+	field.set_border_width_all(2)
 	var field_on: StyleBoxFlat = field.duplicate()
 	field_on.border_color = AMBER
 	t.set_stylebox("normal", "LineEdit", field)
 	t.set_stylebox("focus", "LineEdit", field_on)
-	t.set_color("font_placeholder_color", "LineEdit", SOFT.darkened(0.2))
-	var groove := flat(Color(1, 1, 1, 0.14))
-	groove.content_margin_top = 2
-	groove.content_margin_bottom = 2
+	t.set_color("font_placeholder_color", "LineEdit", Color("a99ed6"))
+	var groove := flat(INK, 0.0, 4)
+	groove.content_margin_top = 4
+	groove.content_margin_bottom = 4
 	t.set_stylebox("slider", "HSlider", groove)
-	t.set_stylebox("grabber_area", "HSlider", flat(AMBER))
-	t.set_stylebox("grabber_area_highlight", "HSlider", flat(AMBER.lightened(0.2)))
+	t.set_stylebox("grabber_area", "HSlider", flat(AMBER, 0.0, 4))
+	t.set_stylebox("grabber_area_highlight", "HSlider", flat(AMBER.lightened(0.2), 0.0, 4))
 	for state in ["grabber", "grabber_highlight", "grabber_disabled"]:
 		t.set_icon(state, "HSlider", preload("res://assets/ui/knob.png"))
 	var rail := flat(Color(1, 1, 1, 0.06))
@@ -111,7 +130,7 @@ static func theme() -> Theme:
 	return t
 
 
-## Beri tombol gaya tertentu: "" normal, "on" amber penuh, "pick" terpilih.
+## Beri tombol gaya tertentu: "" normal, "on" kuning penuh, "pick" merah muda (terpilih).
 static func paint(b: Button, look: String) -> void:
 	for state in ["normal", "hover"]:
 		if look == "":
@@ -122,7 +141,12 @@ static func paint(b: Button, look: String) -> void:
 		if look == "":
 			b.remove_theme_color_override(key)
 		else:
-			b.add_theme_color_override(key, DARK if look == "on" else AMBER)
+			b.add_theme_color_override(key, DARK if look == "on" else WHITE)
+	# Teks gelap di atas kuning tidak memakai garis tinta.
+	if look == "on":
+		b.add_theme_constant_override("outline_size", 0)
+	else:
+		b.remove_theme_constant_override("outline_size")
 
 
 static func text(parent: Node, value: String, size: int, color: Color, bold := false) -> Label:
@@ -133,8 +157,15 @@ static func text(parent: Node, value: String, size: int, color: Color, bold := f
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if bold:
 		l.add_theme_font_override("font", font(size >= 24, 1))
+		outline(l, size)
 	parent.add_child(l)
 	return l
+
+
+## Garis tinta di sekeliling huruf judul dan angka.
+static func outline(l: Label, size: int) -> void:
+	l.add_theme_color_override("font_outline_color", INK)
+	l.add_theme_constant_override("outline_size", clampi(size / 4, 5, 14))
 
 
 ## Lebar siluet tiap kelas. Gambarnya dibuat dari model 3D: tools/make_silhouettes.py.
@@ -231,6 +262,6 @@ static func icon(on: CanvasItem, kind: String, c: Vector2, r: float, color: Colo
 
 
 static func coin(on: CanvasItem, c: Vector2, r: float) -> void:
-	on.draw_circle(c, r, Color("8a5a12"), true, -1.0, true)
-	on.draw_circle(c, r * 0.86, Color("ffc23d"), true, -1.0, true)
-	on.draw_circle(c, r * 0.58, Color("e39a1e"), true, -1.0, true)
+	on.draw_circle(c, r * 1.12, INK, true, -1.0, true)
+	on.draw_circle(c, r * 0.86, Color("ffd83d"), true, -1.0, true)
+	on.draw_circle(c, r * 0.58, Color("f59f16"), true, -1.0, true)

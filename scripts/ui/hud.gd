@@ -54,7 +54,7 @@ func _ready() -> void:
 	safe_area.theme = UI.theme()
 	add_child(safe_area)
 	_down = ColorRect.new()
-	_down.color = Color(0.35, 0.0, 0.0, 0.35)
+	_down.color = Color(0.75, 0.05, 0.25, 0.32)
 	_down.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_down.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_down.visible = false
@@ -133,7 +133,7 @@ func _make_label(id: String, preset: int, offset: Vector2, size: Vector2, font: 
 	l.horizontal_alignment = align
 	l.add_theme_font_size_override("font_size", font)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	l.add_theme_color_override("font_shadow_color", Color(UI.INK, 0.9))
 	l.add_theme_constant_override("shadow_outline_size", 6)
 	if id != "toast":
 		l.add_theme_font_override("font", UI.font(false, 1))
@@ -260,7 +260,7 @@ func refresh(info: Dictionary) -> void:
 
 func _build_modal() -> void:
 	_backdrop = ColorRect.new()
-	_backdrop.color = Color(0, 0, 0, 0.55)
+	_backdrop.color = Color(0.13, 0.06, 0.30, 0.62)
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_backdrop.visible = false
 	safe_area.add_child(_backdrop)
@@ -445,7 +445,7 @@ func _setting(box: Node, key: String) -> void:
 		box.add_child(check)
 		return
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", UI.flat(Color(1, 1, 1, 0.045), 10))
+	frame.add_theme_stylebox_override("panel", UI.flat(Color(1, 1, 1, 0.08), 10))
 	frame.mouse_filter = Control.MOUSE_FILTER_PASS
 	box.add_child(frame)
 	var h := HBoxContainer.new()

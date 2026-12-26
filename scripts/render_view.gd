@@ -59,7 +59,7 @@ func configure(max_lines: int, vignette: bool, msaa: bool, smooth_edges: bool) -
 	# Seimbang dan Tinggi mengutamakan ketajaman: paling rendah sekitar 940 garis dari 1080.
 	min_scale = 0.8 if max_lines >= 1080 and not OS.has_feature("mobile") else 0.6
 	_view.msaa_3d = Viewport.MSAA_4X if msaa else Viewport.MSAA_DISABLED
-	_material.set_shader_parameter("dark", 0.5 if vignette else 0.0)
+	_material.set_shader_parameter("dark", 0.22 if vignette else 0.0)
 	_material.set_shader_parameter("smooth_edges", 1.0 if smooth_edges else 0.0)
 
 

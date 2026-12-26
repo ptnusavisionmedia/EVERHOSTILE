@@ -104,7 +104,7 @@ func _host_step(delta: float) -> void:
 			continue
 		var dir: Vector3 = _fired[id][0]
 		var near := _targets_near(game.players[id], dir)
-		# Tunggu kerumunan sebentar supaya skill tidak habis untuk satu iblis.
+		# Tunggu kerumunan sebentar supaya skill tidak habis untuk satu zombie.
 		_waiting[id] = float(_waiting.get(id, 0.0)) + 0.1
 		if near.is_empty() or (near.size() < 3 and _waiting[id] < 3.0):
 			continue
@@ -121,7 +121,7 @@ func _host_step(delta: float) -> void:
 		game.cast_skill(data)
 
 
-## Iblis dalam jangkauan yang terlihat pemain; yang masih di dalam gerbang tidak dihitung.
+## Zombie dalam jangkauan yang terlihat pemain; yang masih di dalam gerbang tidak dihitung.
 func _targets_near(p, dir: Vector3) -> Array:
 	var list: Array = []
 	for eid in game.enemies:
@@ -260,14 +260,14 @@ func step(delta: float) -> void:
 	_wisps = _wisps.filter(func(w): return w[1] < 0.55)
 
 
-## Arwah iblis yang mati terbang masuk ke lentera Meriam Arwah.
+## Arwah zombie yang mati terbang masuk ke lentera Meriam Arwah.
 func collect(at: Vector3, id: int) -> void:
 	if _wisps.size() < 8:
 		_wisps.append([at + Vector3(0, 1.0, 0), 0.0, id])
 		game.audio.play("soul_catch", "Skills")
 
 
-## Sasaran bergerak diikuti; bila sudah mati, pindah ke iblis terdekat.
+## Sasaran bergerak diikuti; bila sudah mati, pindah ke zombie terdekat.
 func _follow(cast: Dictionary, shot: Dictionary, delta: float) -> void:
 	var e = game.enemies.get(shot["eid"])
 	if e == null:
@@ -397,7 +397,7 @@ func _step_kraken(cast: Dictionary) -> void:
 		cast["done"] = true
 
 
-## Tarikan pusaran untuk satu iblis (m/dtk); nol bila di luar pusaran.
+## Tarikan pusaran untuk satu zombie (m/dtk); nol bila di luar pusaran.
 func grip(e) -> Vector3:
 	var out := Vector3.ZERO
 	for cast in _casts:

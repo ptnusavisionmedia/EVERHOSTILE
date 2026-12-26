@@ -10,7 +10,7 @@ const SHOULDER := Vector3(0.30, -0.44, -0.16)
 const SIZE := 0.68
 const CORNER := Vector3(0.36, -0.52, -0.55)
 const SWAP := 0.28             # detik mengangkat senjata baru
-## Senjata sengaja rendah di sudut kanan: bidikan, iblis, dan pelurunya harus tetap terlihat.
+## Senjata sengaja rendah di sudut kanan: bidikan, zombie, dan pelurunya harus tetap terlihat.
 ## Letak senjata di ruang kamera: [posisi, putaran] saat biasa, lalu saat membidik.
 const POSES := {
 	"pistol": [Vector3(0.235, -0.225, -0.82), Vector3(0.05, 0.14, 0.0), Vector3(0.0, -0.175, -0.66)],

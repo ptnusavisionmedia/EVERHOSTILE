@@ -42,6 +42,9 @@ const HOLD := {
 	"knife": [Vector3(0.0, 0, -0.75), Vector3.ZERO, [1.15, 1.35, 0.9], [0.55, 0.7, 0.45], Vector3.ZERO],
 }
 
+const BIG_HEAD := 1.24
+
+var _head := -1
 var skeleton: Skeleton3D
 var body: MeshInstance3D
 var gun: MeshInstance3D
@@ -94,6 +97,8 @@ func setup(mesh: ArrayMesh, material: Material, dye: Color) -> void:
 		skeleton.set_bone_rest(i, Transform3D(Basis.IDENTITY, origin))
 		skeleton.set_bone_pose_position(i, origin)
 		_id[data[0]] = i
+		if data[0] == "head":
+			_head = i
 		_rest.append(data[2])
 		_up.append(data[1])
 		_g.append(Basis.IDENTITY)
@@ -101,6 +106,8 @@ func setup(mesh: ArrayMesh, material: Material, dye: Color) -> void:
 	body = MeshInstance3D.new()
 	body.mesh = mesh
 	_skin = material.duplicate()
+	if material.next_pass != null:
+		_skin.next_pass = material.next_pass.duplicate()
 	body.material_override = _skin
 	body.custom_aabb = AABB(Vector3(-2, -1.5, -2), Vector3(4, 4.5, 4))
 	body.set_instance_shader_parameter("dye", dye)
@@ -133,12 +140,15 @@ func bone_at(bone: String) -> Vector3:
 func _push() -> void:
 	for i in _rest.size():
 		var t := skeleton.get_bone_global_pose(i)
-		var b := t.basis
+		# Kepala sedikit diperbesar: proporsi kartun, wajah terbaca dari kamera atas.
+		var b := t.basis.scaled_local(Vector3.ONE * BIG_HEAD) if i == _head else t.basis
 		var o := t.origin - b * _rest[i]
 		_rows[i * 3] = Vector4(b.x.x, b.y.x, b.z.x, o.x)
 		_rows[i * 3 + 1] = Vector4(b.x.y, b.y.y, b.z.y, o.y)
 		_rows[i * 3 + 2] = Vector4(b.x.z, b.y.z, b.z.z, o.z)
 	_skin.set_shader_parameter("bones", _rows)
+	if _skin.next_pass != null:
+		(_skin.next_pass as ShaderMaterial).set_shader_parameter("bones", _rows)
 
 
 ## Pasang basis dunia satu tulang; letaknya mengikuti induknya.

@@ -1,6 +1,6 @@
 # EVERHOSTILE
 
-Game bertahan melawan gerombolan iblis tanpa batas dengan kamera dari atas (2.5D) atau first person, solo atau co-op LAN 2–8 pemain. Diuji dengan **Godot 4.8 stable**, GDScript, renderer Compatibility.
+Game bertahan melawan gerombolan zombie tanpa batas dengan kamera dari atas (2.5D) atau first person, solo atau co-op LAN 2–8 pemain. Diuji dengan **Godot 4.8 stable**, GDScript, renderer Compatibility.
 
 ## Menjalankan
 
@@ -25,16 +25,16 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Pindah tombol menu | Tab / Shift+Tab, Enter atau Spasi | ketuk |
 | Upgrade senjata (kapan saja, pakai koin) | Q atau tombol UPGRADE | NAIK |
 | Toko (saat jeda) | B | BELANJA |
-| Skip wave (iblis datang terus; tekan lagi untuk berhenti) | G atau tombol SKIP WAVE | SKIP |
+| Skip wave (zombie datang terus; tekan lagi untuk berhenti) | G atau tombol SKIP WAVE | SKIP |
 | Layar penuh / jendela | F11 | - |
 | Menu | Esc | MENU / tombol Kembali Android |
 | Ganti target penonton | panah kiri / kanan | < > |
 
-Tidak ada bidik otomatis. Pelurunya yang mengejar iblis, dan hanya iblis yang terlihat, berjarak sampai 38 m, dan ada di depan pemain (sekitar 63° tiap sisi). Iblis di belakang, di balik bangunan, atau masih di dalam gerbang tidak dikejar.
+Tidak ada bidik otomatis. Pelurunya yang mengejar zombie, dan hanya zombie yang terlihat, berjarak sampai 38 m, dan ada di depan pemain (sekitar 63° tiap sisi). Zombie di belakang, di balik bangunan, atau masih di dalam gerbang tidak dikejar.
 
 Kontrol sentuh dapat dicoba di PC lewat Pengaturan → "Tampilkan kontrol sentuh di PC" (hanya satu jari dengan mouse).
 
-Khusus build debug: **F9** membunuh semua iblis yang hidup, **F10** kebal.
+Khusus build debug: **F9** membunuh semua zombie yang hidup, **F10** kebal.
 
 ## Menu lobby
 
@@ -188,13 +188,13 @@ godot --headless --path . --import
 |---|---|
 | `scripts/config.gd` | angka senjata, musuh, harga, rumus wave |
 | `scripts/match_sim.gd` | aturan pertandingan (dipakai solo dan host) |
-| `scripts/seeker.gd`, `homing.gd` | memilih iblis yang dikejar peluru, dan batas pengejarannya |
+| `scripts/seeker.gd`, `homing.gd` | memilih zombie yang dikejar peluru, dan batas pengejarannya |
 | `scripts/soldier_rig.gd` | rangka dan animasi prajurit TNI (jalan, lari, tangan di senjata) |
 | `scripts/viewmodel.gd` | senjata dan tangan di first person |
 | `scripts/game.gd` | dunia, input, AI, combat, sinkronisasi |
 | `scripts/skills.gd` | skill senjata tahap 4 |
 | `scripts/net.gd` | ENet LAN |
-| `scripts/*.gd` lain | arena pemakaman, gerbang, pemain, iblis, audio, profil |
+| `scripts/*.gd` lain | arena pemakaman, gerbang, pemain, zombie, audio, profil |
 | `scripts/ui/` | HUD, menu lobby, halaman dan model 3D, latihan, kontrol sentuh, toko, hasil |
 | `scenes/` | scene (geometri dibangun lewat script) |
 | `shaders/`, `assets/` | shader, tekstur, dan cahaya arena yang sudah dihitung |
@@ -205,12 +205,13 @@ godot --headless --path . --import
 ## Keputusan desain
 
 - Lobby adalah antarmuka (tidak ada ruang untuk berjalan); adegan 3D hanya latar pajangan. Avatar dibuat untuk peserta yang dikunci saat persiapan dan dihapus setelah pertandingan.
-- Peta: pemakaman malam (`scripts/cemetery_kit.gd`). Bangunan tinggi menjadi tembus pandang bila menutupi pemain atau iblis dekat (`scripts/occluder.gd`). Grafis "hemat" mematikan rumput dan daun.
-- Kamera miring 62° dari atas. Dinding dan mesin hanya **digambar** rendah (1.5 m) agar tidak menutupi pandangan; collider tetap, jadi peluru dan iblis masih terhalang. Atur di `scripts/topdown.gd`.
+- Peta: pemakaman malam (`scripts/cemetery_kit.gd`). Bangunan tinggi menjadi tembus pandang bila menutupi pemain atau zombie dekat (`scripts/occluder.gd`). Grafis "hemat" mematikan rumput dan daun.
+- Kamera miring 62° dari atas. Dinding dan mesin hanya **digambar** rendah (1.5 m) agar tidak menutupi pandangan; collider tetap, jadi peluru dan zombie masih terhalang. Atur di `scripts/topdown.gd`.
 
-- Navigasi memakai `AStarGrid2D` 0.5 m dengan jarak aman 0.62 m (cukup untuk Raja Iblis).
+- Navigasi memakai `AStarGrid2D` 0.5 m dengan jarak aman 0.62 m (cukup untuk Raja Zombie).
 - Lorong gerbang 10 m dengan dua sekat berselang; titik spawn 8.5 m dari mulut gerbang.
 - Client memprediksi gerak sendiri; host mensimulasikan input yang sama dan mengoreksi bila melenceng.
+- Tampilan kartun: warna cerah, tiga tingkat cahaya, dan garis tinta. Bahan menghitung cahayanya sendiri, tanpa lampu atau bayangan langsung. Zombie jauh memakai model ringkas (`scripts/crowd.gd`).
 - Gambar dibuat oleh kode; suara dan musik dari rekaman CC0. Lihat [docs/assets.md](docs/assets.md).
 
 ## Batasan saat ini

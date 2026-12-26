@@ -13,19 +13,19 @@ static func surface(kind: String) -> Material:
 
 
 static func iron() -> Material:
-	return Kit.mat(Color("1d2023"), 0.5, 0.8)
+	return Kit.mat(Color("5a48a8"), 0.5, 0.8)
 
 
 static func gold() -> Material:
-	return Kit.mat(Color("9a7a36"), 0.35, 0.85)
+	return Kit.mat(Color("ffc23d"), 0.35, 0.85)
 
 
 static func glass() -> Material:
-	return Kit.mat(Color("ffb24a"), 0.3, 0.0, "", 1.6)
+	return Kit.mat(Color("ffb534"), 0.3, 0.0, "", 1.6)
 
 
 static func flame() -> Material:
-	return Kit.mat(Color("ffd070"), 0.5, 0.0, "", 3.0)
+	return Kit.mat(Color("ffe07a"), 0.5, 0.0, "", 3.0)
 
 
 static func _box(n: Node3D, size: Vector3, pos: Vector3, m: Material, rot := Vector3.ZERO, radius := 0.03) -> void:
@@ -60,10 +60,32 @@ static func _cyl(n: Node3D, r1: float, r2: float, h: float, pos: Vector3, m: Mat
 	Kit.node(n, c, m, pos, rot)
 
 
-static func finish(builder: Node3D) -> ArrayMesh:
+## `ink`: beri garis tinta di sekeliling benda padat.
+static func finish(builder: Node3D, ink := true) -> ArrayMesh:
 	var mesh := Kit.bake(builder)
 	builder.free()
-	return mesh
+	return Look.outline(mesh) if ink else mesh
+
+
+static func _paint(hex: String) -> Material:
+	return Kit.mat(Color(hex), 0.9)
+
+
+## Labu ukir bercahaya, menghadap +Z.
+static func pumpkin(n: Node3D, pos: Vector3, s: float, yaw: float) -> void:
+	var g := Node3D.new()
+	g.position = pos
+	g.rotation.y = yaw
+	g.scale = Vector3.ONE * s
+	n.add_child(g)
+	for i in 6:
+		var a := TAU * (i + 0.5) / 6.0
+		_blob(g, Vector3(sin(a) * 0.13, 0.2, cos(a) * 0.13), 0.2, _paint("ff8a24" if i % 2 else "f2701c"), Vector3(0.85, 1.0, 0.85))
+	_cyl(g, 0.045, 0.03, 0.14, Vector3(0, 0.43, 0), _paint("4fae5c"), 6, Vector3(0.2, 0, 0.25))
+	for side in [-1.0, 1.0]:
+		_cyl(g, 0.055, 0.0, 0.09, Vector3(side * 0.085, 0.265, 0.292), flame(), 3, Vector3(-0.1, 0, 0))
+	for i in 5:
+		_box(g, Vector3(0.05, 0.045 if i % 2 else 0.075, 0.03), Vector3((i - 2) * 0.05, 0.14 + absf(i - 2) * 0.016, 0.312 - absf(i - 2) * 0.012), flame(), Vector3.ZERO, 0.0)
 
 
 ## Jendela lengkung lancip; bidangnya menghadap +Z.
@@ -127,7 +149,7 @@ static func chapel() -> ArrayMesh:
 		door.rotation.y = PI / 2
 		n.add_child(door)
 		var points := [Vector2(-0.7, 0), Vector2(0.7, 0), Vector2(0.7, 1.45), Vector2(0.4, 1.95), Vector2(0, 2.15), Vector2(-0.4, 1.95), Vector2(-0.7, 1.45)]
-		Kit.node(door, Kit.profile(points, 0.1, 0.02), Kit.mat(Color("4a2f1c"), 0.7, 0.0, "wood"))
+		Kit.node(door, Kit.profile(points, 0.1, 0.02), Kit.mat(Color("c4633a"), 0.7, 0.0, "wood"))
 		for i in 2:
 			_box(n, Vector3(0.14, 0.07, 1.3), Vector3(side * 4.46, 0.75 + i * 0.75, 0), iron())
 		Kit.rod(n, 0.42, 0.1, Vector3(side * 4.36, 3.45, 0), trim, Vector3(0, 0, PI / 2), 24)
@@ -186,11 +208,11 @@ static func mausoleum(variant: int) -> ArrayMesh:
 	cross(n, Vector3(0, 3.78, 3.55), 0.85, surface("stone"))
 	# Pintu besi dan jendela.
 	_box(n, Vector3(1.3, 1.95, 0.08), Vector3(0, 1.4, 2.62), trim)
-	_box(n, Vector3(1.04, 1.78, 0.08), Vector3(0, 1.32, 2.66), Kit.mat(Color("14171a"), 0.6, 0.6))
+	_box(n, Vector3(1.04, 1.78, 0.08), Vector3(0, 1.32, 2.66), Kit.mat(Color("2a1c50"), 0.6, 0.6))
 	for i in 7:
 		_box(n, Vector3(0.03, 1.7, 0.03), Vector3(-0.45 + i * 0.15, 1.32, 2.72), iron())
 	_box(n, Vector3(1.0, 0.05, 0.04), Vector3(0, 1.5, 2.73), gold())
-	_box(n, Vector3(1.5, 0.28, 0.05), Vector3(0, 2.44, 2.64), Kit.mat(Color("2c2e2c"), 0.8))
+	_box(n, Vector3(1.5, 0.28, 0.05), Vector3(0, 2.44, 2.64), Kit.mat(Color("ffc23d"), 0.8))
 	for side in [-1.0, 1.0]:
 		for z in [-2.4, -0.4, 1.4]:
 			_arch(n, Vector3(side * 1.72, 1.05, z), 0.4, 1.0, side * PI / 2)
@@ -257,7 +279,7 @@ static func headstone(n: Node3D, pos: Vector3, style: int, yaw: float, tilt: flo
 	h.rotation = Vector3(tilt * 0.6, yaw, tilt)
 	n.add_child(h)
 	var stone := surface("stone" if style % 3 else "stone_dark")
-	var carve := Kit.mat(Color("34352f"), 0.95)
+	var carve := Kit.mat(Color("5a4aa0"), 0.95)
 	match style % 5:
 		0, 1:
 			# Kepala bulat atau lancip.
@@ -313,15 +335,15 @@ static func grave(n: Node3D, pos: Vector3, style: int, yaw: float) -> void:
 			# Bunga layu.
 			for i in 5:
 				var p := Vector3(-0.14 + i * 0.07, 0.14, 0.45 + (i % 2) * 0.09)
-				_blob(g, p, 0.05, Kit.mat([Color("8c2f35"), Color("b9b3a2"), Color("6d4a7a")][i % 3], 0.9))
-				_box(g, Vector3(0.012, 0.012, 0.16), p + Vector3(0, -0.02, 0.08), Kit.mat(Color("3a5228"), 0.9))
+				_blob(g, p, 0.05, Kit.mat([Color("ff4f7d"), Color("fff0c8"), Color("b06bff")][i % 3], 0.9))
+				_box(g, Vector3(0.012, 0.012, 0.16), p + Vector3(0, -0.02, 0.08), Kit.mat(Color("3bab6a"), 0.9))
 
 
 static func candles(n: Node3D, pos: Vector3, count: int) -> void:
 	for i in count:
 		var p := pos + Vector3(cos(i * 2.4) * 0.11 * (i % 3), 0, sin(i * 2.4) * 0.11 * (i % 3))
 		var tall := 0.1 + 0.05 * (i % 3)
-		_cyl(n, 0.032, 0.03, tall, p + Vector3(0, tall / 2.0, 0), Kit.mat(Color("d8ceb4"), 0.7), 8)
+		_cyl(n, 0.032, 0.03, tall, p + Vector3(0, tall / 2.0, 0), Kit.mat(Color("fff0d0"), 0.7), 8)
 		_cyl(n, 0.02, 0.0, 0.07, p + Vector3(0, tall + 0.035, 0), flame(), 5)
 
 
@@ -387,18 +409,30 @@ static func _branch(n: Node3D, rng: RandomNumberGenerator, from: Vector3, dir: V
 		_branch(n, rng, mid.lerp(end, rng.randf_range(0.2, 1.0)), next, length * rng.randf_range(0.55, 0.75), radius * 0.5, depth - 1)
 
 
-## Pohon mati dengan akar.
-static func dead_tree(variant: int) -> ArrayMesh:
-	var key := "tree%d" % variant
+## Pohon bengkok dengan akar. `leafy`: bertajuk gumpalan daun merah muda atau ungu.
+static func dead_tree(variant: int, leafy := false) -> ArrayMesh:
+	var key := "tree%d%s" % [variant, leafy]
 	if _cache.has(key):
 		return _cache[key]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 40 + variant * 17
 	var n := Node3D.new()
-	_branch(n, rng, Vector3.ZERO, Vector3(rng.randf_range(-0.15, 0.15), 1, rng.randf_range(-0.15, 0.15)).normalized(), 2.6, 0.28, 3)
+	_branch(n, rng, Vector3.ZERO, Vector3(rng.randf_range(-0.15, 0.15), 1, rng.randf_range(-0.15, 0.15)).normalized(), 2.6, 0.36, 2 if leafy else 3)
 	for i in 6:
 		var a := TAU * i / 6.0 + rng.randf()
-		_stick(n, Vector3(0, 0.3, 0), Vector3(cos(a) * 0.75, 0.0, sin(a) * 0.75), 0.13, 0.04)
+		_stick(n, Vector3(0, 0.3, 0), Vector3(cos(a) * 0.75, 0.0, sin(a) * 0.75), 0.17, 0.05)
+	if leafy:
+		var tone: Array = [["c93a8c", "f0609f", "ff93b5"], ["6a3cc9", "9558e6", "c188ff"], ["d8483f", "ff7a4a", "ffb35c"]][variant % 3]
+		for i in 13:
+			var a := i * 2.4
+			var r := 0.35 + 1.25 * sqrt(float(i % 7) / 7.0)
+			var high := 2.7 + (i % 5) * 0.34 - r * 0.28
+			var puff := SphereMesh.new()
+			puff.radius = rng.randf_range(0.62, 0.95)
+			puff.height = puff.radius * 1.7
+			puff.radial_segments = 10
+			puff.rings = 5
+			Kit.node(n, puff, _paint(tone[clampi(int((high - 2.4) / 0.6), 0, 2)]), Vector3(cos(a) * r, high, sin(a) * r))
 	_cache[key] = finish(n)
 	return _cache[key]
 

@@ -1,32 +1,32 @@
 # 16 — Progres pengembangan EVERHOSTILE
 
-> [!info] Ringkasan per 25 Desember 2026
+> [!info] Ringkasan per 26 Desember 2026
 > Game **bisa dimainkan di PC** (F5 dan build Windows) dan **di HP Android** (APK 0.3.0, terpasang di Galaxy A53 5G). Solo lengkap dan co-op LAN lulus tes otomatis di PC. Belum ada playtest manusia yang dicatat.
 
 Versi: 0.3.0 • Godot 4.8 stable • GDScript • renderer Compatibility
 Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemakaman]]
 
-![[01_solo.png]]
+![[50_toon_lobby.png]]
 
 ## 0. Sekilas keadaan sekarang
 
 | Bagian | Keadaan |
 |---|---|
-| Jenis game | Survival melawan iblis tanpa akhir, kamera atas 2.5D atau first person, bisa diganti saat bermain |
+| Jenis game | Survival melawan zombie tanpa akhir, kamera atas 2.5D atau first person, bisa diganti saat bermain |
 | Platform | Windows bisa dimainkan; APK Android jadi dan jalan di Galaxy A53 5G |
 | Mode | Solo (offline) dan co-op LAN 2–8 pemain |
 | Peta | 1 peta: pemakaman malam ([[17 Peta Pemakaman]]) |
 | Senjata | 15 senjata: Klasik, Laut, dan Arkana, masing-masing 4 tahap dan 1 senjata cadangan |
-| Musuh | 4 jenis iblis: Imp, Anjing Neraka, Ksatria Neraka, Raja Iblis |
+| Musuh | 4 jenis zombie: Zombie Warga, Zombie Pelari, Zombie Ksatria, Raja Zombie |
 | Skill | tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, Panen Arwah |
 | Mata uang | koin untuk upgrade di pertandingan; jumlah yang sama masuk tabungan untuk membeli senjata Arkana |
 | Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
-| Peluru | model Blender sendiri untuk tiap senjata tembak; mengejar iblis di depan pemain, menembus iblis, berhenti di tembok |
+| Peluru | model Blender sendiri untuk tiap senjata tembak; mengejar zombie di depan pemain, menembus zombie, berhenti di tembok |
 | Karakter | prajurit berkostum TNI, dibuat di Blender |
-| Tampilan | UI logam gelap, huruf Oswald (dirombak 23 Des 2026) |
+| Tampilan | kartun berwarna cerah dengan garis tinta; UI ungu dan kuning, huruf Oswald (dirombak 26 Des 2026) |
 | Lobby | 4 halaman, masing-masing dengan ruang 3D sendiri |
 
-![[14_pemakaman.png]]
+![[55_toon_atas.png]]
 
 ## 1. Status tahap M0–M6
 
@@ -34,8 +34,8 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 |---|---|---|---|
 | M0 Fondasi | proyek, kamera, karakter, input sentuh, setelan | Teruji di PC, terbuka di HP | sentuhan jari sungguhan |
 | M1 Lobby | lobby 3D satu layar | Teruji di PC, FPS diukur di HP | - |
-| M2 Solo lengkap | iblis, senjata, wave, kalah, reset | Teruji otomatis | playtest manusia |
-| M3 Variasi | latihan, 5 senjata, upgrade, gerbang, 4 jenis iblis | Selesai ditulis | kelima senjata sudah ditembakkan dan difoto di arena; belum dimainkan manusia |
+| M2 Solo lengkap | zombie, senjata, wave, kalah, reset | Teruji otomatis | playtest manusia |
+| M3 Variasi | latihan, 5 senjata, upgrade, gerbang, 4 jenis zombie | Selesai ditulis | kelima senjata sudah ditembakkan dan difoto di arena; belum dimainkan manusia |
 | M4 LAN | host, join, sinkronisasi, revive, penonton, putus | Teruji 2–4 proses di 1 komputer | 2 perangkat, 8 pemain sungguhan |
 | M5 Presentasi | model, peta, audio, setelan, rekor, editor sentuh | Versi dasar | animasi lebih halus, ikon, getaran |
 | M6 Kandidat rilis | profil performa, ekspor | Ekspor Windows dan APK jadi | waktu buka di HP, HP lain |
@@ -479,34 +479,33 @@ Semua layar memakai satu sistem desain di `scripts/ui/ui_kit.gd`: warna, huruf, 
 | Cakupan uji | 5 bangunan, masing-masing dua kali masuk-keluar, diulang dua kali; vsync mati. Belum diukur di HP |
 - Protokol LAN naik ke versi 2: semua perangkat harus memakai build yang sama
 
-### Iblis
-![[20_iblis.png]]
+### Zombie
+![[54_toon_zombie.png]]
 
 | Jenis | Wujud | HP dasar | Kecepatan | Damage / jeda serang | Koin |
 |---|---|---:|---:|---|---:|
-| Imp | iblis merah kecil bertanduk, bersayap, berekor | 30 | 3,2 (maks 5,0) | 15 / 1,3 dtk | 6 |
-| Anjing Neraka | berkaki empat, surai dan retakan bara; mendongak lalu menerkam | 24 | 5,4 (maks 7,5) | 10 / 1 dtk | 8 |
-| Ksatria Neraka | berzirah, helm bermata bara, pedang besar, jubah robek (dada tahan 35%) | 80 | 2,8 (maks 4,4) | 25 / 1,7 dtk | 12 |
-| Raja Iblis | raksasa ungu bertanduk mahkota, sayap lebar, inti api di dada | 480 × wave ÷ 10 | 3,0 (maks 4,6) | 40 / 3,2 dtk, area 3 m | 100 |
+| Zombie Warga | hijau, baju oranye, tangan ke depan | 30 | 3,2 (maks 5,0) | 15 / 1,3 dtk | 6 |
+| Zombie Pelari | kulit toska, rompi merah muda, rambut oranye | 24 | 5,4 (maks 7,5) | 10 / 1 dtk | 8 |
+| Zombie Ksatria | berzirah biru, bersenjata gada (dada tahan 35%) | 80 | 2,8 (maks 4,4) | 25 / 1,7 dtk | 12 |
+| Raja Zombie | raksasa ungu bermahkota emas, berjubah merah | 480 × wave ÷ 10 | 3,0 (maks 4,6) | 40 / 3,2 dtk, area 3 m | 100 |
 
-- Jumlah iblis biasa per wave: (30 + 15 × (wave − 1) + (wave − 1)² ÷ 2) × (1 + 0,5 × (pemain − 1)); pembagian dibulatkan ke bawah, hasil akhir ke atas
+- Jumlah zombie biasa per wave: (30 + 15 × (wave − 1) + (wave − 1)² ÷ 2) × (1 + 0,5 × (pemain − 1)); pembagian dibulatkan ke bawah, hasil akhir ke atas
 - Hidup bersamaan: 30 + 4 × (pemain − 1) + 5 × (wave − 1), paling banyak 64
 - Keluar sekaligus: 3 di wave 1–2, tambah 1 tiap 2 wave, paling banyak 8 (mulai wave 11)
 - Kecepatan naik 3% per wave sampai batasnya; ancang-ancang serangan 3% lebih singkat per wave, paling cepat separuh
-- Anjing Neraka mulai wave 2, Ksatria mulai wave 6, Raja Iblis tiap kelipatan 10
-- HP naik 2,5% per wave (Raja Iblis mengikuti nomor wave, dan bertambah 60% per pemain tambahan)
+- Zombie Pelari mulai wave 2, Ksatria mulai wave 6, Raja Zombie tiap kelipatan 10
+- HP naik 2,5% per wave (Raja Zombie mengikuti nomor wave, dan bertambah 60% per pemain tambahan)
 - Bonus selesai wave: 150 + 10 × wave, paling banyak 400 koin
 - Jeda muncul: 0,3 dtk di wave 1, turun 14% tiap wave (solo), paling cepat 0,05 dtk
 
 | Wave (solo) | 1 | 5 | 10 | 15 | 20 | 30 |
 |---|---:|---:|---:|---:|---:|---:|
-| Iblis biasa | 30 | 98 | 205 | 338 | 495 | 885 |
+| Zombie biasa | 30 | 98 | 205 | 338 | 495 | 885 |
 | Jeda muncul (dtk) | 0,30 | 0,16 | 0,08 | 0,05 | 0,05 | 0,05 |
 | Keluar sekaligus | 3 | 5 | 7 | 8 | 8 | 8 |
 | Hidup bersamaan | 30 | 50 | 64 | 64 | 64 | 64 |
-- Saat mati, iblis terbakar jadi bara dan abu lalu meninggalkan bekas hangus
-- Model dibuat lewat kode (`scripts/demon_models.gd`), ±1.400–2.600 segitiga per iblis; kotak kena sama dengan sebelumnya, jadi keseimbangan tidak berubah
-- Hasil ukur uji berat (8 pemain, 48 iblis, minigun): 43 FPS preset Seimbang, 46 FPS preset Lancar (dengan iblis sebelumnya 46–54)
+- Saat mati, zombie pecah jadi cipratan lendir hijau dan kepulan ungu, lalu meninggalkan genangan lendir
+- Model dibuat lewat kode (`scripts/zombie_models.gd`): 2.500–4.800 segitiga dari dekat, 1.400–2.300 bila lebih dari 5,5 m dari kamera, sudah termasuk garis tinta. Kotak kena tidak berubah
 
 ### Pengerjaan iblis (23 Des 2026)
 
@@ -1461,22 +1460,75 @@ Tiap unsur (air, logam, petir, api, es, arwah) juga punya satu model ledakan unt
 
 Belum dimainkan manusia dan belum dicoba di HP. Iblis yang menempel ke pemain masih bisa menutupi layar di first person.
 
+### Tampilan kartun dan zombie (26 Des 2026)
+
+Permintaan: seluruh tampilan game dibuat kartun yang detail dan berwarna, tidak realistis lagi, dan iblis diganti menjadi zombie.
+
+![[50_toon_lobby.png]]
+
+#### Yang berubah
+
+| Bagian | Sekarang |
+|---|---|
+| Cahaya | tiga tingkat terang yang tegas, garis tinta di tepi benda, tanpa relief dan tanpa kurva film |
+| Peta | batu ungu, rumput hijau kebiruan, tanah warna plum, jalan ungu dan persik, langit ungu ke merah muda, labu, pohon berdaun |
+| Zombie | Zombie Warga, Pelari, Ksatria, dan Raja; berjalan sempoyongan dengan tangan ke depan |
+| Efek | tembakan yang kena dan kematian zombie memakai lendir hijau dan kepulan ungu |
+| Suara | erangan manusia yang diperlambat untuk warga dan pelari, dari rekaman CC0 yang sudah ada |
+| Prajurit TNI | loreng lebih cerah dan lebih besar, kepala 1,24 kali di lobby dan kamera atas |
+| Senjata | bahan kartun untuk ketiga keluarga, bergaris tinta |
+| Lobby | keempat ruang diwarnai ulang; halaman Senjata berlatar sinar komik |
+| UI | panel ungu, tombol utama kuning, tombol bahaya merah muda, sudut membulat |
+| Teks | semua teks Indonesia dan Inggris memakai zombie |
+
+Aturan main, angka senjata, HP, jumlah musuh, dan `PROTOCOL` (10) tidak berubah.
+
+![[51_toon_senjata.png]]
+![[52_toon_latihan.png]]
+![[53_toon_rekor.png]]
+![[55_toon_atas.png]]
+![[56_toon_first_person.png]]
+![[57_toon_sentuh.png]]
+![[58_toon_hasil.png]]
+
+#### Cara kerjanya
+
+- Tekstur dibuat `tools/make_textures.py`, panel UI `tools/make_ui.py`, loreng `tools/make_camo.py`, suara zombie `tools/make_sounds.py`.
+- Garis tinta adalah selubung tipis di belakang benda (`shaders/ink`, `relic_ink`, `soldier_ink`). Pada zombie, selubungnya sudah menyatu di model. Di first person, garis senjata dan tangan dihitung di shadernya.
+- Setelah bentuk ruang lobby diubah, jalankan `tools/bake_rooms.gd`; setelah tata letak arena diubah, `tools/bake_arena.gd`.
+
+#### Masalah yang ditemukan dan diperbaiki
+
+- Versi pertama turun ke 35–37 FPS (atas) dan 27–31 FPS (first person) karena jumlah segitiga naik lebih dari tiga kali. Model dirampingkan, zombie jauh memakai model ringkas, dan selubung tinta di first person dihapus.
+- Lobby masih menghitung lampu dan bayangan yang tidak terpakai lagi. Setelah dihapus, Beranda lebih cepat dari versi lama.
+- Garis tinta zombie jauh menembus ke depan badan. Sekarang garis dan badan memakai bentuk yang sama.
+
+#### Hasil ukur di PC uji (layar penuh, Seimbang, bergantian dengan versi lama)
+
+| Tampilan | Versi lama | Sekarang |
+|---|---|---|
+| Beranda lobby | 40 FPS | 46–48 FPS |
+| Kamera atas, wave 12 | 46–50 FPS | 45–46 FPS |
+| First person, wave 12 | 38–41 FPS | 34–36 FPS |
+
+First person sedikit lebih berat dari sebelumnya. Belum dimainkan manusia, belum dicoba di HP, dan suara zombie belum didengar manusia. Zombie yang menempel ke pemain masih bisa menutupi layar di first person.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
 - [x] Assist: minimal 20% HP target mendapat 40% nilai kill
 - [x] Cek versi, sesi penuh, host keluar → kembali ke solo
 
-## 3. Hasil pengujian terakhir (25 Des 2026)
+## 3. Hasil pengujian terakhir (26 Des 2026)
 
-Dijalankan ulang 25 Desember di Godot 4.8, termasuk setelah pull di PC uji, kecuali uji tahan yang masih dari 4.7.2.
+Dijalankan ulang 26 Desember di Godot 4.8 setelah tampilan kartun, kecuali uji tahan yang masih dari 4.7.2.
 
 | Tes | Hasil |
 |---|---|
-| Aturan (`tests/run_tests.gd`) | 188 / 188 lulus, termasuk kecepatan iblis per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, pembelian, dan tabungan |
+| Aturan (`tests/run_tests.gd`) | 188 / 188 lulus, termasuk kecepatan zombie per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, pembelian, dan tabungan |
 | Dua bahasa (`tests/language_test.gd`) | sekitar 3.700 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
 | Kamera, tembakan, dan rangka (`tests/view_test.gd`) | 70 / 70 lulus: senjata tidak menutupi bidikan, model peluru, ganti kamera, tembakan ditahan, pemain tidak diputar, tangan di senjata, kaki tidak meluncur, sentuh, kursor |
-| Peluru (`tests/pierce_test.gd`) | 39 / 39 lulus: posisi dan arah acak di seluruh peta, tembus iblis, berhenti di tembok |
+| Peluru (`tests/pierce_test.gd`) | 39 / 39 lulus: posisi dan arah acak di seluruh peta, tembus zombie, berhenti di tembok |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
 | Skill (`tests/skill_test.gd`) | 147 / 147 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
@@ -1484,8 +1536,8 @@ Dijalankan ulang 25 Desember di Godot 4.8, termasuk setelah pull di PC uji, kecu
 | LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri. Client juga melihat skill host |
 | Lobby LAN 3 dan 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 64 iblis | p50 3,0 ms, p95 7,9 ms per langkah bila badan pemain di luar layar; 4,2 dan 9,2 ms bila delapan badan dianimasikan semua |
-| Build Windows (Godot 4.8) | dibuat ulang setelah peluru dan skill Blender; jalan 300 frame tanpa error, belum dimainkan |
+| Beban 8 peserta, wave 30, 64 zombie | p50 2,4–3,5 ms, p95 umumnya 10–23 ms (versi lama 8–16 ms, bergantian; satu pengukuran versi baru 40 ms). p95 mencakup detik pertama saat puluhan zombie muncul bersamaan; sesudahnya puncak per detik 2–5 ms |
+| Build Windows (Godot 4.8) | dibuat ulang setelah tampilan kartun; jalan 300 frame tanpa error, belum dimainkan |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
 
@@ -1498,7 +1550,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | Lobby 2D tanpa render 3D | lobby 3D satu layar |
 | Arena bengkel Foundry | peta pemakaman |
 | Tidak ada skip wave | ada |
-| Musuh zombie | musuh iblis |
+| Tampilan realistis | tampilan kartun berwarna |
 | 5 senjata api modern | 15 senjata: klasik, laut fantasy, dan arkana |
 | Koin hanya untuk satu pertandingan | koin juga ditabung untuk membeli senjata |
 
@@ -1512,24 +1564,24 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 
 | Berkas | Tugas |
 |---|---|
-| `scripts/config.gd` | angka senjata, iblis, harga, rumus wave |
+| `scripts/config.gd` | angka senjata, zombie, harga, rumus wave |
 | `scripts/match_sim.gd` | aturan pertandingan, koin, upgrade, skip wave |
 | `scripts/game.gd` | dunia 3D, input, tembakan, AI, sinkronisasi |
 | `scripts/player.gd` | pemain dan gerak |
-| `scripts/enemy.gd`, `demon_models.gd` | iblis: perilaku, animasi, dan model |
+| `scripts/enemy.gd`, `zombie_models.gd` | zombie: perilaku, animasi, dan model |
 | `scripts/net.gd` | jaringan LAN |
 | `scripts/cemetery.gd`, `cemetery_kit.gd` | peta dan model bangunan |
 | `scripts/gate.gd`, `occluder.gd` | gerbang dan bangunan tembus pandang |
 | `scripts/topdown.gd` | kamera atas |
 | `scripts/viewmodel.gd` | senjata dan tangan di first person |
-| `scripts/seeker.gd`, `homing.gd` | memilih iblis yang dikejar peluru dan batasnya |
+| `scripts/seeker.gd`, `homing.gd` | memilih zombie yang dikejar peluru dan batasnya |
 | `scripts/soldier_rig.gd`, `shaders/soldier*` | rangka, animasi, dan bahan prajurit |
 | `tools/blender/soldier.py`, `tools/import_soldier.gd`, `tools/make_camo.py`, `assets/soldier/` | pembuat model prajurit dan loreng, beserta hasilnya |
 | `scripts/build.gd`, `audio.gd` | bentuk dasar; pemutar suara dan aturan volumenya |
 | `tools/make_sounds.py` | mengolah rekaman menjadi `assets/sfx` dan `assets/music` |
-| `scripts/look.gd`, `shaders/` | bahan dan shader arena, iblis, pemain |
+| `scripts/look.gd`, `shaders/` | bahan dan shader arena, zombie, pemain |
 | `scripts/render_view.gd` | gambar 3D beresolusi terbatas dan otomatis |
-| `scripts/crowd.gd` | menggambar semua iblis sekaligus |
+| `scripts/crowd.gd` | menggambar semua zombie sekaligus |
 | `scripts/ui/combat_panel.gd` | panel HUD saat bertempur |
 | `tools/`, `assets/` | pembuat tekstur dan cahaya, beserta hasilnya |
 | `scripts/effects.gd` | semua efek tempur dan bayangan karakter |
@@ -1567,15 +1619,18 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] APK baru dicoba di satu HP dan memakai kunci debug; multi-sentuh asli belum dites
 - [ ] Belum playtest manusia yang dicatat; tanpa isi ulang dan dengan peluru tembus game menjadi lebih mudah dan perlu diseimbangkan
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
+- [ ] Tampilan kartun dan zombie belum dimainkan manusia dan belum dicoba di HP; APK 0.3.0 belum memuatnya
+- [ ] Suara erangan zombie belum didengar manusia
+- [ ] First person 34–36 FPS di wave 12 di PC uji, sedikit di bawah versi lama
 - [ ] Peluru dan skill dari Blender belum dimainkan manusia dan belum dicoba di HP
 - [ ] First person dan prajurit TNI belum dimainkan manusia dan belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Senjata fantasy yang bergerak belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Teks Inggris belum dibaca penutur asli
 - [ ] Suara senjata laut dan arkana belum didengar dan dinilai manusia
 - [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak; Duri Karang paling sederhana bentuknya
-- [ ] Model iblis buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
+- [ ] Model zombie buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
 - [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 73 FPS saat tempur setelah ada rak senjata (74–75 sebelumnya); Lancar 79 dan Hemat 84 diukur sebelum UI baru dan senjata laut; belum diukur di HP
-- [ ] Kotak kena tidak mengikuti bentuk baru (tanduk, sayap, moncong tidak bisa ditembak)
+- [ ] Kotak kena tidak mengikuti bentuk baru (mahkota, helm, dan gada tidak bisa ditembak)
 - [ ] Muat awal game sekitar 3 detik di PC uji (membuat model)
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
 - [ ] Ruang lobby baru belum dicoba di HP; halaman Rekor 68 → 59 FPS di PC uji
@@ -1588,7 +1643,7 @@ godot --headless --path . -s tests/run_tests.gd
 1. Playtest di PC, catat yang janggal
 2. Nilai peluru tembus: terlalu mudah atau pas, koin terlalu cepat atau tidak
 3. Nilai tingkat kesulitan baru: wave awal, lonjakan di wave 8, dan bagian ringan di wave 10–14. Nilai juga kecepatan naik tahap dan harga Arkana: terlalu lama, terlalu cepat, atau pas
-4. Playtest tampilan baru: iblis mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama senjata laut dan arkana: ada yang terlalu keras, pelan, atau tidak cocok
+4. Playtest tampilan baru: zombie mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama senjata laut dan arkana: ada yang terlalu keras, pelan, atau tidak cocok
 5. Uji LAN dengan dua komputer
 6. Mainkan APK dengan jari sungguhan dan jalankan uji [[15 Android dan Kontrol Sentuh]]
 7. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
@@ -1608,6 +1663,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **26 Des 2026** — Atas permintaan, seluruh tampilan game diganti menjadi kartun berwarna dengan garis tinta, dan iblis diganti menjadi zombie: model, teks, suara, dan efek. FPS lobby naik, kamera atas hampir sama, first person turun sekitar 4 FPS di PC uji. Belum dimainkan manusia dan belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, senjata first person dikecilkan ke sudut kanan bawah, dan peluru 12 senjata, ledakan, serta tiga skill dibuat ulang di Blender. FPS setara versi sebelumnya. Belum dimainkan manusia
 - **25 Des 2026** — Atas permintaan, game terbuka layar penuh saat dites dari editor dan di build Windows; F11 berpindah ke jendela
 - **25 Des 2026** — Atas permintaan, ditambah kamera first person dengan senjata dan tangan, auto aim dihapus, tembakan ditahan, dan peluru hanya mengejar iblis di depan pemain. Karakter diganti prajurit berkostum TNI dari Blender dengan animasi baru. `PROTOCOL` naik ke 10. Kamera atas 51 FPS, first person 44 FPS di PC uji. Belum dimainkan manusia

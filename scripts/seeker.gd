@@ -1,9 +1,9 @@
 extends RefCounted
-## Memilih iblis yang dikejar peluru. Arah hadap dan kamera pemain tidak pernah disentuh:
-## yang berbelok hanya pelurunya, dan hanya ke iblis yang ada di depan pemain. Berjalan di perangkat pemain sendiri (solo, host, client)
-## dan hanya memakai posisi iblis yang sudah ada di sana.
+## Memilih zombie yang dikejar peluru. Arah hadap dan kamera pemain tidak pernah disentuh:
+## yang berbelok hanya pelurunya, dan hanya ke zombie yang ada di depan pemain. Berjalan di perangkat pemain sendiri (solo, host, client)
+## dan hanya memakai posisi zombie yang sudah ada di sana.
 
-const CLOSE := 3.5             # di dalam jarak ini iblis dianggap bahaya langsung
+const CLOSE := 3.5             # di dalam jarak ini zombie dianggap bahaya langsung
 const EVERY := 0.1             # detik antar pemilihan ulang
 const TRIES := 40              # garis pandang yang diperiksa paling banyak
 const LINEUP := 5              # calon yang dibandingkan barisannya
@@ -32,7 +32,7 @@ func _alive(eid: int) -> bool:
 	return eid != 0 and game.enemies.has(eid) and is_instance_valid(game.enemies[eid])
 
 
-## Iblis terbaik untuk ditembak, atau 0. Nilai kecil lebih penting:
+## Zombie terbaik untuk ditembak, atau 0. Nilai kecil lebih penting:
 ## yang dekat dan yang sedang menyerang didahulukan, lalu yang berbaris agar peluru tembus.
 func choose(p, weapon: String, first := false) -> int:
 	var here: Vector3 = p.global_position
@@ -40,7 +40,7 @@ func choose(p, weapon: String, first := false) -> int:
 	var edge: float = SCREEN if first else game.homing.FRONT
 	var reach: float = minf(Cfg.WEAPONS[weapon]["range"], game.homing.RANGE)
 	var list: Array = []
-	var spots: Array = []          # semua iblis dalam jangkauan, untuk menilai barisan
+	var spots: Array = []          # semua zombie dalam jangkauan, untuk menilai barisan
 	for eid in game.enemies:
 		var e = game.enemies[eid]
 		var to: Vector3 = e.global_position - here
@@ -49,7 +49,7 @@ func choose(p, weapon: String, first := false) -> int:
 		if d > reach or ahead < edge or game.homing.in_gate(e.global_position):
 			continue
 		spots.append([eid, Vector2(to.x, to.z)])
-		# Waktu sampai ke pemain lebih berarti daripada jarak: Hellhound didahulukan dari Imp.
+		# Waktu sampai ke pemain lebih berarti daripada jarak: Pelari didahulukan dari warga.
 		var score: float = d * lerpf(1.0, 2.4 / float(Cfg.ENEMIES[e.type]["speed"]), 0.5)
 		if d < CLOSE:
 			score -= (CLOSE - d) * 2.0 + 3.0
@@ -84,7 +84,7 @@ func choose(p, weapon: String, first := false) -> int:
 	return best
 
 
-## Peluru menembus, jadi arah yang berisi banyak iblis lebih menguntungkan (paling banyak 3).
+## Peluru menembus, jadi arah yang berisi banyak zombie lebih menguntungkan (paling banyak 3).
 func _row_bonus(row: Array, spots: Array) -> float:
 	var way := Vector2(row[2].x, row[2].z) / maxf(0.01, row[3])
 	var count := 0

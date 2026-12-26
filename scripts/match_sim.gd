@@ -26,10 +26,10 @@ var rng := RandomNumberGenerator.new()
 var seed_value := 0
 var god_mode := false    # hanya build debug
 var results := {}
-var rush := false        # skip wave: iblis datang terus tanpa jeda
+var rush := false        # skip wave: zombie datang terus tanpa jeda
 
 var _killed := 0
-var _wave_end := {}      # nomor wave -> jumlah iblis kumulatif sampai wave itu
+var _wave_end := {}      # nomor wave -> jumlah zombie kumulatif sampai wave itu
 var _spawned_total := 0
 var _spawn_timer := 0.0
 var _next_eid := 1
@@ -246,7 +246,7 @@ func _tick_down(delta: float) -> void:
 # --- Skip wave --------------------------------------------------------------
 
 ## Tombol skip wave: nyala = wave berikutnya langsung datang dan terus berlanjut
-## tanpa jeda belanja; mati = sisa iblis dihabisi lalu jeda seperti biasa.
+## tanpa jeda belanja; mati = sisa zombie dihabisi lalu jeda seperti biasa.
 func set_rush(id: int, value: bool) -> bool:
 	if not (phase in ["WAVE", "SHOP"]) or not players.has(id) or players[id]["life"] != "active" or rush == value:
 		return false
@@ -272,7 +272,7 @@ func _append_wave() -> void:
 	_say(["say.wave_next", [wave]], "wave")
 
 
-## Saat skip wave, wave lama dianggap bersih setelah iblis sejumlah itu mati.
+## Saat skip wave, wave lama dianggap bersih setelah zombie sejumlah itu mati.
 func _pass_stacked_waves() -> void:
 	while completed + 1 < wave and _killed >= int(_wave_end.get(completed + 1, 1 << 30)):
 		var bonus := _reward_wave(completed + 1)

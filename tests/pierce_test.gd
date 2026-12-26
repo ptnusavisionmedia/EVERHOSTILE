@@ -1,5 +1,5 @@
 extends SceneTree
-## Peluru menembus iblis tetapi berhenti di tembok.
+## Peluru menembus zombie tetapi berhenti di tembok.
 ## godot --headless --path . -s tests/pierce_test.gd
 
 var failures := 0
@@ -22,7 +22,7 @@ func wait(seconds: float) -> void:
 	await create_timer(seconds).timeout
 
 
-## Jajarkan iblis di garis lurus lalu tembak sekali; hasilnya damage tiap iblis.
+## Jajarkan zombie di garis lurus lalu tembak sekali; hasilnya damage tiap zombie.
 func volley(ids: Array, weapon: String, spots: Array, target := 0, dir := Vector3(0, 0, 1)) -> Array:
 	var me: Dictionary = game.sim.players[1]
 	me["weapons"][Cfg.kind(weapon)] = true
@@ -46,7 +46,7 @@ func volley(ids: Array, weapon: String, spots: Array, target := 0, dir := Vector
 	return ids.map(func(id): return 5000 - int(game.sim.enemies[id]["hp"]))
 
 
-## Seluruh peta, arah hadap acak: peluru mengejar tepat bila iblisnya di depan, terlihat, dan terjangkau.
+## Seluruh peta, arah hadap acak: peluru mengejar tepat bila zombienya di depan, terlihat, dan terjangkau.
 func field(ids: Array) -> void:
 	var p = game.players[1]
 	var home: Vector3 = p.global_position
@@ -105,7 +105,7 @@ func field(ids: Array) -> void:
 			continue
 		tally["kena"] += 1
 	print("     %s" % [tally])
-	check(wrong == 0, "acak di seluruh peta: hanya iblis di depan yang terlihat yang dikejar (salah: %d)" % wrong)
+	check(wrong == 0, "acak di seluruh peta: hanya zombie di depan yang terlihat yang dikejar (salah: %d)" % wrong)
 	check(tally["kena"] >= 20 and tally["di belakang"] >= 100, "cukup banyak contoh di kedua sisi")
 	# Sudut persis di dekat batas, tembakan sungguhan, semua jenis senjata tembak.
 	p.global_position = home
@@ -118,7 +118,7 @@ func field(ids: Array) -> void:
 			var got: Array = await volley([ids[0]], weapon, [Vector3(way.x, 0, way.y)], ids[0])
 			hits.append(got[0] > 0)
 		check(hits == [true, true, true, false, false, false], "%s: kena di -55/0/55 derajat, tidak di 80/120/180: %s" % [weapon, hits])
-	# Di dalam gerbang iblis tetap kebal.
+	# Di dalam gerbang zombie tetap kebal.
 	var gate = arena.gates.filter(func(g): return g.active)[0]
 	p.global_position = gate.to_global(Vector3(0, 0, 5))
 	e.global_position = gate.to_global(Vector3(0, 0, -3))
@@ -126,7 +126,7 @@ func field(ids: Array) -> void:
 	e.force_update_transform()
 	await physics_frame
 	var eye: Vector3 = p.global_position + Vector3(0, 1.1, 0)
-	check(game.homing.aim(eye, e.global_position - p.global_position, ids[0], 75.0) == Vector3.INF, "iblis di dalam gerbang tidak bisa ditembak")
+	check(game.homing.aim(eye, e.global_position - p.global_position, ids[0], 75.0) == Vector3.INF, "zombie di dalam gerbang tidak bisa ditembak")
 	p.global_position = home
 	p.force_update_transform()
 	await physics_frame
@@ -147,14 +147,14 @@ func _run() -> void:
 		ids = game.sim.enemies.keys().filter(func(id): return game.enemies.has(id) and game.sim.enemies[id]["type"] == "walker")
 		if ids.size() >= 6:
 			break
-	check(ids.size() >= 6, "enam iblis hadir")
+	check(ids.size() >= 6, "enam zombie hadir")
 	ids = ids.slice(0, 6)
-	# Iblis lain disingkirkan agar tidak ikut tertembak.
+	# Zombie lain disingkirkan agar tidak ikut tertembak.
 	var line: Array = []
 	for i in 6:
 		line.append(Vector3(0, 0, 2.0 + i * 1.1))
 	var got: Array = await volley(ids, "pistol", line)
-	check(got == [34, 29, 25, 21, 18, 17], "satu peluru pistol menembus enam iblis, damage turun 15%% tiap iblis: %s" % [got])
+	check(got == [34, 29, 25, 21, 18, 17], "satu peluru pistol menembus enam zombie, damage turun 15%% tiap zombie: %s" % [got])
 	got = await volley(ids, "shotgun", line)
 	check(got.all(func(d): return d > 0) and got[0] > got[5], "shotgun menembus barisan: %s" % [got])
 	# Bidikan manual: peluru berbelok sampai sekitar 25 derajat, belakang tidak dikejar.
@@ -165,7 +165,7 @@ func _run() -> void:
 	await volley(ids.slice(1), "pistol", park)
 	for weapon in ["pistol", "shotgun", "rifle", "classic_pistol", "arcane_pistol", "arcane_rifle"]:
 		got = await volley(one, weapon, [Vector3(2.8, 0, 8.0)])
-		check(got[0] > 0, "%s berbelok ke iblis 2,8 m dari garis tembak: %s" % [weapon, got])
+		check(got[0] > 0, "%s berbelok ke zombie 2,8 m dari garis tembak: %s" % [weapon, got])
 	# Minigun menyebar, jadi dihitung dari banyak tembakan.
 	for weapon in ["minigun", "classic_minigun", "arcane_minigun"]:
 		var rates: Array = []
@@ -178,12 +178,12 @@ func _run() -> void:
 				game.handle_request(1, "attack", {"origin": game.players[1].global_position + Vector3(0, 1.1, 0), "dir": Vector3(0, 0, 1)})
 				landed += 1 if game.sim.enemies[ids[0]]["hp"] < before else 0
 			rates.append(landed)
-		check(rates[0] >= 57 and rates[1] >= 57 and rates[2] == 0, "%s kena dari 60 tembakan, iblis 0 / 2,6 / 6 m dari garis: %s" % [weapon, rates])
+		check(rates[0] >= 57 and rates[1] >= 57 and rates[2] == 0, "%s kena dari 60 tembakan, zombie 0 / 2,6 / 6 m dari garis: %s" % [weapon, rates])
 	got = await volley(one, "pistol", [Vector3(-1.1, 0, 8.0)])
 	check(got == [34], "belokan kena badan, bukan kepala: %s" % [got])
 	for spot in [Vector3(6.0, 0, 8.0), Vector3(3.0, 0, 3.0), Vector3(0.9, 0, -5.0)]:
 		got = await volley(one, "pistol", [spot])
-		check(got == [0], "bidikan jauh dari iblis tetap meleset di %s" % spot)
+		check(got == [0], "bidikan jauh dari zombie tetap meleset di %s" % spot)
 	got = await volley(ids.slice(0, 2), "pistol", [Vector3(1.0, 0, 6.0), Vector3(0, 0, 10.0)])
 	check(got[0] == 0 and got[1] > 0, "tembakan yang sudah tepat tidak dibelokkan: %s" % [got])
 	# Dikejar: laras belum lurus pun tetap kena, semua senjata.
@@ -211,7 +211,7 @@ func _run() -> void:
 		shot_count += 1
 	var each := (Time.get_ticks_usec() - started) / 1000.0 / shot_count
 	check(each < 4.0, "satu tembakan shotgun ke barisan %.2f ms" % each)
-	# Tembok di antara iblis pertama dan kedua.
+	# Tembok di antara zombie pertama dan kedua.
 	var wall := StaticBody3D.new()
 	wall.collision_layer = Build.WORLD
 	var cs := CollisionShape3D.new()
@@ -236,7 +236,7 @@ func _run() -> void:
 	wall.global_position = stood
 	await physics_frame
 	await physics_frame
-	check(got[0] == 0 and got[1] > 0, "calon di balik tembok dilewati, iblis berikutnya dikejar: %s" % [got])
+	check(got[0] == 0 and got[1] > 0, "calon di balik tembok dilewati, zombie berikutnya dikejar: %s" % [got])
 	got = await volley(one, "pistol", [Vector3(0.9, 0, 6.0)])
 	check(got == [0], "peluru tidak berbelok menembus tembok: %s" % [got])
 	for suffix in ["", ".bak", ".tmp"]:

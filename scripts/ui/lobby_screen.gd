@@ -16,9 +16,9 @@ const SLIDE := 0.32
 const WHITE := UI.WHITE
 const SOFT := UI.SOFT
 const AMBER := UI.AMBER
-const DARK_TEXT := Color("15191d")
-const OK := Color("9edcaf")
-const BAD := Color("ff9898")
+const DARK_TEXT := UI.DARK
+const OK := Color("7df59a")
+const BAD := Color("ff9db0")
 
 var primary: Button
 var rows := {}                  # id -> Button
@@ -59,9 +59,9 @@ func _ready() -> void:
 	stage = Stage.new()
 	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(stage)
-	_shade(Vector2(0, 0), Vector2(0, 0.24), 0.85)
-	_shade(Vector2(0, 1), Vector2(0, 0.68), 0.75)
-	_shade(Vector2(1, 0), Vector2(0.62, 0), 0.6)
+	_shade(Vector2(0, 0), Vector2(0, 0.22), 0.72)
+	_shade(Vector2(0, 1), Vector2(0, 0.72), 0.55)
+	_shade(Vector2(1, 0), Vector2(0.66, 0), 0.35)
 	_margin = MarginContainer.new()
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -98,7 +98,7 @@ func _ready() -> void:
 	for id in PAGES:
 		var b := _button(_nav, id, "nav." + id)
 		for state in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(state, UI.flat(Color(1, 1, 1, 0.0 if state == "normal" else 0.08), 10))
+			b.add_theme_stylebox_override(state, UI.flat(Color(1, 1, 1, 0.0 if state == "normal" else 0.16), 10))
 		b.set_meta("tab", true)
 		b.item_rect_changed.connect(_place_indicator.bind(false))
 	var profile := _button(_header, "profile", "")
@@ -206,11 +206,11 @@ func retranslate() -> void:
 		pages["records"].update(game)
 
 
-## Gradasi gelap di tepi layar agar teks terbaca di atas adegan 3D. Hanya menutupi
+## Gradasi ungu di tepi layar agar teks terbaca di atas adegan 3D. Hanya menutupi
 ## bagian yang memang gelap; lapisan bening selebar layar tetap membebani GPU.
 func _shade(from: Vector2, to: Vector2, strength: float) -> void:
 	var gradient := Gradient.new()
-	gradient.colors = PackedColorArray([Color(0.02, 0.03, 0.05, strength), Color(0.02, 0.03, 0.05, 0.0)])
+	gradient.colors = PackedColorArray([Color(0.13, 0.06, 0.30, strength), Color(0.13, 0.06, 0.30, 0.0)])
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	var across := absf(to.x - from.x) > absf(to.y - from.y)
@@ -251,8 +251,10 @@ func _label(parent: Node, id: String, text: String, font: int, color: Color, wra
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_size_override("font_size", font)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	l.add_theme_color_override("font_shadow_color", Color(UI.INK, 0.8))
 	l.add_theme_constant_override("shadow_offset_y", 2)
+	if font >= 20:
+		UI.outline(l, font)
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(l)
@@ -455,7 +457,8 @@ func _set_primary_style(style: String) -> void:
 		var kind := {"normal": "cta", "hover": "cta_hover", "disabled": "btn_off"} if go else {"normal": "btn_pick", "hover": "btn_hover", "disabled": "btn_off"}
 		primary.add_theme_stylebox_override(state, UI.box(kind[state]))
 	for key in ["font_color", "font_hover_color", "font_focus_color"]:
-		primary.add_theme_color_override(key, DARK_TEXT if go else AMBER)
+		primary.add_theme_color_override(key, DARK_TEXT if go else WHITE)
+	primary.add_theme_constant_override("outline_size", 0 if go else 8)
 
 
 func _render_rows(list: Array) -> void:

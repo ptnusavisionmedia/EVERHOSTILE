@@ -1,6 +1,7 @@
 """Membuat semua tekstur peta (bisa diulang tanpa sambungan). Butuh numpy + Pillow.
    python tools/make_textures.py [rooms]   (rooms: hanya tekstur ruang lobby)
-Warna: RGB + tinggi di alpha. Normal: X, Y, dan kilap di kanal biru."""
+Gaya kartun: warna rata bertingkat, garis tinta di sela, terang dan gelap dilukis di gambarnya,
+jadi shader cukup membaca satu tekstur per piksel. RGB = warna, alpha = tinggi."""
 import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -32,8 +33,8 @@ def blur(a, r):
 
 def voronoi(grid, jitter=0.38, warp=0.0):
     y, x = np.mgrid[0:N, 0:N].astype(float)
-    x += noise(3, 2, 40) * warp
-    y += noise(3, 2, 40) * warp
+    x += noise(3.4, 2, 14) * warp
+    y += noise(3.4, 2, 14) * warp
     c = N / grid
     pts = [((i + 0.5 + rng.uniform(-jitter, jitter) + (0.5 if j % 2 else 0)) * c, (j + 0.5 + rng.uniform(-jitter, jitter)) * c) for j in range(grid) for i in range(grid)]
     f1 = np.full((N, N), 1e9); f2 = f1.copy(); who = np.zeros((N, N), int)
@@ -53,121 +54,184 @@ def mix(a, b, t):
     return a + (b - a) * np.clip(t, 0, 1)[..., None]
 
 
-def save(name, color, height, gloss, strength):
+INK = "1d1033"          # garis tinta: ungu tua, bukan hitam
+
+
+def pick(palette, level):
+    """Warna rata bertingkat: `level` 0..1 memilih satu warna, tepinya sedikit dihaluskan."""
+    cols = [rgb(h) for h in palette]
+    out = np.tile(cols[0], (*level.shape, 1))
+    for i, col in enumerate(cols[1:], 1):
+        t = i / len(cols)
+        out = mix(out, col, ss(t - 0.012, t + 0.012, level))
+    return out
+
+
+def rank(a):
+    """Ratakan sebaran nilai ke 0..1 supaya tiap warna mendapat luas yang sama."""
+    r = np.empty(a.size); r[np.argsort(a, axis=None)] = np.linspace(0, 1, a.size)
+    return r.reshape(a.shape)
+
+
+def lit(color, h, strength=26.0, light=0.42, dark=0.34):
+    """Lukis cahaya gaya kartun: sisi kiri atas terang, sisi kanan bawah gelap keunguan, batasnya tegas."""
+    h = blur(h, 1.6)
+    slope = ((np.roll(h, -1, 1) - np.roll(h, 1, 1)) + (np.roll(h, -1, 0) - np.roll(h, 1, 0))) * strength
+    color = mix(color, color + (1 - color) * light, ss(0.42, 0.62, slope))
+    return mix(color, color * (1 - dark) * np.array([0.92, 0.84, 1.08]), ss(0.42, 0.62, -slope))
+
+
+def save(name, color, height):
     h = (height - height.min()) / (np.ptp(height) + 1e-9)
-    # Celah digelapkan sesuai tinggi: detail tetap terbaca di cahaya redup.
-    cavity = np.clip(1.0 + (h - blur(h, 7)) * 1.5, 0.45, 1.25)
-    color = np.clip(color * cavity[..., None], 0, 1)
-    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength
-    dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * strength
-    l = np.sqrt(dx * dx + dy * dy + 1)
-    nrm = np.dstack([-dx / l * 0.5 + 0.5, dy / l * 0.5 + 0.5, np.clip(gloss, 0, 1)])
-    Image.fromarray((np.dstack([color, h]) * 255).astype(np.uint8), "RGBA").save(f"{OUT}/{name}.png", optimize=True)
-    Image.fromarray((nrm * 255).astype(np.uint8), "RGB").save(f"{OUT}/{name}_n.png", optimize=True)
+    Image.fromarray((np.clip(np.dstack([color, h]), 0, 1) * 255).round().astype(np.uint8), "RGBA").save(f"{OUT}/{name}.png", optimize=True)
+
+
+def stamp(draw, points, fill, size):
+    """Gambar poligon yang menyambung di semua tepi."""
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    for ox in (0, -size, size):
+        for oy in (0, -size, size):
+            if max(xs) + ox >= 0 and min(xs) + ox <= size and max(ys) + oy >= 0 and min(ys) + oy <= size:
+                draw.polygon([(x + ox, y + oy) for x, y in points], fill=fill)
+
+
+def cracks(count, length=(60, 130), width=3.0):
+    """Retakan patah-patah: beberapa garis tegas, bukan jaring halus."""
+    M = N * 2
+    im = Image.new("L", (M, M), 0); d = ImageDraw.Draw(im)
+    for _ in range(count):
+        x, y = rng.uniform(0, M, 2); a = rng.uniform(0, 2 * np.pi); left = rng.uniform(*length) * 2; w = width * 2
+        while left > 0 and w > 1:
+            step = rng.uniform(18, 40); b = a + rng.uniform(-0.8, 0.8)
+            x2, y2 = x + np.cos(b) * step, y + np.sin(b) * step
+            nx, ny = -np.sin(b) * w / 2, np.cos(b) * w / 2
+            stamp(d, [(x + nx, y + ny), (x - nx, y - ny), (x2 - nx * .7, y2 - ny * .7), (x2 + nx * .7, y2 + ny * .7)], 255, M)
+            x, y, left, w = x2, y2, left - step, w * 0.82
+    return np.asarray(im.resize((N, N), Image.LANCZOS), float) / 255
+
+
+def moss(amount):
+    """Bercak lumut bertepi bulat."""
+    return ss(0.0, 0.05, rank(noise(3.4, 2, 26)) - (1 - amount))
 
 
 def grass():
-    soil = mix(rgb("2f261b"), rgb("4b3c2a"), 0.5 + noise(2) * 0.3)
-    img = Image.fromarray((np.clip(soil, 0, 1) * 255).astype(np.uint8)).resize((N * 2, N * 2))
-    hm = Image.new("L", (N * 2, N * 2), 30)
-    d, dh = ImageDraw.Draw(img), ImageDraw.Draw(hm)
-    dens = noise(3, 1, 10)
-    tones = [rgb(c) for c in ("33401f", "46562a", "5b6a35", "6f7440", "3a4a2b", "857a4a")]
     M = N * 2
-    for layer in range(4):
-        for _ in range(9500):
-            x, y = rng.uniform(0, M, 2)
-            if dens[int(y / 2) % N, int(x / 2) % N] < rng.normal(-0.9, 0.5):
-                continue
-            a = rng.uniform(0, 2 * np.pi); L = rng.uniform(14, 34); bend = rng.uniform(-0.6, 0.6)
-            t = tones[rng.choice(6, p=[.24, .26, .2, .1, .14, .06])] * (0.55 + 0.17 * layer) * rng.uniform(0.85, 1.15)
-            p1 = (x + np.cos(a) * L * .5, y + np.sin(a) * L * .5); p2 = (p1[0] + np.cos(a + bend) * L * .5, p1[1] + np.sin(a + bend) * L * .5)
-            for ox in (0, -M, M):
-                for oy in (0, -M, M):
-                    q = [(x + ox, y + oy), (p1[0] + ox, p1[1] + oy), (p2[0] + ox, p2[1] + oy)]
-                    if max(v[0] for v in q) < 0 or min(v[0] for v in q) > M or max(v[1] for v in q) < 0 or min(v[1] for v in q) > M:
-                        continue
-                    d.line(q, fill=tuple(int(min(1, v) * 255) for v in t), width=3); dh.line(q, fill=70 + layer * 45, width=3)
-    c = np.asarray(img.resize((N, N), Image.LANCZOS), float) / 255
-    h = np.asarray(hm.resize((N, N), Image.LANCZOS), float) / 255
-    save("grass", c * (1 + noise(3, 1, 8) * 0.08)[..., None], h + noise(2) * 0.03, 0.12 + h * 0.15, 3.0)
+    base = pick(("1c5f68", "21706f", "2a8274"), rank(noise(3.6, 2, 9)))
+    img = Image.fromarray((base * 255).astype(np.uint8)).resize((M, M), Image.LANCZOS)
+    hm = Image.new("L", (M, M), 60)
+    d, dh = ImageDraw.Draw(img), ImageDraw.Draw(hm)
+    # Rumpun kecil bertiga atau berlima helai, seperti sapuan kuas.
+    tones = ("17515c", "1f6a68", "35967a", "4cad80", "86cf86")
+    for tone, count, tall in zip(tones, (70, 70, 70, 48, 20), (170, 110, 120, 125, 125)):
+        fill = tuple(int(v * 255) for v in rgb(tone))
+        for _ in range(count):
+            x, y = rng.uniform(0, M, 2); L = tall / 2 * rng.uniform(0.7, 1.25); blades = int(rng.integers(3, 6)); lean = rng.uniform(-0.35, 0.35)
+            for k in range(blades):
+                a = -np.pi / 2 + lean + (k - (blades - 1) / 2) * 0.42
+                l = L * (1 - 0.16 * abs(k - (blades - 1) / 2)); w = 5.5
+                bx = x + (k - (blades - 1) / 2) * 6
+                tip = (bx + np.cos(a) * l, y + np.sin(a) * l); mid = (bx + np.cos(a) * l * .5 - 0.06 * l * np.cos(a), y + np.sin(a) * l * .55)
+                pts = [(bx - w, y), (mid[0] - w * .8, mid[1]), tip, (mid[0] + w * .8, mid[1]), (bx + w, y)]
+                stamp(d, pts, fill, M); stamp(dh, pts, 200, M)
+    save("grass", np.asarray(img.resize((N, N), Image.LANCZOS), float) / 255, np.asarray(hm.resize((N, N), Image.LANCZOS), float) / 255)
 
 
 def soil():
-    e, who, k = voronoi(26, 0.45, 5)
-    peb = ss(0.05, 0.4, e) * (rng.random(k)[who] > 0.72)
-    n = noise(1.8)
-    c = mix(rgb("33271b"), rgb("5a4631"), 0.5 + n * 0.28)
-    c = mix(c, rgb("5c5349") * (0.6 + 0.5 * rng.random(k)[who])[..., None], peb)
-    save("soil", c, blur(n, 1) * 0.1 + peb * 0.6 + noise(2.6, 1, 30) * 0.18, 0.15 + peb * 0.25, 5.0)
+    e, who, k = voronoi(17, 0.42, 4)
+    peb = ss(0.10, 0.17, e) * (rng.random(k)[who] > 0.80)
+    c = pick(("6d3f66", "7e4a6e", "915876"), rank(noise(3.5, 2, 12)))
+    c = mix(c, rgb(INK) * 1.7, np.clip(blur(peb, 3) * 1.6, 0, 1) * 0.6)
+    stone = pick(("a184bd", "b89acb", "cdb2d6"), rng.random(k)[who])
+    c = mix(c, lit(stone, ss(0.1, 0.5, e), 16), peb)
+    save("soil", c, blur(noise(2.6, 2, 30), 2) * 0.16 + peb * 0.7)
 
 
 def cobble():
-    e, who, k = voronoi(9, 0.27, 5)
-    stone = ss(0.03, 0.17, e); dome = np.sqrt(np.clip(e / 0.75, 0, 1))
-    n, big = noise(1.7), noise(3, 1, 8)
-    tone = rng.uniform(0.62, 1.12, k)[who]; warm = rng.random(k)[who]
-    base = mix(rgb("6b6d70"), rgb("7d7364"), warm) * tone[..., None] * (1 + n * 0.10)[..., None]
-    base = mix(base, rgb("a5a498"), ss(1.3, 2.4, noise(2.2, 6, 120)) * 0.35)
-    gap = mix(rgb("231e17"), rgb("38401f"), ss(-0.3, 0.9, big + n * 0.3))
-    h = stone * (0.35 + dome * 0.45 + rng.uniform(-.1, .1, k)[who]) + n * 0.022
-    save("cobble", mix(gap, base, stone), h, stone * (0.5 + 0.2 * dome) + 0.1, 7.0)
+    e, who, k = voronoi(6, 0.26, 7)
+    stone = ss(0.075, 0.115, e)
+    base = pick(("a98cc9", "bf9fcf", "d3b2cf", "e4c4c6", "9c94d6"), rng.random(k)[who])
+    base = mix(base, base * 0.90, ss(0.0, 0.05, rank(noise(3.2, 3, 30)) - 0.62))
+    base = lit(base, ss(0.06, 0.34, e), 15, 0.45, 0.30)
+    base = mix(base, base * 0.42, cracks(9, (30, 70), 2.6))
+    gap = mix(rgb("3b2358"), rgb("2f7a62"), ss(0.0, 0.04, rank(noise(3.4, 2, 9)) - 0.60))
+    save("cobble", mix(gap, base, stone), stone * (0.5 + 0.5 * ss(0.05, 0.4, e)))
 
 
-def blocks(name, rows, cols, tones, mortar, moss, gloss=0.25):
-    """Tembok batu potong dengan sudut aus."""
+def rounded(u, v, w, h, r):
+    """Jarak ke dalam dari tepi kotak bersudut bulat."""
+    qx, qy = np.abs(u) - (w / 2 - r), np.abs(v) - (h / 2 - r)
+    return r - (np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0))
+
+
+def blocks(name, rows, cols, tones, mortar, green=0.0, chips=8):
+    """Tembok batu potong gemuk dengan sudut bulat."""
     y, x = np.mgrid[0:N, 0:N].astype(float)
-    x += noise(3, 3, 60) * 1.3; y += noise(3, 3, 60) * 1.3
-    r = np.floor(y / N * rows).astype(int) % rows
+    x += noise(3.2, 2, 14) * 1.5; y += noise(3.2, 2, 14) * 1.5
+    bh, bw = N / rows, N / cols
+    r = np.floor(y / bh).astype(int) % rows
     shift = np.array([0.0, 0.5, 0.18, 0.68, 0.33, 0.84, 0.08, 0.58] * 8)[r]
-    u = (x / N * cols + shift) % cols
+    u = (x / bw + shift) % cols
     col = np.floor(u).astype(int) % cols; who = r * cols + col; k = rows * cols
-    ex = np.minimum(u % 1, 1 - u % 1) * N / cols; ey = np.minimum(y / N * rows % 1, 1 - y / N * rows % 1) * N / rows
-    edge = np.minimum(ex, ey) - np.clip(noise(2, 8, 100), -1, 2) * 1.1
-    stone = ss(2.0, 6.5, edge); n = noise(1.6); big = noise(2.8, 1, 12)
-    c = mix(rgb(tones[0]), rgb(tones[1]), rng.random(k)[who]) * (rng.uniform(0.78, 1.1, k)[who] * (1 + n * 0.09))[..., None]
-    c = c * (1 - 0.35 * ss(1.0, 2.2, noise(2.4, 3, 60)))[..., None]
-    c = mix(rgb(mortar) * (1 + n * 0.1)[..., None], c, stone)
-    c = mix(c, rgb("4a5630") * (1 + n * 0.15)[..., None], ss(0.6, 1.8, big + n * 0.35 + (1 - stone) * 0.5) * moss)
-    save(name, c, stone * (0.6 + rng.uniform(-.14, .14, k)[who]) + n * 0.045, gloss * stone, 6.0)
+    gap = 7.0 * min(1.0, bh / 64)
+    d = rounded((u % 1 - 0.5) * bw, (y / bh % 1 - 0.5) * bh, bw - gap, bh - gap, bh * 0.24)
+    stone = ss(0.0, 1.6, d)
+    c = pick(tones, rng.permutation(k)[who] / k)
+    c = mix(c, c * 0.90, ss(0.0, 0.05, rank(noise(3.2, 3, 26)) - 0.66))
+    c = lit(c, ss(0.0, bh * 0.17, d), 13)
+    c = mix(c, c * 0.42, cracks(chips, (26, 60), 2.6))
+    c = mix(rgb(mortar), c, stone)
+    if green:
+        m = moss(green)
+        c = mix(c, lit(pick(("2f8f63", "46b36d"), rank(noise(3, 4, 40))), blur(m, 3), 10), m)
+    save(name, c, stone)
 
 
-def plain(name, a, b, moss, crack, gloss, vein=0.0):
-    """Batu utuh lapuk: noda aliran, lumut, retak."""
-    n, big = noise(1.7), noise(2.8, 1, 14)
-    c = mix(rgb(a), rgb(b), 0.5 + big * 0.2 + n * 0.16)
-    pits = ss(1.5, 2.4, noise(1.2, 20, 200))
-    ridge = np.abs(noise(2.6, 2, 60)); line = (1 - ss(0.0, 0.035, ridge)) * ss(0.2, 1.0, noise(3, 1, 6))
-    streak = np.repeat(blur(rng.standard_normal((N, N)), 2)[:1], N, 0); streak /= streak.std()
-    c = c * (1 - 0.13 * ss(0.4, 1.8, streak + big * 0.5) - 0.3 * pits - 0.6 * line * crack)[..., None]
+def plain(name, tones, crack, green=0.0, vein=None):
+    """Batu utuh: dua tiga warna rata, gores terang, dan sedikit retakan."""
+    c = pick(tones, rank(noise(3.6, 1, 10)))
     if vein:
-        c = c * (1 - vein * (1 - ss(0.0, 0.09, np.abs(noise(3, 1, 30)))))[..., None]
-    c = mix(c, rgb("9a9c88"), ss(1.4, 2.0, noise(2.4, 5, 60)) * 0.5 * min(1, moss * 2))
-    c = mix(c, rgb("475330"), ss(0.7, 1.7, noise(2.6, 1, 30) + n * 0.4) * moss)
-    save(name, c, n * 0.07 + big * 0.03 - pits * 0.25 - line * 0.4 * crack, np.full((N, N), gloss) * (1 - pits), 5.0)
+        c = mix(c, rgb(vein), (1 - ss(0.02, 0.06, np.abs(noise(3.6, 1, 9)))) * ss(-0.2, 0.1, noise(3.2, 1, 6)))
+    line = cracks(crack)
+    c = mix(c, c + (1 - c) * 0.4, np.clip(np.roll(line, (3, 3), (0, 1)) - line, 0, 1))
+    c = mix(c, rgb(INK) * 1.3 + c * 0.18, line)
+    if green:
+        m = moss(green)
+        c = mix(c, lit(pick(("2f8f63", "46b36d"), rank(noise(3, 4, 40))), blur(m, 3), 10), m)
+    save(name, c, 1 - line)
 
 
 def slate():
-    rows, cols = 16, 10
+    """Genteng sisik ikan: tiap baris menutupi baris di bawahnya."""
+    rows, cols = 10, 8
     y, x = np.mgrid[0:N, 0:N].astype(float)
-    x += noise(3, 4, 80) * 0.8
-    r = np.floor(y / N * rows).astype(int); u = (x / N * cols + (r % 2) * 0.5) % cols
-    who = r * cols + np.floor(u).astype(int) % cols; k = rows * cols
-    ex = np.minimum(u % 1, 1 - u % 1) * N / cols; v = y / N * rows % 1
-    v2 = v + rng.uniform(-.08, .08, k)[who]
-    tile = ss(0.6, 2.4, ex) * ss(0.0, 0.1, v2); n = noise(1.8)
-    c = mix(rgb("3b434f"), rgb("565b63"), rng.random(k)[who]) * (rng.uniform(.72, 1.12, k)[who] * (1 + n * .09) * (0.62 + 0.38 * np.clip(v2, 0, 1)))[..., None]
-    c = mix(rgb("14161a"), c, tile)
-    c = mix(c, rgb("4c5733"), ss(0.9, 1.9, noise(2.8, 1, 20) + n * 0.3) * 0.75)
-    save("slate", c, tile * (0.3 + 0.6 * v2) + n * 0.03, 0.55 * tile, 5.0)
+    bh, bw = N / rows, N / cols
+    c = np.zeros((N, N, 3)); done = np.zeros((N, N), bool); height = np.zeros((N, N))
+    tones = ("5b3fb0", "6c48c4", "7f55d2", "9166da", "4c3a9c")
+    for lap in (0, 1):       # bibir genteng baris atas menutupi baris di bawahnya
+        row = np.floor(y / bh).astype(int) - lap
+        u = x / bw + (row % 2) * 0.5
+        col = np.floor(u).astype(int) % cols
+        px, py = (u % 1 - 0.5) * bw, y - (row + 1) * bh       # py = 0 di garis baris berikutnya
+        tip = bh * 0.42
+        rim = np.where(py < 0, bw / 2 - np.abs(px), (1 - np.sqrt((px / (bw / 2)) ** 2 + (py / tip) ** 2)) * tip)
+        inside = rim > 0
+        k = rng.integers(0, len(tones), rows * cols)[(row % rows) * cols + col]
+        tone = np.array([rgb(t) for t in tones])[k]
+        tone = mix(tone, tone + (1 - tone) * 0.34, ss(3.4, 4.2, rim) * ss(9.0, 8.0, rim) * (py > -bh * 0.4))
+        tone = mix(rgb(INK), tone, ss(1.6, 3.0, rim))
+        tone = tone * (0.72 + 0.28 * ss(-bh, -bh * 0.35, py))[..., None]
+        c = np.where(inside[..., None], tone, c); height = np.where(inside, 1 - lap * 0.5, height)
+    save("slate", c, height)
 
 
 def bark():
     y, x = np.mgrid[0:N, 0:N].astype(float)
-    warp = noise(3, 1, 20) * 9
-    r = np.abs(np.sin((x + warp) * 2 * np.pi * 9 / N)) ** 0.6 + noise(1.8, 4, 200) * 0.16
-    c = mix(rgb("211b16"), rgb("5d5147"), r * 0.75)
-    save("bark", c, r, 0.12 * r, 5.0)
+    warp = blur(noise(3.2, 1, 10), 4) * 14
+    wave = np.sin((x + warp) * 2 * np.pi * 7 / N)
+    c = pick(("4a2a5e", "643a74", "7f4d88"), np.clip(wave * 0.5 + 0.5, 0, 0.999))
+    c = mix(c, rgb(INK), ss(-0.86, -0.93, wave))
+    save("bark", c, wave)
 
 
 def detail():
@@ -179,56 +243,38 @@ def detail():
     Image.fromarray((np.clip(np.dstack([skin, fog, crack]), 0, 1) * 255).astype(np.uint8)).resize((256, 256), Image.LANCZOS).save(f"{OUT}/detail.png", optimize=True)
 
 
-def moonlit(name):
-    """Tekstur tanah dengan relief bulan yang sudah dihitung: shader tak perlu normal map.
-    Arah bulan sama dengan MOON_DIR di shaders/arena.gdshaderinc."""
-    c = np.asarray(Image.open(f"{OUT}/{name}.png").convert("RGBA"), float) / 255
-    n = np.asarray(Image.open(f"{OUT}/{name}_n.png").convert("RGB"), float) / 255
-    sx, sy = n[..., 0] * 2 - 1, n[..., 1] * 2 - 1
-    nl = np.clip(sx * 0.6496 + 0.6428 + sy * 0.4059, 0, None) / np.sqrt(sx ** 2 + 1 + sy ** 2)
-    nl /= nl.mean()          # relief saja; terang rata-rata tidak berubah
-    glint = np.clip(nl - 1.15, 0, 1) * n[..., 2] * 0.16
-    out = np.clip(c[..., :3] ** 2.2 * (0.22 + 0.78 * nl)[..., None] + glint[..., None], 0, 1) ** (1 / 2.2)
-    Image.fromarray((np.dstack([out, c[..., 3]]) * 255).round().astype(np.uint8)).save(f"{OUT}/{name}_lit.png", optimize=True)
-
-
 def planks():
-    """Papan kayu tua, serat mengikuti sumbu X."""
+    """Papan kayu tebal, serat mengikuti sumbu X."""
     y, x = np.mgrid[0:N, 0:N].astype(float)
-    rows = 6
-    y += noise(3, 1, 12) * 0.8
-    v = y / N * rows; r = np.floor(v).astype(int) % rows
-    joint = np.array([0.1, 0.62, 0.33, 0.85, 0.48, 0.2])[r] * N
-    jd = np.abs((x - joint + N / 2) % N - N / 2)
-    edge = np.minimum(np.minimum(v % 1, 1 - v % 1) * N / rows, jd)
-    wood = ss(0.8, 3.6, edge)
-    f = np.fft.fftfreq(N) * N
-    fx, fy = np.meshgrid(f, f)
-    amp = np.exp(-(fx / 5.0) ** 2) * (np.abs(fy) > 3) / np.maximum(np.abs(fy), 3) ** 0.55
-    g = np.fft.ifft2(np.fft.fft2(rng.standard_normal((N, N))) * amp).real; g /= g.std()
-    tone = rng.uniform(0.7, 1.12, rows)[r]
-    c = mix(rgb("4a3220"), rgb("8a6541"), 0.5 + g * 0.22) * tone[..., None]
-    c = c * (1 - 0.35 * ss(0.8, 2.0, noise(2.6, 1, 20)))[..., None]
-    nail = ss(5.0, 3.4, np.hypot(np.abs(jd - 11), np.abs((v % 1 - 0.5)) * N / rows - 22))
-    c = mix(c, rgb("2a2724"), nail)
-    c = mix(rgb("120c08"), c, wood)
-    save("planks", c, wood * 0.7 + g * 0.05 + nail * 0.12, wood * (0.28 + 0.06 * g), 4.5)
+    rows = 5; bh = N / rows
+    r = np.floor(y / bh).astype(int) % rows
+    joint = np.array([0.1, 0.62, 0.33, 0.85, 0.48])[r] * N
+    jd = (x - joint) % N - N / 2
+    d = rounded(jd, (y / bh % 1 - 0.5) * bh, N - 6, bh - 6, 10)
+    wood = ss(0.0, 1.6, d)
+    c = pick(("b06a45", "c27c4e", "d29058", "a45f4a"), (np.array([0.1, 0.6, 0.35, 0.85, 0.5])[r]))
+    grain = np.sin((y / bh) * 2 * np.pi * 2.0 + blur(noise(3.0, 1, 8), 5) * 2.6)
+    c = mix(c, c * 0.80, ss(0.80, 0.90, grain))
+    c = lit(c, ss(0.0, 12, d), 11)
+    nail = ss(6.0, 4.6, np.hypot(np.abs(jd) - N / 2 + 18, np.abs((y / bh % 1 - 0.5) * bh) - 24))
+    c = mix(c, rgb("4a2b4f"), nail)
+    save("planks", mix(rgb("3a1c3d"), c, wood), wood)
 
 
 def tiles():
-    """Ubin marmer mengilap dua warna dengan garis emas."""
+    """Ubin dua warna dengan garis emas."""
     y, x = np.mgrid[0:N, 0:N].astype(float)
-    n, big = noise(1.8), noise(2.8, 1, 14)
-    k = 2
-    who = (np.floor(x / N * k) + np.floor(y / N * k)).astype(int) % 2
-    vein = 1 - ss(0.0, 0.10, np.abs(noise(2.9, 1, 40)))
-    pale = mix(rgb("b9b4a6"), rgb("ddd8c8"), 0.5 + big * 0.25) * (1 - 0.22 * vein)[..., None]
-    dark = mix(rgb("1f2a3a"), rgb("32425a"), 0.5 + big * 0.25) + vein[..., None] * 0.13
-    c = np.where(who[..., None] == 0, pale, dark) * (1 + n * 0.03)[..., None]
-    d = np.minimum(np.minimum(x % (N / k), N / k - x % (N / k)), np.minimum(y % (N / k), N / k - y % (N / k)))
-    gold = ss(6.0, 4.6, d)
-    c = mix(c, rgb("a8843e"), gold)
-    save("tiles", c, 0.5 + n * 0.012 - gold * 0.12, 0.92 - 0.12 * np.clip(n, 0, 2), 2.0)
+    k = 2; s = N / k
+    who = (np.floor(x / s) + np.floor(y / s)).astype(int) % 2
+    dx, dy = np.abs(x % s - s / 2), np.abs(y % s - s / 2)
+    c = np.where(who[..., None] == 0, rgb("f3e3ff"), rgb("6a4fd0"))
+    diamond = dx + dy
+    c = np.where(((diamond < s * 0.40) & (diamond > s * 0.33))[..., None], np.where(who[..., None] == 0, rgb("d6b8f5"), rgb("8a6df0")), c)
+    gloss = ss(0.0, 0.02, np.sin((x + y) * 2 * np.pi / N * 2) - 0.72)
+    c = mix(c, c + (1 - c) * 0.22, gloss)
+    edge = s / 2 - np.maximum(dx, dy)
+    c = mix(c, rgb("ffc24a"), ss(7.0, 5.6, edge)); c = mix(c, rgb("b56b2a"), ss(2.4, 1.2, edge))
+    save("tiles", c, edge)
 
 
 def stained():
@@ -279,7 +325,7 @@ def stained():
 def rooms():
     """Tekstur ruang lobby (scripts/ui/rooms.gd)."""
     planks(); tiles(); stained()
-    blocks("flag", 4, 3, ("5f6468", "7f8078"), "1d1f20", 0.35, 0.55)
+    blocks("flag", 4, 3, ("6f7fc4", "7f8fd4", "8f86cf", "6a93c8"), "2c1f52", 0.0, 5)
 
 
 if __name__ == "__main__":
@@ -289,10 +335,8 @@ if __name__ == "__main__":
         rooms()
         sys.exit()
     grass(); soil(); cobble(); slate(); bark(); detail()
-    blocks("brick", 8, 4, ("6f6c66", "8a8274"), "2b2823", 0.8)
-    plain("stone", "7d807c", "a09f94", 0.65, 1.0, 0.2)
-    plain("stone_dark", "4d5254", "6b6d69", 0.6, 1.0, 0.25)
-    plain("marble", "a9a89f", "cfcdc2", 0.25, 0.5, 0.5, 0.25)
-    for kind in ("grass", "soil", "cobble"):
-        moonlit(kind)
+    blocks("brick", 6, 3, ("8d7fd0", "9c86d6", "a98fd8", "7f86cf"), "33205a", 0.10)
+    plain("stone", ("a9a3e0", "b8b0ea", "c6bff0"), 7, 0.10)
+    plain("stone_dark", ("5f5aa8", "6c64b6", "7a70c2"), 7, 0.12)
+    plain("marble", ("e3dcfa", "eee8ff", "f7f2ff"), 3, 0.0, "c9b6f2")
     rooms()

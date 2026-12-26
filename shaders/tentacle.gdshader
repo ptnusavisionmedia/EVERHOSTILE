@@ -6,7 +6,6 @@ render_mode unshaded;
 
 const float HEIGHT = 3.4;
 varying vec3 light;
-varying vec3 edge_lit;
 varying vec3 at;
 varying vec3 face;
 
@@ -28,22 +27,17 @@ void vertex() {
 	VERTEX.y -= (1.0 - INSTANCE_CUSTOM.x) * (HEIGHT + 0.2);
 
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 n = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	vec3 lit = arena_at(MODEL_MATRIX[3].xz);
-	float moon = mix(lit.g, 1.0, 0.45);
-	light = SHADE * 1.7 + MOON * moon * max(dot(n, MOON_DIR), 0.0) * 1.3 + WARM * lit.r * 1.5 + flash_at(p);
+	light = WARM * lit.r * 0.35 + flash_at(p) * 0.6;
 	// Air pusaran memantulkan cahaya biru ke pangkalnya.
-	light += vec3(0.02, 0.34, 0.52) * (1.0 - h) * 0.45;
-	edge_lit = vec3(0.16, 0.62, 0.85) * (0.5 + 0.5 * moon);
-	COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
+	light += vec3(0.02, 0.24, 0.36) * (1.0 - h);
 }
 
 void fragment() {
+	vec3 n = normalize(NORMAL);
+	float facing = clamp(dot(n, VIEW), 0.0, 1.0);
 	vec3 d = texture(detail_map, box_uv(at, face) * 1.3).rgb;
-	float facing = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
-	float edge = 1.0 - facing;
-	vec3 col = relic_color(COLOR.rgb, UV.y, d);
-	// Kulit basah: kilap sempit yang ikut urat kulitnya.
-	float wet = smoothstep(0.86, 0.99, facing) * smoothstep(0.35, 0.7, d.r) * 0.35;
-	ALBEDO = mix(col * light + edge_lit * edge * edge * edge * 0.7 + wet, relic_glow(COLOR.rgb, UV.y, facing, d.g) * 1.7, COLOR.a);
+	vec3 col = relic_color(COLOR.rgb, UV.y, d) * (toon_fill(n) + light);
+	col += vec3(0.75, 0.95, 1.0) * gleam(n, 0.2, UV.y) * 0.35 + vec3(0.12, 0.34, 0.44) * rim_of(facing);
+	ALBEDO = mix(col, relic_glow(COLOR.rgb, UV.y, facing, d.g) * 1.1, COLOR.a);
 }

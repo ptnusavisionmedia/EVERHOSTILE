@@ -11,12 +11,31 @@ global uniform vec4 flash_b;
 
 const vec2 ARENA_POS = vec2(180.0, 0.0);
 const vec2 ARENA_SIZE = vec2(96.0, 84.0);
-const vec3 WARM = vec3(1.0, 0.50, 0.17);
-const vec3 NIGHT = vec3(0.007, 0.011, 0.022);
-// Sama dengan lampu bulan di scripts/cemetery.gd dan ambient di scripts/game.gd.
+// Palet kartun: senja ungu, bulan biru muda, lentera jingga.
+const vec3 WARM = vec3(1.0, 0.50, 0.13);
+const vec3 NIGHT = vec3(0.135, 0.075, 0.290);
+const vec3 INK = vec3(0.070, 0.030, 0.140);
+// Sama dengan lampu bulan di scripts/cemetery.gd.
 const vec3 MOON_DIR = vec3(0.6496, 0.6428, -0.4059);
-const vec3 MOON = vec3(0.60, 0.74, 1.12);
-const vec3 SHADE = vec3(0.115, 0.155, 0.300);
+// Perender ini menghitung langsung di ruang warna layar: angka di sini = warna yang terlihat,
+// jadi warna vertex dan tekstur tidak perlu diubah ke ruang linear.
+const vec3 MOON = vec3(0.46, 0.52, 0.38);
+const vec3 SHADE = vec3(0.50, 0.45, 0.70);
+
+// Cahaya bertingkat: gelap, sedang, terang, dengan batas yang tegas.
+float steps3(float x) {
+	return 0.55 * smoothstep(0.10, 0.16, x) + 0.45 * smoothstep(0.52, 0.58, x);
+}
+
+// Kolam cahaya lentera: tiga lingkaran bertingkat.
+float pool(float x) {
+	return 0.34 * smoothstep(0.050, 0.085, x) + 0.33 * smoothstep(0.17, 0.215, x) + 0.33 * smoothstep(0.42, 0.48, x);
+}
+
+// Tepi bentuk yang menyala, sempit dan tegas.
+float rim_of(float facing) {
+	return smoothstep(0.56, 0.64, 1.0 - facing);
+}
 
 vec3 arena_at(vec2 xz) {
 	vec2 uv = (xz - ARENA_POS) / ARENA_SIZE + 0.5;
@@ -37,5 +56,5 @@ vec3 flash_at(vec3 p) {
 // Di luar tembok makin gelap sampai menyatu dengan malam.
 float beyond(vec3 p) {
 	vec2 d = max(abs(p.xz - ARENA_POS) - vec2(30.5, 24.5), 0.0);
-	return clamp(length(d) / 11.0, 0.0, 1.0);
+	return p.x < 100.0 ? 0.0 : clamp(length(d) / 11.0, 0.0, 1.0);
 }

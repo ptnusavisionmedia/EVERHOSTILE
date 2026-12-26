@@ -62,10 +62,10 @@ static func _metal(hex: String) -> Material:
 	return Kit.mat(Color(hex), 0.3, 0.8)
 
 
-static func _bronze() -> Material: return _metal("b07a3c")
-static func _brass() -> Material: return _metal("d8a848")
-static func _gold() -> Material: return _metal("f0b03c")
-static func _iron() -> Material: return _metal("4a5058")
+static func _bronze() -> Material: return _metal("e08a4a")
+static func _brass() -> Material: return _metal("ffc64a")
+static func _gold() -> Material: return _metal("ffcc33")
+static func _iron() -> Material: return _metal("7468b8")
 
 
 static func _box(n: Node3D, size: Vector3, pos: Vector3, m: Material, rot := Vector3.ZERO, radius := 0.02) -> void:
@@ -161,10 +161,6 @@ static func _column(n: Node3D, pos: Vector3, height: float, r: float, shaft: Mat
 		var t := i / 8.0
 		rings.append([0.32 + t * (height - 0.86), r * (1.0 - t * 0.16)])
 	_turned(n, rings, pos, shaft, 24)
-	# Alur tegak.
-	for i in 12:
-		var a := TAU * i / 12.0
-		Kit.node(n, Kit.sweep(PackedVector3Array([pos + Vector3(cos(a) * r * 0.985, 0.42, sin(a) * r * 0.985), pos + Vector3(cos(a) * r * 0.9, height * 0.5, sin(a) * r * 0.9), pos + Vector3(cos(a) * r * 0.835, height - 0.62, sin(a) * r * 0.835)]), [r * 0.085, r * 0.08, r * 0.07], 5), shaft)
 	var top := pos + Vector3(0, height - 0.54, 0)
 	_turned(n, [[0.0, r * 0.86], [0.04, r * 1.0], [0.08, r * 0.88], [0.2, r * 1.0], [0.34, r * 1.45], [0.38, r * 1.5]], top, trim)
 	_box(n, Vector3(r * 3.1, 0.16, r * 3.1), top + Vector3(0, 0.46, 0), shaft)
@@ -303,8 +299,7 @@ static func _light(root: Node3D, ambient: Color, top: Color, low: Color, key: Co
 	sky.sky_material = sm
 	e.sky = sky
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.tonemap_white = 1.5
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	for data in [[Vector3(-0.8, 0.55, 0), key, 1.25], [Vector3(-0.3, -2.5, 0), rim, 1.2]]:
 		var d := DirectionalLight3D.new()
 		d.rotation = data[0]
@@ -315,7 +310,7 @@ static func _light(root: Node3D, ambient: Color, top: Color, low: Color, key: Co
 
 
 static func _finish(root: Node3D, n: Node3D, setup: Dictionary, floor_kind := "", floor_extra := {}) -> void:
-	var mesh := Kit.bake(n)
+	var mesh := Look.outline(Kit.bake(n))
 	n.free()
 	dress(mesh, setup, floor_kind, floor_extra)
 	_place(root, mesh, Vector3.ZERO)
@@ -331,7 +326,7 @@ static func _barrel(n: Node3D, pos: Vector3, s := 1.0, rot := Vector3.ZERO) -> v
 	for y in [0.08, 0.24, 0.48, 0.64]:
 		var r := 0.33 - pow(absf(y - 0.36) / 0.36, 2.0) * 0.08
 		_turned(g, [[y - 0.025, r + 0.008], [y + 0.025, r + 0.008]], Vector3.ZERO, _iron(), 18)
-	_turned(g, [[0.715, 0.21], [0.73, 0.21]], Vector3.ZERO, _paint("3a2616"), 18)
+	_turned(g, [[0.715, 0.21], [0.73, 0.21]], Vector3.ZERO, _paint("7a4a2c"), 18)
 
 
 static func _crate(n: Node3D, pos: Vector3, size: Vector3, yaw: float) -> void:
@@ -373,8 +368,8 @@ static func _skull(n: Node3D, pos: Vector3, yaw: float, s := 1.0) -> void:
 	Kit.coarse = true
 	var g := _group(n, pos, yaw)
 	g.scale = Vector3.ONE * s
-	var bone := _paint("b8ab8c")
-	var dark := _paint("15100c")
+	var bone := _paint("ffeccb")
+	var dark := _paint("3a1c4a")
 	Kit.ball(g, Vector3(0, 0.115, -0.01), 0.1, bone, Vector3(0.88, 0.95, 1.1))
 	_box(g, Vector3(0.11, 0.07, 0.09), Vector3(0, 0.035, 0.05), bone, Vector3.ZERO, 0.0)
 	for x in [-1.0, 1.0]:
@@ -397,7 +392,7 @@ static func _coins(n: Node3D, rng: RandomNumberGenerator, pos: Vector3, radius: 
 		c.radial_segments = 9
 		c.rings = 0
 		Kit.node(n, c, _gold(), pos + Vector3(cos(a) * d, h + 0.006, sin(a) * d), Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5)))
-	_turned(n, [[0.0, radius * 0.96], [radius * 0.25, radius * 0.6], [radius * 0.5, radius * 0.12]], pos, _metal("a87423"), 14)
+	_turned(n, [[0.0, radius * 0.96], [radius * 0.25, radius * 0.6], [radius * 0.5, radius * 0.12]], pos, _metal("f0a828"), 14)
 
 
 static func _chest(n: Node3D, rng: RandomNumberGenerator, pos: Vector3, yaw: float) -> void:
@@ -683,7 +678,7 @@ static func gallery() -> Node3D:
 		for side in [-1.0, 1.0]:
 			var g := _group(n, Vector3(side * half, 0, z), -side * PI / 2)
 			for y in [0.35, 1.15]:
-				_box(g, Vector3(1.5, 0.62, 0.06), Vector3(0, y + 0.33, 0.02), _paint("0b0a0c"), Vector3.ZERO, 0.0)
+				_box(g, Vector3(1.5, 0.62, 0.06), Vector3(0, y + 0.33, 0.02), _paint("2a1650"), Vector3.ZERO, 0.0)
 				_box(g, Vector3(1.7, 0.09, 0.4), Vector3(0, y, 0.12), _tex("stone_dark"))
 				for x in [-1.0, 1.0]:
 					_box(g, Vector3(0.12, 0.62, 0.18), Vector3(x * 0.79, y + 0.34, 0.07), trim, Vector3.ZERO, 0.0)
@@ -702,7 +697,7 @@ static func gallery() -> Node3D:
 	for row in 3:
 		for i in 9 - row:
 			var p := Vector3((i - (8 - row) * 0.5) * 0.46, FLOOR + 0.11 + row * 0.19, back + 0.62 + rng.randf_range(-0.03, 0.03))
-			Kit.node(n, Kit.loft([[-0.1, 0.17, 0.1, 0.0], [-0.06, 0.24, 0.15, 0.0], [0.03, 0.25, 0.16, 0.0], [0.09, 0.19, 0.11, 0.0]], 10), _paint(["8b7650", "7a6746", "947f58"][(i + row) % 3]), p, Vector3(0, rng.randf_range(-0.1, 0.1), 0))
+			Kit.node(n, Kit.loft([[-0.1, 0.17, 0.1, 0.0], [-0.06, 0.24, 0.15, 0.0], [0.03, 0.25, 0.16, 0.0], [0.09, 0.19, 0.11, 0.0]], 10), _paint(["f0c07a", "e0a864", "ffd08c"][(i + row) % 3]), p, Vector3(0, rng.randf_range(-0.1, 0.1), 0))
 	_barrel(n, Vector3(-1.75, FLOOR, -9.4))
 	_barrel(n, Vector3(1.8, FLOOR, -6.7), 0.9)
 	_crate(n, Vector3(-1.75, FLOOR, -4.4), Vector3(0.6, 0.5, 0.6), 0.2)
@@ -713,17 +708,17 @@ static func gallery() -> Node3D:
 	var lamps := []
 	for z in [-0.2, -5.6, -8.3]:
 		for side in [-1.0, 1.0]:
-			lamps.append([Vector3(side * 1.95, 1.9, z), 6.5, Color(2.5, 1.22, 0.50), 0.14])
+			lamps.append([Vector3(side * 1.95, 1.9, z), 6.5, Color(2.5, 1.55, 0.70), 0.14])
 	lamps.append([Vector3(0, 2.6, -10.2), 6.0, Color(1.9, 1.6, 1.2), 0.0])
 	lamps.append([Vector3(0, 2.2, 2.6), 8.5, Color(2.3, 2.1, 2.0), 0.0])
-	var setup := _setup(lamps, {"ambient": Color(0.15, 0.17, 0.24), "sky": Color(0.5, 0.36, 0.22), "haze": Color(0.030, 0.018, 0.014), "haze_range": Vector2(8.0, 30.0),
+	var setup := _setup(lamps, {"ambient": Color(0.52, 0.45, 0.72), "haze": Color(0.16, 0.08, 0.34), "haze_range": Vector2(8.0, 30.0),
 		"bounds": Vector4(half, spring + rise, back, front)})
 	_finish(root, n, setup)
 	_motes(root, Vector3(0, 1.0, -4.0), Vector3(2.0, 1.0, 4.5), Color(1.0, 0.5, 0.15, 0.9), 36, 0.22, 0.007)
 	# Sasaran utama bisa bergerak, jadi mesh sendiri dengan bahan ruang yang sama.
 	var t := Node3D.new()
 	_dummy(t, Vector3.ZERO, 0.0, 1.0)
-	var mesh := Kit.bake(t)
+	var mesh := Look.outline(Kit.bake(t))
 	t.free()
 	dress(mesh, setup)
 	var target := _place(root, mesh, Vector3(0, FLOOR + 0.03, -6.6))
@@ -733,7 +728,7 @@ static func gallery() -> Node3D:
 	return root
 
 
-## Boneka iblis kayu dengan lingkaran sasaran di dada, tinggi sekitar 2 m.
+## Boneka zombie kayu dengan lingkaran sasaran di dada, tinggi sekitar 2 m.
 static func _dummy(n: Node3D, pos: Vector3, yaw: float, s: float) -> void:
 	var g := _group(n, pos, yaw)
 	g.scale = Vector3.ONE * s
@@ -744,18 +739,28 @@ static func _dummy(n: Node3D, pos: Vector3, yaw: float, s: float) -> void:
 	for x in [-1.0, 1.0]:
 		Kit.limb(g, Vector3(x * 0.32, 0.07, -0.03), Vector3(0, 0.55, -0.03), 0.025, 0.025, _iron())
 	var turn := _group(g, Vector3.ZERO, PI / 2)
-	# Badan berbahu lebar lalu kepala bertanduk; dipotong dari papan tebal.
+	# Badan berbahu lebar dari papan tebal, dicat seperti zombie warga.
 	var body := [Vector2(-0.2, 0.68), Vector2(0.2, 0.68), Vector2(0.27, 1.02), Vector2(0.43, 1.2), Vector2(0.47, 1.42), Vector2(0.38, 1.53), Vector2(0.12, 1.57), Vector2(-0.12, 1.57), Vector2(-0.38, 1.53), Vector2(-0.47, 1.42), Vector2(-0.43, 1.2), Vector2(-0.27, 1.02)]
-	Kit.node(turn, Kit.profile(body, 0.09, 0.015), wood)
-	var head := [Vector2(-0.09, 1.55), Vector2(0.09, 1.55), Vector2(0.16, 1.68), Vector2(0.17, 1.82), Vector2(0.1, 1.92), Vector2(-0.1, 1.92), Vector2(-0.17, 1.82), Vector2(-0.16, 1.68)]
-	Kit.node(turn, Kit.profile(head, 0.1, 0.015), wood)
+	var shirt := _paint("ff7a2f")
+	var skin := _paint("a9e04a")
+	Kit.node(turn, Kit.profile(body, 0.09, 0.015), shirt)
+	var face := Vector3(0, 1.80, 0)
+	Kit.ball(g, face, 0.24, skin, Vector3(1.0, 1.04, 0.55))
 	for x in [-1.0, 1.0]:
-		Kit.node(g, Kit.sweep(Kit.curve([Vector3(x * 0.13, 1.86, 0), Vector3(x * 0.25, 1.93, 0), Vector3(x * 0.29, 2.05, 0), Vector3(x * 0.23, 2.17, 0)], 9), [0.045, 0.043, 0.04, 0.036, 0.031, 0.025, 0.019, 0.012, 0.003], 8), _paint("cbbb93"))
-		_box(g, Vector3(0.075, 0.03, 0.02), Vector3(x * 0.07, 1.78, 0.052), _paint("e0402a"), Vector3(0, 0, x * 0.4), 0.0)
-	for i in 5:
-		_box(g, Vector3(0.018, 0.045, 0.02), Vector3(-0.06 + i * 0.03, 1.665, 0.052), _paint("e8dcc0"), Vector3.ZERO, 0.0)
+		var big := 1.25 if x < 0.0 else 0.9
+		Kit.ball(g, face + Vector3(x * 0.095, 0.03, 0.115), 0.066 * big, _paint("fff36b"), Vector3(1.0, 1.0, 0.4))
+		Kit.ball(g, face + Vector3(x * 0.09, 0.025, 0.142), 0.024, _paint("5a0f2e"), Vector3(1.0, 1.0, 0.5))
+		_box(g, Vector3(0.13, 0.032, 0.03), face + Vector3(x * 0.1, 0.125, 0.115), _paint("5c8a2a"), Vector3(0, 0, x * 0.3), 0.0)
+		Kit.ball(g, face + Vector3(x * 0.08, 0.215, 0.0), 0.085, _paint("ff7fb0"), Vector3(1.0, 0.75, 0.9))
+		# Tangan terjulur ke depan.
+		Kit.limb(g, Vector3(x * 0.42, 1.42, 0.02), Vector3(x * 0.40, 1.36, 0.42), 0.055, 0.05, skin)
+		Kit.limb(g, Vector3(x * 0.43, 1.43, -0.02), Vector3(x * 0.41, 1.39, 0.2), 0.075, 0.085, shirt)
+		Kit.ball(g, Vector3(x * 0.40, 1.355, 0.46), 0.075, skin)
+	_box(g, Vector3(0.2, 0.075, 0.03), face + Vector3(0, -0.115, 0.115), _paint("5b1536"), Vector3.ZERO, 0.0)
+	for i in 4:
+		_box(g, Vector3(0.03, 0.035, 0.02), face + Vector3(-0.066 + i * 0.044, -0.098, 0.135), _paint("fff3cf"), Vector3.ZERO, 0.0)
 	var z := 0.046
-	for ring in [[0.27, "e6dcc4"], [0.215, "b3271f"], [0.155, "e6dcc4"], [0.1, "b3271f"], [0.045, "f2c14a"]]:
+	for ring in [[0.27, "fff3dc"], [0.215, "f0304c"], [0.155, "fff3dc"], [0.1, "f0304c"], [0.045, "ffe04a"]]:
 		Kit.rod(g, ring[0], 0.008, Vector3(0, 1.26, z), _paint(ring[1]), Vector3(PI / 2, 0, 0), 28)
 		z += 0.006
 	for y in [0.78, 1.5]:
@@ -808,14 +813,14 @@ static func hall() -> Node3D:
 				var k := mini(5, int((t - 22.0) / 2.0))
 				a = path[k + 1].lerp(path[k + 2], clampf((t - 22.0 - k * 2.0) / (2.0 if k < 5 else 4.0), 0.0, 1.0))
 			return Vector3((u - 0.5) * w, a.y + lift, a.x + lift)
-	Kit.node(n, _sheet(carpet.call(1.5, 0.012), 4, 36, Vector3(0, 6, 3)), _paint("c08a30"))
-	Kit.node(n, _sheet(carpet.call(1.3, 0.018), 4, 36, Vector3(0, 6, 3)), _paint("8f1a22"))
+	Kit.node(n, _sheet(carpet.call(1.5, 0.012), 4, 36, Vector3(0, 6, 3)), _paint("ffcc33"))
+	Kit.node(n, _sheet(carpet.call(1.3, 0.018), 4, 36, Vector3(0, 6, 3)), _paint("e0355c"))
 
 	# Jendela kaca patri.
 	var stained := StandardMaterial3D.new()
 	stained.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	stained.albedo_texture = load(Look.TEX % "stained")
-	stained.albedo_color = Color(0.86, 0.86, 0.86)
+	stained.albedo_color = Color.WHITE
 	for data in [[0.0, 1.75, 3.7, 1.15], [-2.35, 1.05, 2.75, 1.3], [2.35, 1.05, 2.75, 1.3]]:
 		var x: float = data[0]
 		var w: float = data[1]
@@ -892,12 +897,12 @@ static func hall() -> Node3D:
 		_beam(root, Vector3(side * 2.35, 3.6, back + 0.3), Vector3(side * 2.0, FLOOR, -1.8), 0.5, 1.1, Color(0.42, 0.55, 0.85, 0.15))
 	_motes(root, Vector3(0, 1.9, -2.2), Vector3(3.2, 1.7, 2.4), Color(1.0, 0.82, 0.5, 0.7), 44, 0.07)
 	var setup := _setup([
-		[Vector3(-2.55, 1.6, -2.2), 7.0, Color(3.1, 1.35, 0.42), 0.12],
-		[Vector3(2.55, 1.6, -2.2), 7.0, Color(3.1, 1.35, 0.42), 0.12],
+		[Vector3(-2.55, 1.6, -2.2), 7.0, Color(3.1, 1.95, 0.90), 0.12],
+		[Vector3(2.55, 1.6, -2.2), 7.0, Color(3.1, 1.95, 0.90), 0.12],
 		[Vector3(0, 4.3, -3.9), 8.0, Color(3.0, 2.0, 1.1), 0.0],
 		[Vector3(0, 3.0, back + 1.2), 7.0, Color(1.1, 1.2, 1.7), 0.0],
 		[Vector3(0, 3.4, 2.6), 10.0, Color(3.2, 2.8, 2.3), 0.0],
-	], {"ambient": Color(0.17, 0.18, 0.26), "sky": Color(0.62, 0.52, 0.40), "haze": Color(0.02, 0.018, 0.035), "haze_range": Vector2(8.0, 34.0),
+	], {"ambient": Color(0.56, 0.50, 0.76), "haze": Color(0.18, 0.10, 0.38), "haze_range": Vector2(8.0, 34.0),
 		"bounds": Vector4(half, FLOOR + tall + 1.6, back, front)})
 	_finish(root, n, setup, "tiles", {"mirror": true, "mirror_tex": load(Look.TEX % "stained"), "mirror_rect": Vector4(0, 1.15 + 1.85, 0.875, 1.85), "mirror_color": Color(0.9, 0.9, 0.9)})
 	var env := _light(root, Color("8f8896"), Color("d8b98a"), Color("5b4634"), Color("ffeccd"), Color("7fa0ff"))
@@ -920,10 +925,10 @@ static func _banner(n: Node3D, pos: Vector3, yaw: float, w: float, h: float) -> 
 			var x := (u - 0.5) * width
 			var tip := 0.3 * (1.0 - absf(u - 0.5) * 2.0)
 			return Vector3(x, -v * (drop + tip * v), 0.02 + lift + sin(u * 11.0) * 0.035 * v)
-	Kit.node(g, _sheet(cloth.call(w, h, 0.0), 14, 10, Vector3(0, -1, 9)), _paint("b98a34"))
-	Kit.node(g, _sheet(cloth.call(w * 0.88, h * 0.965, 0.012), 14, 10, Vector3(0, -1, 9)), _paint("2c62a6"))
+	Kit.node(g, _sheet(cloth.call(w, h, 0.0), 14, 10, Vector3(0, -1, 9)), _paint("ffcc33"))
+	Kit.node(g, _sheet(cloth.call(w * 0.88, h * 0.965, 0.012), 14, 10, Vector3(0, -1, 9)), _paint("3f6fe8"))
 	# Trisula.
-	var gold := _paint("e0b04c")
+	var gold := _paint("ffe27a")
 	_box(g, Vector3(0.05, 1.15, 0.015), Vector3(0, -1.35, 0.085), gold, Vector3.ZERO, 0.0)
 	_box(g, Vector3(0.46, 0.05, 0.015), Vector3(0, -1.06, 0.085), gold, Vector3.ZERO, 0.0)
 	for x in [-0.21, 0.0, 0.21]:
@@ -934,10 +939,10 @@ static func _banner(n: Node3D, pos: Vector3, yaw: float, w: float, h: float) -> 
 ## Piala besar: Solo emas dengan kristal laut, co-op perak bertatah emas dengan rantai mutiara.
 static func _trophy(coop: bool) -> ArrayMesh:
 	var n := Node3D.new()
-	var body := _metal("b4cdf2") if coop else _gold()
+	var body := _metal("c4d8ff") if coop else _gold()
 	var trim := _gold() if coop else _metal("ffd98a")
 	var gem := Kit.mat(Color("49e6ff") if not coop else Color("ff9a5a"), 0.2, 0.0, "", 1.4)
-	_turned(n, [[0.0, 0.25], [0.07, 0.25], [0.09, 0.22]], Vector3.ZERO, _paint("1d1a22"), 8)
+	_turned(n, [[0.0, 0.25], [0.07, 0.25], [0.09, 0.22]], Vector3.ZERO, _paint("5a3aa8"), 8)
 	_turned(n, [[0.09, 0.2], [0.12, 0.2], [0.16, 0.13], [0.21, 0.055], [0.27, 0.04], [0.3, 0.075], [0.33, 0.085], [0.36, 0.075], [0.39, 0.045], [0.43, 0.06]], Vector3.ZERO, body, 28)
 	_turned(n, [[0.42, 0.05], [0.46, 0.13], [0.53, 0.21], [0.63, 0.26], [0.75, 0.28], [0.88, 0.285], [0.96, 0.3], [0.985, 0.32], [1.0, 0.315]], Vector3.ZERO, body, 36)
 	_turned(n, [[0.945, 0.302], [0.965, 0.315], [0.985, 0.325], [1.005, 0.315]], Vector3.ZERO, trim, 36)
@@ -971,6 +976,6 @@ static func _trophy(coop: bool) -> ArrayMesh:
 		Kit.limb(n, Vector3(-0.07, 1.2, 0), Vector3(0.07, 1.2, 0), 0.012, 0.012, trim)
 		Kit.limb(n, Vector3(0, 1.13, 0), Vector3(0, 1.22, 0), 0.016, 0.014, trim)
 		Kit.ball(n, Vector3(0, 1.16, 0), 0.035, gem)
-	var mesh := Kit.bake(n)
+	var mesh := Look.outline(Kit.bake(n))
 	n.free()
 	return mesh

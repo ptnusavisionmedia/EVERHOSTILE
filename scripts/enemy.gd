@@ -1,6 +1,6 @@
 extends CharacterBody3D
-## Iblis. Keputusan AI hanya berjalan di host/solo. Nama jenis internal tetap
-## walker/runner/armored/crusher (imp, anjing neraka, ksatria, raja iblis).
+## Zombie. Keputusan AI hanya berjalan di host/solo. Nama jenis internal tetap
+## walker/runner/armored/crusher (warga, pelari, ksatria, Raja Zombie).
 
 ## Digambar oleh scripts/crowd.gd; node ini hanya menyimpan pose.
 
@@ -24,7 +24,7 @@ var path := PackedVector3Array()
 var exit_point := Vector3.ZERO
 var path_timer := 0.0
 var think_timer := 0.0
-var push := Vector3.ZERO     # dorongan dari iblis di dekatnya
+var push := Vector3.ZERO     # dorongan dari zombie di dekatnya
 var push_turn := randi() % 4
 var stuck_time := 0.0
 var last_pos := Vector3.ZERO
@@ -36,7 +36,7 @@ var step_from := Vector3.ZERO  # langkah terakhir yang bersuara
 var heard := 0               # anim terakhir yang sudah bersuara
 
 var size := 1.0
-var pose := Color(0, 0, 0, 0)   # ayunan kaki, tangan, badan/sayap, kilat (negatif = terbakar)
+var pose := Color(0, 0, 0, 0)   # ayunan kaki, tangan, miring badan, kilat kena tembak
 var _beat := 0.0
 var _ring: MeshInstance3D
 var _walk_phase := 0.0
@@ -94,7 +94,7 @@ func _ready() -> void:
 		_ring.scale.y = 0.1
 		_ring.top_level = true
 		_ring.visible = false
-		var crown := Build.label(self, "", Vector3(0, 3.5, 0), 0.3, Color("ff5a3a"), 0.0, true)
+		var crown := Build.label(self, "", Vector3(0, 3.5, 0), 0.3, Color("ffd23f"), 0.0, true)
 		Txt.bind(crown, "boss")
 	net_pos = global_position
 	_prev = global_position
@@ -119,19 +119,16 @@ func _process(delta: float) -> void:
 	_walk_phase += moved * 4.0
 	pose.r = sin(_walk_phase) * 0.6
 	var blend := minf(1.0, delta * 12.0)
-	if type == "runner":
-		# Derap menyilang; bersiap = mendongak, memukul = menerkam.
-		pose.b = lerpf(pose.b, 0.55 if anim == 1 else (-0.3 if anim == 2 else 0.0), blend)
-		pose.g = lerpf(pose.g, 1.1 if anim == 1 else (0.5 if anim == 2 else 0.0), blend)
-	else:
-		var arm := 0.7 + sin(_walk_phase * 0.7) * 0.25
-		if anim == 1:
-			arm = 2.7
-		elif anim == 2:
-			arm = 0.4
-		pose.g = lerpf(pose.g, arm, blend)
-		_beat += delta * (9.0 if anim == 1 else 4.0)
-		pose.b = sin(_beat + eid) * 0.35 + 0.35
+	# Tangan terjulur ke depan; diangkat saat bersiap, dihantamkan saat memukul.
+	var arm := (1.25 if type != "armored" else 0.8) + sin(_walk_phase * 0.7) * 0.2
+	if anim == 1:
+		arm = 2.6
+	elif anim == 2:
+		arm = 0.4
+	pose.g = lerpf(pose.g, arm, blend)
+	_beat += delta * (14.0 if anim == 1 else 2.2)
+	# Terhuyung ke kiri dan kanan mengikuti langkah.
+	pose.b = sin(_walk_phase * 0.5) * (0.07 if type == "runner" else 0.13) + sin(_beat + eid) * 0.03
 	_flash = maxf(0.0, _flash - delta)
 	pose.a = _flash * 10.0
 

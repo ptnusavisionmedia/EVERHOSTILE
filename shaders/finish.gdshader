@@ -4,7 +4,7 @@ shader_type canvas_item;
 uniform float dark = 0.0;      // gelap di sudut layar
 uniform float sharp = 0.35;
 uniform float smooth_edges : hint_range(0.0, 1.0) = 1.0;
-uniform float punch = 1.0;     // kontras dan kepekatan warna
+uniform float punch = 0.3;     // kontras dan kepekatan warna
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 

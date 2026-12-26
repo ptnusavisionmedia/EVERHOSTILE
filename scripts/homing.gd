@@ -1,6 +1,6 @@
 extends RefCounted
 ## Aturan peluru pengejar yang dipakai bersama oleh pemilih sasaran (semua perangkat) dan
-## perhitungan tembakan (host/solo): iblis harus terlihat, sudah keluar gerbang, dan ada di
+## perhitungan tembakan (host/solo): zombie harus terlihat, sudah keluar gerbang, dan ada di
 ## depan pemain. Peluru tidak pernah berputar balik atau memutari bangunan.
 
 const RANGE := 38.0            # meter; lebih jauh dari ini peluru terbang lurus
@@ -14,7 +14,7 @@ static func spot(e) -> Vector3:
 	return e.torso.global_position + Vector3(0, 0.15, 0)
 
 
-## Iblis yang belum keluar gerbang kebal, jadi tidak pernah dikejar.
+## Zombie yang belum keluar gerbang kebal, jadi tidak pernah dikejar.
 func in_gate(at: Vector3) -> bool:
 	for gate in game.arena.gates:
 		var local: Vector3 = gate.to_local(at)
@@ -34,7 +34,7 @@ static func ahead(face: Vector3, to: Vector3) -> float:
 	return a.dot(b) / maxf(0.0001, a.length() * b.length())
 
 
-## Badan iblis bila peluru dari `from` yang menghadap `face` boleh mengejarnya, atau Vector3.INF.
+## Badan zombie bila peluru dari `from` yang menghadap `face` boleh mengejarnya, atau Vector3.INF.
 func aim(from: Vector3, face: Vector3, eid: int, reach: float) -> Vector3:
 	if not game.enemies.has(eid) or not is_instance_valid(game.enemies[eid]):
 		return Vector3.INF

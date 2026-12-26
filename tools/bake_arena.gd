@@ -101,6 +101,8 @@ func _collect(node: MeshInstance3D, solids: Node3D, lights: Array) -> void:
 		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		var m := node.mesh.surface_get_material(s) as StandardMaterial3D
+		if node.mesh.surface_get_material(s).has_meta("ink"):
+			continue
 		var glow := m != null and m.emission_enabled
 		for i in range(0, index.size(), 3):
 			var a: Vector3 = node.global_transform * v[index[i]]
