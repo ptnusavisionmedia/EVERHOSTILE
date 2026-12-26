@@ -9,6 +9,7 @@
 | Animasi | prosedural di script | buatan sendiri |
 | Suara `assets/sfx` dan musik `assets/music` | rekaman CC0, diolah `tools/make_sounds.py` lalu `tools/make_fantasy_sounds.py` | lihat tabel di bawah |
 | Panel, tombol, ikon `assets/ui` | dimodelkan dan dirender `tools/blender/ui.py`, disiapkan `tools/make_ui.py` | buatan sendiri |
+| Perabot lobby `assets/props` | `tools/blender/props.py`, `tools/import_props.gd` | buatan sendiri |
 | Model zombie `assets/zombies` | `tools/blender/zombies.py`, `tools/import_zombies.gd` | buatan sendiri |
 | Dinding gudang senjata, bendera bahasa | `tools/blender/armory.py`, `tools/make_ui.py` | buatan sendiri |
 | Ikon aplikasi, layar pembuka `assets/brand` | dirender `tools/blender/brand.py`, judul ditulis `tools/make_brand.py` | buatan sendiri |

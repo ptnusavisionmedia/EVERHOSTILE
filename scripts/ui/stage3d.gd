@@ -6,6 +6,7 @@ extends "res://scripts/ui/sharp3d.gd"
 const Kit := preload("res://scripts/ui/model_kit.gd")
 const Cemetery := preload("res://scripts/cemetery_kit.gd")
 const Rooms := preload("res://scripts/ui/rooms.gd")
+const Props := preload("res://scripts/ui/props.gd")
 const UI := preload("res://scripts/ui/ui_kit.gd")
 
 const AMBER := Color("ffae38")
@@ -281,13 +282,7 @@ func _build_gate() -> void:
 		_zombie_arm(n, pit + data[0], data[1], data[2])
 	# Kuali di atas api hijau.
 	var pot := Vector3(1.5, FLOOR_Y, -2.5)
-	var iron := Kit.mat(Color("54479a"), 0.4, 0.7)
-	Rooms._turned(n, [[0.14, 0.12], [0.2, 0.3], [0.36, 0.38], [0.5, 0.33], [0.56, 0.35], [0.6, 0.35], [0.6, 0.29]], pot, iron, 18)
-	Rooms._turned(n, [[0.59, 0.31], [0.63, 0.2], [0.65, 0.01]], pot, Kit.mat(Color("8cff3c"), 0.3, 0.0, "", 1.7), 16)
-	for i in 3:
-		var a := TAU * i / 3.0 + 0.4
-		Kit.limb(n, pot + Vector3(cos(a) * 0.36, 0, sin(a) * 0.36), pot + Vector3(cos(a) * 0.26, 0.24, sin(a) * 0.26), 0.03, 0.035, iron)
-	Kit.limb(n, pot + Vector3(0.05, 0.55, 0), pot + Vector3(0.38, 1.0, 0.05), 0.02, 0.026, Kit.mat(Color("ffeccb"), 0.8))
+	Props.put(n, "cauldron", pot)
 	Rooms._chest(n, _seeded(9), Vector3(1.62, FLOOR_Y, 0.62), -0.7)
 	Rooms._skull(n, Vector3(-1.72, FLOOR_Y, 0.85), 0.5, 1.5)
 	Rooms._skull(n, Vector3(-2.0, FLOOR_Y, 0.6), 0.9, 1.1)
@@ -304,18 +299,8 @@ func _seeded(value: int) -> RandomNumberGenerator:
 
 
 func _zombie_arm(n: Node3D, at: Vector3, tall: float, lean: float) -> void:
-	var skin := Kit.mat(Color("a9e04a"), 0.8)
-	var palm := at + Vector3(lean * 0.6, tall, 0.06)
-	Kit.limb(n, at, at.lerp(palm, 0.5) + Vector3(-lean * 0.1, 0, 0), 0.075, 0.06, skin)
-	Kit.limb(n, at.lerp(palm, 0.5) + Vector3(-lean * 0.1, 0, 0), palm, 0.06, 0.05, skin)
-	Kit.limb(n, at, at.lerp(palm, 0.4), 0.1, 0.09, Kit.mat(Color("ff7a2f"), 0.8))
-	Kit.ball(n, palm + Vector3(0, 0.04, 0), 0.085, skin, Vector3(1.0, 0.95, 0.6))
-	for i in 5:
-		var a := -0.9 + i * 0.45
-		var knuckle := palm + Vector3(sin(a) * 0.08, 0.05 + cos(a) * 0.07, 0.0)
-		var tip := knuckle + Vector3(sin(a) * 0.08, cos(a) * 0.1, 0.05)
-		Kit.limb(n, knuckle, tip, 0.026, 0.022, skin)
-		Kit.limb(n, tip, tip + Vector3(sin(a) * 0.01, 0.02, 0.06), 0.022, 0.014, skin)
+	var g := Props.put(n, "zombie_arm", at, 0.0, Vector3.ONE * (tall / 0.62))
+	g.rotation.z = -lean
 
 
 func _build_effects() -> void:

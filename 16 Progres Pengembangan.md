@@ -1860,6 +1860,15 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 - Bahasa dipilih lewat bendera; tab lobby, Solo/LAN, tab pengaturan, tembak dan ulang di Latihan memakai ikon.
 - FPS di Galaxy A53 (preset Tinggi, 64 zombie): top view 40, first person 35 (sebelumnya 37).
 
+### Perabot dan wajah prajurit dari Blender (26 Des 2026)
+
+**Permintaan:** semua aset selain peta dan senjata dimodelkan ulang di Blender dengan gaya yang sama, tanpa lag di HP.
+
+- Perabot lobby dan ruangannya (tong, peti, tengkorak, koin, peti harta, lentera, obor, guci, kristal, boneka latihan, kepala pajangan, panji, kuali, tangan zombie, piala) dari `tools/blender/props.py`, dipasang lewat `scripts/ui/props.gd`.
+- Prajurit: mata, alis, bibir, dan rambut bervolume (`tools/blender/soldier.py`).
+- Tengkorak rak memakai versi hemat; segitiga ruang latihan 135k → 129k, aula rekor 112k → 103k.
+- FPS di Galaxy A53 (preset Tinggi, HP 39°C): lobby 60, top view 58, first person 50 dengan 64 zombie.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -2018,6 +2027,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **26 Des 2026** — Atas permintaan, perabot lobby dan wajah prajurit dimodelkan ulang di Blender
 - **26 Des 2026** — Atas permintaan, joystick dibuat diam dengan lari otomatis, zombie dimodelkan ulang menjadi 9 rupa, logo dan loading memperlihatkan banyak makhluk, dan beberapa tombol memakai ikon
 - **26 Des 2026** — Atas permintaan, koin zombie, logo aplikasi, dan layar loading dibuat di Blender, dan tulisan yang tidak pas di kotak dibetulkan
 - **26 Des 2026** — Atas permintaan, font diganti (Cinzel dan Barlow) dan posisi tulisan dirapikan

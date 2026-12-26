@@ -271,7 +271,7 @@ def materials():
             out = out * (1 - brow * 0.92) + np.array([0.05, 0.04, 0.035]) * brow * 0.92
             beard = step(1.672, 1.655, y) * (0.5 + 0.5 * noise.noise(p * 300.0)) * 0.10
             out = out * (1 - beard)
-        hair = max(step(1.770, 1.780, y), step(-0.032, -0.022, z) * step(1.665, 1.690, y))
+        hair = max(step(1.770, 1.780, y), step(-0.032, -0.022, z) * step(1.704, 1.716, y))
         out = out * (1 - hair) + np.array([0.055, 0.045, 0.040]) * (1 + noise.noise(p * 220.0) * 0.5) * hair
         return out
 
@@ -279,9 +279,9 @@ def materials():
         # Hanya celah berbentuk almond yang tampak putih; sisanya kelopak.
         x = abs(p.x) - 0.0312
         y = p.y - 1.7220 - 0.05 * x
-        limit = 0.0052 if y > 0 else 0.0044
+        limit = 0.0072 if y > 0 else 0.0062
         shut = step(0.75, 1.05, abs(y) / (limit * max(0.05, 1 - (x / 0.0125) ** 2)))
-        return c * (1 - shut) + np.array([0.68, 0.53, 0.43]) * shut
+        return c * (1 - shut) + np.array([0.74, 0.55, 0.43]) * shut
 
     return {
         "camo": Mat("ffffff", 0.90, CAMO, paint=cloth),
@@ -301,9 +301,13 @@ def materials():
         "ink": Mat("17181a", 0.85, PLAIN),
         "red": Mat("c3141c", 0.80, PLAIN),
         "white": Mat("efeeea", 0.80, PLAIN),
-        "skin": Mat("c8a184", 0.62, SOFT, paint=skin_paint),
-        "eye": Mat("e6e0d6", 0.35, SOFT, paint=eye_paint),
-        "iris": Mat("20120b", 0.10, SOFT),
+        "skin": Mat("d9a57e", 0.62, SOFT, paint=skin_paint),
+        "eye": Mat("fbf8f0", 0.35, SOFT, paint=eye_paint),
+        "iris": Mat("4a2a14", 0.10, SOFT),
+        "pupil": Mat("0d0806", 0.10, SOFT),
+        "shine": Mat("ffffff", 0.10, SOFT),
+        "hair": Mat("1d1511", 0.60, SOFT, paint=web),
+        "lip": Mat("b5645a", 0.55, SOFT),
         "glass": Mat("4dff9a", 0.2, TINTED, 1.0),
     }
 
@@ -717,8 +721,13 @@ def head(M):
             # Mata, iris, dan kelopak.
             c = Vector((0.0312 * s, 1.7220, -0.0705))
             kit.ball(tuple(c), 0.0118, M["eye"], sub=5)["keep"] = True
-            kit.ball(tuple(c + Vector((0, 0.0004, -0.0076))), 0.0056, M["iris"], (1, 1, 0.86), sub=2)
-            for up, open_, r in ((1, 0.0042, 0.0026), (-1, 0.0046, 0.0019)):
+            kit.ball(tuple(c + Vector((0, 0.0002, -0.0074))), 0.0068, M["iris"], (1, 1, 0.8), sub=3)
+            kit.ball(tuple(c + Vector((0, 0.0002, -0.0126))), 0.0034, M["pupil"], (1, 1, 0.5), sub=2, small=True)
+            kit.ball(tuple(c + Vector((-0.0022, 0.0022, -0.0140))), 0.0015, M["shine"], sub=1, small=True)
+            # Alis tebal yang berbentuk.
+            brow = kit.sweep([(0.011 * s, 1.7385, -0.0925), (0.030 * s, 1.7455, -0.0915), (0.052 * s, 1.7395, -0.0805)], [0.0026, 0.0038, 0.0012], M["hair"], 8, 6, (1, 0.8))
+            brow["smooth"], brow["keep"] = True, True
+            for up, open_, r in ((1, 0.0064, 0.0024), (-1, 0.0060, 0.0016)):
                 pts = []
                 for i in range(9):
                     q = -1.0 + 2.0 * i / 8
@@ -784,6 +793,23 @@ def head(M):
         for s in (1, -1):
             pts = [spot(s * 0.017 * math.sin(q), -0.004 - 0.018 * math.cos(q) + 0.004, 0.002) for q in (0.15 + 2.1 * i / 8 for i in range(9))]
             kit.sweep([tuple(p) for p in pts], [0.0022, 0.0034, 0.0016], M["gold"], 0, 6)
+
+        # Bibir.
+        for y, z, r in ((1.6530, -0.0935, 0.0034), (1.6432, -0.0915, 0.0041)):
+            pts = [(-0.024, 1.6482, -0.0850), (-0.012, y, z), (0.0, y - (0.0012 if y > 1.648 else 0.0), z - 0.001), (0.012, y, z), (0.024, 1.6482, -0.0850)]
+            kit.sweep(pts, [0.0008, r, r * 0.9, r, 0.0008], M["lip"], 10, 7, (1, 0.75))["smooth"] = True
+
+        # Rambut: tengkuk, pelipis, dan jambang di bawah baret.
+        def lock(y, a, r, long_):
+            top, low = skull(y, a, 0.004), skull(y - long_, a, 0.0025)
+            kit.sweep([tuple(top), tuple(top.lerp(low, 0.55) + Vector((math.sin(a), 0, -math.cos(a))) * 0.003), tuple(low)],
+                      [r, r * 0.85, r * 0.2], M["hair"], 0 if kit.LOW else 5, 6, (1.5, 0.6))["smooth"] = True
+        for i in range(19):
+            a = math.pi + (i - 9) * 0.125
+            lock(1.782, a, 0.0125, 0.082 + 0.012 * math.cos((i - 9) * 0.45) + 0.005 * (i % 2))
+        for s in (1, -1):
+            for k, long_ in enumerate((0.075, 0.062, 0.034)):
+                lock(1.778, s * (1.62 - k * 0.2), 0.0095, long_)
 
         # Headset: bando, dua cangkang telinga, dan mikrofon.
         pts = [Vector((math.sin(q) * 0.0865, 1.712 + max(0, math.cos(q)) * 0.105, 0.022 + 0.014 * abs(math.sin(q)))) for q in (-1.65 + 3.30 * i / 20 for i in range(21))]
