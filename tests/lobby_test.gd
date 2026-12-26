@@ -115,6 +115,62 @@ func _weapon_motion(id: String, alive: bool, mesh: ArrayMesh) -> void:
 	check(held < 0.012, "%s: gagang tetap diam (%.3f m)" % [id, held])
 
 
+## Senjata di halaman Senjata diputar dengan geseran sungguhan, tanpa batas sudut.
+func _weapon_turn() -> void:
+	game.menu_action("weapons")
+	await wait(0.6)
+	var stage = game.hud.lobby.stage
+	var from: float = stage._weapon_yaw
+	var at := Vector2(root.get_visible_rect().size) * Vector2(0.5, 0.45)
+	_press(at, true)
+	for i in 60:
+		var move := InputEventMouseMotion.new()
+		move.position = at
+		move.global_position = at
+		move.relative = Vector2(12, 0)
+		move.button_mask = MOUSE_BUTTON_MASK_LEFT
+		root.push_input(move, true)
+	check(stage.held and stage._weapon_yaw - from > TAU, "geseran memutar senjata lebih dari satu putaran (%.0f derajat)" % rad_to_deg(stage._weapon_yaw - from))
+	_press(at, false)
+	check(not stage.held, "jari dilepas, adegan tidak lagi ditahan")
+	_press(at, true, true)
+	_press(at, false)
+	check(stage._weapon_yaw == stage.FRONT and stage._weapon_pitch == 0.0, "ketuk dua kali mengembalikan sisi depan")
+	game.menu_action("home")
+	await wait(0.4)
+
+
+## Tim penuh delapan orang: tombol utama harus tetap di dalam layar pada ukuran terkecil.
+func _full_team() -> void:
+	game.host_lan(24613)
+	await wait(0.4)
+	for id in range(2, 9):
+		game.sim.add_peer(id, "Pemain Nama Panjang %d" % id)
+	var before := root.content_scale_size
+	var window := root.size
+	for logical in [Vector2i(1280, 720), Vector2i(1024, 768), Vector2i(914, 514)]:
+		root.size = logical
+		root.content_scale_size = logical
+		await wait(0.6)
+		var screen := root.get_visible_rect()
+		check(screen.encloses(primary().get_global_rect()), "tim penuh: tombol utama di dalam layar %s (%s)" % [screen.size, primary().get_global_rect()])
+		check(game.hud.lobby._scroll.size.y >= 50.0, "tim penuh: daftar pemain tetap terlihat di %s" % logical)
+	root.size = window
+	root.content_scale_size = before
+	game.go_solo(["lan.back_solo"])
+	await wait(0.5)
+
+
+func _press(at: Vector2, on: bool, twice := false) -> void:
+	var button := InputEventMouseButton.new()
+	button.position = at
+	button.global_position = at
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.pressed = on
+	button.double_click = twice
+	root.push_input(button, true)
+
+
 func _run() -> void:
 	_weapon_models()
 	await _touch_redraw()
@@ -130,6 +186,8 @@ func _run() -> void:
 	# Gambar kartu tiap kelas dibuat sekali saat pertama dibuka.
 	for slot in ["minigun", "rifle", "shotgun", "pistol"]:
 		game.hud.lobby.pages["weapons"].tabs[slot].pressed.emit()
+	await _weapon_turn()
+	await _full_team()
 	var baseline: int = game.world.find_children("*", "", true, false).size()
 	var ui_base: int = game.hud.find_children("*", "", true, false).size()
 	check(game.mode == "solo" and game.hud.lobby.visible and primary().text == "Siap", "LB01 dashboard Solo langsung tampil")

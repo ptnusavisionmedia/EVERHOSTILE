@@ -43,6 +43,12 @@ def reset(low):
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
+def core(ob):
+    """Bagian kecil yang menentukan bentuk: tidak ikut dibuang dari versi arena."""
+    ob["core"] = True
+    return ob
+
+
 def _sides(n):
     return max(5, round(n * 0.32)) if LOW else n
 
@@ -513,7 +519,7 @@ def export(path, budget, least=0):
     tris = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
     if LOW:
         # Bagian terkecil tidak terbaca dari kamera arena: dibuang lebih dulu, baru bentuk besarnya disederhanakan.
-        for ob in sorted(PARTS, key=lambda o: sorted(o.dimensions)[1] * max(o.dimensions)):
+        for ob in sorted([o for o in PARTS if not o.get("core")], key=lambda o: sorted(o.dimensions)[1] * max(o.dimensions)):
             if sum(map(tris, PARTS)) <= budget * 1.25 or max(ob.dimensions) > 0.13:
                 break
             PARTS.remove(ob)

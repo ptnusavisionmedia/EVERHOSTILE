@@ -19,6 +19,7 @@ const SPOTS := {
 }
 const ROOMS := {"weapons": "crypt", "training": "gallery", "records": "hall"}
 const GUN_Y := 1.4
+const FRONT := PI / 2 - 0.22   # sisi terbaik senjata
 const FADE := 0.16
 const NEAR := 0.05
 const FAR := 120.0
@@ -51,7 +52,10 @@ var _wait := 0.0
 var _splash: CPUParticles3D
 var _weapon_pivot: Node3D
 var _weapon_id := ""
-var _weapon_yaw := PI / 2
+var held := false              # jari atau mouse sedang menahan adegan
+var _weapon_yaw := FRONT
+var _weapon_pitch := 0.0
+var _weapon_spin := 0.0        # sisa putaran setelah dilepas, radian per detik
 var _weapon_pop := 0.0         # sisa animasi muncul saat senjata diganti
 var _show_mats: Array = []      # bahan ruang pamer yang ikut warna keluarga senjata
 var _dust: CPUParticles3D
@@ -471,12 +475,13 @@ func show_weapon(id: String) -> void:
 		child.queue_free()
 	var model := Models3D.weapon(id)
 	model.scale = Vector3.ONE * {"pistol": 3.0, "shotgun": 1.7, "rifle": 1.6, "minigun": 1.6}[Cfg.kind(id)]
-	# Model yang tinggi dikecilkan dan ditengahkan supaya tidak terpotong.
+	# Model yang tinggi atau panjang dikecilkan supaya tidak terpotong dan tidak masuk ke bawah panel.
 	var box := Models3D.weapon_mesh(id).get_aabb()
-	model.scale *= minf(1.0, 1.4 / (box.size.y * model.scale.y))
-	model.position.y -= box.get_center().y * model.scale.y
+	model.scale *= minf(1.0, minf(1.4 / box.size.y, 2.2 / box.size.z) / model.scale.y)
+	# Berputar di titik tengahnya, jadi tidak keluar layar dari sisi mana pun.
+	model.position -= box.get_center() * model.scale
 	_weapon_pivot.add_child(model)
-	_weapon_yaw = PI / 2 - 0.22
+	face_front()
 	_weapon_pop = 0.0 if reduce_motion else 1.0
 	_tint_showroom()
 
@@ -650,12 +655,20 @@ func _blend(t: float) -> void:
 	camera.transform = _from.interpolate_with(_to, t)
 
 
-## Seret untuk memutar karakter atau senjata.
-func drag(relative: float) -> void:
+## Seret untuk memutar karakter atau senjata. Senjata berputar penuh ke samping dan bisa ditengok dari atas dan bawah.
+func drag(relative: Vector2) -> void:
 	if spot == "weapons":
-		_weapon_yaw += relative * 0.012
+		_weapon_yaw += relative.x * 0.012
+		_weapon_pitch = clampf(_weapon_pitch + relative.y * 0.008, -1.3, 1.3)
+		_weapon_spin = 0.0 if reduce_motion else clampf(lerpf(_weapon_spin, relative.x * 0.6, 0.5), -9.0, 9.0)
 	else:
-		_hero_yaw += relative * 0.012
+		_hero_yaw += relative.x * 0.012
+
+
+func face_front() -> void:
+	_weapon_yaw = FRONT
+	_weapon_pitch = 0.0
+	_weapon_spin = 0.0
 
 
 func _process(delta: float) -> void:
@@ -673,11 +686,13 @@ func _process(delta: float) -> void:
 	camera.h_offset = _slide
 	if not reduce_motion:
 		_time += delta
-	# Senjata berayun pelan di sisi terbaiknya; diseret untuk melihat sisi lain.
+	# Senjata berayun pelan di sisi yang dipilih; setelah diseret ia masih berputar sebentar.
+	_weapon_spin *= exp(-delta * (9.0 if held else 2.2))
+	if not held:
+		_weapon_yaw += _weapon_spin * delta
 	_weapon_pop = move_toward(_weapon_pop, 0.0, delta * 3.2)
 	var pop := _weapon_pop * _weapon_pop
-	_weapon_pivot.rotation.y = _weapon_yaw + sin(_time * 0.6) * 0.16 - pop * 1.1
-	_weapon_pivot.scale = Vector3.ONE * (1.0 - pop * 0.3)
+	_weapon_pivot.basis = (Basis(Vector3.RIGHT, _weapon_pitch) * Basis(Vector3.UP, _weapon_yaw + sin(_time * 0.6) * 0.16 - pop * 1.1)).scaled(Vector3.ONE * (1.0 - pop * 0.3))
 	if _shown == "weapons":
 		_stir(_weapon_pivot, pop)
 	_weapon_pivot.position.y = GUN_Y + sin(_time * 1.4) * 0.02

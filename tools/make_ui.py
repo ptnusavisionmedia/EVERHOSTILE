@@ -168,30 +168,4 @@ def diamond(d, x, y, r, tone=255):
         d.polygon([(x * SS, (y - k) * SS), ((x + k) * SS, y * SS), (x * SS, (y + k) * SS), ((x - k) * SS, y * SS)], fill=color)
 
 
-def corner(d):
-    """Siku kiri atas 48x48 dengan sulur melingkar, daun, dan permata."""
-    for color, grow in [(INK + (255,), 3.2), ((236, 236, 236, 255), 0)]:
-        lines(d, [(40, 5), (15, 5), (10, 6), (6, 10), (5, 15), (5, 40)], 2.6 + grow, color)
-        for x, y in [(38, 11), (11, 38)]:
-            rounded(d, x, y, 6 + grow / 2, color, 2.4 + grow)
-        lines(d, [(15, 5), (22, 12), (27, 13)], 1.6 + grow * 0.8, color)
-        lines(d, [(5, 15), (12, 22), (13, 27)], 1.6 + grow * 0.8, color)
-    diamond(d, 13, 13, 5, 225)
-
-
-def crest(d):
-    """Hiasan tengah atas 120x40; lencananya diisi ikon saat digambar."""
-    for color, grow in [(INK + (255,), 3.2), ((236, 236, 236, 255), 0)]:
-        for s in (-1, 1):
-            lines(d, [(60 + s * 15, 20), (60 + s * 34, 15), (60 + s * 54, 20)], 2.2 + grow, color)
-            lines(d, [(60 + s * 18, 24), (60 + s * 30, 27), (60 + s * 38, 22)], 1.6 + grow * 0.8, color)
-    for s in (-1, 1):
-        diamond(d, 60 + s * 34, 19, 3.6, 225)
-    rounded(d, 60, 20, 16, INK + (255,))
-    rounded(d, 60, 20, 13.4, (236, 236, 236, 255))
-    rounded(d, 60, 20, 10.6, INK + (255,))
-
-
-dot("orn_corner", 48, 48, corner)
-dot("orn_crest", 120, 40, crest)
 dot("orn_gem", 32, 32, lambda d: diamond(d, 16, 16, 12, 225))

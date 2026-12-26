@@ -134,11 +134,13 @@ static func theme() -> Theme:
 	return t
 
 
-## Beri tombol gaya tertentu: "" normal, "on" kuning penuh, "pick" perunggu bertepi emas (terpilih).
+## Beri tombol gaya tertentu: "" normal, "slim" tipis tembus pandang, "on" kuning penuh, "pick" perunggu bertepi emas (terpilih).
 static func paint(b: Button, look: String) -> void:
 	for state in ["normal", "hover"]:
 		if look == "":
 			b.remove_theme_stylebox_override(state)
+		elif look == "slim":
+			b.add_theme_stylebox_override(state, flat(Color(COAL, 0.86 if state == "normal" else 1.0), 8.0, 6))
 		else:
 			b.add_theme_stylebox_override(state, box("btn_" + look))
 	for key in ["font_color", "font_hover_color", "font_focus_color"]:
@@ -243,6 +245,9 @@ static func icon(on: CanvasItem, kind: String, c: Vector2, r: float, color: Colo
 			on.draw_rect(Rect2(c - Vector2(0.95, 0.5) * r, Vector2(1.9, 1.25) * r), color, false, w)
 			on.draw_rect(Rect2(c - Vector2(0.4, 0.82) * r, Vector2(0.8, 0.32) * r), color)
 			on.draw_arc(c + Vector2(0, 0.12) * r, r * 0.36, 0, TAU, 24, color, w, true)
+		"turn":
+			on.draw_arc(c, r * 0.75, 0.5, TAU - 0.5, 28, color, w, true)
+			_poly(on, [3, -6, 11, -6, 8, 1], c, r / 11.0, color)
 		"stop":
 			on.draw_rect(Rect2(c - Vector2(r, r) * 0.6, Vector2(r, r) * 1.2), color)
 		"home":
@@ -315,8 +320,6 @@ static func token(on: CanvasItem, c: Vector2, r: float) -> void:
 			on.draw_circle(c + Vector2(side * 0.207, -0.02) * r, r * 0.075, FAMILY["undead"], true, -1.0, true)
 
 
-const CORNER := preload("res://assets/ui/orn_corner.png")
-const CREST := preload("res://assets/ui/orn_crest.png")
 const GEM := preload("res://assets/ui/orn_gem.png")
 
 
@@ -326,31 +329,19 @@ static func gem(on: CanvasItem, c: Vector2, r: float, color: Color) -> void:
 	on.draw_texture_rect(GEM, Rect2(c - size * 0.5, size), false, color)
 
 
-## Bingkai berukir di atas panel: siku emas, sulur melingkar, permata sudut, dan lencana di tengah atas.
-static func ornate(panel: Control, tint := GOLD, crest := "") -> void:
+## Dua siku kecil di sudut berlawanan; sisanya dibiarkan bersih supaya panel tidak ramai.
+static func ornate(panel: Control, tint := GOLD) -> void:
 	panel.set_meta("tint", tint)
-	panel.draw.connect(func(): _ornament(panel, panel.get_meta("tint"), crest))
+	panel.draw.connect(func(): _ornament(panel, panel.get_meta("tint")))
 
 
-static func _ornament(on: Control, tint: Color, crest: String) -> void:
+static func _ornament(on: Control, tint: Color) -> void:
 	var r := Rect2(Vector2.ZERO, on.size).grow(-4.0)
-	if r.size.x < 60.0 or r.size.y < 36.0:
+	if r.size.x < 60.0 or r.size.y < 30.0:
 		return
-	var side := minf(44.0, minf(r.size.x, r.size.y) * 0.45)
-	var faint := Color(tint, 0.3)
-	var line := side * 0.1
-	on.draw_rect(Rect2(r.position + Vector2(side, line), Vector2(r.size.x - side * 2.0, 1.5)), faint)
-	on.draw_rect(Rect2(Vector2(r.position.x + side, r.end.y - line - 1.5), Vector2(r.size.x - side * 2.0, 1.5)), faint)
-	on.draw_rect(Rect2(r.position + Vector2(line, side), Vector2(1.5, r.size.y - side * 2.0)), faint)
-	on.draw_rect(Rect2(Vector2(r.end.x - line - 1.5, r.position.y + side), Vector2(1.5, r.size.y - side * 2.0)), faint)
-	# Ukuran negatif membalik gambar, jadi satu siku cukup untuk empat sudut.
-	for x in [0.0, 1.0]:
-		for y in [0.0, 1.0]:
-			on.draw_texture_rect(CORNER, Rect2(r.position + (r.size - Vector2(side, side)) * Vector2(x, y), Vector2(side * (1.0 - x * 2.0), side * (1.0 - y * 2.0))), false, tint)
-	if crest != "" and r.size.x > 150.0:
-		var c := Vector2(on.size.x * 0.5, 3.0)
-		on.draw_texture_rect(CREST, Rect2(c - Vector2(60, 20), Vector2(120, 40)), false, tint)
-		icon(on, crest, c, 7.0, WHITE)
+	for side in [1.0, -1.0]:
+		var c := r.position + Vector2(5, 5) if side > 0.0 else r.end - Vector2(5, 5)
+		on.draw_polyline(PackedVector2Array([c + Vector2(0, 13) * side, c, c + Vector2(13, 0) * side]), tint, 2.0)
 
 
 ## Garis pembatas dengan permata di tengah.
@@ -366,37 +357,6 @@ static func divider(parent: Node, tint := GOLD) -> Control:
 		gem(line, c, 4.0, tint))
 	parent.add_child(line)
 	return line
-
-
-## Kepala bagian: ikon dalam lencana, judul, lalu garis yang memudar.
-static func heading(parent: Node, key: String, kind: String, size := 15, tint := GOLD) -> Label:
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 8)
-	parent.add_child(row)
-	var mark := Control.new()
-	mark.custom_minimum_size = Vector2.ONE * size * 1.7
-	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mark.draw.connect(func():
-		var c := mark.size * 0.5
-		gem(mark, c, c.x - 2.0, tint)
-		mark.draw_circle(c, c.x * 0.56, COAL, true, -1.0, true)
-		if kind == "token":
-			token(mark, c, c.x * 0.62)
-		else:
-			icon(mark, kind, c, c.x * 0.44, WHITE))
-	row.add_child(mark)
-	var title := text(row, "", size, tint, true)
-	Txt.bind(title, key)
-	var tail := Control.new()
-	tail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tail.draw.connect(func():
-		var y := tail.size.y * 0.5
-		tail.draw_polyline_colors(PackedVector2Array([Vector2(0, y), Vector2(tail.size.x, y)]), PackedColorArray([Color(tint, 0.7), Color(tint, 0.0)]), 2.0))
-	row.add_child(tail)
-	return title
 
 
 ## Batang kemajuan bertepi tinta.

@@ -30,53 +30,46 @@ func setup(owner_game, owner_stage = null) -> void:
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 0)
+	add_theme_constant_override("separation", 10)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var top := _glass()
-	var head := HBoxContainer.new()
-	top.add_child(head)
-	var name := HBoxContainer.new()
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(name)
-	UI.heading(name, "train.title", "training", 21, UI.AMBER).get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Senjata yang belum dibeli tetap bisa dicoba di sini.
-	for family in Cfg.FAMILIES:
-		var b := _button(head, "", func(): choose(Cfg.weapon_id(family, Cfg.kind(weapon))))
-		b.size_flags_horizontal = Control.SIZE_FILL
-		b.add_theme_font_size_override("font_size", 15)
-		Txt.bind(b, "family." + family)
-		_family_buttons[family] = b
+	# Atas: senjata dan keluarganya dalam satu baris.
+	var top := _glass(self, 8)
 	var weapons := HBoxContainer.new()
+	weapons.add_theme_constant_override("separation", 6)
 	top.add_child(weapons)
 	for slot in Cfg.TIERS:
 		var b := _button(weapons, "", func(): choose(Cfg.weapon_id(Cfg.family(weapon), slot)))
-		b.custom_minimum_size.y = 62
+		b.size_flags_stretch_ratio = 1.3
 		b.draw.connect(_draw_weapon.bind(b, slot))
 		_weapon_buttons[slot] = b
-	# Celah bening: lorong tembak terlihat di sini.
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(gap)
-	var low := _glass()
-	var board := HBoxContainer.new()
-	board.add_theme_constant_override("separation", 8)
-	low.add_child(board)
+	# Senjata yang belum dibeli tetap bisa dicoba di sini.
+	for family in Cfg.FAMILIES:
+		var b := _button(weapons, "", func(): choose(Cfg.weapon_id(family, Cfg.kind(weapon))))
+		b.add_theme_font_size_override("font_size", 13)
+		Txt.bind(b, "family." + family)
+		_family_buttons[family] = b
+	# Angka hasil di kolom sempit sebelah kiri; lorong tembak tetap terlihat.
+	var middle := HBoxContainer.new()
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(middle)
+	var board := _glass(middle, 12)
+	board.get_parent().size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	board.add_theme_constant_override("separation", 1)
 	for data in [["train.shots", "fire"], ["train.hit", "skull"], ["train.dps", "bolt"], ["train.total", "upgrade"]]:
 		_tiles[data[0]] = _tile(board, data[0], data[1])
 	_low = VBoxContainer.new()
-	low.add_child(_low)
-	UI.heading(_low, "train.need", "skull", 13)
-	var foes := HBoxContainer.new()
-	foes.add_theme_constant_override("separation", 8)
-	_low.add_child(foes)
+	_low.add_theme_constant_override("separation", 0)
+	board.add_child(_low)
+	Txt.bind(UI.text(_low, "", 12, UI.GOLD, true), "train.need")
 	for type in Cfg.ENEMIES:
-		_foes[type] = _tile(foes, "foe." + type, "")
+		_foes[type] = _tile(_low, "foe." + type, "")
+	# Bawah: tembak dan jarak.
 	var row := HBoxContainer.new()
-	low.add_child(row)
+	row.add_theme_constant_override("separation", 6)
+	add_child(row)
 	fire_button = _button(row, "", func(): pass)
 	Txt.bind(fire_button, "train.fire")
-	fire_button.custom_minimum_size.y = 60
 	UI.paint(fire_button, "on")
 	fire_button.button_down.connect(func():
 		holding = true
@@ -95,48 +88,43 @@ func _ready() -> void:
 	add_to_group(Txt.LIVE)
 
 
-func _glass() -> VBoxContainer:
+func _glass(parent: Node, margin: float) -> VBoxContainer:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UI.box("glass", 20))
-	UI.ornate(panel)
-	add_child(panel)
+	panel.add_theme_stylebox_override("panel", UI.flat(Color(UI.COAL, 0.84), margin, 6))
+	parent.add_child(panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
 	panel.add_child(box)
 	return box
 
 
-## Angka kecil berjudul; ikonnya boleh kosong.
+## Satu baris angka berjudul; ikonnya boleh kosong.
 func _tile(parent: Node, key: String, kind: String) -> Label:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", UI.flat(Color(UI.INK, 0.55), 6))
-	parent.add_child(panel)
 	var row := HBoxContainer.new()
+	row.custom_minimum_size.x = 150
 	row.add_theme_constant_override("separation", 8)
-	panel.add_child(row)
+	parent.add_child(row)
 	if kind != "":
 		var mark := Control.new()
-		mark.custom_minimum_size = Vector2(20, 20)
+		mark.custom_minimum_size = Vector2(16, 16)
 		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mark.draw.connect(func(): UI.icon(mark, kind, Vector2(10, 10), 9.0, UI.GOLD))
+		mark.draw.connect(func(): UI.icon(mark, kind, Vector2(8, 8), 7.0, UI.GOLD))
 		row.add_child(mark)
 	var caption := UI.text(row, "", 13, UI.SOFT)
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	caption.clip_text = true
 	Txt.bind(caption, key)
-	return UI.text(row, "", 18, UI.WHITE, true)
+	return UI.text(row, "", 15, UI.WHITE, true)
 
 
 ## Siluet senjata di atas namanya.
 func _draw_weapon(b: Button, slot: String) -> void:
 	var id := Cfg.weapon_id(Cfg.family(weapon), slot)
-	var s := minf((b.size.x - 24.0) / UI.gun_width(id), 0.62)
-	UI.gun(b, Vector2((b.size.x - UI.gun_width(id) * s) * 0.5, 20.0 - 8.0 * s), id, s, UI.WHITE)
+	var s := minf((b.size.x - 16.0) / UI.gun_width(id), 0.5)
+	UI.gun(b, Vector2((b.size.x - UI.gun_width(id) * s) * 0.5, 17.0 - 8.0 * s), id, s, UI.WHITE)
 	var words := Txt.weapon(id)
-	b.draw_string_outline(UI.font(true), Vector2(6, b.size.y - 11), words, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 12, 14, 5, UI.INK)
-	b.draw_string(UI.font(true), Vector2(6, b.size.y - 11), words, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 12, 14, UI.WHITE)
+	b.draw_string_outline(UI.font(true), Vector2(3, b.size.y - 6), words, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 6, 11, 4, UI.INK)
+	b.draw_string(UI.font(true), Vector2(3, b.size.y - 6), words, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 6, 11, UI.WHITE)
 
 
 func retranslate() -> void:
@@ -201,9 +189,9 @@ func _refresh() -> void:
 	if _foes.is_empty():
 		return
 	for family in _family_buttons:
-		UI.paint(_family_buttons[family], "pick" if family == Cfg.family(weapon) else "")
+		UI.paint(_family_buttons[family], "pick" if family == Cfg.family(weapon) else "slim")
 	for slot in _weapon_buttons:
-		UI.paint(_weapon_buttons[slot], "pick" if slot == Cfg.kind(weapon) else "")
+		UI.paint(_weapon_buttons[slot], "pick" if slot == Cfg.kind(weapon) else "slim")
 		_weapon_buttons[slot].queue_redraw()
 	for d in _distance_buttons:
 		UI.paint(_distance_buttons[d], "pick" if d == distance else "")
@@ -214,6 +202,6 @@ func _refresh() -> void:
 	for type in _foes:
 		var hit: float = Cfg.pellet_damage(weapon, 0, distance, "torso", type) * Cfg.WEAPONS[weapon]["pellets"]
 		_foes[type].text = "%d×" % ceili(Cfg.ENEMIES[type]["hp"] / hit)
-	_low.visible = get_parent_area_size().y >= 480.0
+	_low.visible = get_parent_area_size().y >= 400.0
 	if stage:
 		stage.set_range(weapon, distance)

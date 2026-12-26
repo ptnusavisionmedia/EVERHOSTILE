@@ -24,7 +24,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Peluru | model Blender sendiri untuk tiap senjata tembak; mengejar zombie di depan pemain, menembus zombie, berhenti di tembok |
 | Karakter | prajurit berkostum TNI, dibuat di Blender |
 | Tampilan | kartun berwarna cerah dengan garis tinta; UI kayu peti mati, batu, dan kuningan, huruf Oswald (dirombak 26 Des 2026) |
-| Lobby | 4 halaman, masing-masing dengan ruang 3D sendiri, panel berbingkai ukiran, dan tab berikon |
+| Lobby | 4 halaman, masing-masing dengan ruang 3D sendiri, panel tipis yang mengikuti isinya, dan tab berikon; senjata bisa diputar 360° |
 
 ![[55_toon_atas.png]]
 
@@ -80,7 +80,8 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - [x] Hiasan, token, dan isi halaman terbaru: [[#Senjata Undead, token, dan hiasan lobby (26 Des 2026)]]
 - [x] Beranda: pemakaman malam, prajurit di panggung bercahaya (bisa diseret untuk memutar), rekan tim berdiri di sampingnya sampai 8 orang
 - [x] Atas: logo, tab Beranda, Senjata, Latihan, Rekor, lalu nama dan rekor, bahasa, dan pengaturan
-- [x] Kanan bawah: panel tim, pilihan Solo/LAN, tombol Siap besar
+- [x] Kanan bawah: pilihan Solo/LAN dan tombol Siap; panel tim hanya muncul saat LAN atau ada pesan error
+- [x] Tata letak terbaru dan putaran senjata: [[#Halaman lobby dirapikan dan senjata laut baru (26 Des 2026)]]
 - [x] Senjata: kripta senjata satu layar penuh; tata letaknya di [[#Gudang senjata baru dan grafik lebih tajam (25 Des 2026)]]
 - [x] Karakter memegang senjata pilihan pemainnya, termasuk rekan LAN
 - [x] Latihan: lorong tembak bawah tanah tanpa hadiah untuk semua senjata, termasuk yang belum dibeli
@@ -1669,6 +1670,71 @@ Permintaan: UI saat bermain berantakan dan mengganggu pandangan.
 
 **Uji:** aturan 188, lobby 186, bahasa sekitar 4.100, kamera 68, skill 148, alur penuh 55, dan LAN dua proses, semuanya 0 gagal. Satu pemeriksaan LAN disesuaikan karena menunggu pesan wave yang sudah dihapus. FPS tempur tetap sekitar 44 di PC uji. Belum dicoba di HP.
 
+### Halaman lobby dirapikan dan senjata laut baru (26 Des 2026)
+
+Permintaan: semua halaman dibuat rapi, tidak sempit, dan tidak menutupi layar; senjata bisa diputar 360 derajat; keempat senjata laut dibuat ulang dengan gaya kartun yang sama.
+
+![[76_halaman_rapi.png]]
+
+#### Halaman
+
+| Halaman | Yang berubah |
+|---|---|
+| Beranda | tabungan token jadi kotak kecil di kiri atas; nama peta dan empat senjata bawaan di kiri bawah; panel "Main Sendiri" dihapus |
+| Senjata | daftar tahap ramping di kiri, statistik setinggi isinya di kanan, pilihan keluarga kecil di tengah bawah |
+| Latihan | pilihan senjata satu baris di atas, statistik di kiri, tombol tembak dan jarak satu baris di bawah |
+| Rekor | judul dan lencana lebih kecil, kartu rekor tepat di bawah pialanya |
+| LAN | panel tim setinggi jumlah pemain; "Host" dan "Kamu" pindah ke bawah nama supaya nama tidak terdesak |
+| Pengaturan, LAN, toko, hasil | jarak, judul, dan kotak dirapikan |
+
+Bingkai ukiran diganti dua siku tipis di sudut.
+
+#### Putar senjata 360°
+- Geser ke samping: berputar tanpa batas. Geser ke atas atau bawah: menengok sampai sekitar 75 derajat.
+- Setelah dilepas, senjata masih berputar sebentar. Ketuk dua kali untuk kembali ke sisi depan.
+- Senjata berputar di titik tengahnya dan ukurannya dibatasi, jadi tidak masuk ke bawah panel.
+
+![[78_putar_360.png]]
+
+#### Senjata laut baru
+
+Nama, damage, harga, dan skill tidak berubah. Ini menggantikan bentuk laut di [[#Desain baru 10 senjata fantasi (25 Des 2026)]].
+
+| Senjata | Model | Yang bergerak |
+|---|---|---|
+| Duri Karang | ikan pemancing palung bertaring jarum, lampu umpan, sirip ikan singa, laras karang berpilin | rahang, lampu umpan, sirip, bunga karang di moncong, gelembung |
+| Kerang Badai | cangkang nautilus belang bermata dan bertentakel, dua laras tanduk narwhal, kerang raksasa berisi mutiara badai, popor ekor lobster | kerang moncong, mutiara dan cincinnya, petir, tentakel, ekor |
+| Tombak Leviathan | naga laut bersisik melilit trisula emas; ekornya jadi popor | badan bergelombang, kepala, kerah sirip, sungut, ekor |
+| Pusaran Kraken | kraken bermahkota memeluk enam meriam kapal karam; roda kemudi, pusaran air, dan peti harta sebagai kotak peluru | meriam dan roda berputar, pusaran, tentakel, mantel bernapas, peti berayun |
+
+![[77_senjata_laut_baru.png]]
+
+| Senjata | Segitiga di lobby dan first person | Segitiga di arena |
+|---|---|---|
+| Duri Karang | 41.354 | 1.566 |
+| Kerang Badai | 41.474 | 1.568 |
+| Tombak Leviathan | 41.574 | 1.562 |
+| Pusaran Kraken | 41.359 | 1.600 |
+
+Modelnya dibuat oleh `tools/blender/sea.py`. Di `kit.py`, `core()` menandai bagian kecil yang tidak boleh hilang dari versi arena, misalnya lampu umpan dan ekor lobster.
+
+#### Masalah yang ditemukan dan diperbaiki
+- Senjata sebelumnya tidak bisa diputar karena lapisan halaman menelan geserannya.
+- Saat tata letak baru dicoba dengan 8 pemain LAN, panel tim mendorong tombol Siap keluar layar. Tinggi daftar kini dibatasi ruang yang tersisa dan sisanya digulir. Tes baru menjaganya, dan terbukti gagal bila perbaikannya dilepas.
+- Nama pemain sendiri terpotong habis di daftar tim.
+- "Damage per detik" dan target token terpotong di layar kecil; teksnya dipendekkan.
+
+#### Hasil ukur di PC uji (layar penuh, Seimbang)
+
+| Keadaan | FPS |
+|---|---|
+| Kamera atas, wave 12, senjata laut | 44–45, setara sebelumnya |
+| First person, wave 12, senjata laut | 31–38 |
+| First person, rifle lama dan baru bergantian (dua kali) | 35 dan 36 |
+| Lobby: Beranda / Senjata / Latihan / Rekor | 44 / 55 / 48 / 60 |
+
+**Uji:** aturan 188, lobby 195, bahasa sekitar 3.550, kamera 68, skill 148, peluru 39, alur penuh 55, LAN dua proses, serta lobby LAN 3 dan 4 proses, semuanya 0 gagal. Build Windows dibuat ulang dan jalan 300 frame tanpa error. Belum dimainkan manusia dan belum dicoba di HP.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1677,23 +1743,23 @@ Permintaan: UI saat bermain berantakan dan mengganggu pandangan.
 
 ## 3. Hasil pengujian terakhir (26 Des 2026)
 
-Dijalankan ulang 26 Desember di Godot 4.8 setelah senjata Undead dan token, kecuali uji tahan yang masih dari 4.7.2.
+Dijalankan ulang 26 Desember di Godot 4.8 setelah halaman lobby dirapikan dan senjata laut dibuat ulang, kecuali uji beban dan uji tahan yang tidak diulang; uji tahan masih dari 4.7.2.
 
 | Tes | Hasil |
 |---|---|
 | Aturan (`tests/run_tests.gd`) | 188 / 188 lulus, termasuk kecepatan zombie per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, peluang dan harga token, pembelian, dan pemindahan profil lama |
-| Dua bahasa (`tests/language_test.gd`) | sekitar 4.100 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
+| Dua bahasa (`tests/language_test.gd`) | sekitar 3.550 pemeriksaan, 0 gagal (berkurang karena teks di lobby dikurangi) |
 | Kamera, tembakan, dan rangka (`tests/view_test.gd`) | 68 / 68 lulus: senjata tidak menutupi bidikan, model peluru, ganti kamera, tembakan ditahan, pemain tidak diputar, tangan di senjata, kaki tidak meluncur, sentuh, kursor |
 | Peluru (`tests/pierce_test.gd`) | 39 / 39 lulus: posisi dan arah acak di seluruh peta, tembus zombie, berhenti di tembok |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
 | Skill (`tests/skill_test.gd`) | 148 / 148 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
-| Lobby (`tests/lobby_test.gd`) | 186 / 186 lulus (berkurang karena senjata jarak dekat dihapus), termasuk gerak senjata fantasy, beli dan pakai senjata, model, siluet, dan tombol sentuh |
+| Lobby (`tests/lobby_test.gd`) | 195 / 195 lulus, termasuk senjata diputar lebih dari satu putaran, tombol Siap tetap terlihat saat tim penuh, gerak senjata fantasy, beli dan pakai senjata, model, siluet, dan tombol sentuh |
 | LAN 2 proses | host dan client lulus, termasuk pembelian senjata Undead dan token yang masuk tabungan masing-masing. Client juga melihat skill host |
 | Lobby LAN 3 dan 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
 | Beban 8 peserta, wave 30, 64 zombie | p50 2,3 ms, p95 7,8 ms (satu kali jalan) |
-| Build Windows (Godot 4.8) | dibuat ulang setelah HUD dirapikan; jalan 300 frame tanpa error, belum dimainkan |
+| Build Windows (Godot 4.8) | dibuat ulang setelah halaman dan senjata laut baru; jalan 300 frame tanpa error, belum dimainkan |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
 
@@ -1779,16 +1845,17 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
 - [ ] Tampilan kartun dan zombie belum dimainkan manusia dan belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Suara erangan zombie belum didengar manusia
-- [ ] First person 33–35 FPS di wave 12 di PC uji, sedikit di bawah versi lama
+- [ ] First person 31–38 FPS di wave 12 di PC uji, sedikit di bawah versi lama
 - [ ] Peluru dan skill dari Blender belum dimainkan manusia dan belum dicoba di HP
 - [ ] First person dan prajurit TNI belum dimainkan manusia dan belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Senjata fantasy yang bergerak belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Senjata Undead, token, dan hiasan lobby belum dicoba di HP; APK 0.3.0 belum memuatnya
-- [ ] Beranda dan Senjata sedikit lebih berat setelah dihias (43–44 dan 52 FPS di PC uji)
+- [ ] Beranda 44 dan Senjata 55 FPS di PC uji, sedikit lebih berat daripada sebelum dihias
+- [ ] Halaman baru, putaran 360°, dan model laut baru belum dimainkan manusia dan belum dicoba dengan jari di HP; APK 0.3.0 belum memuatnya
 - [ ] Warna UI dan HUD baru belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Teks Inggris belum dibaca penutur asli
 - [ ] Suara senjata laut dan undead belum didengar dan dinilai manusia
-- [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak; Duri Karang paling sederhana bentuknya
+- [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak
 - [ ] Model zombie buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
 - [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 73 FPS saat tempur setelah ada rak senjata (74–75 sebelumnya); Lancar 79 dan Hemat 84 diukur sebelum UI baru dan senjata laut; belum diukur di HP
 - [ ] Kotak kena tidak mengikuti bentuk baru (mahkota, helm, dan gada tidak bisa ditembak)
@@ -1824,6 +1891,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **26 Des 2026** — Atas permintaan, semua halaman lobby dibuat lebih lega, senjata di lobby bisa diputar 360 derajat, dan empat senjata laut dibangun ulang di Blender. Nama, damage, dan skill tetap. FPS tempur setara. Belum dimainkan manusia dan belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, HUD saat bermain dirapikan: panel digabung dan dikecilkan, menempel di tepi, dan yang tidak perlu dihilangkan. FPS tetap. Belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, warna ungu di seluruh UI diganti bahan bertema pemakaman: papan peti mati, batu, perunggu, dan kuningan, dengan sudut dipotong dan tanpa gradasi. FPS tetap. Belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, senjata jarak dekat dihapus, keluarga Arkana diganti empat senjata Undead dengan suara dan skill Kebangkitan Raja Kubur, dan token undead yang jatuh dari zombie menjadi alat belinya. Semua halaman lobby dihias ulang. `PROTOCOL` naik ke 11. FPS tempur hampir sama, Beranda dan Senjata sedikit turun. Belum dimainkan manusia dan belum dicoba di HP

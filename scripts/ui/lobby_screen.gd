@@ -155,8 +155,8 @@ func _ready() -> void:
 	_side.add_theme_constant_override("separation", 10)
 	_content.add_child(_side)
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", UI.box("panel", 26))
-	UI.ornate(_panel, UI.GOLD, "coop")
+	_panel.add_theme_stylebox_override("panel", UI.box("glass", 16))
+	UI.ornate(_panel)
 	_side.add_child(_panel)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 4)
@@ -164,11 +164,11 @@ func _ready() -> void:
 	_label(_box, "session", "", 13, AMBER)
 	var head := HBoxContainer.new()
 	_box.add_child(head)
-	var title := _label(head, "title", "", 24, WHITE)
+	var title := _label(head, "title", "", 20, WHITE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", UI.font(true, 1))
-	_label(head, "count", "", 22, AMBER).add_theme_font_override("font", UI.font(true, 1))
-	_label(_box, "status", "", 15, SOFT)
+	_label(head, "count", "", 18, AMBER).add_theme_font_override("font", UI.font(true, 1))
+	_label(_box, "status", "", 14, SOFT)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -177,7 +177,7 @@ func _ready() -> void:
 	_roster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_roster.add_theme_constant_override("separation", 3)
 	_scroll.add_child(_roster)
-	_label(_box, "info", "", 14, SOFT, true)
+	_label(_box, "info", "", 13, SOFT, true)
 	_label(_box, "error", "", 15, BAD, true)
 	var extra := HBoxContainer.new()
 	_box.add_child(extra)
@@ -185,8 +185,8 @@ func _ready() -> void:
 		_button(extra, pair[0], pair[1]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var notice := _label(_side, "notice", "", 15, AMBER, true)
 	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	notice.max_lines_visible = 2
-	var countdown := _label(_side, "countdown", "", 26, AMBER)
+	notice.max_lines_visible = 3
+	var countdown := _label(_side, "countdown", "", 22, AMBER)
 	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	countdown.add_theme_font_override("font", UI.font(false, 1))
 	var modes := HBoxContainer.new()
@@ -195,15 +195,18 @@ func _ready() -> void:
 	_button(modes, "solo", "solo").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(modes, "lan", "lan").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	primary = _button(_side, "primary", "")
-	primary.add_theme_font_size_override("font_size", 32)
+	primary.add_theme_font_size_override("font_size", 25)
 	primary.add_theme_font_override("font", UI.font(true, 2))
 	primary.draw.connect(func():
 		# Tengkorak dan permata mengapit tulisan tombol utama.
 		var tint := Color("6b4210") if _primary_style == "go" and not primary.disabled else WHITE
+		var wide := primary.get_theme_font("font").get_string_size(primary.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
+		if wide > primary.size.x * 0.55:
+			return
 		for side in [-1.0, 1.0]:
-			var c := Vector2(primary.size.x * (0.5 + side * 0.41), primary.size.y * 0.47)
-			UI.skull(primary, c, 11.0, tint, Color(1, 1, 1, 0.85) if tint != WHITE else UI.INK)
-			primary.draw_line(c - Vector2(side * 17, 0), c - Vector2(side * 38, 0), Color(tint, 0.6), 2.0))
+			var c := Vector2(primary.size.x * (0.5 + side * 0.40), primary.size.y * 0.47)
+			UI.skull(primary, c, 9.0, tint, Color(1, 1, 1, 0.85) if tint != WHITE else UI.INK)
+			primary.draw_line(c - Vector2(side * 14, 0), c - Vector2(side * 26, 0), Color(tint, 0.6), 2.0))
 
 	_indicator = ColorRect.new()
 	_indicator.color = AMBER
@@ -261,7 +264,13 @@ func _shade(from: Vector2, to: Vector2, strength: float) -> void:
 
 func _on_drag(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		stage.drag(event.relative.x)
+		stage.drag(event.relative)
+		if page == "weapons":
+			pages["weapons"].turned()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		stage.held = event.pressed
+		if event.double_click:
+			stage.face_front()
 
 
 func _process(_delta: float) -> void:
@@ -407,24 +416,25 @@ func bleed(left: float, top: float, right: float, bottom: float) -> void:
 
 func _relayout() -> void:
 	var compact := size.y < 640.0 or size.x < 1100.0
-	var side := 14 if compact else 30
-	var vertical := 10 if compact else 20
+	var side := 16 if compact else 36
+	var vertical := 10 if compact else 22
 	var extra := int(maxf(0.0, (size.x - 1700.0) * 0.5))
 	_margin.add_theme_constant_override("margin_left", side + extra)
 	_margin.add_theme_constant_override("margin_right", side + extra)
 	_margin.add_theme_constant_override("margin_top", vertical)
 	_margin.add_theme_constant_override("margin_bottom", vertical)
-	_root.add_theme_constant_override("separation", 8 if compact else 14)
-	_side.custom_minimum_size.x = clampf(size.x * 0.28, 310.0, 380.0)
-	primary.custom_minimum_size.y = maxf(min_touch, 62.0 if compact else 80.0)
-	labels["logo"].add_theme_font_size_override("font_size", 22 if compact else 32)
-	buttons["profile"].custom_minimum_size = Vector2(130 if compact else 210, maxf(min_touch, 48.0 if compact else 58.0))
+	_root.add_theme_constant_override("separation", 12 if compact else 20)
+	_side.custom_minimum_size.x = clampf(size.x * 0.22, 250.0, 300.0)
+	_nav.add_theme_constant_override("separation", 8 if compact else 20)
+	primary.custom_minimum_size.y = maxf(min_touch, 54.0 if compact else 62.0)
+	labels["logo"].add_theme_font_size_override("font_size", 20 if compact else 26)
+	buttons["profile"].custom_minimum_size = Vector2(130 if compact else 180, maxf(min_touch, 48.0))
 	for id in ["language", "settings"]:
-		buttons[id].custom_minimum_size.x = maxf(min_touch, 48.0 if compact else 58.0)
+		buttons[id].custom_minimum_size.x = maxf(min_touch, 48.0)
 	for id in buttons:
 		if id in PAGES:
-			buttons[id].custom_minimum_size = Vector2(0, maxf(min_touch, 48.0 if compact else 58.0))
-			buttons[id].add_theme_font_size_override("font_size", 16 if compact else 21)
+			buttons[id].custom_minimum_size = Vector2(0, maxf(min_touch, 48.0))
+			buttons[id].add_theme_font_size_override("font_size", 15 if compact else 18)
 			for state in ["normal", "hover", "pressed"]:
 				buttons[id].add_theme_stylebox_override(state, _tab_box(state == "normal", size.x >= 1180.0))
 		elif not id in ["primary", "profile"]:
@@ -439,6 +449,16 @@ func set_locked(locked: bool) -> void:
 	var mode := Control.FOCUS_NONE if locked else Control.FOCUS_ALL
 	for b in buttons.values() + rows.values():
 		b.focus_mode = mode
+
+
+## Daftar tim setinggi jumlah pemainnya, dibatasi ruang yang tersisa supaya tombol utama
+## tidak pernah terdorong keluar layar; sisanya digulir.
+func _fit_roster(count: int) -> void:
+	var around := _margin.get_combined_minimum_size().y - _content.get_combined_minimum_size().y
+	var others := _side.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+	var tall := minf(count * 51.0, maxf(51.0, floorf(size.y - around - others)))
+	if _scroll.custom_minimum_size.y != tall:
+		_scroll.custom_minimum_size.y = tall
 
 
 func render(d: Dictionary) -> void:
@@ -462,11 +482,12 @@ func render(d: Dictionary) -> void:
 	# Saat daftar tim tampil, pemberitahuan sementara disembunyikan agar daftar lega.
 	labels["notice"].visible = labels["notice"].visible and (rows.is_empty() or size.y >= 700.0)
 	_scroll.visible = not rows.is_empty()
-	# Panel tim memanjang hanya bila ada daftar.
-	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if not rows.is_empty() else Control.SIZE_SHRINK_END
+	# Main sendiri tidak butuh panel: cukup pilihan mode dan tombol utama.
+	_panel.visible = lan or d.get("error", "") != ""
+	labels["session"].visible = labels["session"].visible and size.y >= 560.0
+	_fit_roster(rows.size())
 	if pages.has("weapons"):
 		pages["weapons"].show_countdown(d.get("countdown", ""))
-	pages["home"].crowded = d.get("team", []).size() > 1
 	stage.set_team(d.get("team", [{"id": 1, "name": d.get("name", ""), "ok": false, "me": true}]))
 
 
@@ -506,14 +527,15 @@ func _render_rows(list: Array) -> void:
 		var b: Button = rows[id]
 		_roster.move_child(b, index)
 		index += 1
-		var line: HBoxContainer = b.get_child(0)
+		var cells: Array = b.get_meta("cells")
 		var values := ["✓" if row["ok"] else "○", row["name"], row["tag"], row["state"]]
 		for i in 4:
-			var l: Label = line.get_child(i)
+			var l: Label = cells[i]
 			if l.text != values[i]:
 				l.text = values[i]
-		line.get_child(0).add_theme_color_override("font_color", OK if row["ok"] else SOFT)
-		line.get_child(3).add_theme_color_override("font_color", OK if row["ok"] else SOFT)
+			l.visible = l.text != ""
+		cells[0].add_theme_color_override("font_color", OK if row["ok"] else SOFT)
+		cells[3].add_theme_color_override("font_color", OK if row["ok"] else SOFT)
 		b.tooltip_text = row["name"]
 	for id in rows.keys():
 		if not seen.has(id):
@@ -534,12 +556,19 @@ func _make_row(id: int) -> Button:
 	line.offset_right = -10
 	line.add_theme_constant_override("separation", 8)
 	b.add_child(line)
+	# Nama di atas, tanda "Host" dan "Kamu" di bawahnya, supaya nama tidak terdesak.
+	var who := VBoxContainer.new()
+	who.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.alignment = BoxContainer.ALIGNMENT_CENTER
+	who.add_theme_constant_override("separation", -5)
+	var cells: Array[Label] = []
 	for i in 4:
 		var l := Label.new()
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if i == 1:
-			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.add_theme_font_size_override("font_size", 15)
 			l.clip_text = true
 			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if i == 2:
@@ -547,6 +576,10 @@ func _make_row(id: int) -> Button:
 			l.add_theme_font_size_override("font_size", 12)
 		if i == 3:
 			l.add_theme_font_size_override("font_size", 14)
-		line.add_child(l)
+		if i == 1:
+			line.add_child(who)
+		(who if i in [1, 2] else line).add_child(l)
+		cells.append(l)
+	b.set_meta("cells", cells)
 	_roster.add_child(b)
 	return b

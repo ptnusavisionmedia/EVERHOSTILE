@@ -41,8 +41,8 @@ Khusus build debug: **F9** membunuh semua zombie yang hidup, **F10** kebal.
 | Tombol | Isi |
 |---|---|
 | Solo / LAN | pilih mode; keluar dari sesi LAN selalu meminta konfirmasi |
-| Beranda | prajurit di gerbang pemakaman 3D, tabungan token undead, dan senjata bawaan; rekan tim berdiri di sampingnya (seret untuk memutar) |
-| Senjata | kripta senjata satu layar penuh: kelas di kiri, model besar di tengah (seret untuk memutar), pilihan Klasik, Laut, dan Undead di bawah, statistik di kanan; tombol Pakai memilih senjata tiap tahap (pertandingan selalu mulai dari tahap 1), Undead dibeli dengan token undead. Senjata tahap 4 punya skill yang keluar otomatis ke arah tembakan |
+| Beranda | prajurit di gerbang pemakaman 3D, tabungan token undead, dan senjata bawaan; rekan tim berdiri di sampingnya (geser untuk memutar) |
+| Senjata | kripta senjata satu layar penuh: kelas di kiri, model besar di tengah (geser untuk memutar 360°, ketuk dua kali untuk kembali ke depan), pilihan Klasik, Laut, dan Undead di bawah, statistik di kanan; tombol Pakai memilih senjata tiap tahap (pertandingan selalu mulai dari tahap 1), Undead dibeli dengan token undead. Senjata tahap 4 punya skill yang keluar otomatis ke arah tembakan |
 | Latihan | lorong tembak bawah tanah, tanpa hadiah; tahan TEMBAK, lalu lihat jumlah tembakan untuk mengalahkan tiap zombie |
 | Rekor | aula piala dengan rekor Solo dan Co-op serta lencana wave 5, 10, 15, 20, dan 30 |
 | Pengaturan | bahasa, audio, grafis, kamera, kontrol sentuh, nama |

@@ -292,9 +292,10 @@ func _build_modal() -> void:
 	safe_area.add_child(center)
 	_modal = PanelContainer.new()
 	_modal.visible = false
+	_modal.add_theme_stylebox_override("panel", UI.box("panel", 30))
 	center.add_child(_modal)
 	_modal_body = VBoxContainer.new()
-	_modal_body.add_theme_constant_override("separation", 8)
+	_modal_body.add_theme_constant_override("separation", 12)
 	_modal.add_child(_modal_body)
 
 
@@ -319,7 +320,7 @@ func open(panel: String) -> void:
 			_modal_content.setup(game)
 			_modal_body.add_child(_modal_content)
 		"settings":
-			_build_settings(height - 130)
+			_build_settings(height - 150)
 		"lan":
 			_build_lan()
 		"leave":
@@ -399,7 +400,7 @@ func _clear_modal() -> void:
 func _title(key: String) -> Label:
 	var l := Label.new()
 	l.text = Txt.t(key)
-	l.add_theme_font_size_override("font_size", 32)
+	l.add_theme_font_size_override("font_size", 26)
 	l.add_theme_font_override("font", UI.font(true, 1))
 	l.add_theme_color_override("font_color", WHITE)
 	_modal_body.add_child(l)

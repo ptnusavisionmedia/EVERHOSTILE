@@ -266,3 +266,20 @@ def chain(a, b, count, mat, r=0.0095):
     for i in range(count):
         p = a.lerp(b, (i + 0.5) / count)
         ring(r, r * 0.3, tuple(p), mat, sides=12, tube=6, rot=tuple((e.to_matrix() @ Euler((math.pi / 2 * (i % 2), 0, 0)).to_matrix()).to_euler()))
+
+
+def crown(at, r, m, rot=(0, 0, 0), points=8, tall=1.0, gem=None):
+    """Mahkota raja: pita emas, ujung tajam, permata menyala. Terbuka ke +Y lokal."""
+    e = Euler(rot).to_matrix()
+    P = lambda x, y, z: Vector(at) + e @ Vector((x, y, z))
+    lathe([(-r * 0.16, r * 0.98), (-r * 0.16, r * 1.08), (-r * 0.05, r * 1.10), (r * 0.10, r * 1.03), (r * 0.17, r * 1.10), (r * 0.22, r * 1.06), (r * 0.22, r * 0.96)], m["gold"], tuple(at), sides=30, rot=tuple((Euler(rot).to_matrix() @ Euler((math.pi / 2, 0, 0)).to_matrix()).to_euler()))
+    for i in range(points):
+        a = math.tau * i / points + math.pi / 2
+        c, s = math.cos(a), math.sin(a)
+        h = r * tall * (1.25 if i % 2 == 0 else 0.72)
+        sweep([P(c * r * 1.04, r * 0.15, s * r * 1.04), P(c * r * 1.16, r * 0.15 + h * 0.5, s * r * 1.16), P(c * r * 1.10, r * 0.15 + h, s * r * 1.10)], [r * 0.20, r * 0.12, 0.0004], m["gold"], 9, 6, (1.15, 0.55))
+        ball(P(c * r * 1.10, 0, s * r * 1.10), r * 0.11, gem or (m["ecto"] if i % 2 == 0 else m["hex"]), sub=2)
+
+
+def guard(z, y, length, drop, mat):
+    sweep([(0, y, z), (0, y - drop * 0.75, z + length * 0.04), (0, y - drop, z + length * 0.4), (0, y - drop * 0.92, z + length * 0.85), (0, y - drop * 0.3, z + length)], [0.0066, 0.0056, 0.0056, 0.0058, 0.0066], mat, 20, 8, (1.4, 0.8))

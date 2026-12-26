@@ -17,7 +17,7 @@ func setup(owner_game) -> void:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 12)
-	UI.text(self, Txt.t("res.title"), 38, UI.AMBER, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.text(self, Txt.t("res.title"), 30, UI.AMBER, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.divider(self)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 12)
@@ -42,16 +42,16 @@ func _ready() -> void:
 	refresh()
 
 
-func _tile(parent: Node, caption: String, value: String, kind: String) -> void:
+func _tile(parent: Node, caption: String, value: String) -> void:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", UI.box("glass", 18))
-	UI.ornate(panel, UI.GOLD, kind)
+	panel.add_theme_stylebox_override("panel", UI.box("glass", 14))
+	UI.ornate(panel)
 	parent.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", -2)
 	panel.add_child(v)
-	UI.text(v, value, 40, UI.WHITE, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.text(v, value, 32, UI.WHITE, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.text(v, caption, 14, UI.SOFT).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
@@ -62,12 +62,12 @@ func _build(r: Dictionary) -> void:
 	var tiles := HBoxContainer.new()
 	tiles.add_theme_constant_override("separation", 10)
 	_body.add_child(tiles)
-	_tile(tiles, Txt.t("res.waves"), str(r["completed"]), "upgrade")
-	_tile(tiles, Txt.t("res.time"), game.format_time(r["active_ms"] / 1000.0), "clock")
+	_tile(tiles, Txt.t("res.waves"), str(r["completed"]))
+	_tile(tiles, Txt.t("res.time"), game.format_time(r["active_ms"] / 1000.0))
 	var kills := 0
 	for p in r["players"].values():
 		kills += int(p["kills"])
-	_tile(tiles, Txt.t("res.kills"), str(kills), "skull")
+	_tile(tiles, Txt.t("res.kills"), str(kills))
 	if coop:
 		var scroll := ScrollContainer.new()
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
