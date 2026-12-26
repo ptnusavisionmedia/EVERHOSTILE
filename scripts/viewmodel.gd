@@ -86,7 +86,7 @@ func follow(eye: Transform3D, p, speed: float, zoom: float, delta: float, shown:
 	var hidden := 1.0 - smoothstep(0.0, 1.0, _raise)
 	at += Vector3(0.05, -0.42, 0.10) * hidden
 	var turned := Vector3(-_sway.y * 0.5 - hidden * 0.7, _sway.x * 0.5 - pose[1].y * zoom, _sway.x * 0.6)
-	if p.sprinting:
+	if p.sprinting and not p.shooting:
 		turned += Vector3(-0.10, 0.22, 0.05)
 	# Hentakan mundur dan laras terangkat.
 	at.z += p.recoil() * (0.9 - zoom * 0.35)

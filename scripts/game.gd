@@ -805,7 +805,11 @@ func toggle_view() -> void:
 func set_camera_view(value: String) -> void:
 	profile.data["settings"]["camera_view"] = value
 	ads = false
+	# Ganti kamera tidak mematikan tembak otomatis atau tombol lari.
+	var keep := [hud.touch.firing, hud.touch.running]
 	hud.touch.release_all()
+	hud.touch.firing = keep[0]
+	hud.touch.running = keep[1]
 	if players.has(my_id):
 		players[my_id].pitch = 0.0
 
@@ -1407,6 +1411,9 @@ func _tick_local(delta: float) -> void:
 		move = move.rotated(-p.yaw)
 	var attacking := fire_held()
 	var frozen: bool = dead or phase == "RESULTS"
+	# Di layar sentuh tembakan menyala terus, jadi menembak tidak boleh menahan lari.
+	var run: bool = want_sprint and (touch.enabled or not attacking)
+	p.shooting = attacking
 	var armed: bool = me["life"] == "active" and phase == "WAVE"
 	if not frozen and not fp:
 		_update_aim(p, move, delta)
@@ -1417,7 +1424,7 @@ func _tick_local(delta: float) -> void:
 		seeker.reset()
 	_show_target()
 	_from = p.global_position
-	p.move(delta, move, want_sprint and not attacking and not _reviving, _aiming(), frozen)
+	p.move(delta, move, run and not _reviving, _aiming(), frozen)
 	_to = p.global_position
 	if _from.distance_squared_to(_to) > 1.0:
 		_from = _to
@@ -1437,7 +1444,7 @@ func _tick_local(delta: float) -> void:
 		_net_timer -= delta
 		if _net_timer <= 0.0:
 			_net_timer = 1.0 / 30.0
-			net.send_input(move if not frozen else Vector2.ZERO, p.yaw, p.pitch, want_sprint and not attacking, _aiming())
+			net.send_input(move if not frozen else Vector2.ZERO, p.yaw, p.pitch, run, _aiming())
 
 	# Visual dan kamera
 	p.animate(delta)
@@ -2650,7 +2657,7 @@ func apply_settings() -> void:
 	t.layout = s["touch_layout"]
 	t.opacity = minf(1.0, s["touch_opacity"] + (0.3 if s["high_contrast"] else 0.0))
 	t.left_handed = s["left_handed"]
-	t.floating_stick = s["floating_stick"]
+	t.floating_stick = s["stick_follow"]
 	t.queue_redraw()
 	hud.reticle.reduce_flashes = s["reduce_flashes"]
 	hud.lobby.reduce_motion = s["reduce_flashes"]

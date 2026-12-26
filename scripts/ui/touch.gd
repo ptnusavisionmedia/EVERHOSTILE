@@ -51,15 +51,18 @@ var move_vector := Vector2.ZERO
 var aim_vector := Vector2.ZERO     # arah bidik di layar, nol = bantuan bidik
 var _aim_start := {}
 var stick_sprint := false
+var firing := false                  # tembak otomatis: sekali ketuk nyala, ketuk lagi berhenti
+var running := false                 # tombol lari: sama, ketuk nyala dan ketuk mati
+var _stops := {}                     # id jari yang, bila diangkat tanpa digeser, mematikan tembakan
 var look_mode := false             # first person: geseran sisi kanan memutar kamera
 var _look := Vector2.ZERO          # geseran yang belum diambil, dalam dp
 var _last := {}                    # id -> posisi jari terakhir
 
 var _fingers := {}                   # id -> peran
 var _stick_center := Vector2.ZERO
-var _sprint_hold := 0.0
 var _held := {}
-var _knob: Control                   # kenop stik: digeser, tidak digambar ulang
+var _base: Control                   # lingkaran stik dan kenopnya: digeser, tidak digambar ulang
+var _knob: Control
 var _seen := 0
 var _bake := Baked.new()
 var _drawn: Array = []                # tombol yang tergambar, urut petaknya
@@ -74,6 +77,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	material = Baked.material()
 	_bake.paint = _paint
+	_base = Control.new()
+	_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_base.draw.connect(_draw_base)
+	add_child(_base)
 	_knob = Control.new()
 	_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_knob.draw.connect(_draw_knob)
@@ -83,11 +90,15 @@ func _ready() -> void:
 ## Dipanggil tiap frame. Menggambar ulang semua tombol memakan sekitar 7 ms di HP,
 ## jadi hanya dilakukan bila ada yang benar-benar berubah.
 func refresh() -> void:
-	var now := hash([enabled, blocked, editing, shown, glowing, labels, arsenal, _held, layout, opacity, left_handed, floating_stick,
-		size_scale, safe, get_viewport_rect().size, dp(), Txt.lang, _stick_at()])
+	# Gugur atau tumbang: tombol tembak hilang, jadi tembakan otomatis ikut mati.
+	if firing and not shown.get("fire", false):
+		firing = false
+	var now := hash([enabled, blocked, editing, shown, glowing, labels, arsenal, _held, firing, running, layout, opacity, left_handed, floating_stick,
+		size_scale, safe, get_viewport_rect().size, dp(), Txt.lang])
 	if now != _seen:
 		_seen = now
 		queue_redraw()
+		_base.queue_redraw()
 		_knob.queue_redraw()
 	_place_knob()
 
@@ -98,7 +109,19 @@ func _stick_at() -> Vector2:
 
 func _place_knob() -> void:
 	_knob.visible = enabled and not blocked and (shown.get("stick", false) or editing)
+	_base.visible = _knob.visible
+	_base.position = _stick_at()
 	_knob.position = _stick_at() + move_vector * radius_of("stick") * 0.7
+
+
+func _draw_base() -> void:
+	var r := radius_of("stick")
+	var u := dp()
+	_base.draw_circle(Vector2.ZERO, r, Color(0.05, 0.045, 0.04, opacity * 0.42), true, -1.0, true)
+	_base.draw_arc(Vector2.ZERO, r, 0, TAU, 56, Color(1, 1, 1, opacity * 0.45), 1.6 * u, true)
+	for n in 4:
+		var d := Vector2.RIGHT.rotated(n * PI / 2)
+		_base.draw_line(d * r * 0.80, d * r * 0.90, Color(1, 1, 1, opacity * 0.7), 1.6 * u, true)
 
 
 func _draw_knob() -> void:
@@ -157,6 +180,10 @@ func dock() -> float:
 
 
 func held(action: String) -> bool:
+	if action.begins_with("fire"):
+		return firing
+	if action == "sprint":
+		return running
 	return _held.get(action, 0) > 0
 
 
@@ -176,10 +203,12 @@ func release_all() -> void:
 			released.emit(role.trim_prefix("btn:"))
 		_fingers[id] = "ignore"
 	_held.clear()
+	_stops.clear()
+	firing = false
+	running = false
 	move_vector = Vector2.ZERO
 	aim_vector = Vector2.ZERO
 	stick_sprint = false
-	_sprint_hold = 0.0
 	queue_redraw()
 
 
@@ -206,6 +235,11 @@ func _button_at(pos: Vector2) -> String:
 func _input(event: InputEvent) -> void:
 	if not enabled:
 		return
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	# Posisi jari datang dalam koordinat layar; tombol berada di dalam area aman yang
+	# tergeser oleh lubang kamera. Tanpa ini bidang sentuh meleset dari gambarnya.
+	event = make_input_local(event)
 	if event is InputEventScreenTouch:
 		if event.pressed and not event.canceled:
 			_down(event.index, event.position)
@@ -234,6 +268,14 @@ func _down(id: int, pos: Vector2) -> void:
 		_fingers[id] = role
 		_aim_start[id] = pos
 		_held[button] = _held.get(button, 0) + 1
+		if button.begins_with("fire"):
+			if firing:
+				_stops[id] = true          # mati bila diangkat; digeser = hanya membidik
+				queue_redraw()
+				return
+			firing = true
+		elif button == "sprint":
+			running = not running
 		pressed.emit(button)
 		queue_redraw()
 		return
@@ -253,6 +295,9 @@ func _down(id: int, pos: Vector2) -> void:
 
 func _update_stick(pos: Vector2) -> void:
 	var v := (pos - _stick_center) / radius_of("stick")
+	# Mode mengikuti jari: pusatnya ikut terseret, jadi berbalik arah cukup geser sedikit.
+	if floating_stick and v.length() > 1.25:
+		_stick_center = pos - v.normalized() * radius_of("stick") * 1.25
 	v = v.limit_length(1.0)
 	var length := v.length()
 	move_vector = Vector2.ZERO if length < 0.12 else v.normalized() * ((length - 0.12) / 0.88)
@@ -263,6 +308,8 @@ func _drag(id: int, pos: Vector2) -> void:
 	var role: String = _fingers.get(id, "")
 	var moved: Vector2 = pos - _last.get(id, pos)
 	_last[id] = pos
+	if _stops.has(id) and pos.distance_to(_aim_start.get(id, pos)) > 14.0 * dp():
+		_stops.erase(id)
 	if look_mode and role in ["look", "fire", "fire_left"]:
 		# Jari di tombol tembak juga boleh memutar kamera sambil terus menembak.
 		_look += moved / dp()
@@ -286,12 +333,13 @@ func _up(id: int) -> void:
 	var role: String = _fingers.get(id, "")
 	_fingers.erase(id)
 	_last.erase(id)
+	if _stops.erase(id):
+		firing = false
 	if role == "look" or role == "fire" or role == "fire_left":
 		aim_vector = Vector2.ZERO
 	if role == "stick":
 		move_vector = Vector2.ZERO
 		stick_sprint = false
-		_sprint_hold = 0.0
 	elif role == "fire" or role == "fire_left" or role.begins_with("btn:"):
 		var button := role.trim_prefix("btn:")
 		_held[button] = maxi(0, _held.get(button, 0) - 1)
@@ -299,18 +347,15 @@ func _up(id: int) -> void:
 	queue_redraw()
 
 
-func _process(delta: float) -> void:
+## Stik didorong sampai tepi = langsung lari.
+func _process(_delta: float) -> void:
 	if not enabled:
 		return
 	var forward := move_vector.length()
 	if forward > 0.9:
-		_sprint_hold += delta
-		if _sprint_hold >= 0.2:
-			stick_sprint = true
-	else:
-		_sprint_hold = 0.0
-		if forward < 0.75:
-			stick_sprint = false
+		stick_sprint = true
+	elif forward < 0.7:
+		stick_sprint = false
 
 
 func _draw() -> void:
@@ -320,9 +365,9 @@ func _draw() -> void:
 	var parts: Array = []
 	for id in DEFS:
 		if shown.get(id, false) or editing:
-			var box := rect_of(id)
 			if id == "stick":
-				box.position = _stick_at() - box.size * 0.5
+				continue                   # digambar _base, karena bisa berpindah
+			var box := rect_of(id)
 			_drawn.append(id)
 			parts.append(box.grow(2.0))
 	_bake.show_on(self, parts)
@@ -333,16 +378,7 @@ func _paint(i: int) -> void:
 		return
 	var id: String = _drawn[i]
 	var u := dp()
-	if id == "stick":
-		var c := _stick_at()
-		var r := radius_of(id)
-		var on := _bake.ink
-		on.draw_circle(c, r, Color(0.05, 0.045, 0.04, opacity * 0.42), true, -1.0, true)
-		on.draw_arc(c, r, 0, TAU, 56, Color(1, 1, 1, opacity * 0.45), 1.6 * u, true)
-		for n in 4:
-			var d := Vector2.RIGHT.rotated(n * PI / 2)
-			on.draw_line(c + d * r * 0.80, c + d * r * 0.90, Color(1, 1, 1, opacity * 0.7), 1.6 * u, true)
-	elif id in Cfg.TIERS:
+	if id in Cfg.TIERS:
 		_draw_slot(id, u)
 	else:
 		_draw_button(id, center_of(id), u)

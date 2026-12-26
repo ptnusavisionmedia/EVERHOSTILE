@@ -290,7 +290,7 @@ const T := {
 	"set.reduce_flashes": ["Kurangi kilatan dan animasi", "Reduce flashes and motion"],
 	"set.left_handed": ["Mode kidal", "Left-handed layout"],
 	"set.left_fire": ["Tombol tembak tambahan di kiri", "Extra fire button on the left"],
-	"set.floating_stick": ["Joystick mengikuti jari", "Joystick follows your thumb"],
+	"set.stick_follow": ["Joystick mengikuti jari", "Joystick follows your thumb"],
 	"set.look_sensitivity": ["Kecepatan kamera (first person)", "Camera speed (first person)"],
 	"set.hold_ads": ["Tahan tombol untuk membidik", "Hold to aim"],
 	"set.tap_revive": ["Cukup ketuk untuk menolong rekan", "Tap instead of hold to revive"],

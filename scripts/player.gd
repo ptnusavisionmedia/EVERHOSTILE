@@ -9,6 +9,7 @@ var yaw := 0.0
 var pitch := 0.0
 var stamina := 100.0
 var sprinting := false
+var shooting := false         # tembak sedang menyala; senjata tidak diturunkan saat lari
 var exhausted := false
 var regen_delay := 0.0
 var down := false

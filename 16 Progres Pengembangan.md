@@ -1810,6 +1810,17 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 - Resolusi arena otomatis di HP tidak turun lagi di bawah 85% (sebelumnya sampai 60%).
 - Diukur di Galaxy A53: lobby 60–92 FPS; preset Tinggi saat menembak di wave 12: 57 FPS kamera atas, 54 FPS first person; preset Seimbang dengan batas 60: 58 dan 60 FPS.
 
+### Kontrol HP (26 Des 2026)
+
+**Permintaan:** ada tombol yang tidak bisa dipencet, kontrol kurang enak, tombol tembak cukup sekali pencet, pemain susah lari.
+
+- Sebab tombol macet: area sentuh memakai koordinat layar, tombolnya digambar di area aman yang tergeser lubang kamera (88 piksel di Galaxy A53). Sekarang posisi jari diubah ke koordinat area aman.
+- Tembak: sekali ketuk menyala (tombol emas), ketuk lagi berhenti. Menggeser jari dari tombol hanya membidik. Mati sendiri saat gugur atau membuka panel.
+- Lari: dorong joystick sampai tepi langsung lari, atau ketuk tombol lari (menyala sampai diketuk lagi).
+- **Aturan berubah di layar sentuh:** bisa lari sambil menembak. Di PC menembak tetap menahan lari.
+- Joystick mengikuti jari menjadi bawaan: sentuh di mana saja di sisi kiri. Setelannya bisa dimatikan di Pengaturan → Kontrol.
+- Diuji di Galaxy A53 dengan ketukan otomatis: tembak, lari, pistol, lewati, kamera merespons, geseran joystick membuat prajurit lari. Belum dicoba dengan jari.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1967,6 +1978,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **26 Des 2026** — Kontrol HP: tombol yang meleset diperbaiki, tembak sekali ketuk, lari lebih mudah, joystick mengikuti jari
 - **26 Des 2026** — Atas laporan gambar burik di HP, lobby digambar pada piksel asli layar dan resolusi arena dikembalikan ke 900 garis. APK baru terpasang
 - **26 Des 2026** — Atas permintaan, UI menyesuaikan ukuran fisik layar dan lebih besar di HP, tombol sentuh ditata ulang di sudut, prajurit memegang tiap senjata sesuai bentuknya, dan HUD dibuat lebih hemat perintah gambar (FPS setara versi lama). APK baru terpasang di Galaxy A53. Belum dimainkan dengan jari
 - **26 Des 2026** — Atas permintaan, APK dibuat ulang dari versi terbaru, dipasang di Galaxy A53 5G, dan FPS-nya diukur. Setelan bawaan 60 FPS; tanpa batas, yang terberat first person sambil menembak 61–65. Kode game tidak diubah. Belum dimainkan dengan jari
