@@ -58,8 +58,6 @@ func test_dictionary() -> void:
 		check(Txt.T.has(m.get_string(1)), "kunci %s ada di kamus" % m.get_string(1))
 	for id in Cfg.WEAPONS:
 		check(Txt.T.has("weapon." + id), "nama " + id)
-	for id in Cfg.SHOP:
-		check(Txt.T.has("item." + id) and Txt.T.has("info." + id), "barang " + id)
 	Txt.set_language("en")
 	check(Txt.say(["say.short", [50, ["weapon.rifle"]]]) == "You need 50 more coins for the " + Txt.t("weapon.rifle"), "nama di dalam pesan ikut diterjemahkan")
 	check(Txt.say("cancel") == "cancel", "nama pemain tidak diterjemahkan")
@@ -177,15 +175,11 @@ func _run() -> void:
 		if game.sim.phase == "SHOP":
 			break
 		await wait(0.1)
-	check(game.sim.phase == "SHOP", "sampai ke toko")
+	check(game.sim.phase == "SHOP", "sampai ke jeda")
 	await both("jeda")
 	for lang in ["en", "id"]:
 		game.set_language(lang)
-		game.hud.open("shop")
-		await inspect("toko", lang)
-		game.request_buy("upgrade2")
-		await inspect("toko ditolak", lang)
-		game.hud.close()
+		await inspect("upgrade HP", lang)
 	game.sim.god_mode = false
 	game.sim.time_left = 0.1
 	await wait(0.4)

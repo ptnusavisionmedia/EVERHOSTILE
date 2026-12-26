@@ -25,6 +25,7 @@ var _wave := 0
 var _wave_total := 1.0    # zombie terbanyak yang terlihat pada wave ini
 var _hp := 0.0            # HP yang tergambar, menyusul nilai asli
 var _ghost := 0.0         # jejak HP yang baru hilang
+var _max := 100.0
 var _stamina := 0.0
 var _seen := ""
 ## Nama skill dan pengisinya digambar terpisah supaya gerakannya tidak menggambar ulang seluruh HUD.
@@ -69,6 +70,7 @@ func feed(data: Dictionary, touch_mode: bool, delta: float) -> void:
 			_wave = data["wave_no"]
 			_wave_total = 1.0
 		_wave_total = maxf(_wave_total, data["left"])
+	_max = maxf(1.0, data.get("max_hp", 100.0))
 	var target: float = data.get("hp", 0)
 	_hp = lerpf(_hp, target, minf(1.0, delta * 14.0)) if absf(_hp - target) > 0.3 else target
 	_ghost = maxf(_hp, _ghost - delta * 45.0)
@@ -226,7 +228,7 @@ func _draw_squad() -> void:
 		_text(row.position + Vector2(9, 15), mate["name"], 12, WHITE if alive else SOFT, 96)
 		_text(row.position + Vector2(0, 15), str(mate["hp"]) if alive else mate["note"], 12, WHITE if alive else RED, row.size.x - 8, HORIZONTAL_ALIGNMENT_RIGHT, true)
 		_bake.ink.draw_rect(Rect2(row.position + Vector2(8, 18), Vector2(140, 3)), UI.INK)
-		_bake.ink.draw_rect(Rect2(row.position + Vector2(8, 18), Vector2(140.0 * clampf(mate["hp"] / 100.0, 0, 1), 3)), UI.GREEN if mate["hp"] > 35 else RED)
+		_bake.ink.draw_rect(Rect2(row.position + Vector2(8, 18), Vector2(140.0 * clampf(float(mate["hp"]) / mate.get("max_hp", 100), 0, 1), 3)), UI.GREEN if mate["hp"] > 35 else RED)
 		y += 27.0
 
 
@@ -297,7 +299,7 @@ func _draw_life(_w: float) -> void:
 	_text(life.position + Vector2(33, 27), str(int(ceil(_hp))), 22, tint, 44, HORIZONTAL_ALIGNMENT_LEFT, true)
 	var line := life.position + Vector2(80, 12)
 	var long := life.size.x - 94 - (SKILL_WIDE - 6.0 if touching and info.has("skill") else 0.0)
-	_bar(Rect2(line, Vector2(long, 8)), _hp / 100.0, _ghost / 100.0, RED if low else Color("8cc044"), 4)
+	_bar(Rect2(line, Vector2(long, 8)), _hp / _max, _ghost / _max, RED if low else Color("8cc044"), 4)
 	_bar(Rect2(line + Vector2(0, 14), Vector2(long, 2)), _stamina / 100.0, 0.0, AMBER, 1)
 	# Petunjuk tombol hanya muncul saat bersiap.
 	if not touching and info.has("view") and not info.has("wave_no") and info.has("hint"):

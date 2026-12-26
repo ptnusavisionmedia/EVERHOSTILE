@@ -69,8 +69,12 @@ const SKILL_CONE := 0.80        # cos sudut ke arah tembak: sekitar 37 derajat k
 ## Tahap senjata: dibeli berurutan dengan koin kapan saja saat bermain.
 const TIERS := ["pistol", "shotgun", "rifle", "minigun"]
 ## Urutan item di toko.
-const SHOP := ["heal", "upgrade1", "upgrade2"]
-const PRICES := {"heal": 100, "upgrade1": 600, "upgrade2": 1200}
+## Upgrade HP: tiap tingkat +25 HP maksimum dan HP terisi penuh. Setelah tingkat terakhir,
+## tombol yang sama memulihkan HP sampai penuh.
+const HP_BASE := 100
+const HP_STEP := 25
+const HP_PRICES := [150, 300, 500, 800, 1200]
+const HEAL_PRICE := 100
 
 
 ## Kelas senjata: pistol, shotgun, rifle, atau minigun.

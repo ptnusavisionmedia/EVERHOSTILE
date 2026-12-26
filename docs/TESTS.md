@@ -45,7 +45,7 @@ Semua di PC Windows, satu komputer. Belum ada perangkat Android.
 | LB12 | Sebagian | urutan panel lalu konfirmasi lulus; keyboard virtual butuh HP |
 | LB13 | Lulus | 3 sesi, jumlah node dan sambungan signal tetap |
 | LB14 | Belum diuji | butuh perangkat atau uji fokus manual |
-| LB15 | Sebagian | tembak, toko, revive lewat tes; sentuh asli belum |
+| LB15 | Sebagian | tembak, upgrade HP, revive lewat tes; sentuh asli belum |
 
 Screenshot: `docs/screenshots/`.
 

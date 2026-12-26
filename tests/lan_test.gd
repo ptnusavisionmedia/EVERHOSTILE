@@ -113,7 +113,7 @@ func run_host() -> void:
 	check(phase() == "SHOP", "wave 1 selesai")
 	game.sim.players[other]["hp"] = 50
 	game.sim.players[other]["cash"] += 1000
-	check(await until(func(): return game.sim.players[other]["hp"] == 90, 8), "pembelian client diproses")
+	check(await until(func(): return game.sim.players[other]["hp"] == Cfg.HP_BASE + Cfg.HP_STEP, 8), "pembelian client diproses")
 	game.sim.time_left = 0.5
 	check(await until(func(): return phase() == "WAVE", 5), "wave 2")
 	check(await until(func(): return game.sim.peers.size() == 1, 25), "client putus terdeteksi")
@@ -167,11 +167,11 @@ func run_client() -> void:
 	game.interact_pressed()
 	check(await until(func(): return game.view["players"][1]["life"] == "active", 10), "revive selesai")
 	game.interact_released()
-	check(await until(func(): return phase() == "SHOP", 25), "toko diterima")
+	check(await until(func(): return phase() == "SHOP", 25), "jeda diterima")
 	check(await until(func(): return int(game.my_data()["hp"]) == 50, 6), "HP diterima")
-	game.request_buy("heal")
-	check(await until(func(): return toast() == "Restore 40 HP purchased", 4), "pesan toko dari host tampil dalam bahasa Inggris")
-	check(await until(func(): return int(game.my_data()["hp"]) == 90, 6), "saldo dan HP diperbarui")
+	game.upgrade_health()
+	check(await until(func(): return toast() == "Max HP is now 125", 4), "pesan upgrade HP dari host tampil dalam bahasa Inggris")
+	check(await until(func(): return int(game.my_data()["hp"]) == 125, 6), "saldo dan HP diperbarui")
 	game.upgrade_weapon()
 	check(await until(func(): return int(game.my_data()["tier"]) == 1 and MatchSim.held(game.my_data()) == "undead_shotgun", 6), "client naik tahap ke Rahang Kubur")
 	check(int(game.my_data()["tokens"]) == game.banked and game.profile.data["tokens"] == game.banked, "token client masuk tabungannya sendiri (%d)" % game.banked)

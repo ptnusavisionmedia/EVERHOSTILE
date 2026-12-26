@@ -16,6 +16,7 @@ var _stale := 0
 func _init() -> void:
 	transparent_bg = true
 	disable_3d = true
+	canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	gui_disable_input = true
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	size = Vector2i(16, 16)

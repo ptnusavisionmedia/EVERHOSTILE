@@ -121,11 +121,11 @@ func _update_countdown() -> void:
 func _new_player(id: int) -> Dictionary:
 	var first: String = Cfg.TIERS[0]
 	return {
-		"id": id, "name": peers[id]["name"], "life": "active", "hp": 100,
+		"id": id, "name": peers[id]["name"], "life": "active", "hp": Cfg.HP_BASE, "max_hp": Cfg.HP_BASE, "hp_level": 0,
 		"weapons": {first: true}, "arsenal": peers[id]["arsenal"].duplicate(), "slot": first, "tier": 0,
 		"upgrade": 0, "cash": 0, "tokens": 0, "charge": 0, "kills": 0, "assists": 0, "cd": 0.0,
 		"invuln": 0.0, "down_left": 0.0, "helper": 0, "revive_prog": 0.0, "target": 0,
-		"requests": {}, "respawn_seq": 0,
+		"respawn_seq": 0,
 	}
 
 
@@ -628,55 +628,39 @@ func upgrade_weapon(id: int, from_tier: int) -> bool:
 	return true
 
 
-# --- Toko ------------------------------------------------------------------
+# --- Upgrade HP ------------------------------------------------------------
 
-## Mengembalikan pesan alasan penolakan, atau [] bila boleh dibeli.
-static func buy_block(pl: Dictionary, item: String) -> Array:
-	if item == "heal":
-		if pl["hp"] >= 100:
-			return ["shop.full"]
-	elif item == "upgrade1":
-		if pl["upgrade"] >= 1:
-			return ["shop.owned"]
-	elif item == "upgrade2":
-		if pl["upgrade"] >= 2:
-			return ["shop.owned"]
-		if pl["upgrade"] < 1:
-			return ["shop.need1"]
-	var price := price_of(pl, item)
-	if pl["cash"] < price:
-		return ["shop.short", [price - pl["cash"]]]
-	return []
+## Harga tekanan berikutnya.
+static func hp_price(pl: Dictionary) -> int:
+	var level: int = pl["hp_level"]
+	return Cfg.HP_PRICES[level] if level < Cfg.HP_PRICES.size() else Cfg.HEAL_PRICE
 
 
-static func price_of(pl: Dictionary, item: String) -> int:
-	return Cfg.PRICES[item]
+## Masih ada yang bisa dibeli: tingkat berikutnya, atau pemulihan bila HP kurang.
+static func hp_offer(pl: Dictionary) -> bool:
+	return pl["hp_level"] < Cfg.HP_PRICES.size() or pl["hp"] < pl["max_hp"]
 
 
-func buy(id: int, item: String, request_id: String, for_match: int, for_seq: int) -> Dictionary:
-	if not players.has(id) or not Cfg.PRICES.has(item):
-		return {"ok": false, "msg": ["shop.invalid"]}
+## from_level mencegah satu tekanan terhitung dua kali.
+func upgrade_health(id: int, from_level: int) -> bool:
+	if not (phase in ["PREPARE", "WAVE", "SHOP"]) or not players.has(id):
+		return false
 	var pl: Dictionary = players[id]
-	if for_match != match_id:
-		return {"ok": false, "msg": ["shop.changed"]}
-	if pl["requests"].has(request_id):
-		return pl["requests"][request_id]
-	if phase != "SHOP" or for_seq != phase_seq or time_left <= 0.0:
-		return {"ok": false, "msg": ["shop.closed"]}
-	var block := buy_block(pl, item)
-	if not block.is_empty():
-		return {"ok": false, "msg": block}
-	var price := price_of(pl, item)
+	if pl["life"] != "active" or pl["hp_level"] != from_level or not hp_offer(pl):
+		return false
+	var price := hp_price(pl)
+	if pl["cash"] < price:
+		_say(["say.short", [price - pl["cash"], ["item.health"]]], "deny", id)
+		return false
 	pl["cash"] -= price
-	if item == "heal":
-		pl["hp"] = mini(100, pl["hp"] + 40)
-	elif item == "upgrade1":
-		pl["upgrade"] = 1
+	if pl["hp_level"] < Cfg.HP_PRICES.size():
+		pl["hp_level"] += 1
+		pl["max_hp"] += Cfg.HP_STEP
+		_say(["say.health", [pl["max_hp"]]], "heal", id)
 	else:
-		pl["upgrade"] = 2
-	var result := {"ok": true, "msg": ["shop.bought", [["item." + item]]]}
-	pl["requests"][request_id] = result
-	return result
+		_say(["say.healed"], "heal", id)
+	pl["hp"] = pl["max_hp"]
+	return true
 
 
 # --- Snapshot untuk HUD dan client ------------------------------------------
@@ -686,12 +670,10 @@ func public_state(for_id: int) -> Dictionary:
 	for id in players:
 		var pl: Dictionary = players[id]
 		if id == for_id:
-			var me := pl.duplicate(true)
-			me.erase("requests")
-			list[id] = me
+			list[id] = pl.duplicate(true)
 		else:
 			list[id] = {"id": id, "name": pl["name"], "life": pl["life"], "hp": pl["hp"],
-				"slot": pl["slot"], "arsenal": pl["arsenal"].duplicate(), "down_left": pl["down_left"], "helper": pl["helper"],
+				"max_hp": pl["max_hp"], "slot": pl["slot"], "arsenal": pl["arsenal"].duplicate(), "down_left": pl["down_left"], "helper": pl["helper"],
 				"revive_prog": pl["revive_prog"], "respawn_seq": pl["respawn_seq"]}
 	var boss_hp := 0
 	var boss_max := 0

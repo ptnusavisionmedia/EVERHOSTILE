@@ -16,17 +16,31 @@ const FAMILY := {"classic": Color("b4bcc2"), "sea": Color("2fc4c0"), "undead": C
 
 const REGULAR := preload("res://assets/fonts/Oswald-Regular.ttf")
 const BOLD := preload("res://assets/fonts/Oswald-Bold.ttf")
-const TEX := {
-	"panel": preload("res://assets/ui/panel.png"), "glass": preload("res://assets/ui/glass.png"),
-	"btn": preload("res://assets/ui/btn.png"), "btn_hover": preload("res://assets/ui/btn_hover.png"),
-	"btn_down": preload("res://assets/ui/btn_down.png"), "btn_off": preload("res://assets/ui/btn_off.png"),
-	"btn_on": preload("res://assets/ui/btn_on.png"), "btn_pick": preload("res://assets/ui/btn_pick.png"), "btn_danger": preload("res://assets/ui/btn_danger.png"),
-	"focus": preload("res://assets/ui/focus.png"), "cta": preload("res://assets/ui/cta.png"), "cta_hover": preload("res://assets/ui/cta_hover.png"),
-}
 ## Tepi kosong berisi bayangan pada tekstur.
 const PADS := {"panel": 12.0, "cta": 8.0, "cta_hover": 8.0}
 
 static var _fonts := {}
+static var _art := {}
+
+
+## Gambar antarmuka hasil Blender (tools/blender/ui.py). Berkasnya lebih rapat daripada ukuran
+## logikanya; ukuran logika dipakai untuk tata letak dan tepi 9-potong, pikselnya tetap tajam.
+static func art(name: String, wide := 192, tall := 0) -> Texture2D:
+	if not _art.has(name):
+		var size := Vector2i(wide, tall if tall > 0 else wide)
+		var image: Image = (load("res://assets/ui/%s.png" % name) as Texture2D).get_image()
+		if image == null or image.is_empty():      # tanpa tampilan (tes)
+			image = Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+		var texture := ImageTexture.create_from_image(image)
+		texture.set_size_override(size)
+		_art[name] = texture
+	return _art[name]
+
+
+static func _draw_art(on: CanvasItem, name: String, c: Vector2, half: float, tint: Color, logical := 100) -> void:
+	if on.texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		on.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	on.draw_texture_rect(art(name, logical), Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0), false, tint)
 
 
 ## Huruf judul dan angka. Tanda yang tidak ada di Oswald diambil dari huruf bawaan.
@@ -45,12 +59,9 @@ static func font(bold := false, spacing := 0) -> Font:
 
 static func box(kind: String, content := 10.0) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
-	s.texture = TEX[kind]
+	s.texture = art(kind, 64 if kind == "focus" else 192)
 	var pad: float = PADS.get(kind, 0.0)
 	s.set_texture_margin_all(18.0 + pad)
-	# Serat bahan diulang, bukan ditarik.
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.set_expand_margin_all(pad)
 	s.set_content_margin_all(content)
 	return s
@@ -67,15 +78,22 @@ static func flat(color: Color, content := 0.0, radius := 8) -> StyleBoxFlat:
 static var _chips := {}
 
 
-## Kotak kecil bertepi tinta untuk HUD yang digambar langsung.
-static func chip(on: CanvasItem, r: Rect2, color := Color(COAL, 0.88), radius := 4, border := 2, line := INK) -> void:
-	var key := "%s%d%d%s" % [color.to_html(), radius, border, line.to_html()]
+## Kotak kecil berbingkai untuk HUD yang digambar langsung. Yang terpilih berbingkai emas;
+## warna tepi lain (misalnya warna teman satu tim) digaris di atasnya.
+static func chip(on: CanvasItem, r: Rect2, color := Color(COAL, 0.88), _radius := 4, border := 2, line := INK) -> void:
+	var lit: bool = line.is_equal_approx(AMBER) or color.is_equal_approx(Color("7d5423"))
+	var key := "%s%.2f" % [lit, color.a]
 	if not _chips.has(key):
-		var s := flat(color, 0.0, radius)
-		s.border_color = line
-		s.set_border_width_all(border)
+		var s := StyleBoxTexture.new()
+		s.texture = art("chip_on" if lit else "chip", 64)
+		s.set_texture_margin_all(10.0)
+		s.modulate_color = Color(1, 1, 1, color.a)
 		_chips[key] = s
+	if on.texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		on.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	on.draw_style_box(_chips[key], r)
+	if border > 0 and not lit and line.s > 0.3 and line.v > 0.4:
+		on.draw_rect(r.grow(-1.0), line, false, 1.5)
 
 
 static func theme() -> Theme:
@@ -105,8 +123,8 @@ static func theme() -> Theme:
 	t.set_color("font_pressed_color", "CheckButton", WHITE)
 	t.set_color("font_hover_pressed_color", "CheckButton", WHITE)
 	for side in ["", "_mirrored"]:
-		t.set_icon("checked" + side, "CheckButton", preload("res://assets/ui/toggle_on.png"))
-		t.set_icon("unchecked" + side, "CheckButton", preload("res://assets/ui/toggle_off.png"))
+		t.set_icon("checked" + side, "CheckButton", art("toggle_on", 46, 26))
+		t.set_icon("unchecked" + side, "CheckButton", art("toggle_off", 46, 26))
 	t.set_stylebox("panel", "PanelContainer", box("panel", 20))
 	var field := flat(Color("16120f"), 12)
 	field.border_color = INK
@@ -123,7 +141,7 @@ static func theme() -> Theme:
 	t.set_stylebox("grabber_area", "HSlider", flat(AMBER, 0.0, 4))
 	t.set_stylebox("grabber_area_highlight", "HSlider", flat(AMBER.lightened(0.2), 0.0, 4))
 	for state in ["grabber", "grabber_highlight", "grabber_disabled"]:
-		t.set_icon(state, "HSlider", preload("res://assets/ui/knob.png"))
+		t.set_icon(state, "HSlider", art("knob", 20))
 	var rail := flat(Color(1, 1, 1, 0.06))
 	rail.content_margin_left = 3
 	rail.content_margin_right = 3
@@ -140,7 +158,7 @@ static func paint(b: Button, look: String) -> void:
 		if look == "":
 			b.remove_theme_stylebox_override(state)
 		elif look == "slim":
-			b.add_theme_stylebox_override(state, flat(Color(COAL, 0.86 if state == "normal" else 1.0), 8.0, 6))
+			b.add_theme_stylebox_override(state, box("glass" if state == "normal" else "btn_hover", 8.0))
 		else:
 			b.add_theme_stylebox_override(state, box("btn_" + look))
 	for key in ["font_color", "font_hover_color", "font_focus_color"]:
@@ -201,132 +219,31 @@ static func gun(on: CanvasItem, at: Vector2, id: String, s: float, color: Color)
 	on.draw_texture_rect(art, Rect2(at + Vector2(0, 8.0 * s - size.y * 0.5), size), false, color)
 
 
-static func _poly(on: CanvasItem, points: Array, at: Vector2, s: float, color: Color) -> void:
-	var out := PackedVector2Array()
-	for i in range(0, points.size(), 2):
-		out.append(at + Vector2(points[i], points[i + 1]) * s)
-	on.draw_colored_polygon(out, color)
-
-
-static func _chevron(on: CanvasItem, c: Vector2, dir: Vector2, r: float, color: Color) -> void:
-	var side := dir.orthogonal()
-	on.draw_polyline(PackedVector2Array([c - dir * r * 0.35 + side * r * 0.7, c + dir * r * 0.35, c - dir * r * 0.35 - side * r * 0.7]), color, r * 0.26, true)
-
-
-## Ikon garis sederhana di sekitar titik c dengan jari-jari r.
+## Ikon timbul berwarna gading; `color` mewarnainya. `r` = jari-jari isi ikon.
 static func icon(on: CanvasItem, kind: String, c: Vector2, r: float, color: Color) -> void:
-	var w := maxf(1.5, r * 0.18)
-	match kind:
-		"fire", "ads":
-			on.draw_arc(c, r * 0.72, 0, TAU, 32, color, w, true)
-			for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-				on.draw_line(c + d * r * (0.5 if kind == "fire" else 0.15), c + d * r, color, w, true)
-			if kind == "fire":
-				on.draw_circle(c, r * 0.2, color, true, -1.0, true)
-		"interact", "heal":
-			on.draw_rect(Rect2(c - Vector2(r * 0.26, r * 0.85), Vector2(r * 0.52, r * 1.7)), color)
-			on.draw_rect(Rect2(c - Vector2(r * 0.85, r * 0.26), Vector2(r * 1.7, r * 0.52)), color)
-		"sprint":
-			_chevron(on, c - Vector2(r * 0.35, 0), Vector2.RIGHT, r, color)
-			_chevron(on, c + Vector2(r * 0.35, 0), Vector2.RIGHT, r, color)
-		"upgrade", "upgrade2":
-			_chevron(on, c - Vector2(0, r * 0.35), Vector2.UP, r, color)
-			_chevron(on, c + Vector2(0, r * 0.35), Vector2.UP, r, color)
-		"upgrade1":
-			_chevron(on, c, Vector2.UP, r, color)
-		"shop":
-			_poly(on, [-8, -3, 8, -3, 10, 10, -10, 10], c, r / 11.0, color)
-			on.draw_arc(c + Vector2(0, -r * 0.3), r * 0.42, PI, TAU, 16, color, w, true)
-		"skip":
-			_poly(on, [-10, -8, 0, 0, -10, 8], c, r / 11.0, color)
-			_poly(on, [0, -8, 8, 0, 0, 8], c, r / 11.0, color)
-			on.draw_rect(Rect2(c + Vector2(r * 0.74, -r * 0.72), Vector2(w, r * 1.44)), color)
-		"view":
-			on.draw_rect(Rect2(c - Vector2(0.95, 0.5) * r, Vector2(1.9, 1.25) * r), color, false, w)
-			on.draw_rect(Rect2(c - Vector2(0.4, 0.82) * r, Vector2(0.8, 0.32) * r), color)
-			on.draw_arc(c + Vector2(0, 0.12) * r, r * 0.36, 0, TAU, 24, color, w, true)
-		"turn":
-			on.draw_arc(c, r * 0.75, 0.5, TAU - 0.5, 28, color, w, true)
-			_poly(on, [3, -6, 11, -6, 8, 1], c, r / 11.0, color)
-		"stop":
-			on.draw_rect(Rect2(c - Vector2(r, r) * 0.6, Vector2(r, r) * 1.2), color)
-		"home":
-			# Nisan bersalib.
-			_poly(on, [-7, 10, -7, -3, -5, -8, 0, -10, 5, -8, 7, -3, 7, 10], c, r / 11.0, color)
-			on.draw_line(c + Vector2(0, -0.6) * r, c + Vector2(0, 0.35) * r, INK, w, true)
-			on.draw_line(c + Vector2(-0.3, -0.3) * r, c + Vector2(0.3, -0.3) * r, INK, w, true)
-		"weapons":
-			# Dua laras bersilang.
-			for side in [-1.0, 1.0]:
-				on.draw_line(c + Vector2(-0.8 * side, 0.75) * r, c + Vector2(0.8 * side, -0.75) * r, color, r * 0.26, true)
-				on.draw_line(c + Vector2(-0.62 * side, 0.2) * r, c + Vector2(-0.25 * side, 0.62) * r, color, r * 0.2, true)
-		"training":
-			for ring in [0.9, 0.52]:
-				on.draw_arc(c, r * ring, 0, TAU, 32, color, w, true)
-			on.draw_circle(c, r * 0.2, color, true, -1.0, true)
-		"records", "coop":
-			_poly(on, [-6, -9, 6, -9, 5, 0, 2, 4, -2, 4, -5, 0], c, r / 11.0, color)
-			for side in [-1.0, 1.0]:
-				on.draw_arc(c + Vector2(side * 0.56, -0.45) * r, r * 0.3, 0, TAU, 18, color, w, true)
-			on.draw_rect(Rect2(c + Vector2(-0.12, 0.3) * r, Vector2(0.24, 0.35) * r), color)
-			on.draw_rect(Rect2(c + Vector2(-0.5, 0.62) * r, Vector2(1.0, 0.24) * r), color)
-		"clock":
-			on.draw_arc(c, r * 0.82, 0, TAU, 32, color, w, true)
-			on.draw_polyline(PackedVector2Array([c + Vector2(0, -0.5) * r, c, c + Vector2(0.4, 0.22) * r]), color, w, true)
-		"bolt":
-			_poly(on, [2, -10, -6, 2, -1, 2, -2, 10, 6, -2, 1, -2], c, r / 11.0, color)
-		"skull":
-			skull(on, c, r, color, INK)
-		"menu":
-			for y in [-0.6, 0.0, 0.6]:
-				on.draw_line(c + Vector2(-0.8, y) * r, c + Vector2(0.8, y) * r, color, w * 1.2, true)
-		"ready":
-			on.draw_polyline(PackedVector2Array([c + Vector2(-0.8, 0.05) * r, c + Vector2(-0.2, 0.65) * r, c + Vector2(0.85, -0.6) * r]), color, w * 1.6, true)
-		"spec_prev":
-			_chevron(on, c, Vector2.LEFT, r, color)
-		"spec_next":
-			_chevron(on, c, Vector2.RIGHT, r, color)
-		"settings":
-			on.draw_arc(c, r * 0.5, 0, TAU, 28, color, r * 0.32, true)
-			for i in 8:
-				var d := Vector2.UP.rotated(i * TAU / 8.0)
-				on.draw_line(c + d * r * 0.6, c + d * r, color, r * 0.3, true)
+	var name: String = {"heal": "health", "upgrade2": "upgrade", "coop": "records"}.get(kind, kind)
+	_draw_art(on, "icons/" + name, c, r * 1.25, color)
 
 
 static func coin(on: CanvasItem, c: Vector2, r: float) -> void:
-	on.draw_circle(c, r * 1.12, INK, true, -1.0, true)
-	on.draw_circle(c, r * 0.86, Color("ffd83d"), true, -1.0, true)
-	on.draw_circle(c, r * 0.58, Color("f59f16"), true, -1.0, true)
+	_draw_art(on, "icons/coin", c, r * 1.16, Color.WHITE)
 
 
-static func skull(on: CanvasItem, c: Vector2, r: float, bone: Color, hole: Color) -> void:
-	on.draw_circle(c + Vector2(0, -0.14) * r, r * 0.68, bone, true, -1.0, true)
-	on.draw_rect(Rect2(c + Vector2(-0.38, 0.28) * r, Vector2(0.76, 0.46) * r), bone)
-	for side in [-1.0, 1.0]:
-		on.draw_circle(c + Vector2(side * 0.28, -0.05) * r, r * 0.21, hole, true, -1.0, true)
-	_poly(on, [0, 1.0, -1.1, 3.4, 1.1, 3.4], c, r / 11.0, hole)
-	for x in [-0.16, 0.16]:
-		on.draw_line(c + Vector2(x, 0.46) * r, c + Vector2(x, 0.76) * r, hole, maxf(1.0, r * 0.09))
+static func skull(on: CanvasItem, c: Vector2, r: float, bone: Color, _hole: Color) -> void:
+	_draw_art(on, "icons/skull", c, r, bone)
 
 
-## Token undead: koin hijau lumut berbingkai emas dengan wajah tengkorak bermata hijau.
+## Token undead: koin hijau berbingkai emas dengan wajah tengkorak bermata hijau.
 static func token(on: CanvasItem, c: Vector2, r: float) -> void:
-	on.draw_circle(c, r * 1.14, INK, true, -1.0, true)
-	on.draw_circle(c, r, GOLD, true, -1.0, true)
-	on.draw_circle(c, r * 0.78, Color("33461f"), true, -1.0, true)
-	skull(on, c + Vector2(0, 0.02) * r, r * 0.74, Color("fff0cc"), INK)
-	if r >= 9.0:
-		for side in [-1.0, 1.0]:
-			on.draw_circle(c + Vector2(side * 0.207, -0.02) * r, r * 0.075, FAMILY["undead"], true, -1.0, true)
+	_draw_art(on, "icons/token", c, r * 1.18, Color.WHITE)
 
 
-const GEM := preload("res://assets/ui/orn_gem.png")
 
 
 ## Permata belah ketupat; gambarnya 32 piksel dengan jari-jari isi 12.
 static func gem(on: CanvasItem, c: Vector2, r: float, color: Color) -> void:
 	var size := Vector2.ONE * r * 32.0 / 12.0
-	on.draw_texture_rect(GEM, Rect2(c - size * 0.5, size), false, color)
+	on.draw_texture_rect(art("orn_gem", 32), Rect2(c - size * 0.5, size), false, color)
 
 
 ## Dua siku kecil di sudut berlawanan; sisanya dibiarkan bersih supaya panel tidak ramai.

@@ -7,9 +7,8 @@
 | Ruang lobby `assets/rooms` | dibuat `tools/bake_rooms.gd` dari `scripts/ui/rooms.gd` | buatan sendiri |
 | Cahaya arena `assets/arena_*.png` | dihitung `tools/bake_arena.gd` | buatan sendiri |
 | Animasi | prosedural di script | buatan sendiri |
-| Suara `assets/sfx` dan musik `assets/music` | rekaman CC0, diolah `tools/make_sounds.py` | lihat tabel di bawah |
-| Panel dan tombol `assets/ui` | dibuat `tools/make_ui.py` | buatan sendiri |
-| Ikon tombol | digambar lewat script | buatan sendiri |
+| Suara `assets/sfx` dan musik `assets/music` | rekaman CC0, diolah `tools/make_sounds.py` lalu `tools/make_fantasy_sounds.py` | lihat tabel di bawah |
+| Panel, tombol, ikon `assets/ui` | dimodelkan dan dirender `tools/blender/ui.py`, disiapkan `tools/make_ui.py` | buatan sendiri |
 | Ikon aplikasi `icon.svg` | ikon bawaan proyek baru Godot | logo Godot, ganti sebelum rilis |
 | Font judul dan tombol `assets/fonts/Oswald-*.ttf` | Oswald, The Oswald Project Authors; salinan yang sudah ada di PC pengembang (folder font Roblox), lisensi dibaca dari berkasnya | SIL OFL 1.1, teks lisensi disertakan |
 | Font isi | font bawaan Godot | mengikuti lisensi Godot |
@@ -21,8 +20,12 @@ Semuanya CC0 menurut halaman sumbernya, diperiksa saat diunduh, 23 dan 24 Desemb
 
 | Dipakai untuk | Sumber |
 |---|---|
+| Menu, koin, ganti senjata, geraman hantu dan raksasa | [RPG Sound Pack (artisticdude)](https://opengameart.org/content/rpg-sound-pack) |
+| Upgrade, pulih, bangkit, membuka senjata, wave selesai | [Cure Magic](https://opengameart.org/content/cure-magic) |
+| Siap, ditolak | [GUI Sound Effects (Lokif)](https://opengameart.org/content/gui-sound-effects) |
+| Naik wave, token, rekor | [Magic Spell SFX](https://opengameart.org/content/magic-spell-sfx) |
 | Hentakan Duri Karang, Tombak, Kraken | [Silencers (EmoPreben)](https://opengameart.org/content/silencers-by-emopreben) |
-| Cipratan dan gelembung semua senjata, beli | [40 CC0 Water, Splash, Slime SFX (rubberduck)](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) |
+| Cipratan dan gelembung semua senjata | [40 CC0 Water, Splash, Slime SFX (rubberduck)](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) |
 | Cipratan Tombak dan kena tembok | [6 Short Water Splashes](https://opengameart.org/content/6-short-water-splashes) |
 | Ekor Duri Karang | [Bubble Sound Effects](https://opengameart.org/content/bubble-sound-effects) |
 | Ledakan air Kerang Badai, ekor Tombak dan Kraken | [Tiny Naval Battle Sounds (qubodup)](https://opengameart.org/content/tiny-naval-battle-sounds-set) |
@@ -55,7 +58,7 @@ Semuanya CC0 menurut halaman sumbernya, diperiksa saat diunduh, 23 dan 24 Desemb
 | Pemain kesakitan | [15 Vocal Male Strain/Hurt/Pain (qubodup)](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds) |
 | Pemain tumbang | [Grunts: Male Death and Pain](https://opengameart.org/content/grunts-male-death-and-pain) |
 | Langkah kaki | [Fantozzi's Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) |
-| Bangkit, beli | [50 RPG Sound Effects (Kenney)](https://opengameart.org/content/50-rpg-sound-effects) |
+| Kain dan napas saat bangkit (versi lama) | [50 RPG Sound Effects (Kenney)](https://opengameart.org/content/50-rpg-sound-effects) |
 | Detak jantung | [Heartbeat Sounds](https://opengameart.org/content/heartbeat-sounds) |
 | Gerbang | [Iron Door (themightyglider)](https://opengameart.org/content/iron-door) |
 | Lonceng | [Bienenkorbglocke 1133 Hz (Membeth)](https://commons.wikimedia.org/wiki/File:Bienenkorbglocke.1133.Hz.ogg) |

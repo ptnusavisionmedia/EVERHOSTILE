@@ -119,9 +119,6 @@ func _run() -> void:
 		if game.sim.phase == "SHOP":
 			break
 		await wait(0.1)
-	game.hud.open("shop")
-	await shot("22_toko")
-	game.hud.close()
 	game.hud.open("settings")
 	await shot("23_pengaturan")
 	game.hud.close()

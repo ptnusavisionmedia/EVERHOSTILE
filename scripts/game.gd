@@ -70,7 +70,6 @@ var _seen_phase := ""
 var _seen_respawn := 0
 var _cd := 0.0
 var _fire_queued := false
-var _request_counter := 0
 var _reviving := false
 var _spawns: Array = []
 var _gate_history: Array = []
@@ -134,7 +133,7 @@ func _ready() -> void:
 func _register_actions() -> void:
 	var keys := {"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D, "sprint": KEY_SHIFT,
 		"slot_pistol": KEY_1, "slot_shotgun": KEY_2, "slot_rifle": KEY_3, "slot_minigun": KEY_4, "interact": KEY_E,
-		"ready_toggle": KEY_F, "fire_key": KEY_SPACE, "camera_view": KEY_V, "skip_wave": KEY_G, "upgrade_weapon": KEY_Q, "shop": KEY_B, "menu": KEY_ESCAPE, "spectate_next": KEY_RIGHT, "spectate_prev": KEY_LEFT}
+		"ready_toggle": KEY_F, "fire_key": KEY_SPACE, "camera_view": KEY_V, "skip_wave": KEY_G, "upgrade_weapon": KEY_Q, "upgrade_health": KEY_H, "menu": KEY_ESCAPE, "spectate_next": KEY_RIGHT, "spectate_prev": KEY_LEFT}
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -623,8 +622,6 @@ func _on_phase(previous: String, phase: String) -> void:
 				hud.toast(["say.prepare"], 6.0)
 		"WAVE":
 			arena.set_wave(view["wave"])
-			if hud.modal_name == "shop":
-				hud.close()
 		"SHOP":
 			arena.warn_next(view["wave"] + 1, true)
 			var me := my_data()
@@ -634,7 +631,7 @@ func _on_phase(previous: String, phase: String) -> void:
 				# Checkpoint rekor setelah tiap wave.
 				if profile.submit(view["category"], view["completed"], int(view["active_time"] * 1000.0)):
 					new_record = true
-				hud.toast(["say.shop"], 4.0)
+				hud.toast(["say.break"], 4.0)
 		"RESULTS":
 			_bank_tokens()
 			profile.save()
@@ -650,7 +647,7 @@ func _on_phase(previous: String, phase: String) -> void:
 			if previous in ["PREPARE", "WAVE", "SHOP", "RESULTS"]:
 				watching = false
 				returned = false
-				if hud.modal_name in ["shop", "results"]:
+				if hud.modal_name in ["results"]:
 					hud.close()
 
 
@@ -690,14 +687,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_fullscreen()
 	elif event.is_action_pressed("menu"):
 		back_pressed()
-	elif event.is_action_pressed("shop"):
-		toggle_shop()
 	elif hud.modal_name != "" or paused:
 		return
 	elif event.is_action_pressed("ready_toggle"):
 		toggle_ready()
 	elif event.is_action_pressed("upgrade_weapon"):
 		upgrade_weapon()
+	elif event.is_action_pressed("upgrade_health"):
+		upgrade_health()
 	elif event.is_action_pressed("skip_wave"):
 		toggle_rush()
 	elif event.is_action_pressed("fire_key"):
@@ -751,8 +748,8 @@ func _on_touch_pressed(action: String) -> void:
 			interact_pressed()
 		"sprint":
 			pass
-		"shop":
-			toggle_shop()
+		"health":
+			upgrade_health()
 		"ready":
 			toggle_ready()
 		"skip":
@@ -1064,7 +1061,7 @@ func _update_sounds(delta: float) -> void:
 	audio.in_wave = view.get("phase", "") == "WAVE"
 	var me := my_data()
 	var well: bool = not me.is_empty() and me["life"] == "active"
-	audio.health = clampf(float(me["hp"]) / 100.0, 0.0, 1.0) if well else 1.0
+	audio.health = clampf(float(me["hp"]) / me["max_hp"], 0.0, 1.0) if well else 1.0
 	if not world.visible or paused:
 		return
 	# First person: kiri dan kanan mengikuti arah kamera.
@@ -1128,6 +1125,18 @@ func upgrade_weapon() -> void:
 		net.request.rpc_id(1, "upgrade", data)
 	else:
 		sim.upgrade_weapon(my_id, data["tier"])
+
+
+func upgrade_health() -> void:
+	var me := my_data()
+	if me.is_empty() or hud.modal_name != "" or not _in_match():
+		return
+	audio.play("tick", "UI")
+	var data := {"level": int(me.get("hp_level", 0))}
+	if mode == "client":
+		net.request.rpc_id(1, "health", data)
+	else:
+		sim.upgrade_health(my_id, data["level"])
 
 
 func toggle_rush() -> void:
@@ -1216,23 +1225,6 @@ func menu_action(action: String) -> void:
 func stop_watching() -> void:
 	watching = false
 	_release_input()
-
-
-func toggle_shop() -> void:
-	if hud.modal_name == "shop":
-		hud.close()
-	elif view.get("phase", "") == "SHOP" and _in_match() and hud.modal_name == "":
-		hud.open("shop")
-
-
-func request_buy(item: String) -> void:
-	_request_counter += 1
-	var data := {"item": item, "request_id": "%d-%d-%d" % [my_id, Time.get_ticks_usec(), _request_counter],
-		"match_id": view["match_id"], "phase_seq": view["phase_seq"]}
-	if mode == "client":
-		net.request.rpc_id(1, "buy", data)
-	else:
-		handle_request(my_id, "buy", data)
 
 
 func _slot_of(event: InputEvent) -> String:
@@ -1563,6 +1555,8 @@ func handle_request(id: int, kind: String, data: Dictionary) -> void:
 			_send_state()
 		"upgrade":
 			sim.upgrade_weapon(id, int(data.get("tier", -1)))
+		"health":
+			sim.upgrade_health(id, int(data.get("level", -1)))
 		"rush":
 			sim.set_rush(id, bool(data.get("value", false)))
 		"slot":
@@ -1570,11 +1564,6 @@ func handle_request(id: int, kind: String, data: Dictionary) -> void:
 		"attack":
 			if data.get("origin") is Vector3 and data.get("dir") is Vector3:
 				_resolve_attack(id, data["origin"], data["dir"], data["target"] if data.get("target") is int else 0)
-		"buy":
-			var res := sim.buy(id, str(data.get("item", "")), str(data.get("request_id", "")), int(data.get("match_id", 0)), int(data.get("phase_seq", 0)))
-			_deliver(id, "purchase", res)
-			if mode == "host":
-				_send_state()
 		"revive":
 			if bool(data.get("start", false)):
 				var target := int(data.get("target", 0))
@@ -1917,11 +1906,6 @@ func show_fx(kind: String, data: Dictionary) -> void:
 		"token":
 			if data.get("at") is Vector3 and players.has(my_id):
 				tokens.drop(data["at"], int(data.get("amount", 1)))
-		"purchase":
-			audio.play("buy" if data.get("ok", false) else "deny", "UI")
-			hud.toast(data.get("msg", ""))
-			if hud.modal_name == "shop" and hud._modal_content:
-				hud._modal_content.show_message(data.get("msg", ""))
 		"sound":
 			audio.play(str(data.get("key", "tick")), "Threats", float(data.get("db", 0.0)))
 
@@ -2435,8 +2419,8 @@ func _hud_info(delta: float) -> Dictionary:
 				note = Txt.t("hud.down_short", [int(ceil(d["down_left"]))])
 			elif d["life"] == "dead":
 				note = Txt.t("hud.dead_short")
-			squad.append({"name": peers.get(id, {}).get("name", "?"), "hp": d["hp"], "note": note, "color": players[id].suit_color().lightened(0.25) if players.has(id) else Color.GRAY})
-		var panel := {"hp": me["hp"], "stamina": p.stamina, "squad": squad, "clock": format_time(view["active_time"]), "cash": me["cash"],
+			squad.append({"name": peers.get(id, {}).get("name", "?"), "hp": d["hp"], "max_hp": d["max_hp"], "note": note, "color": players[id].suit_color().lightened(0.25) if players.has(id) else Color.GRAY})
+		var panel := {"hp": me["hp"], "max_hp": me["max_hp"], "stamina": p.stamina, "squad": squad, "clock": format_time(view["active_time"]), "cash": me["cash"],
 				"tokens": maxi(0, int(me.get("tokens", 0)) - tokens.flying())}
 		info["panel"] = panel
 		if phase == "WAVE":
@@ -2447,10 +2431,9 @@ func _hud_info(delta: float) -> Dictionary:
 				info["wave"] = Txt.t("hud.prepare", [left])
 			"SHOP":
 				info["wave"] = Txt.t("hud.cleared", [view["wave"]])
-				info["banner"] = Txt.t("hud.shop" if touch.enabled else "hud.shop_key", [left])
+				info["banner"] = Txt.t("hud.break", [left])
 				if view["wave"] + 1 in [5, 10] and left <= 5:
 					info["banner"] = Txt.t("hud.gate_east" if view["wave"] + 1 == 5 else "hud.gate_west", [left])
-				shown["shop"] = true
 			"RESULTS":
 				info["wave"] = Txt.t("hud.finished")
 		if view["boss_max"] > 0:
@@ -2480,6 +2463,12 @@ func _hud_info(delta: float) -> Dictionary:
 				shown["upgrade"] = info["upgrade_ok"]
 				touch.labels["upgrade"] = str(price)
 				touch.glowing["upgrade"] = info["upgrade_ok"]
+		if phase in ["PREPARE", "WAVE", "SHOP"] and me["life"] == "active" and MatchSim.hp_offer(me):
+			var price := MatchSim.hp_price(me)
+			info["health"] = {"price": price, "ok": me["cash"] >= price, "full": me["hp_level"] >= Cfg.HP_PRICES.size()}
+			shown["health"] = true
+			touch.labels["health"] = str(price)
+			touch.glowing["health"] = me["cash"] >= price
 		if phase in ["WAVE", "SHOP"] and me["life"] == "active":
 			shown["skip"] = true
 			info["rush"] = view.get("rush", false)

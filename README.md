@@ -24,7 +24,7 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Siap / Batal Siap (di menu) | F atau tombol Siap | tombol Siap |
 | Pindah tombol menu | Tab / Shift+Tab, Enter atau Spasi | ketuk |
 | Upgrade senjata (kapan saja, pakai koin) | Q atau tombol UPGRADE | NAIK |
-| Toko (saat jeda) | B | BELANJA |
+| Upgrade HP (koin, maks HP +25 dan pulih penuh) | H atau tombol HP di kiri | tombol hati di kiri |
 | Skip wave (zombie datang terus; tekan lagi untuk berhenti) | G atau tombol SKIP WAVE | SKIP |
 | Layar penuh / jendela | F11 | - |
 | Menu | Esc | MENU / tombol Kembali Android |
@@ -215,7 +215,7 @@ godot --headless --path . --import
 | `scripts/skills.gd` | skill senjata tahap 4 |
 | `scripts/net.gd` | ENet LAN |
 | `scripts/*.gd` lain | arena pemakaman, gerbang, pemain, zombie, audio, profil |
-| `scripts/ui/` | HUD, menu lobby, halaman dan model 3D, latihan, kontrol sentuh, toko, hasil |
+| `scripts/ui/` | HUD, menu lobby, halaman dan model 3D, latihan, kontrol sentuh, hasil |
 | `scenes/` | scene (geometri dibangun lewat script) |
 | `shaders/`, `assets/` | shader, tekstur, dan cahaya arena yang sudah dihitung |
 | `tools/` | pembuat tekstur, cahaya, ruang lobby, suara, panel UI, dan model senjata (Blender) |

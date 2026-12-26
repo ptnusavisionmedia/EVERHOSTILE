@@ -22,7 +22,7 @@ func _init() -> void:
 	test_damage()
 	test_countdown()
 	test_solo_economy()
-	test_shop()
+	test_upgrades()
 	test_ammo_and_slots()
 	test_loadout()
 	test_arsenal()
@@ -154,7 +154,7 @@ func test_solo_economy() -> void:
 	eq(sim.completed, 3, "3 wave")
 
 
-func test_shop() -> void:
+func test_upgrades() -> void:
 	var sim := begin()
 	clear_wave(sim)
 	clear_wave(sim) if sim.phase == "WAVE" else sim.tick(20.01)
@@ -165,12 +165,19 @@ func test_shop() -> void:
 	eq([pl["cash"], pl["tier"], pl["slot"]], [384, 1, "shotgun"], "tahap 2")
 	check(not sim.upgrade_weapon(1, 0), "tekanan ganda ditolak")
 	check(not sim.upgrade_weapon(1, 1), "koin kurang untuk rifle")
-	check(not sim.buy(1, "heal", "b", sim.match_id, sim.phase_seq)["ok"], "HP penuh ditolak")
-	check(not sim.buy(1, "upgrade2", "c", sim.match_id, sim.phase_seq)["ok"], "upgrade II ditolak")
-	pl["cash"] = 500
-	check(not sim.buy(1, "upgrade1", "d", sim.match_id, sim.phase_seq)["ok"], "saldo kurang")
-	sim.tick(20.01)
-	check(not sim.buy(1, "heal", "e", sim.match_id, sim.phase_seq)["ok"], "toko tutup")
+	check(sim.upgrade_health(1, 0), "upgrade HP")
+	eq([pl["cash"], pl["hp"], pl["max_hp"], pl["hp_level"]], [234, 125, 125, 1], "+25 HP, terisi penuh")
+	check(not sim.upgrade_health(1, 0), "tekanan ganda ditolak")
+	check(not sim.upgrade_health(1, 1), "koin kurang untuk tingkat 2")
+	pl["cash"] = 100000
+	for level in range(1, 5):
+		check(sim.upgrade_health(1, level), "tingkat %d" % (level + 1))
+	eq([pl["max_hp"], pl["hp_level"]], [225, 5], "tingkat terakhir")
+	check(not sim.upgrade_health(1, 5), "HP penuh di tingkat terakhir: tidak ada yang dijual")
+	pl["hp"] = 10
+	var cash: int = pl["cash"]
+	check(sim.upgrade_health(1, 5), "pulihkan")
+	eq([pl["hp"], cash - pl["cash"]], [225, Cfg.HEAL_PRICE], "penuh lagi, bayar pemulihan")
 	check(pl["cash"] >= 0, "tidak negatif")
 	var e3 := begin()
 	clear_wave(e3)

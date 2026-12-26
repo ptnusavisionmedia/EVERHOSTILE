@@ -1821,6 +1821,17 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 - Joystick mengikuti jari menjadi bawaan: sentuh di mana saja di sisi kiri. Setelannya bisa dimatikan di Pengaturan → Kontrol.
 - Diuji di Galaxy A53 dengan ketukan otomatis: tembak, lari, pistol, lewati, kamera merespons, geseran joystick membuat prajurit lari. Belum dicoba dengan jari.
 
+### UI dari Blender, upgrade HP, dan suara fantasi (26 Des 2026)
+
+**Permintaan:** semua UI dibuat ulang di Blender, tombol upgrade HP di kiri layar, sistem toko dihapus, suara fantasi yang bebas hak cipta.
+
+- Semua gambar antarmuka (panel, tombol, medali tombol sentuh, joystick, ikon, koin, token, saklar) dimodelkan dan dirender oleh `tools/blender/ui.py`, lalu disiapkan `tools/make_ui.py`. Gambarnya tiga kali ukuran logika supaya tajam di HP.
+- Toko dihapus. Gantinya upgrade HP: tombol hati di kiri layar (PC: tombol H). Maks HP 100, naik 25 tiap tingkat sampai 225, harga 150 / 300 / 500 / 800 / 1200 koin, dan HP langsung penuh. Upgrade damage toko ikut hilang.
+- Tombol tembak kedua untuk jempol kiri digeser sedikit ke tengah supaya tidak menumpuk tombol HP.
+- Suara menu, hadiah, upgrade, ganti senjata, dan sebagian geraman diganti rekaman CC0 baru lewat `tools/make_fantasy_sounds.py`. Musik tidak diganti.
+- Diukur di Galaxy A53, preset Tinggi, wave 12 sambil menembak, dibandingkan versi sebelumnya dengan skrip yang sama: kamera atas 40 FPS keduanya, first person 37 keduanya, lobby 41 keduanya; draw call kamera atas turun dari 147 ke 86. HP sedang hangat (41 °C), jadi angkanya lebih rendah daripada catatan sebelumnya.
+- APK terpasang di Galaxy A53; tombol-tombol baru belum dicoba dengan jari.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1829,18 +1840,18 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 
 ## 3. Hasil pengujian terakhir (26 Des 2026)
 
-Dijalankan ulang 26 Desember di Godot 4.8 setelah UI adaptif dan pegangan senjata, kecuali build Windows dan uji tahan yang tidak diulang; uji tahan masih dari 4.7.2.
+Dijalankan ulang 26 Desember di Godot 4.8 setelah UI dari Blender dan upgrade HP, kecuali build Windows dan uji tahan yang tidak diulang; uji tahan masih dari 4.7.2.
 
 | Tes | Hasil |
 |---|---|
-| Aturan (`tests/run_tests.gd`) | 188 / 188 lulus, termasuk kecepatan zombie per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, peluang dan harga token, pembelian, dan pemindahan profil lama |
-| Dua bahasa (`tests/language_test.gd`) | sekitar 3.550 pemeriksaan, 0 gagal (berkurang karena teks di lobby dikurangi) |
-| Kamera, tembakan, dan rangka (`tests/view_test.gd`) | 68 / 68 lulus: senjata tidak menutupi bidikan, model peluru, ganti kamera, tembakan ditahan, pemain tidak diputar, tangan di senjata, kaki tidak meluncur, sentuh, kursor |
+| Aturan (`tests/run_tests.gd`) | 196 / 196 lulus, termasuk kecepatan zombie per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, peluang dan harga token, pembelian, dan pemindahan profil lama |
+| Dua bahasa (`tests/language_test.gd`) | 3.420 pemeriksaan, 0 gagal |
+| Kamera, tembakan, dan rangka (`tests/view_test.gd`) | 72 / 72 lulus: senjata tidak menutupi bidikan, model peluru, ganti kamera, tembakan ditahan, pemain tidak diputar, tangan di senjata, kaki tidak meluncur, sentuh, kursor |
 | Peluru (`tests/pierce_test.gd`) | 39 / 39 lulus: posisi dan arah acak di seluruh peta, tembus zombie, berhenti di tembok |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
-| Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
+| Alur penuh (`tests/integration.gd`) | 54 / 54 lulus |
 | Skill (`tests/skill_test.gd`) | 148 / 148 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
-| UI adaptif dan pegangan (`tests/fit_test.gd`) | 3.191 / 3.191 lulus: 12 ukuran layar, tangan kanan dan kidal, kedua tangan menempel di 12 senjata |
+| UI adaptif dan pegangan (`tests/fit_test.gd`) | 3.527 / 3.527 lulus: 12 ukuran layar, tangan kanan dan kidal, kedua tangan menempel di 12 senjata |
 | Lobby (`tests/lobby_test.gd`) | 195 / 195 lulus, termasuk senjata diputar lebih dari satu putaran, tombol Siap tetap terlihat saat tim penuh, gerak senjata fantasy, beli dan pakai senjata, model, siluet, dan tombol sentuh |
 | LAN 2 proses | host dan client lulus, termasuk pembelian senjata Undead dan token yang masuk tabungan masing-masing. Client juga melihat skill host |
 | Lobby LAN 3 dan 4 proses | lulus |
@@ -1862,6 +1873,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | Tampilan realistis | tampilan kartun berwarna |
 | 5 senjata api modern | 12 senjata tembak: klasik, laut fantasy, dan undead |
 | Ada senjata jarak dekat | dihapus |
+| Toko saat jeda (heal, armor, damage) | dihapus; diganti upgrade HP kapan saja |
 | Koin hanya untuk satu pertandingan | tetap begitu; senjata Undead dibeli dengan token undead yang ditabung |
 
 ## 5. Keputusan teknis
@@ -1978,6 +1990,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **26 Des 2026** — Atas permintaan, semua UI dibuat ulang di Blender, toko diganti tombol upgrade HP di kiri layar, dan suara menu serta hadiah diganti rekaman fantasi CC0. APK baru terpasang di Galaxy A53, FPS setara versi lama
 - **26 Des 2026** — Kontrol HP: tombol yang meleset diperbaiki, tembak sekali ketuk, lari lebih mudah, joystick mengikuti jari
 - **26 Des 2026** — Atas laporan gambar burik di HP, lobby digambar pada piksel asli layar dan resolusi arena dikembalikan ke 900 garis. APK baru terpasang
 - **26 Des 2026** — Atas permintaan, UI menyesuaikan ukuran fisik layar dan lebih besar di HP, tombol sentuh ditata ulang di sudut, prajurit memegang tiap senjata sesuai bentuknya, dan HUD dibuat lebih hemat perintah gambar (FPS setara versi lama). APK baru terpasang di Galaxy A53. Belum dimainkan dengan jari

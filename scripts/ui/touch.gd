@@ -9,7 +9,7 @@ signal released(action: String)
 const DEFS := {
 	"stick": [Vector2(0, 1), Vector2(100, -100), Vector2(136, 136), ""],
 	"fire": [Vector2(1, 1), Vector2(-84, -88), Vector2(92, 92), "touch.fire"],
-	"fire_left": [Vector2(0, 1), Vector2(56, -208), Vector2(56, 56), "touch.fire"],
+	"fire_left": [Vector2(0, 1), Vector2(118, -200), Vector2(56, 56), "touch.fire"],
 	"ads": [Vector2(1, 1), Vector2(-50, -178), Vector2(56, 56), "touch.ads"],
 	"interact": [Vector2(1, 1), Vector2(-174, -118), Vector2(60, 60), "touch.interact"],
 	"sprint": [Vector2(1, 1), Vector2(-160, -42), Vector2(54, 54), "touch.sprint"],
@@ -17,7 +17,7 @@ const DEFS := {
 	"shotgun": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.shotgun"],
 	"rifle": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.rifle"],
 	"minigun": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.minigun"],
-	"shop": [Vector2(1, 1), Vector2(-192, -184), Vector2(58, 58), "touch.shop"],
+	"health": [Vector2(0, 0.5), Vector2(36, -22), Vector2(56, 56), "touch.health"],
 	"ready": [Vector2(0.5, 1), Vector2(0, -134), Vector2(72, 72), "touch.ready"],
 	"spec_prev": [Vector2(0.5, 1), Vector2(-72, -60), Vector2(58, 58), "<"],
 	"spec_next": [Vector2(0.5, 1), Vector2(72, -60), Vector2(58, 58), ">"],
@@ -116,18 +116,14 @@ func _place_knob() -> void:
 
 func _draw_base() -> void:
 	var r := radius_of("stick")
-	var u := dp()
-	_base.draw_circle(Vector2.ZERO, r, Color(0.05, 0.045, 0.04, opacity * 0.42), true, -1.0, true)
-	_base.draw_arc(Vector2.ZERO, r, 0, TAU, 56, Color(1, 1, 1, opacity * 0.45), 1.6 * u, true)
-	for n in 4:
-		var d := Vector2.RIGHT.rotated(n * PI / 2)
-		_base.draw_line(d * r * 0.80, d * r * 0.90, Color(1, 1, 1, opacity * 0.7), 1.6 * u, true)
+	_base.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_base.draw_texture_rect(UI.art("stick_base", 192), Rect2(-r, -r, r * 2.0, r * 2.0), false, Color(1, 1, 1, minf(1.0, opacity * 0.9)))
 
 
 func _draw_knob() -> void:
-	var r := radius_of("stick")
-	_knob.draw_circle(Vector2.ZERO, r * 0.36, Color(1, 1, 1, opacity * 0.75), true, -1.0, true)
-	_knob.draw_arc(Vector2.ZERO, r * 0.36, 0, TAU, 40, Color(0.90, 0.66, 0.22, minf(1.0, opacity + 0.2)), r * 0.05, true)
+	var r := radius_of("stick") * 0.44
+	_knob.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_knob.draw_texture_rect(UI.art("stick_knob", 96), Rect2(-r, -r, r * 2.0, r * 2.0), false, Color(1, 1, 1, minf(1.0, opacity + 0.25)))
 
 
 func dp() -> float:
@@ -389,21 +385,18 @@ func _draw_button(id: String, c: Vector2, u: float) -> void:
 	var r := radius_of(id)
 	var main: bool = id.begins_with("fire")
 	var ready: bool = held(id) or glowing.get(id, false)
-	var fill := Color(0.05, 0.045, 0.04, opacity * 0.62)
-	if ready:
-		fill = Color(0.90, 0.64, 0.20, minf(1.0, opacity + 0.2))
-	elif main:
-		fill = Color(0.72, 0.17, 0.12, opacity * 0.85)
+	var medal := "round_on" if ready else ("round_fire" if main else "round")
+	var solid := minf(1.0, opacity + (0.35 if ready else (0.25 if main else 0.18)))
+	_bake.ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_bake.ink.draw_texture_rect(UI.art(medal, 128), Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1, 1, 1, solid))
 	var ink := Color(UI.DARK, 1.0) if ready else Color(1, 1, 1, minf(1.0, opacity + 0.35))
-	_bake.ink.draw_circle(c, r, fill, true, -1.0, true)
-	_bake.ink.draw_arc(c, r - 0.8 * u, 0, TAU, 48, Color(1, 1, 1, opacity * (0.9 if main else 0.5)), (2.0 if main else 1.4) * u, true)
 	# Tulisan hanya untuk tombol yang ikonnya belum cukup jelas, dan saat menata tombol.
-	var worded: bool = editing or id in ["upgrade", "shop", "ready", "interact"]
+	var worded: bool = editing or id in ["upgrade", "health", "ready", "interact"]
 	if id in ["spec_prev", "spec_next"]:
 		worded = false
 	var at := c - Vector2(0, r * 0.2) if worded else c
 	var shape := "fire" if main else ("stop" if id == "skip" and ready else id)
-	UI.icon(_bake.ink, shape, at, r * (0.36 if worded else (0.52 if main else 0.46)), ink)
+	UI.icon(_bake.ink, shape, at, r * (0.32 if worded else (0.48 if main else 0.42)), ink)
 	if worded:
 		var text: String = labels.get(id, Txt.t(DEFS[id][3]))
 		_words(c + Vector2(-r, r * 0.62), text, r * 2.0, maxf(9.0 * u, r * 0.34), ink)

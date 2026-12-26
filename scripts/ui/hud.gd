@@ -5,7 +5,6 @@ const UI := preload("res://scripts/ui/ui_kit.gd")
 const TouchScript := preload("res://scripts/ui/touch.gd")
 const Reticle := preload("res://scripts/ui/reticle.gd")
 const CombatPanel := preload("res://scripts/ui/combat_panel.gd")
-const ShopPanel := preload("res://scenes/ShopPanel.tscn")
 const ResultsPanel := preload("res://scenes/ResultsPanel.tscn")
 const MobileHUD := preload("res://scenes/MobileHUD.tscn")
 const Fit := preload("res://scripts/ui/fit.gd")
@@ -28,6 +27,7 @@ var lobby: Control
 var _backdrop: ColorRect
 var _skip_button: Button
 var _upgrade_button: Button
+var _health_button: Button
 var _return_button: Button
 var _overlay: PanelContainer
 var _overlay_time: Label
@@ -68,7 +68,7 @@ func _ready() -> void:
 	# Pesan singkat tampil dalam pil yang selebar teksnya.
 	var note := _make_label("toast", Control.PRESET_CENTER_TOP, Vector2(0, 82), Vector2.ZERO, 14, HORIZONTAL_ALIGNMENT_CENTER)
 	note.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	var pill := UI.flat(Color(UI.COAL, 0.8), 4, 4)
+	var pill := UI.box("glass", 4)
 	pill.content_margin_left = 14
 	pill.content_margin_right = 14
 	note.add_theme_stylebox_override("normal", pill)
@@ -86,6 +86,15 @@ func _ready() -> void:
 	UI.paint(_upgrade_button, "on")
 	_upgrade_button.focus_mode = Control.FOCUS_NONE
 	_upgrade_button.visible = false
+	# Upgrade HP menempel di tepi kiri, jauh dari tengah pandangan.
+	_health_button = _add_button(safe_area, "", func(): game.upgrade_health())
+	_health_button.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	_health_button.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_health_button.offset_left = 12
+	_health_button.custom_minimum_size = Vector2(0, 44)
+	_health_button.add_theme_font_size_override("font_size", 15)
+	_health_button.focus_mode = Control.FOCUS_NONE
+	_health_button.visible = false
 	_skip_button = _add_button(safe_area, "", func(): game.toggle_rush())
 	_skip_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_skip_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -227,6 +236,11 @@ func refresh(info: Dictionary) -> void:
 	# Hanya muncul saat koinnya cukup; di layar sentuh tombolnya ada di kontrol sentuh.
 	_upgrade_button.visible = info.get("upgrade_ok", false) and modal_name == "" and not touching
 	_upgrade_button.text = info.get("upgrade", "")
+	var health: Dictionary = info.get("health", {})
+	_health_button.visible = not health.is_empty() and modal_name == "" and not touching
+	if _health_button.visible:
+		_health_button.text = Txt.t("hud.heal" if health["full"] else "hud.health", [health["price"]])
+		_health_button.modulate.a = 1.0 if health["ok"] else 0.55
 	_skip_button.visible = info.has("rush") and modal_name == "" and not touching
 	var rush: bool = info.get("rush", false)
 	_skip_button.text = Txt.t("hud.skip_stop" if rush else "hud.skip")
@@ -267,11 +281,7 @@ func refresh(info: Dictionary) -> void:
 func _paint_skip(on: bool) -> void:
 	_skip_button.set_meta("on", on)
 	for state in ["normal", "hover", "pressed"]:
-		var s := UI.flat(Color("7d5423") if on else Color(UI.COAL, 0.85), 4, 4)
-		if state == "hover":
-			s.bg_color = s.bg_color.lightened(0.15)
-		s.border_color = AMBER if on else UI.INK
-		s.set_border_width_all(2)
+		var s := UI.box("btn_pick" if on else ("btn_hover" if state == "hover" else "glass"), 4)
 		s.content_margin_left = 12
 		s.content_margin_right = 12
 		_skip_button.add_theme_stylebox_override(state, s)
@@ -314,10 +324,6 @@ func open(panel: String) -> void:
 	_modal_body.add_theme_constant_override("separation", 8 if short else 12)
 	_modal.custom_minimum_size = Vector2(minf(720.0, safe_area.size.x - 40.0), 0)
 	match panel:
-		"shop":
-			_modal_content = ShopPanel.instantiate()
-			_modal_content.setup(game, height - (86 if short else 110))
-			_modal_body.add_child(_modal_content)
 		"results":
 			_modal_content = ResultsPanel.instantiate()
 			_modal_content.setup(game, short)

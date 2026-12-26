@@ -90,7 +90,7 @@ func _ready() -> void:
 
 func _glass(parent: Node, margin: float) -> VBoxContainer:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UI.flat(Color(UI.COAL, 0.84), margin, 6))
+	panel.add_theme_stylebox_override("panel", UI.box("glass", margin))
 	parent.add_child(panel)
 	var box := VBoxContainer.new()
 	panel.add_child(box)

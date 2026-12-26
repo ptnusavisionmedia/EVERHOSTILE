@@ -243,7 +243,6 @@ def world():
 def interface():
     save("tick", level(fade(onset(load("switch_01.ogg"))[:int(0.12 * SR)], 0.05), 0.16))
     save("cash", *[level(fade(onset(load("item_coins_0%d.ogg" % i))[:int(0.4 * SR)], 0.12), 0.13) for i in (1, 2, 3)])
-    save("buy", level(fade(mix((onset(load("handleCoins2.ogg")), 0, 0.6), (onset(load("bubble_01.ogg")), 0.28, 0.6)), 0.1), 0.2))
     save("deny", level(fade(onset(load("lock_02.ogg"))[:int(0.3 * SR)], 0.1), 0.16))
 
 

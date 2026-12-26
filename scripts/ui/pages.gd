@@ -194,7 +194,7 @@ class Weapons extends Control:
 		_left.add_theme_constant_override("separation", 8)
 		add_child(_left)
 		var purse := PanelContainer.new()
-		purse.add_theme_stylebox_override("panel", UI.flat(Color(UI.COAL, 0.86), 6.0, 6))
+		purse.add_theme_stylebox_override("panel", UI.box("glass", 6.0))
 		_left.add_child(purse)
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 10)

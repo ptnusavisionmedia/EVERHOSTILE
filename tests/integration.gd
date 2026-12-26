@@ -145,14 +145,12 @@ func _run() -> void:
 		await wait(0.3)
 	check(game.sim.phase == "SHOP", "wave 1 bersih lewat tembakan (%d tembakan)" % shots)
 	check(game.sim.players[1]["cash"] == 340, "saldo 340 (%d)" % game.sim.players[1]["cash"])
-	game.toggle_shop()
-	check(game.hud.modal_name == "shop", "toko terbuka")
 	game.sim.players[1]["hp"] = 50
-	game.request_buy("heal")
-	check(game.sim.players[1]["cash"] == 240 and game.sim.players[1]["hp"] == 90, "beli pemulihan")
+	game.upgrade_health()
+	check(game.sim.players[1]["cash"] == 190 and game.sim.players[1]["hp"] == 125 and game.sim.players[1]["max_hp"] == 125, "upgrade HP: maksimum naik dan terisi penuh")
 	await wait(1.0)
 	check(await wait_phase("WAVE", 22.0), "wave 2")
-	check(game.hud.modal_name == "", "toko tertutup otomatis")
+	check(game.hud.modal_name == "", "tidak ada panel yang menghalangi wave")
 
 	# Gerbang dan boss.
 	game.sim.start_wave(5)
