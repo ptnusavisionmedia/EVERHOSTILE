@@ -595,28 +595,95 @@ def grave_king():
         spike(q + way * 0.17, q + way * (0.42 - k * 0.05) - out * 0.10, 0.060, m["steel"], 5)
 
 
+def zombie_head(m):
+    """Wajah zombie timbul, muka ke -Z, lebar sekitar 0.25: otak terbuka, jahitan, mata tak sama besar, gigi ompong."""
+    skin = Mat("6fbf3f", 0.55, paint=lambda p, n, c: c * (0.82 + 0.3 * (0.5 + 0.5 * noise.noise(p * 48))))
+    dark = Mat("2f5a25", 0.7)
+    brain = Mat("ff6f9c", 0.3)
+    hair = Mat("33205c", 0.5)
+    tooth = Mat("f1e4b0", 0.4)
+    white = Mat("fbf7dc", 0.15)
+    iris = glow("c8ff2e")
+    R, D = 0.100, 0.56
+
+    def front(x, y, lift=0.0):
+        """Titik di permukaan wajah, `lift` di depannya."""
+        q = max(0.04, 1 - (x / R) ** 2 - ((y - 0.012) / (R * 1.04)) ** 2)
+        return (x, y, -R * D * math.sqrt(q) - lift)
+
+    ball((0, 0.012, 0), R, skin, (1.0, 1.04, D))
+    ball((0.004, -0.056, -0.006), 0.062, skin, (1.12, 0.82, 0.68))
+    # Telinga: yang kanan sobek.
+    ball((-0.100, 0.002, 0.004), 0.026, skin, (0.75, 1.15, 0.6), sub=2)
+    ball((0.099, 0.004, 0.004), 0.024, skin, (0.75, 0.9, 0.6), sub=2)
+    ball((-0.104, 0.002, -0.012), 0.011, dark, (0.7, 1.2, 0.6), sub=1)
+    # Rongga mata, bola mata besar melotot di kiri, yang kanan menyipit.
+    for x, y, r in ((-0.037, 0.016, 0.034), (0.040, 0.010, 0.026)):
+        ball(front(x, y, -0.006), r, dark, (1, 0.95, 0.5), sub=2)
+    ball(front(-0.037, 0.016, 0.004), 0.027, white, (1, 1, 0.75))
+    ball(front(-0.035, 0.014, 0.022), 0.0125, iris, (1, 1, 0.6), sub=2)
+    ball(front(-0.035, 0.014, 0.029), 0.0055, m["black"], sub=1)
+    ball(front(-0.041, 0.022, 0.031), 0.0032, white, sub=1)
+    ball(front(0.040, 0.010, 0.006), 0.017, white, (1, 0.85, 0.7), sub=2)
+    ball(front(0.038, 0.008, 0.017), 0.0062, m["black"], sub=1)
+    sweep([front(0.014, 0.022, 0.012), front(0.040, 0.028, 0.016), front(0.066, 0.016, 0.008)], [0.006, 0.009, 0.005], skin, 6, 8)
+    # Alis menukik.
+    sweep([front(-0.072, 0.050, 0.004), front(-0.040, 0.054, 0.014), front(-0.008, 0.040, 0.010)], [0.006, 0.010, 0.006], dark, 8, 8)
+    sweep([front(0.010, 0.036, 0.010), front(0.040, 0.046, 0.014), front(0.068, 0.046, 0.004)], [0.006, 0.009, 0.005], dark, 8, 8)
+    # Hidung: dua lubang.
+    for x in (-0.007, 0.009):
+        ball(front(x, -0.016, 0.001), 0.0058, m["black"], (0.8, 1.15, 0.5), sub=1)
+    # Mulut menganga miring dengan gigi tak rata.
+    ball((0.004, -0.053, -0.045), 0.040, m["black"], (1.18, 0.62, 0.34), sub=2)
+    for x, y, w, h, tip in ((-0.026, -0.038, 0.013, 0.020, 0.1), (-0.007, -0.035, 0.011, 0.014, -0.06), (0.027, -0.036, 0.012, 0.018, -0.14),
+                            (-0.016, -0.069, 0.011, 0.016, -0.1), (0.014, -0.070, 0.012, 0.019, 0.08), (0.033, -0.064, 0.009, 0.012, 0.2)):
+        box((w, h, 0.010), (x, y, -0.060), tooth, 0.003, rot=(0, 0, tip))
+    sweep([(-0.047, -0.046, -0.050), (-0.022, -0.029, -0.061), (0.008, -0.028, -0.063), (0.050, -0.041, -0.050)], [0.004, 0.0065, 0.0065, 0.004], dark, 10, 8)
+    sweep([(-0.042, -0.064, -0.048), (-0.012, -0.079, -0.056), (0.022, -0.080, -0.056), (0.046, -0.062, -0.048)], [0.004, 0.008, 0.008, 0.004], skin, 10, 8)
+    # Otak menyembul dari tempurung yang pecah di kanan atas.
+    for x, y, r in ((0.030, 0.090, 0.030), (0.058, 0.074, 0.025), (0.004, 0.100, 0.022), (0.050, 0.096, 0.020)):
+        ball((x, y, -0.018), r, brain, (1, 0.9, 0.95), sub=2)
+    for path in ([(0.000, 0.102, -0.040), (0.020, 0.094, -0.047), (0.030, 0.108, -0.040), (0.046, 0.098, -0.043)],
+                 [(0.030, 0.076, -0.046), (0.046, 0.086, -0.043), (0.058, 0.068, -0.043), (0.072, 0.078, -0.032)]):
+        sweep(path, [0.003, 0.0045, 0.0045, 0.003], Mat("b8336a", 0.4), 12, 6)
+    for k, x in enumerate((-0.008, 0.012, 0.032, 0.052, 0.072)):
+        y = (0.076, 0.066, 0.068, 0.054, 0.052)[k]
+        spike(front(x, y - 0.006, 0.004), (x + 0.004, y + 0.022, -0.050), 0.009, skin, 5)
+    # Rambut jarang menjuntai di kiri.
+    for x, y, dx, dy in ((-0.070, 0.076, -0.042, 0.028), (-0.052, 0.094, -0.022, 0.044), (-0.030, 0.104, -0.004, 0.048), (-0.082, 0.056, -0.038, 0.006)):
+        spike((x, y, -0.018), (x + dx, y + dy, -0.022), 0.011, hair, 6, bend=(0, 0.012, 0))
+    # Jahitan di dahi dan pipi.
+    for a, b in (((-0.058, 0.076), (-0.012, 0.062)), ((0.054, -0.014), (0.078, -0.044))):
+        pts = [front(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.003) for t in (0, 0.5, 1)]
+        sweep(pts, [0.0028] * 3, m["black"], 6, 5)
+        way = Vector((b[0] - a[0], b[1] - a[1], 0)).normalized()
+        across = Vector((-way.y, way.x, 0)) * 0.009
+        for t in (0.15, 0.5, 0.85):
+            at = Vector(front(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.005))
+            sweep([at - across, at + across], [0.0026, 0.0026], m["black"], 0, 5)
+    # Lendir menetes dari sudut mulut.
+    sweep([(0.040, -0.064, -0.054), (0.043, -0.084, -0.052), (0.043, -0.100, -0.048)], [0.004, 0.0035, 0.001], iris, 6, 6)
+    ball((0.043, -0.100, -0.048), 0.0065, iris, sub=1)
+
+
 def token():
-    """Token undead: koin tulang berbingkai emas dengan wajah tengkorak di kedua sisi. Tegak, muka ke -Z."""
+    """Koin zombie: keping ungu bergelang emas, berpaku, dengan kepala zombie di kedua sisi. Tegak, muka ke -Z."""
     m = U.palette()
     fire = glow("9dff4f")
-    lathe([(0.030, 0), (0.030, 0.150), (-0.030, 0.150), (-0.030, 0)], Mat("7a4ad0", 0.35, CLEAN), sides=22)
-    ring(0.166, 0.030, (0, 0, 0), m["gold"], sides=26, tube=7, wide=1.5)
-    for k in range(8):
-        o = turn(1, 0, math.tau * k / 8)
-        if k % 2 == 0:
-            ball(o * 0.186, 0.024, fire, (1, 1, 1.5), sub=1)
-        else:
-            spike(o * 0.180, o * 0.232, 0.024, m["gold"], 5)
+    lathe([(0.026, 0), (0.026, 0.158), (-0.026, 0.158), (-0.026, 0)], Mat("43246e", 0.4, CLEAN), sides=40)
+    ring(0.170, 0.024, (0, 0, 0), m["gold"], sides=44, tube=8, wide=1.7)
     for s in (0, math.pi):
         start = len(kit.PARTS)
-        ball((0, 0.024, -0.030), 0.078, m["bone"], (1.0, 0.92, 0.46), sub=2)
-        box((0.070, 0.056, 0.030), (0, -0.046, -0.040), m["bone"], 0.012)
-        for q in (1, -1):
-            ball((q * 0.031, 0.018, -0.062), 0.0215, m["black"], (1, 1, 0.45), sub=1)
-            ball((q * 0.031, 0.018, -0.070), 0.0100, fire, sub=1)
-        spike((0, 0.0, -0.064), (0, -0.026, -0.062), 0.010, m["black"], 4)
-        for q in range(4):
-            box((0.0030, 0.030, 0.012), ((q - 1.5) * 0.0155, -0.056, -0.054), m["black"], 0)
+        ring(0.140, 0.006, (0, 0, -0.030), m["gold"], sides=40, tube=6)
+        for k in range(16):
+            o = turn(1, 0, math.tau * (k + 0.5) / 16)
+            ball(o * 0.1705 + Vector((0, 0, -0.040)), 0.0085, m["gold"], (1, 1, 0.7), sub=1)
+        for k in range(4):
+            o = turn(1, 0, math.tau * k / 4 + math.pi / 4)
+            ball(o * 0.153 + Vector((0, 0, -0.034)), 0.012, fire, (1, 1, 0.7), sub=1)
+        head = len(kit.PARTS)
+        zombie_head(m)
+        moved(head, (0, -0.004, -0.034), size=1.08)
         moved(start, rot=(0, s, 0))
 
 
@@ -697,7 +764,7 @@ LIST = {
     "bolt_undead_pistol": (bolt_undead_pistol, 900), "bolt_undead_shotgun": (bolt_undead_shotgun, 1300), "bolt_undead_rifle": (bolt_undead_rifle, 1000), "bolt_undead_minigun": (bolt_undead_minigun, 1300),
     "burst_water": (burst_water, 600), "burst_fire": (burst_fire, 900), "burst_lead": (burst_lead, 350), "burst_ecto": (burst_ecto, 900), "burst_bone": (burst_bone, 550), "burst_raven": (burst_raven, 650), "burst_soul": (burst_soul, 1100),
     "rocket": (rocket, 1600), "pod": (pod, 3000), "tentacle": (tentacle, 3200), "maw": (maw, 3200),
-    "hand": (grave_hand, 2000), "king": (grave_king, 9000), "token": (token, 700),
+    "hand": (grave_hand, 2000), "king": (grave_king, 9000), "token": (token, 2400),
 }
 
 
@@ -711,4 +778,5 @@ def main():
         kit.export(args[0].replace("\\", "/") + "/%s.bin" % name, budget, 10)
 
 
-main()
+if __name__ == "__main__":
+    main()

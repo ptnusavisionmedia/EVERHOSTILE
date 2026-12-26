@@ -19,7 +19,9 @@ func setup(owner_game, short := false) -> void:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 5 if _short else 12)
-	UI.text(self, Txt.t("res.title"), 22 if _short else 30, UI.AMBER, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var head := UI.text(self, Txt.t("res.title"), 22 if _short else 30, UI.AMBER, true)
+	head.add_theme_font_override("font", UI.title_font())
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.divider(self)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 4 if _short else 12)

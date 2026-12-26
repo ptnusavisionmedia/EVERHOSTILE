@@ -11,9 +11,12 @@ config_version=5
 [application]
 
 config/name="EVERHOSTILE"
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/Loading.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
-config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.114, 0.063, 0.22, 1)
+boot_splash/stretch_mode=4
+boot_splash/image="res://assets/brand/splash.png"
+config/icon="res://assets/brand/app_icon.png"
 
 [display]
 

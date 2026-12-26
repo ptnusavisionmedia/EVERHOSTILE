@@ -14,10 +14,14 @@ const GOLD := Color("d9a441")
 ## Warna kelangkaan tiap keluarga senjata.
 const FAMILY := {"classic": Color("b4bcc2"), "sea": Color("2fc4c0"), "undead": Color("9be03a")}
 
-const REGULAR := preload("res://assets/fonts/Oswald-Regular.ttf")
-const BOLD := preload("res://assets/fonts/Oswald-Bold.ttf")
+const REGULAR := preload("res://assets/fonts/BarlowSemiCondensed-Medium.ttf")
+const BOLD := preload("res://assets/fonts/BarlowSemiCondensed-Bold.ttf")
+const TITLE := preload("res://assets/fonts/Cinzel.ttf")
 ## Tepi kosong berisi bayangan pada tekstur.
 const PADS := {"panel": 12.0, "cta": 8.0, "cta_hover": 8.0}
+
+## Tebal bibir bawah tiap gambar (tools/blender/ui.py).
+const LIPS := {"btn": 4.0, "btn_hover": 4.0, "btn_on": 5.0, "btn_pick": 3.0, "btn_off": 3.0, "btn_danger": 4.0, "cta": 6.0, "cta_hover": 6.0, "glass": 2.0}
 
 static var _fonts := {}
 static var _art := {}
@@ -43,7 +47,20 @@ static func _draw_art(on: CanvasItem, name: String, c: Vector2, half: float, tin
 	on.draw_texture_rect(art(name, logical), Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0), false, tint)
 
 
-## Huruf judul dan angka. Tanda yang tidak ada di Oswald diambil dari huruf bawaan.
+## Huruf ukir untuk judul dan nama. Tanda yang tidak ada di Cinzel diambil dari Barlow.
+static func title_font(spacing := 1) -> Font:
+	var key := "title%d" % spacing
+	if not _fonts.has(key):
+		var f := FontVariation.new()
+		f.base_font = TITLE
+		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 800}
+		f.fallbacks = [font(true)]
+		f.spacing_glyph = spacing
+		_fonts[key] = f
+	return _fonts[key]
+
+
+## Huruf teks dan angka. Tanda yang tidak ada di Barlow diambil dari huruf bawaan.
 static func font(bold := false, spacing := 0) -> Font:
 	var key := "%s%d" % [bold, spacing]
 	if not _fonts.has(key):
@@ -51,8 +68,6 @@ static func font(bold := false, spacing := 0) -> Font:
 		f.base_font = BOLD if bold else REGULAR
 		f.fallbacks = [ThemeDB.fallback_font]
 		f.spacing_glyph = spacing
-		if not bold:
-			f.variation_embolden = 0.25
 		_fonts[key] = f
 	return _fonts[key]
 
@@ -64,6 +79,10 @@ static func box(kind: String, content := 10.0) -> StyleBoxTexture:
 	s.set_texture_margin_all(18.0 + pad)
 	s.set_expand_margin_all(pad)
 	s.set_content_margin_all(content)
+	# Bibir bawah tombol bukan bagian mukanya: tulisan dinaikkan ke tengah muka.
+	var lift: float = minf(LIPS.get(kind, 0.0) * 0.5, content)
+	s.content_margin_top -= lift
+	s.content_margin_bottom += lift
 	return s
 
 
@@ -98,6 +117,7 @@ static func chip(on: CanvasItem, r: Rect2, color := Color(COAL, 0.88), _radius :
 
 static func theme() -> Theme:
 	var t := Theme.new()
+	t.default_font = font()
 	t.default_font_size = 17
 	t.set_color("font_color", "Label", WHITE)
 	t.set_color("font_shadow_color", "Label", Color(INK, 0.8))
@@ -118,7 +138,7 @@ static func theme() -> Theme:
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		t.set_stylebox(state, "CheckButton", flat(Color(1, 1, 1, 0.16 if state.begins_with("hover") else 0.08), 10))
 	t.set_stylebox("focus", "CheckButton", ring)
-	t.set_font("font", "CheckButton", ThemeDB.fallback_font)
+	t.set_font("font", "CheckButton", font())
 	t.set_font_size("font_size", "CheckButton", 16)
 	t.set_color("font_pressed_color", "CheckButton", WHITE)
 	t.set_color("font_hover_pressed_color", "CheckButton", WHITE)

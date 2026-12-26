@@ -410,7 +410,7 @@ func _title(key: String) -> Label:
 	var l := Label.new()
 	l.text = Txt.t(key)
 	l.add_theme_font_size_override("font_size", 26)
-	l.add_theme_font_override("font", UI.font(true, 1))
+	l.add_theme_font_override("font", UI.title_font())
 	l.add_theme_color_override("font_color", WHITE)
 	_modal_body.add_child(l)
 	return l

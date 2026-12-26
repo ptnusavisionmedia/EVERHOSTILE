@@ -1832,6 +1832,22 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 - Diukur di Galaxy A53, preset Tinggi, wave 12 sambil menembak, dibandingkan versi sebelumnya dengan skrip yang sama: kamera atas 40 FPS keduanya, first person 37 keduanya, lobby 41 keduanya; draw call kamera atas turun dari 147 ke 86. HP sedang hangat (41 °C), jadi angkanya lebih rendah daripada catatan sebelumnya.
 - APK terpasang di Galaxy A53; tombol-tombol baru belum dicoba dengan jari.
 
+### Font baru dan tata letak tulisan (26 Des 2026)
+
+**Permintaan:** tulisan diberi posisi yang pas dan tidak aneh, dengan font yang lebih profesional.
+
+- Judul memakai Cinzel, teks dan angka memakai Barlow Semi Condensed (menggantikan Oswald dan huruf bawaan).
+- Judul peta di Beranda diperkecil; petunjuk putar senjata dan label Dipakai diberi alas; judul Rekor bergaris tepi; nama senjata di Latihan tidak terpotong di layar sempit; garis papan di panel dibuang.
+
+### Koin zombie, logo, dan layar loading (26 Des 2026)
+
+**Permintaan:** model koin zombie yang detail, logo aplikasi, layar loading, dan tulisan yang tidak pas di kotaknya.
+
+- Koin zombie baru dimodelkan di Blender (kepala zombie dengan otak, jahitan, gigi, bergelang emas). Dipakai untuk koin yang lepas di arena, ikon token, logo, dan layar pembuka.
+- Ikon aplikasi (termasuk ikon adaptif Android) menggantikan ikon bawaan Godot.
+- Layar pembuka dan loading dengan batang kemajuan (`scenes/Loading.tscn`, menjadi scene utama).
+- Tulisan tombol dan kotak dua baris dinaikkan ke tengah muka kotak (bibir bawah tidak dihitung).
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1990,6 +2006,8 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **26 Des 2026** — Atas permintaan, koin zombie, logo aplikasi, dan layar loading dibuat di Blender, dan tulisan yang tidak pas di kotak dibetulkan
+- **26 Des 2026** — Atas permintaan, font diganti (Cinzel dan Barlow) dan posisi tulisan dirapikan
 - **26 Des 2026** — Atas permintaan, semua UI dibuat ulang di Blender, toko diganti tombol upgrade HP di kiri layar, dan suara menu serta hadiah diganti rekaman fantasi CC0. APK baru terpasang di Galaxy A53, FPS setara versi lama
 - **26 Des 2026** — Kontrol HP: tombol yang meleset diperbaiki, tembak sekali ketuk, lari lebih mudah, joystick mengikuti jari
 - **26 Des 2026** — Atas laporan gambar burik di HP, lobby digambar pada piksel asli layar dan resolusi arena dikembalikan ke 900 garis. APK baru terpasang

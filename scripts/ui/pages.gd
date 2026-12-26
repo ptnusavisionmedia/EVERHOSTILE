@@ -54,7 +54,7 @@ class Home extends Control:
 		_titles.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_titles.add_theme_constant_override("separation", 0)
 		add_child(_titles)
-		for data in [["home.mode", 14, AMBER, true], ["home.map", 44, WHITE, true], ["home.tag", 14, WHITE, false]]:
+		for data in [["home.mode", 13, AMBER, true], ["home.map", 36, WHITE, true], ["home.tag", 13, WHITE, false]]:
 			var l := UI.text(_titles, "", data[1], data[2], data[3])
 			Txt.bind(l, data[0])
 			l.add_theme_color_override("font_shadow_color", Color(UI.INK, 0.8))
@@ -63,6 +63,7 @@ class Home extends Control:
 			l.add_theme_constant_override("outline_size", 6)
 			if data[0] == "home.map":
 				_map = l
+				l.add_theme_font_override("font", UI.title_font())
 		var space := Control.new()
 		space.custom_minimum_size.y = 12
 		space.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -89,7 +90,7 @@ class Home extends Control:
 	func _fit() -> void:
 		_purse.custom_minimum_size.x = clampf(size.x * 0.34, 210.0, 280.0)
 		_purse.reset_size.call_deferred()
-		_map.add_theme_font_size_override("font_size", 34 if size.y < 480.0 else 46)
+		_map.add_theme_font_size_override("font_size", 27 if size.y < 480.0 else 38)
 		for b in _slots.values():
 			b.custom_minimum_size = Vector2(clampf(size.x * 0.1, 56.0, 82.0), 48)
 
@@ -167,6 +168,9 @@ class Weapons extends Control:
 		_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		add_child(_hint)
+		_hint.draw.connect(func():
+			var wide := _hint.get_combined_minimum_size().x + 24.0
+			UI.chip(_hint, Rect2((_hint.size.x - wide) * 0.5, -2, wide, _hint.size.y + 4), Color(UI.COAL, 0.86)))
 		var mark := Control.new()
 		mark.custom_minimum_size = Vector2(20, 20)
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -218,6 +222,7 @@ class Weapons extends Control:
 			names.add_theme_constant_override("separation", -3)
 			names.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			names.offset_left = 40
+			names.offset_bottom = -6       # bibir bawah tombol
 			names.offset_right = -8
 			names.alignment = BoxContainer.ALIGNMENT_CENTER
 			b.add_child(names)
@@ -252,6 +257,7 @@ class Weapons extends Control:
 		_pips.draw.connect(_draw_pips)
 		crest.add_child(_pips)
 		_name = UI.text(info, "", 32, WHITE, true)
+		_name.add_theme_font_override("font", UI.title_font(0))
 		_name.clip_text = true
 		_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_price = UI.text(info, "", 12, SOFT)
@@ -370,7 +376,10 @@ class Weapons extends Control:
 			plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			plate.show_behind_parent = true
 			plate.draw.connect(func():
-				if not game.profile.owns(weapon):
+				if game.profile.owns(weapon):
+					if badge.text != "":
+						UI.chip(plate, Rect2(-6, -1, badge.get_minimum_size().x + 12, 20), Color(UI.COAL, 0.92))
+				else:
 					UI.chip(plate, Rect2(-5, -2, 38 + str(Cfg.cost(weapon)).length() * 8, 25), Color(UI.COAL, 0.95), 11)
 					UI.token(plate, Vector2(8, 10), 8.0))
 			badge.add_child(plate)
@@ -547,8 +556,11 @@ class Records extends Control:
 		top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 		add_child(top)
 		_title = UI.text(top, "", 28, WHITE, true)
+		_title.add_theme_font_override("font", UI.title_font())
 		_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		Txt.bind(_title, "records.title")
+		_title.add_theme_color_override("font_outline_color", UI.INK)
+		_title.add_theme_constant_override("outline_size", 8)
 		_medals = Control.new()
 		_medals.custom_minimum_size.y = 54
 		_medals.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -574,7 +586,7 @@ class Records extends Control:
 			UI.ornate(panel, pair[2])
 			half.add_child(panel)
 			var box := VBoxContainer.new()
-			box.add_theme_constant_override("separation", -1)
+			box.add_theme_constant_override("separation", 1)
 			panel.add_child(box)
 			var lines: Array = []
 			for data in [[14, pair[2], true], [30, WHITE, true], [13, SOFT, false], [12, AMBER, false]]:
@@ -618,6 +630,7 @@ class Records extends Control:
 			_best = maxi(_best, done)
 			_waves[key].text = Txt.t("records.wave", [done]) if done > 0 else Txt.t("records.none")
 			_times[key].text = Txt.t("records.time", [game.format_time(best["active_ms"] / 1000.0)]) if done > 0 else " "
+			_times[key].visible = done > 0
 			var goal := 0
 			for wave in MEDALS:
 				if goal == 0 and wave > done:

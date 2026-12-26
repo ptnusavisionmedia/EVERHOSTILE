@@ -9,8 +9,10 @@
 | Animasi | prosedural di script | buatan sendiri |
 | Suara `assets/sfx` dan musik `assets/music` | rekaman CC0, diolah `tools/make_sounds.py` lalu `tools/make_fantasy_sounds.py` | lihat tabel di bawah |
 | Panel, tombol, ikon `assets/ui` | dimodelkan dan dirender `tools/blender/ui.py`, disiapkan `tools/make_ui.py` | buatan sendiri |
-| Ikon aplikasi `icon.svg` | ikon bawaan proyek baru Godot | logo Godot, ganti sebelum rilis |
-| Font judul dan tombol `assets/fonts/Oswald-*.ttf` | Oswald, The Oswald Project Authors; salinan yang sudah ada di PC pengembang (folder font Roblox), lisensi dibaca dari berkasnya | SIL OFL 1.1, teks lisensi disertakan |
+| Ikon aplikasi, layar pembuka `assets/brand` | dirender `tools/blender/brand.py`, judul ditulis `tools/make_brand.py` | buatan sendiri |
+| Koin zombie (`assets/vfx/token.res` dan ikonnya) | `token()` di `tools/blender/vfx.py` | buatan sendiri |
+| Font judul `assets/fonts/Cinzel.ttf` | Cinzel, The Cinzel Project Authors, dari [google/fonts](https://github.com/google/fonts/tree/main/ofl/cinzel) | SIL OFL 1.1, teks lisensi disertakan |
+| Font teks dan angka `assets/fonts/BarlowSemiCondensed-*.ttf` | Barlow, The Barlow Project Authors, dari [google/fonts](https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed) | SIL OFL 1.1, teks lisensi disertakan |
 | Font isi | font bawaan Godot | mengikuti lisensi Godot |
 | Engine | Godot 4.8 | MIT |
 

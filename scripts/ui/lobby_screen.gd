@@ -86,7 +86,7 @@ func _ready() -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	brand.add_child(bar)
 	var logo := _label(brand, "logo", "EVERHOSTILE", 30, WHITE)
-	logo.add_theme_font_override("font", UI.font(true, 3))
+	logo.add_theme_font_override("font", UI.title_font(1))
 	logo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	logo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_nav = HBoxContainer.new()
@@ -117,8 +117,10 @@ func _ready() -> void:
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 	badge.offset_left = 14
+	badge.offset_top = 2
+	badge.offset_bottom = -9       # bibir bawah kotak
 	badge.alignment = BoxContainer.ALIGNMENT_CENTER
-	badge.add_theme_constant_override("separation", -3)
+	badge.add_theme_constant_override("separation", -4)
 	profile.add_child(badge)
 	var who := _label(badge, "name", "", 17, WHITE)
 	who.clip_text = true
@@ -428,7 +430,7 @@ func _relayout() -> void:
 	_nav.add_theme_constant_override("separation", 8 if compact else 20)
 	primary.custom_minimum_size.y = maxf(min_touch, 54.0 if compact else 62.0)
 	labels["logo"].add_theme_font_size_override("font_size", 20 if compact else 26)
-	buttons["profile"].custom_minimum_size = Vector2(130 if compact else 180, maxf(min_touch, 48.0))
+	buttons["profile"].custom_minimum_size = Vector2(130 if compact else 180, maxf(min_touch, 52.0))
 	for id in ["language", "settings"]:
 		buttons[id].custom_minimum_size.x = maxf(min_touch, 48.0)
 	for id in buttons:

@@ -248,7 +248,7 @@ def lighter(color):
 
 
 def slabs():
-    slab("panel", "2e2633", BRASS, cut=13, pad=12, frame=6, studs="gem", planks=3, inner=BRASS, lip=4)
+    slab("panel", "2e2633", BRASS, cut=13, pad=12, frame=6, studs="gem", inner=BRASS, lip=4)
     slab("glass", "282130", IRON, cut=9, frame=2.5, lip=2)
     slab("btn", "4c4457", BRASS, frame=3.5, lip=4, studs=True)
     slab("btn_hover", "615770", GOLD, frame=3.5, lip=4, studs=True)
@@ -556,18 +556,7 @@ def coins():
     disc(50, 50, 37, 0, 4, ("e59a1c", 0.35, 0.7))
     gem(50, 50, 4, 22, ("ffe27a", 0.2, 0.7), 0.6)
     shoot("icons/coin")
-    fresh(100, 100)
-    disc(50, 50, 49, -8, 0, INK)
-    hoop(50, 50, 37, 47, 0, 9, GOLD, 3.0)
-    disc(50, 50, 38, 0, 3, ("37491f", 0.5, 0.2))
-    D(50, 53, 22)
-    P(chamfer(38, 24, 62, 44, 5), 1.5)
-    for side in (-1, 1):
-        hole(50 + side * 9, 52, 7)
-        ball(50 + side * 9, 52, Z1 + 1, 2.6, ("9be03a", 0.3, 0.0, 2.5), 0.8)
-    for dx in (-6, 0, 6):
-        prism(chamfer(50 + dx - 1, 25, 50 + dx + 1, 34, 0.4), Z1 - 1, Z1 + 0.8, INK)
-    shoot("icons/token")
+    # icons/token.png dirender dari model 3D-nya: tools/blender/brand.py.
 
 
 os.makedirs(os.path.join(OUT, "icons"), exist_ok=True)

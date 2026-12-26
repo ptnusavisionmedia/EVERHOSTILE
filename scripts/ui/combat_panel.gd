@@ -114,7 +114,7 @@ func announce(key: String) -> void:
 
 
 func _line(on: Control, at: Vector2, text: String, px: int, color: Color, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT, bold := true) -> void:
-	var font: Font = _bold if bold else ThemeDB.fallback_font
+	var font: Font = _bold if bold else UI.font()
 	on.draw_string_outline(font, at, text, align, width, px, 4 if px < 20 else 7, UI.INK)
 	on.draw_string(font, at, text, align, width, px, color)
 
@@ -177,7 +177,7 @@ func _draw_banner() -> void:
 
 
 func _text(at: Vector2, text: String, px: int, color: Color, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT, bold := false) -> void:
-	var font: Font = _bold if bold else ThemeDB.fallback_font
+	var font: Font = _bold if bold else UI.font()
 	_bake.ink.draw_string_outline(font, at, text, align, width, px, 4 if px < 20 else 6, UI.INK)
 	_bake.ink.draw_string(font, at, text, align, width, px, color)
 
