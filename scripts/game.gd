@@ -151,9 +151,8 @@ func _register_actions() -> void:
 
 ## Tinggi gambar 3D (piksel) tiap preset grafis.
 const LINES := {"hemat": 540, "lancar": 720, "seimbang": 1080, "tinggi": 2160}
-## Layar HP kecil dan rapat: 780 garis tetap tajam. Diukur di Galaxy A53 yang sudah panas:
-## 900 -> 780 garis menambah sekitar 10% FPS. Teks dan tombol selalu resolusi penuh.
-const LINES_PHONE := {"hemat": 540, "lancar": 660, "seimbang": 780, "tinggi": 1080}
+## Layar HP kecil dan rapat: 900 garis tetap tajam. 780 garis menambah FPS tetapi terlihat buram.
+const LINES_PHONE := {"hemat": 540, "lancar": 720, "seimbang": 900, "tinggi": 1080}
 
 var environment: Environment
 var render        # render_view.gd: gambar 3D beresolusi terbatas

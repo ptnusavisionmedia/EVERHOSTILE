@@ -1,10 +1,9 @@
-extends SubViewportContainer
+extends "res://scripts/ui/sharp3d.gd"
 ## Jendela 3D kecil dengan dunia sendiri: model berputar, bisa diseret.
 
 var spin := 0.0             # radian per detik
 var sway := 0.0             # ayunan bolak-balik
 var draggable := false
-var viewport: SubViewport
 var pivot: Node3D
 var camera: Camera3D
 var reduce_motion := false
@@ -16,15 +15,13 @@ var _dragging := false
 
 
 func _init(background := Color(0, 0, 0, 0)) -> void:
-	stretch = true
+	super()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	viewport = SubViewport.new()
 	viewport.own_world_3d = true
 	viewport.transparent_bg = background.a == 0.0
 	viewport.msaa_3d = Viewport.MSAA_4X
 	viewport.gui_disable_input = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	add_child(viewport)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR

@@ -1,4 +1,4 @@
-extends SubViewportContainer
+extends "res://scripts/ui/sharp3d.gd"
 ## Adegan 3D layar penuh di belakang menu. Tiap halaman punya ruang sendiri:
 ## Beranda di pemakaman, Senjata di ruang pamer, Latihan di lorong tembak, Rekor di aula.
 ## Hanya ruang yang sedang dibuka yang digambar.
@@ -26,7 +26,6 @@ const FAR := 120.0
 const FLOOR_Y := -0.14
 const GUN_AT := Vector3(0.36, 1.38, 3.05)
 
-var viewport: SubViewport
 var camera: Camera3D
 var reduce_motion := false
 var spot := "home"
@@ -69,13 +68,11 @@ var _extra := 0.0              # mundur bila tim banyak
 
 
 func _init() -> void:
-	stretch = true
+	super()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	viewport = SubViewport.new()
 	viewport.own_world_3d = true
 	viewport.gui_disable_input = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	add_child(viewport)
 	var finish := ShaderMaterial.new()
 	finish.shader = preload("res://shaders/finish.gdshader")
 	finish.set_shader_parameter("punch", 0.3)
@@ -148,6 +145,8 @@ func _spot_transform(id: String) -> Transform3D:
 
 
 func set_quality(preset: String) -> void:
+	# Layar HP rapat: 900 garis sudah tajam di Seimbang tanpa membuat HP cepat panas.
+	lines = {"hemat": 720, "lancar": 900, "seimbang": 1080, "tinggi": 2160}[preset] if OS.has_feature("mobile") else 2160
 	viewport.msaa_3d = Viewport.MSAA_4X if preset == "tinggi" else Viewport.MSAA_DISABLED
 	(material as ShaderMaterial).set_shader_parameter("smooth_edges", 0.0 if preset == "hemat" else 1.0)
 

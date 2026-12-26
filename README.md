@@ -239,7 +239,7 @@ godot --headless --path . --import
 
 ## Batasan saat ini
 
-- APK baru dicoba di satu HP (Galaxy A53 5G). Waktu bukanya masih 4–8 detik, dan FPS di first person sambil menembak 63–67 saat HP panas (preset Seimbang, tanpa batas FPS).
+- APK baru dicoba di satu HP (Galaxy A53 5G). Waktu bukanya masih 4–8 detik, dan FPS di first person sambil menembak 52–66 saat HP panas (preset Seimbang, tanpa batas FPS).
 - Multi-sentuh belum diuji dengan jari sungguhan.
 - LAN baru diuji 2 proses di satu komputer, belum dua perangkat, 4 atau 8 pemain.
 - Belum dimainkan manusia: rasa bermain dan keseimbangan belum dinilai.

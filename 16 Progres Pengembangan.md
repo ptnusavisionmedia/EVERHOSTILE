@@ -1264,7 +1264,7 @@ Atas permintaan, game dioptimasi untuk HP lalu dipasang di Galaxy A53 5G (Androi
 | Menembak sekitar 70 detik, batas 60 FPS | - | 57–60 |
 | Halaman lobby, tanpa batas FPS | - | 73–98 |
 
-- Tinggi gambar 3D di HP: Hemat 540, Lancar 720, Seimbang 900, Tinggi 1080 (sejak 26 Des: Lancar 660, Seimbang 780). Resolusi turun sendiri bila HP kewalahan.
+- Tinggi gambar 3D di HP: Hemat 540, Lancar 720, Seimbang 900, Tinggi 1080. Resolusi turun sendiri bila HP kewalahan.
 - Strip abu-abu di samping lubang kamera hilang, dan gambar senjata di kartu tidak terpotong lagi.
 - Tes baru memastikan tombol sentuh yang diam tidak digambar ulang.
 
@@ -1789,22 +1789,26 @@ APK: `../build/android/EVERHOSTILE.apk` (79 MB), nomor versinya masih 0.3.0. Ber
 #### Optimasi
 - HUD dilukis sekali ke tekstur lalu ditempel (`scripts/ui/baked.gd`): perintah gambar kamera atas 255 → 85, first person 355 → 172.
 - Zombie yang jauh dihitung bergiliran, dan pandangannya diperiksa 15 kali per detik.
-- Gambar 3D preset Seimbang di HP 900 → 780 garis, Lancar 720 → 660. Teks dan tombol tetap resolusi penuh.
 - Di first person zombie yang menempel digambar sedikit lebih jauh supaya tidak menutup layar. Kotak kenanya tidak berubah.
 
-Galaxy A53, wave 12, Seimbang, tanpa batas FPS, irama layar dimatikan. Versi lama dan baru dijalankan bergantian (lama, baru, baru, lama); angka rata-rata dua putaran:
+Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan. Versi lama dan baru dijalankan bergantian; angka rata-rata dua putaran:
 
 | Kondisi | Lama | Baru |
 |---|---|---|
-| Kamera atas, tidak menembak | 84 | 94 |
-| Kamera atas, menembak rifle | 68 | 76 |
-| First person, tidak menembak | 70 | 77 |
-| First person, menembak rifle | 63 | 65 |
+| Kamera atas, tidak menembak | 86 | 88 |
+| Kamera atas, menembak rifle | 70 | 72 |
+| First person, tidak menembak | 73 | 71 |
+| First person, menembak rifle | 64 | 59 |
 
-- Hampir semua kenaikan berasal dari resolusi 3D. Pada resolusi yang sama, versi lama dan baru setara.
-- Suhu sangat berpengaruh: versi yang sama turun dari 97 ke 71 FPS setelah beberapa menit (baterai 40–41 °C, HP sambil diisi daya). First person sambil menembak bisa turun ke 52 pada versi lama dan 63 pada versi baru.
-- Aplikasi ukur memakai ukuran UI lama; pengaruh UI besar pada FPS belum diukur.
-- Waktu buka tidak berubah, memuat isi game sekitar 3,5 detik.
+- FPS pada resolusi yang sama setara dengan versi lama; selisihnya sebesar ayunan antar putaran.
+- Suhu sangat berpengaruh: versi yang sama turun dari 97 ke 71 FPS setelah beberapa menit (baterai 40–41 °C, HP sambil diisi daya).
+- Resolusi 780 garis sempat dicoba (FPS naik sekitar 10%) lalu dibatalkan karena gambarnya burik di HP.
+
+#### Gambar burik di HP (26 Des, sesudahnya)
+- Sebab: tampilan 3D di lobby digambar dalam satuan UI, jadi makin besar UI makin rendah resolusinya. Ditambah resolusi arena yang baru diturunkan.
+- Lobby dan gambar senjata sekarang digambar pada piksel asli layar (`scripts/ui/sharp3d.gd`): 2400×1080 di Galaxy A53. Batas tinggi di HP: Hemat 720, Lancar 900, Seimbang 1080, Tinggi asli.
+- Resolusi arena otomatis di HP tidak turun lagi di bawah 85% (sebelumnya sampai 60%).
+- Diukur di Galaxy A53: lobby 60–92 FPS; preset Tinggi saat menembak di wave 12: 57 FPS kamera atas, 54 FPS first person; preset Seimbang dengan batas 60: 58 dan 60 FPS.
 
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
@@ -1884,7 +1888,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/txt.gd` | semua teks game dalam dua bahasa |
 | `scripts/ui/hud.gd`, `reticle.gd` | layar saat bermain dan panel |
 | `scripts/ui/touch.gd` | kontrol sentuh |
-| `scripts/ui/fit.gd`, `baked.gd` | ukuran UI per layar, HUD yang dilukis sekali |
+| `scripts/ui/fit.gd`, `baked.gd`, `sharp3d.gd` | ukuran UI per layar, HUD yang dilukis sekali, 3D menu pada piksel asli |
 | `scripts/ui/shop_panel.gd`, `results_panel.gd` | toko dan hasil |
 | `scripts/ui/lobby_screen.gd`, `pages.gd` | tampilan menu |
 | `scripts/ui/ui_kit.gd`, `glyph.gd` | sistem desain UI dan ikon |
@@ -1920,7 +1924,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Suara erangan zombie belum didengar manusia
 - [ ] First person 31–38 FPS di wave 12 di PC uji, sedikit di bawah versi lama
 - [ ] Peluru dan skill dari Blender belum dimainkan manusia; skill belum diukur di HP
-- [ ] First person dan prajurit TNI belum dimainkan manusia; di HP yang panas first person sambil menembak 63–67 FPS
+- [ ] First person dan prajurit TNI belum dimainkan manusia; di HP yang panas first person sambil menembak 52–66 FPS
 - [ ] Senjata Undead dan token belum dicoba di HP
 - [ ] Beranda 44 dan Senjata 55 FPS di PC uji, sedikit lebih berat daripada sebelum dihias
 - [ ] Halaman baru, putaran 360°, dan model laut baru belum dimainkan manusia dan belum dicoba dengan jari di HP
@@ -1963,7 +1967,8 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
-- **26 Des 2026** — Atas permintaan, UI menyesuaikan ukuran fisik layar dan lebih besar di HP, tombol sentuh ditata ulang di sudut, prajurit memegang tiap senjata sesuai bentuknya, dan game dibuat lebih ringan di HP (FPS naik 3–12%). APK baru terpasang di Galaxy A53. Belum dimainkan dengan jari
+- **26 Des 2026** — Atas laporan gambar burik di HP, lobby digambar pada piksel asli layar dan resolusi arena dikembalikan ke 900 garis. APK baru terpasang
+- **26 Des 2026** — Atas permintaan, UI menyesuaikan ukuran fisik layar dan lebih besar di HP, tombol sentuh ditata ulang di sudut, prajurit memegang tiap senjata sesuai bentuknya, dan HUD dibuat lebih hemat perintah gambar (FPS setara versi lama). APK baru terpasang di Galaxy A53. Belum dimainkan dengan jari
 - **26 Des 2026** — Atas permintaan, APK dibuat ulang dari versi terbaru, dipasang di Galaxy A53 5G, dan FPS-nya diukur. Setelan bawaan 60 FPS; tanpa batas, yang terberat first person sambil menembak 61–65. Kode game tidak diubah. Belum dimainkan dengan jari
 - **26 Des 2026** — Atas permintaan, semua halaman lobby dibuat lebih lega, senjata di lobby bisa diputar 360 derajat, dan empat senjata laut dibangun ulang di Blender. Nama, damage, dan skill tetap. FPS tempur setara. Belum dimainkan manusia dan belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, HUD saat bermain dirapikan: panel digabung dan dikecilkan, menempel di tepi, dan yang tidak perlu dihilangkan. FPS tetap. Belum dicoba di HP
