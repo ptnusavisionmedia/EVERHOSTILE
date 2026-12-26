@@ -33,7 +33,6 @@ var step_from := Vector3.ZERO      # titik langkah kaki terakhir
 var _kick := 0.0
 var _fire := 0.0
 var _wound := 0.0             # putaran senjata yang terkumpul selama menembak
-var _swing := 0.0
 
 
 func setup(id: int, local: bool) -> void:
@@ -111,11 +110,6 @@ func hide_body(value: bool) -> void:
 
 func recoil() -> float:
 	return _kick
-
-
-## Ayunan pisau 0..1, nol bila diam.
-func swing() -> float:
-	return 1.0 - _swing / 0.25 if _swing > 0.0 else 0.0
 
 
 func reaction() -> float:
@@ -201,13 +195,11 @@ func set_weapon(id: String) -> void:
 func kick(used: String, amount: float) -> void:
 	_kick = minf(_kick + float({"shotgun": 0.14, "minigun": 0.05}.get(Cfg.kind(used), 0.06)), 0.16)
 	shake = maxf(shake, amount * float({"shotgun": 1.3, "minigun": 0.8, "pistol": 0.5}.get(Cfg.kind(used), 0.65)))
-	if Cfg.kind(used) == "knife":
-		_swing = 0.25
 
 
 ## Senjata fantasy ikut bereaksi: rahang membuka, sirip mengembang, pusaran makin cepat.
 func _stir(delta: float) -> void:
-	var fire := maxf(_kick / 0.16, _swing / 0.25)
+	var fire := _kick / 0.16
 	if fire < 0.01 and _fire == 0.0:
 		return
 	_fire = fire if fire >= 0.01 else 0.0
@@ -215,11 +207,10 @@ func _stir(delta: float) -> void:
 	SeaWeapons.react(_rig.gun, _fire, _wound)
 
 
-## Hanya visual: hentakan, ayunan pisau, dan rangka badan (scripts/soldier_rig.gd).
+## Hanya visual: hentakan dan rangka badan (scripts/soldier_rig.gd).
 func animate(delta: float) -> void:
 	_kick = lerpf(_kick, 0.0, minf(1.0, delta * 14.0))
 	shake = maxf(0.0, shake - delta * 4.0)
-	_swing = maxf(0.0, _swing - delta)
 	_stir(delta)
 	# Pemain lain: kecepatan dibaca dari perpindahannya, karena client tidak menerima kecepatan.
 	var way := velocity
@@ -234,8 +225,7 @@ func animate(delta: float) -> void:
 	_rig.facing = yaw
 	_rig.pitch = clampf(pitch, -0.9, 0.9)
 	_rig.kick = _kick
-	_rig.swing = swing()
-	_rig.firing = _kick > 0.012 or _swing > 0.0
+	_rig.firing = _kick > 0.012
 	_rig.sprinting = Vector2(way.x, way.z).length() > (Cfg.WALK_SPEED + Cfg.SPRINT_SPEED) * 0.5
 	_rig.down = down
 	_rig.advance(delta)

@@ -64,7 +64,7 @@ func _family(weapon: String) -> void:
 		game.skills.fired(1, _toward(foe))
 		await physics_frame
 	var cast: Dictionary = game.skills._casts[0]
-	var ahead: Array = [cast["at"]] if key == "kraken" else cast["shots"].map(func(s): return s["goal"])
+	var ahead: Array = [cast["at"]] if key in ["kraken", "grave"] else cast["shots"].map(func(s): return s["goal"])
 	check(ahead.all(func(at): return Vector3(at.x - game.players[1].global_position.x, 0, at.z - game.players[1].global_position.z).normalized().dot(cast["dir"]) > Cfg.SKILL_CONE - 0.05), key + ": keluar ke arah tembak")
 	check(game.skills.used.get(key, 0) == before + 1, key + ": keluar saat zombie mendekat")
 	check(me["charge"] == 0, key + ": pengisi kembali kosong")
@@ -78,8 +78,8 @@ func _family(weapon: String) -> void:
 	check(game.skills.active() == 0, key + ": selesai dan dibersihkan")
 	check(me["kills"] > kills, key + ": kill dihitung untuk pemilik (%d)" % (me["kills"] - kills))
 	check(me["charge"] == 0, key + ": kill dari skill tidak mengisi skill berikutnya")
-	check(low == int(key == "kraken"), key + ": tarikan pusaran")
-	check(game.audio.played.get({"rockets": "rocket_boom", "kraken": "kraken_slam", "souls": "soul_hit"}[key], 0) > 0, key + ": suaranya berbunyi")
+	check(low == int(key in ["kraken", "grave"]), key + ": zombie ditahan atau ditarik")
+	check(game.audio.played.get({"rockets": "rocket_boom", "kraken": "kraken_slam", "grave": "grave_reap"}[key], 0) > 0, key + ": suaranya berbunyi")
 
 
 func _toward(e) -> Vector3:

@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit
 
 BUILD = {}
-for name in ("classic", "sea", "arcane"):
+for name in ("classic", "sea", "undead"):
     try:
         BUILD.update(__import__(name).BUILD)
     except ModuleNotFoundError as e:

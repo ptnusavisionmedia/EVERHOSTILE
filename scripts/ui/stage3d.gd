@@ -14,10 +14,10 @@ const Effects := preload("res://scripts/effects.gd")
 const SPOTS := {
 	"home": [Vector3(0.0, 1.55, 5.3), Vector3(0.0, 1.02, 0.0), 32.0, 0.0],
 	"weapons": [Vector3(0.0, 1.75, 3.7), Vector3(0.0, 1.22, 0.0), 40.0, 0.0],
-	"training": [Vector3(0.0, 1.62, 4.2), Vector3(0.0, 1.62, -6.0), 42.0, 0.0],
+	"training": [Vector3(0.0, 1.62, 4.2), Vector3(0.0, 1.62, -6.0), 42.0, 0.03],
 	"records": [Vector3(0.0, 1.75, 4.9), Vector3(0.0, 1.42, 0.0), 40.0, 0.0],
 }
-const ROOMS := {"training": "gallery", "records": "hall"}
+const ROOMS := {"weapons": "crypt", "training": "gallery", "records": "hall"}
 const GUN_Y := 1.4
 const FADE := 0.16
 const NEAR := 0.05
@@ -236,6 +236,7 @@ func _build_set() -> void:
 	Cemetery.candles(n, Vector3(-1.5, -0.1, 0.5), 6)
 	Cemetery.candles(n, Vector3(1.55, -0.1, 0.3), 5)
 	_add(Cemetery.finish(n))
+	_build_gate()
 	var n2 := Node3D.new()
 	Cemetery.pumpkin(n2, Vector3(-1.95, -0.14, -0.4), 1.15, 0.35)
 	Cemetery.pumpkin(n2, Vector3(2.15, -0.14, -0.6), 0.95, -0.3)
@@ -253,6 +254,65 @@ func _build_set() -> void:
 	dome.material = sky
 	_add(dome)
 	_build_effects()
+
+
+## Gerbang batu bertengkorak, makam terbuka, kuali ramuan, peti token, dan panji.
+func _build_gate() -> void:
+	var n := Node3D.new()
+	var stone := Look.surface("stone")
+	var dark := Look.surface("stone_dark")
+	var gate := Vector3(0, 0, -5.3)
+	Rooms._rib(n, 1.75, 1.75, 0.95, gate.z, Vector2(0.3, 0.42), stone, 11)
+	for side in [-1.0, 1.0]:
+		Rooms._column(n, gate + Vector3(side * 1.66, FLOOR_Y, 0), 1.95, 0.2, stone, dark)
+		Rooms._banner(n, gate + Vector3(side * 2.45, 1.75, 0.3), 0.0, 0.62, 0.95)
+		Rooms._crystal(n, Vector3(side * 2.5, FLOOR_Y, -3.55), _seeded(int(side) + 3), 0.8)
+	Rooms._skull(n, gate + Vector3(0, 2.42, 0.2), 0.0, 2.6)
+	for x in [-0.2, 0.0, 0.2]:
+		Rooms._turned(n, [[0.0, 0.07], [0.3 - absf(x) * 0.5, 0.004]], gate + Vector3(x, 2.95 - absf(x) * 0.25, 0.2), Kit.mat(Color("ffcc33"), 0.3, 0.8), 6)
+	# Makam terbuka: tangan zombie meraih keluar.
+	var pit := Vector3(-1.45, FLOOR_Y, -2.35)
+	Rooms._turned(n, [[0.0, 0.62], [0.1, 0.55], [0.13, 0.42], [0.03, 0.36]], pit, Kit.mat(Color("6b3f74"), 0.9), 14, Vector3.ZERO, Vector3(1.0, 1.0, 1.25))
+	Rooms._turned(n, [[0.035, 0.4], [0.045, 0.01]], pit, Kit.mat(Color("7dff3a"), 0.5, 0.0, "", 1.6), 14, Vector3.ZERO, Vector3(1.0, 1.0, 1.25))
+	for data in [[Vector3(-0.2, 0, 0.1), 0.62, -0.15], [Vector3(0.2, 0, -0.1), 0.46, 0.25]]:
+		_zombie_arm(n, pit + data[0], data[1], data[2])
+	# Kuali di atas api hijau.
+	var pot := Vector3(1.5, FLOOR_Y, -2.5)
+	var iron := Kit.mat(Color("54479a"), 0.4, 0.7)
+	Rooms._turned(n, [[0.14, 0.12], [0.2, 0.3], [0.36, 0.38], [0.5, 0.33], [0.56, 0.35], [0.6, 0.35], [0.6, 0.29]], pot, iron, 18)
+	Rooms._turned(n, [[0.59, 0.31], [0.63, 0.2], [0.65, 0.01]], pot, Kit.mat(Color("8cff3c"), 0.3, 0.0, "", 1.7), 16)
+	for i in 3:
+		var a := TAU * i / 3.0 + 0.4
+		Kit.limb(n, pot + Vector3(cos(a) * 0.36, 0, sin(a) * 0.36), pot + Vector3(cos(a) * 0.26, 0.24, sin(a) * 0.26), 0.03, 0.035, iron)
+	Kit.limb(n, pot + Vector3(0.05, 0.55, 0), pot + Vector3(0.38, 1.0, 0.05), 0.02, 0.026, Kit.mat(Color("ffeccb"), 0.8))
+	Rooms._chest(n, _seeded(9), Vector3(1.62, FLOOR_Y, 0.62), -0.7)
+	Rooms._skull(n, Vector3(-1.72, FLOOR_Y, 0.85), 0.5, 1.5)
+	Rooms._skull(n, Vector3(-2.0, FLOOR_Y, 0.6), 0.9, 1.1)
+	_add(Cemetery.finish(n))
+	Rooms._glow(_into, pit + Vector3(0, 0.35, 0.1), 2.0, Color(0.3, 0.9, 0.2, 0.4))
+	Rooms._glow(_into, pot + Vector3(0, 0.7, 0.1), 1.6, Color(0.35, 0.95, 0.2, 0.45))
+	Rooms._motes(_into, pot + Vector3(0, 0.75, 0), Vector3(0.2, 0.05, 0.2), Color(0.55, 1.0, 0.35, 1.0), 12, 0.16, 0.018)
+
+
+func _seeded(value: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = value
+	return rng
+
+
+func _zombie_arm(n: Node3D, at: Vector3, tall: float, lean: float) -> void:
+	var skin := Kit.mat(Color("a9e04a"), 0.8)
+	var palm := at + Vector3(lean * 0.6, tall, 0.06)
+	Kit.limb(n, at, at.lerp(palm, 0.5) + Vector3(-lean * 0.1, 0, 0), 0.075, 0.06, skin)
+	Kit.limb(n, at.lerp(palm, 0.5) + Vector3(-lean * 0.1, 0, 0), palm, 0.06, 0.05, skin)
+	Kit.limb(n, at, at.lerp(palm, 0.4), 0.1, 0.09, Kit.mat(Color("ff7a2f"), 0.8))
+	Kit.ball(n, palm + Vector3(0, 0.04, 0), 0.085, skin, Vector3(1.0, 0.95, 0.6))
+	for i in 5:
+		var a := -0.9 + i * 0.45
+		var knuckle := palm + Vector3(sin(a) * 0.08, 0.05 + cos(a) * 0.07, 0.0)
+		var tip := knuckle + Vector3(sin(a) * 0.08, cos(a) * 0.1, 0.05)
+		Kit.limb(n, knuckle, tip, 0.026, 0.022, skin)
+		Kit.limb(n, tip, tip + Vector3(sin(a) * 0.01, 0.02, 0.06), 0.022, 0.014, skin)
 
 
 func _build_effects() -> void:
@@ -313,13 +373,13 @@ func _platform(at: Vector3, radius: float) -> void:
 	_into.add_child(mi)
 
 
-## Ruang pamer senjata: dinding dan lantai bercahaya dengan warna keluarga senjata.
+## Kripta senjata: gerbang dan panggungnya bercahaya dengan warna keluarga senjata.
 func _build_showroom() -> Dictionary:
-	var root := Node3D.new()
-	var env: Environment = Rooms._light(root, Color("8fa0bd"), Color("aab6cc"), Color("4a4038"), Color("fff3e2"), Color("8fb4ff"))
+	var made := Rooms.open(ROOMS["weapons"])
+	var root: Node3D = made["root"]
 	for i in 2:
 		var quad := QuadMesh.new()
-		quad.size = Vector2(16, 9) if i == 0 else Vector2(16, 12)
+		quad.size = Vector2(4.9, 3.4) if i == 0 else Vector2(3.6, 3.6)
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/showroom.gdshader")
 		m.set_shader_parameter("part", i)
@@ -327,7 +387,7 @@ func _build_showroom() -> Dictionary:
 		_show_mats.append(m)
 		var plane := MeshInstance3D.new()
 		plane.mesh = quad
-		plane.position = Vector3(0, 1.6, -3.2) if i == 0 else Vector3(0, 0, 0)
+		plane.position = Vector3(0, 1.5, -3.2) if i == 0 else Vector3(0, 0.004, 0)
 		plane.rotation.x = 0.0 if i == 0 else -PI / 2
 		root.add_child(plane)
 	var speck := QuadMesh.new()
@@ -353,7 +413,7 @@ func _build_showroom() -> Dictionary:
 	_dust.emitting = not reduce_motion
 	root.add_child(_dust)
 	_tint_showroom()
-	return {"root": root, "env": env}
+	return made
 
 
 func _tint_showroom() -> void:
@@ -410,7 +470,7 @@ func show_weapon(id: String) -> void:
 		_weapon_pivot.remove_child(child)
 		child.queue_free()
 	var model := Models3D.weapon(id)
-	model.scale = Vector3.ONE * {"pistol": 3.0, "knife": 1.7 if id == "arcane_knife" else 2.4, "shotgun": 1.7, "rifle": 1.6, "minigun": 1.6}[Cfg.kind(id)]
+	model.scale = Vector3.ONE * {"pistol": 3.0, "shotgun": 1.7, "rifle": 1.6, "minigun": 1.6}[Cfg.kind(id)]
 	# Model yang tinggi dikecilkan dan ditengahkan supaya tidak terpotong.
 	var box := Models3D.weapon_mesh(id).get_aabb()
 	model.scale *= minf(1.0, 1.4 / (box.size.y * model.scale.y))
@@ -431,7 +491,7 @@ func set_range(id: String, distance: float) -> void:
 		_range_gun.remove_child(child)
 		child.queue_free()
 	var model := Models3D.weapon(id)
-	model.scale = Vector3.ONE * {"pistol": 0.8, "knife": 0.8, "shotgun": 0.6, "rifle": 0.56, "minigun": 0.56}[Cfg.kind(id)]
+	model.scale = Vector3.ONE * {"pistol": 0.8, "shotgun": 0.6, "rifle": 0.56, "minigun": 0.56}[Cfg.kind(id)]
 	_range_gun.add_child(model)
 	if _splash != null:
 		# Jejak dan percikan mengikuti unsur senjata.
@@ -449,8 +509,6 @@ func range_shot() -> void:
 		return
 	_splash.position = hit
 	_splash.restart()
-	if Cfg.kind(_range_weapon) == "knife":
-		return
 	var from := GUN_AT + Vector3(-0.05, 0.05, -0.45)
 	var along := hit - from
 	var side := along.cross((from + hit) * 0.5 - camera.position).normalized()
@@ -649,8 +707,7 @@ func _animate_range(delta: float) -> void:
 	# Sasaran meluncur di rel saat jaraknya diganti.
 	target.position.z = _target_z if reduce_motion else lerpf(target.position.z, _target_z, 1.0 - exp(-delta * 9.0))
 	target.rotation.x = -_target_tilt
-	var stab := 0.35 if Cfg.kind(_range_weapon) == "knife" else -0.07
-	_range_gun.position = GUN_AT + Vector3(0, sin(_time * 1.5) * 0.006, -stab * _recoil)
+	_range_gun.position = GUN_AT + Vector3(0, sin(_time * 1.5) * 0.006, 0.07 * _recoil)
 	_range_gun.rotation = Vector3(0.05 + _recoil * 0.08, 0.10, 0)
 	_stir(_range_gun, _recoil)
 

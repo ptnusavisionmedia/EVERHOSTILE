@@ -32,6 +32,7 @@ func _init() -> void:
 	test_boss_wave()
 	test_auto_resolution()
 	test_profile()
+	test_tokens()
 	test_savings()
 	print("%d pemeriksaan, %d gagal" % [checks, failures])
 	quit(1 if failures > 0 else 0)
@@ -195,7 +196,7 @@ func test_ammo_and_slots() -> void:
 	eq(fired, 500, "peluru tak terbatas tanpa isi ulang")
 	eq(sim.try_attack(1), "", "cooldown")
 	check(not sim.switch_slot(1, "shotgun"), "senjata yang belum dimiliki ditolak")
-	check(sim.switch_slot(1, "knife") and sim.switch_slot(1, "pistol"), "belati dan kembali")
+	check(not sim.switch_slot(1, "knife"), "serangan jarak dekat sudah tidak ada")
 
 
 func test_loadout() -> void:
@@ -214,7 +215,7 @@ func test_loadout() -> void:
 	check(sim.upgrade_weapon(1, 0) and sim.upgrade_weapon(1, 1), "naik bertahap ke tahap 3")
 	eq([pl["slot"], pl["cash"]], ["rifle", 0], "tahap 3 di tangan")
 	eq([sim.players[2]["slot"], sim.players[2]["tier"]], ["pistol", 0], "rekan tidak terpengaruh")
-	for id in ["shotgun", "pistol", "knife", "rifle"]:
+	for id in ["shotgun", "pistol", "rifle"]:
 		check(sim.switch_slot(1, id), "pindah ke " + id)
 	check(not sim.switch_slot(1, "minigun"), "tahap 4 masih terkunci")
 	sim.switch_slot(1, "pistol")
@@ -228,33 +229,32 @@ func test_loadout() -> void:
 
 ## Tiga keluarga senjata; kelas di pertandingan memakai senjata yang dipilih untuk kelas itu.
 func test_arsenal() -> void:
-	eq(Cfg.WEAPONS.size(), Cfg.FAMILIES.size() * Cfg.SLOTS.size(), "tiap keluarga lengkap")
+	eq(Cfg.WEAPONS.size(), Cfg.FAMILIES.size() * Cfg.TIERS.size(), "tiap keluarga lengkap")
 	for family in Cfg.FAMILIES:
-		for slot in Cfg.SLOTS:
+		for slot in Cfg.TIERS:
 			var id := Cfg.weapon_id(family, slot)
 			check(Cfg.WEAPONS.has(id) and Cfg.kind(id) == slot and Cfg.family(id) == family, "id " + id)
-			check((Cfg.cost(id) > 0) == (family == "arcane"), "harga " + id)
+			check((Cfg.cost(id) > 0) == (family == "undead"), "harga " + id)
 			eq(Cfg.WEAPONS[id]["price"], Cfg.WEAPONS[slot]["price"], "harga tahap " + id)
-			if family == "arcane":
+			if family == "undead":
 				var w: Dictionary = Cfg.WEAPONS[id]
 				var base: Dictionary = Cfg.WEAPONS[slot]
 				var gain: float = (w["damage"] * w["pellets"] / w["cooldown"]) / (base["damage"] * base["pellets"] / base["cooldown"])
 				check(gain > 1.05 and gain < 1.6, "%s lebih kuat tapi wajar (%.2fx)" % [id, gain])
 	var sim := make()
-	sim.set_loadout(1, "classic_pistol", {"shotgun": "arcane_shotgun", "rifle": "classic_minigun", "minigun": 7, "knife": "arcane_knife"})
+	sim.set_loadout(1, "classic_pistol", {"shotgun": "undead_shotgun", "rifle": "classic_minigun", "minigun": 7, "knife": "classic_knife"})
 	sim.set_ready(1, true)
 	sim.tick(5.01)
 	sim.tick(10.01)
 	var pl: Dictionary = sim.players[1]
-	eq(pl["arsenal"], {"pistol": "classic_pistol", "shotgun": "arcane_shotgun", "rifle": "rifle", "minigun": "minigun", "knife": "arcane_knife"}, "pilihan salah kelas atau rusak kembali ke bawaan")
+	eq(pl["arsenal"], {"pistol": "classic_pistol", "shotgun": "undead_shotgun", "rifle": "rifle", "minigun": "minigun"}, "pilihan salah kelas atau rusak kembali ke bawaan")
 	eq(sim.try_attack(1), "classic_pistol", "menembak dengan pistol klasik")
-	eq(MatchSim.next_weapon(pl), "arcane_shotgun", "tahap berikut memakai pilihan")
+	eq(MatchSim.next_weapon(pl), "undead_shotgun", "tahap berikut memakai pilihan")
 	pl["cash"] = 400
-	check(sim.upgrade_weapon(1, 0) and MatchSim.held(pl) == "arcane_shotgun", "naik tahap ke Naga Api")
+	check(sim.upgrade_weapon(1, 0) and MatchSim.held(pl) == "undead_shotgun", "naik tahap ke Rahang Kubur")
 	eq(pl["cash"], 0, "harga tahap sama untuk semua keluarga")
 	sim.tick(1.0)
-	eq(sim.try_attack(1), "arcane_shotgun", "menembak dengan Naga Api")
-	check(sim.switch_slot(1, "knife") and MatchSim.held(pl) == "arcane_knife", "Pedang Bulan di tangan")
+	eq(sim.try_attack(1), "undead_shotgun", "menembak dengan Rahang Kubur")
 
 
 func test_skip_wave() -> void:
@@ -381,48 +381,83 @@ func test_profile() -> void:
 		DirAccess.remove_absolute(store.path + suffix)
 
 
-func test_savings() -> void:
-	var sim := begin()
-	clear_wave(sim)
-	var pl: Dictionary = sim.players[1]
-	var cash: int = pl["cash"]
-	check(cash > 0 and pl["earned"] == cash, "koin yang didapat dihitung untuk tabungan")
-	pl["cash"] = 400
+## Token undead: jatuh sesuai peluang, hanya untuk pembunuhnya, tidak terpakai belanja koin.
+func test_tokens() -> void:
+	var sim := begin(2)
+	var drops := []
+	sim.event.connect(func(name, data):
+		if name == "token":
+			drops.append(data))
+	for type in Cfg.ENEMIES:
+		var e: Dictionary = Cfg.ENEMIES[type]
+		var before: int = sim.players[1]["tokens"]
+		drops.clear()
+		for i in 3000:
+			sim._pay_kill(9000 + i, {"type": type, "contrib": {}}, 1)
+		var rate := drops.size() / 3000.0
+		check(absf(rate - e["token"]) < 0.035, "%s menjatuhkan token %.3f (rancangan %.2f)" % [type, rate, e["token"]])
+		eq(sim.players[1]["tokens"] - before, drops.size() * int(e["tokens"]), "jumlah token " + type)
+	eq(sim.players[2]["tokens"], 0, "token hanya untuk pembunuhnya")
+	var kept: int = sim.players[1]["tokens"]
+	sim.players[1]["cash"] = 400
 	sim.upgrade_weapon(1, 0)
-	eq(pl["earned"], cash, "belanja di pertandingan tidak mengurangi tabungan")
+	eq(sim.players[1]["tokens"], kept, "belanja koin tidak mengurangi token")
+	# Harga masuk akal: senjata pertama sekitar dua permainan sampai wave 8, seluruh keluarga belasan.
+	var run := 0.0
+	for w in range(1, 9):
+		var mix := Cfg.wave_composition(w, 1)
+		for type in mix:
+			run += mix[type] * Cfg.ENEMIES[type]["token"] * Cfg.ENEMIES[type]["tokens"]
+	var total := 0
+	for slot in Cfg.TIERS:
+		total += Cfg.cost("undead_" + slot)
+	check(Cfg.cost("undead_pistol") / run > 1.2 and Cfg.cost("undead_pistol") / run < 3.0, "senjata pertama %.1f permainan" % (Cfg.cost("undead_pistol") / run))
+	check(total / run > 12.0 and total / run < 40.0, "seluruh keluarga %.1f permainan" % (total / run))
 
+
+func test_savings() -> void:
 	var store := ProfileStore.new()
 	store.path = "user://test_savings.json"
 	for suffix in ["", ".bak", ".rusak", ".tmp"]:
 		DirAccess.remove_absolute(store.path + suffix)
 	store.load_profile()
-	check(store.owns("rifle") and store.owns("classic_rifle") and not store.owns("arcane_rifle"), "laut dan klasik gratis, arkana dibeli")
-	store.data["coins"] = 5999
-	check(not store.buy("arcane_pistol"), "koin kurang satu ditolak")
-	store.data["coins"] = 6500
+	check(store.owns("rifle") and store.owns("classic_rifle") and not store.owns("undead_rifle"), "laut dan klasik gratis, undead dibeli")
+	store.data["tokens"] = 199
+	check(not store.buy("undead_pistol"), "token kurang satu ditolak")
+	store.data["tokens"] = 250
 	check(not store.buy("classic_rifle") and not store.buy("bazooka"), "senjata gratis atau tidak dikenal tidak bisa dibeli")
-	check(store.buy("arcane_pistol") and store.data["coins"] == 500, "beli Tongkat Petir")
-	check(not store.buy("arcane_pistol") and store.data["coins"] == 500, "tidak bisa dibeli dua kali")
-	store.data["settings"]["arsenal"]["pistol"] = "arcane_pistol"
-	store.data["settings"]["loadout"] = "arcane_pistol"
+	check(store.buy("undead_pistol") and store.data["tokens"] == 50, "beli Jari Lich")
+	check(not store.buy("undead_pistol") and store.data["tokens"] == 50, "tidak bisa dibeli dua kali")
+	store.data["settings"]["arsenal"]["pistol"] = "undead_pistol"
+	store.data["settings"]["loadout"] = "undead_pistol"
 	store.save()
 	store.load_profile()
-	eq([store.data["coins"], store.data["owned"], store.data["settings"]["loadout"]], [500, ["arcane_pistol"], "arcane_pistol"], "pembelian tersimpan")
+	eq([store.data["tokens"], store.data["owned"], store.data["settings"]["loadout"]], [50, ["undead_pistol"], "undead_pistol"], "pembelian tersimpan")
 	var f := FileAccess.open(store.path, FileAccess.WRITE)
-	f.store_string(JSON.stringify({"version": 1, "coins": -50, "owned": ["rifle", "x", 3, "arcane_knife", "arcane_knife"],
-		"settings": {"loadout": "arcane_minigun", "arsenal": {"knife": "arcane_knife", "shotgun": "arcane_shotgun", "rifle": 5}}}))
+	f.store_string(JSON.stringify({"version": 1, "tokens": -50, "owned": ["rifle", "x", 3, "undead_pistol", "undead_pistol"],
+		"settings": {"loadout": "undead_minigun", "arsenal": {"knife": "arcane_knife", "shotgun": "undead_shotgun", "rifle": 5}}}))
 	f.close()
 	store.load_profile()
-	eq([store.data["coins"], store.data["owned"]], [0, ["arcane_knife"]], "tabungan dan kepemilikan rusak dibersihkan")
-	eq([store.data["settings"]["loadout"], store.data["settings"]["arsenal"]["shotgun"], store.data["settings"]["arsenal"]["knife"]], ["pistol", "shotgun", "arcane_knife"], "senjata yang belum dibeli tidak bisa dipakai")
+	eq([store.data["tokens"], store.data["owned"]], [0, ["undead_pistol"]], "tabungan dan kepemilikan rusak dibersihkan")
+	eq([store.data["settings"]["loadout"], store.data["settings"]["arsenal"]["shotgun"], store.data["settings"]["arsenal"].has("knife")], ["pistol", "shotgun", false], "senjata yang belum dibeli tidak bisa dipakai")
+	# Profil sebelum token: koin ditukar sekali, senjata arkana menjadi undead, pisau diganti token.
+	f = FileAccess.open(store.path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "coins": 3000, "owned": ["arcane_rifle", "arcane_knife"],
+		"settings": {"loadout": "arcane_rifle", "arsenal": {"rifle": "arcane_rifle", "knife": "arcane_knife"}}}))
+	f.close()
+	store.load_profile()
+	eq([store.data["tokens"], store.data["owned"], store.data["settings"]["loadout"], store.data["settings"]["arsenal"]["rifle"]], [230, ["undead_rifle"], "undead_rifle", "undead_rifle"], "profil arkana dipindahkan")
+	store.save()
+	store.load_profile()
+	eq([store.data["tokens"], store.data["owned"]], [230, ["undead_rifle"]], "pemindahan hanya terjadi sekali")
 	f = FileAccess.open(store.path, FileAccess.WRITE)
 	f.store_string('{"version": 1, "settings": {"loadout": "rifle"}}')
 	f.close()
 	store.load_profile()
-	eq([store.data["coins"], store.data["settings"]["loadout"], store.data["settings"]["arsenal"]["rifle"]], [0, "rifle", "rifle"], "profil lama tetap terbaca")
+	eq([store.data["tokens"], store.data["settings"]["loadout"], store.data["settings"]["arsenal"]["rifle"]], [0, "rifle", "rifle"], "profil lama tetap terbaca")
 	store.read_only = true
-	store.data["coins"] = 9000
-	check(not store.buy("arcane_pistol") and store.data["coins"] == 9000 and not store.owns("arcane_pistol"), "gagal simpan: koin kembali")
+	store.data["tokens"] = 900
+	check(not store.buy("undead_pistol") and store.data["tokens"] == 900 and not store.owns("undead_pistol"), "gagal simpan: token kembali")
 	for suffix in ["", ".bak", ".rusak", ".tmp"]:
 		DirAccess.remove_absolute(store.path + suffix)
 

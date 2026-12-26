@@ -17,7 +17,6 @@ const POSES := {
 	"shotgun": [Vector3(0.300, -0.290, -0.92), Vector3(0.06, 0.15, 0.0), Vector3(0.0, -0.225, -0.78)],
 	"rifle": [Vector3(0.300, -0.285, -0.92), Vector3(0.06, 0.15, 0.0), Vector3(0.0, -0.235, -0.76)],
 	"minigun": [Vector3(0.330, -0.385, -1.02), Vector3(0.07, 0.15, 0.0), Vector3(0.10, -0.370, -0.90)],
-	"knife": [Vector3(0.290, -0.215, -0.74), Vector3(0.45, 0.35, 0.15), Vector3(0.27, -0.20, -0.68)],
 }
 
 var weapon := ""
@@ -92,11 +91,6 @@ func follow(eye: Transform3D, p, speed: float, zoom: float, delta: float, shown:
 	at.z += p.recoil() * (0.9 - zoom * 0.35)
 	at.y += p.recoil() * 0.06
 	turned.x += p.recoil() * (0.55 - zoom * 0.35)
-	var swing: float = p.swing()
-	if swing > 0.0:
-		var arc := sin(swing * PI)
-		at += Vector3(-0.26, 0.09, -0.16) * arc
-		turned += Vector3(-0.35, 0.8, 0.7) * arc
 	_held = Transform3D(Basis.from_euler(turned), at) * rest(weapon)
 	var drop := Vector3(_sway.x * 0.1, at.y * 0.6, at.z * 0.5)
 	_hands.follow_gun(_held, SHOULDER + drop, Vector3(-SHOULDER.x, SHOULDER.y, SHOULDER.z) + drop)

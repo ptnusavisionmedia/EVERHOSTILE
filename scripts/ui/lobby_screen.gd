@@ -98,9 +98,19 @@ func _ready() -> void:
 	for id in PAGES:
 		var b := _button(_nav, id, "nav." + id)
 		for state in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(state, UI.flat(Color(1, 1, 1, 0.0 if state == "normal" else 0.16), 10))
+			b.add_theme_stylebox_override(state, _tab_box(state == "normal", false))
 		b.set_meta("tab", true)
+		b.draw.connect(func():
+			if b.get_theme_stylebox("normal").content_margin_left > 20.0:
+				UI.icon(b, id, Vector2(20, b.size.y * 0.5), 9.5, AMBER if id == page else SOFT))
 		b.item_rect_changed.connect(_place_indicator.bind(false))
+	# Garis emas berpermata di bawah bilah atas.
+	_header.draw.connect(func():
+		var y := _header.size.y + 5.0
+		for side in [0.0, 1.0]:
+			var x: float = _header.size.x * side
+			_header.draw_polyline_colors(PackedVector2Array([Vector2(_header.size.x * 0.5, y), Vector2(x, y)]), PackedColorArray([Color(UI.GOLD, 0.75), Color(UI.GOLD, 0.05)]), 2.0)
+		UI.gem(_header, Vector2(_header.size.x * 0.5, y), 4.5, UI.GOLD))
 	var profile := _button(_header, "profile", "")
 	profile.add_theme_stylebox_override("normal", UI.box("glass", 8))
 	var badge := VBoxContainer.new()
@@ -145,6 +155,8 @@ func _ready() -> void:
 	_side.add_theme_constant_override("separation", 10)
 	_content.add_child(_side)
 	_panel = PanelContainer.new()
+	_panel.add_theme_stylebox_override("panel", UI.box("panel", 26))
+	UI.ornate(_panel, UI.GOLD, "coop")
 	_side.add_child(_panel)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 4)
@@ -185,12 +197,22 @@ func _ready() -> void:
 	primary = _button(_side, "primary", "")
 	primary.add_theme_font_size_override("font_size", 32)
 	primary.add_theme_font_override("font", UI.font(true, 2))
+	primary.draw.connect(func():
+		# Tengkorak dan permata mengapit tulisan tombol utama.
+		var tint := Color("8a4310") if _primary_style == "go" and not primary.disabled else WHITE
+		for side in [-1.0, 1.0]:
+			var c := Vector2(primary.size.x * (0.5 + side * 0.41), primary.size.y * 0.47)
+			UI.skull(primary, c, 11.0, tint, Color(1, 1, 1, 0.85) if tint != WHITE else UI.INK)
+			primary.draw_line(c - Vector2(side * 17, 0), c - Vector2(side * 38, 0), Color(tint, 0.6), 2.0))
 
 	_indicator = ColorRect.new()
 	_indicator.color = AMBER
 	_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_indicator)
-	_add_page("home", Pages.home())
+	var home = Pages.Home.new()
+	home.game = game
+	home.open = func(id): action.emit(id)
+	_add_page("home", home)
 	resized.connect(_relayout)
 	_relayout()
 	_tab("home", true)
@@ -204,6 +226,8 @@ func retranslate() -> void:
 	buttons["language"].tooltip_text = Txt.t("set.language") + ": " + Txt.LANGS[Txt.lang]
 	if pages.has("records"):
 		pages["records"].update(game)
+	if pages.has("home"):
+		pages["home"].retranslate()
 
 
 ## Gradasi ungu di tepi layar agar teks terbaca di atas adegan 3D. Hanya menutupi
@@ -286,6 +310,13 @@ func _fit_pages() -> void:
 	for control in pages.values():
 		control.position = Vector2.ZERO
 		control.size = _pager.size
+
+
+func _tab_box(clear: bool, icon: bool) -> StyleBoxFlat:
+	var s := UI.flat(Color(1, 1, 1, 0.0 if clear else 0.16), 10)
+	if icon:
+		s.content_margin_left = 36
+	return s
 
 
 func _place_indicator(animated: bool) -> void:
@@ -394,6 +425,8 @@ func _relayout() -> void:
 		if id in PAGES:
 			buttons[id].custom_minimum_size = Vector2(0, maxf(min_touch, 48.0 if compact else 58.0))
 			buttons[id].add_theme_font_size_override("font_size", 16 if compact else 21)
+			for state in ["normal", "hover", "pressed"]:
+				buttons[id].add_theme_stylebox_override(state, _tab_box(state == "normal", size.x >= 1180.0))
 		elif not id in ["primary", "profile"]:
 			buttons[id].custom_minimum_size.y = min_touch
 
@@ -433,6 +466,7 @@ func render(d: Dictionary) -> void:
 	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if not rows.is_empty() else Control.SIZE_SHRINK_END
 	if pages.has("weapons"):
 		pages["weapons"].show_countdown(d.get("countdown", ""))
+	pages["home"].crowded = d.get("team", []).size() > 1
 	stage.set_team(d.get("team", [{"id": 1, "name": d.get("name", ""), "ok": false, "me": true}]))
 
 

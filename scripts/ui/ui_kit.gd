@@ -10,8 +10,9 @@ const DARK := Color("3a1a08")
 ## Garis tinta, sama dengan garis di dunia 3D, dan dasar kotak kecil di HUD.
 const INK := Color("180b2e")
 const PLUM := Color("35227e")
+const GOLD := Color("ffc24a")
 ## Warna kelangkaan tiap keluarga senjata.
-const FAMILY := {"classic": Color("4aa3ff"), "sea": Color("c06bff"), "arcane": Color("ffb52e")}
+const FAMILY := {"classic": Color("4aa3ff"), "sea": Color("c06bff"), "undead": Color("7dff3a")}
 
 const REGULAR := preload("res://assets/fonts/Oswald-Regular.ttf")
 const BOLD := preload("res://assets/fonts/Oswald-Bold.ttf")
@@ -169,7 +170,7 @@ static func outline(l: Label, size: int) -> void:
 
 
 ## Lebar siluet tiap kelas. Gambarnya dibuat dari model 3D: tools/make_silhouettes.py.
-const GUN_WIDE := {"pistol": 50.0, "shotgun": 80.0, "rifle": 90.0, "minigun": 84.0, "knife": 70.0}
+const GUN_WIDE := {"pistol": 50.0, "shotgun": 80.0, "rifle": 90.0, "minigun": 84.0}
 
 
 ## Dipegang terus: gambar yang dilepas sebelum layar digambar tampil sebagai kotak putih.
@@ -228,10 +229,6 @@ static func icon(on: CanvasItem, kind: String, c: Vector2, r: float, color: Colo
 			_chevron(on, c + Vector2(0, r * 0.35), Vector2.UP, r, color)
 		"upgrade1":
 			_chevron(on, c, Vector2.UP, r, color)
-		"knife":
-			_poly(on, [-9, 3, 4, -9, 10, -11, 8, -4, -4, 8], c, r / 11.0, color)
-			on.draw_line(c + Vector2(-0.72, 0.18) * r, c + Vector2(-0.2, 0.8) * r, color, w, true)
-			on.draw_line(c + Vector2(-0.5, 0.5) * r, c + Vector2(-0.95, 0.95) * r, color, w * 1.6, true)
 		"shop":
 			_poly(on, [-8, -3, 8, -3, 10, 10, -10, 10], c, r / 11.0, color)
 			on.draw_arc(c + Vector2(0, -r * 0.3), r * 0.42, PI, TAU, 16, color, w, true)
@@ -245,6 +242,33 @@ static func icon(on: CanvasItem, kind: String, c: Vector2, r: float, color: Colo
 			on.draw_arc(c + Vector2(0, 0.12) * r, r * 0.36, 0, TAU, 24, color, w, true)
 		"stop":
 			on.draw_rect(Rect2(c - Vector2(r, r) * 0.6, Vector2(r, r) * 1.2), color)
+		"home":
+			# Nisan bersalib.
+			_poly(on, [-7, 10, -7, -3, -5, -8, 0, -10, 5, -8, 7, -3, 7, 10], c, r / 11.0, color)
+			on.draw_line(c + Vector2(0, -0.6) * r, c + Vector2(0, 0.35) * r, INK, w, true)
+			on.draw_line(c + Vector2(-0.3, -0.3) * r, c + Vector2(0.3, -0.3) * r, INK, w, true)
+		"weapons":
+			# Dua laras bersilang.
+			for side in [-1.0, 1.0]:
+				on.draw_line(c + Vector2(-0.8 * side, 0.75) * r, c + Vector2(0.8 * side, -0.75) * r, color, r * 0.26, true)
+				on.draw_line(c + Vector2(-0.62 * side, 0.2) * r, c + Vector2(-0.25 * side, 0.62) * r, color, r * 0.2, true)
+		"training":
+			for ring in [0.9, 0.52]:
+				on.draw_arc(c, r * ring, 0, TAU, 32, color, w, true)
+			on.draw_circle(c, r * 0.2, color, true, -1.0, true)
+		"records", "coop":
+			_poly(on, [-6, -9, 6, -9, 5, 0, 2, 4, -2, 4, -5, 0], c, r / 11.0, color)
+			for side in [-1.0, 1.0]:
+				on.draw_arc(c + Vector2(side * 0.56, -0.45) * r, r * 0.3, 0, TAU, 18, color, w, true)
+			on.draw_rect(Rect2(c + Vector2(-0.12, 0.3) * r, Vector2(0.24, 0.35) * r), color)
+			on.draw_rect(Rect2(c + Vector2(-0.5, 0.62) * r, Vector2(1.0, 0.24) * r), color)
+		"clock":
+			on.draw_arc(c, r * 0.82, 0, TAU, 32, color, w, true)
+			on.draw_polyline(PackedVector2Array([c + Vector2(0, -0.5) * r, c, c + Vector2(0.4, 0.22) * r]), color, w, true)
+		"bolt":
+			_poly(on, [2, -10, -6, 2, -1, 2, -2, 10, 6, -2, 1, -2], c, r / 11.0, color)
+		"skull":
+			skull(on, c, r, color, INK)
 		"menu":
 			for y in [-0.6, 0.0, 0.6]:
 				on.draw_line(c + Vector2(-0.8, y) * r, c + Vector2(0.8, y) * r, color, w * 1.2, true)
@@ -265,3 +289,140 @@ static func coin(on: CanvasItem, c: Vector2, r: float) -> void:
 	on.draw_circle(c, r * 1.12, INK, true, -1.0, true)
 	on.draw_circle(c, r * 0.86, Color("ffd83d"), true, -1.0, true)
 	on.draw_circle(c, r * 0.58, Color("f59f16"), true, -1.0, true)
+
+
+static func skull(on: CanvasItem, c: Vector2, r: float, bone: Color, hole: Color) -> void:
+	on.draw_circle(c + Vector2(0, -0.14) * r, r * 0.68, bone, true, -1.0, true)
+	on.draw_rect(Rect2(c + Vector2(-0.38, 0.28) * r, Vector2(0.76, 0.46) * r), bone)
+	for side in [-1.0, 1.0]:
+		on.draw_circle(c + Vector2(side * 0.28, -0.05) * r, r * 0.21, hole, true, -1.0, true)
+	_poly(on, [0, 1.0, -1.1, 3.4, 1.1, 3.4], c, r / 11.0, hole)
+	for x in [-0.16, 0.16]:
+		on.draw_line(c + Vector2(x, 0.46) * r, c + Vector2(x, 0.76) * r, hole, maxf(1.0, r * 0.09))
+
+
+## Token undead: koin ungu berbingkai emas dengan wajah tengkorak bermata hijau.
+static func token(on: CanvasItem, c: Vector2, r: float) -> void:
+	on.draw_circle(c, r * 1.14, INK, true, -1.0, true)
+	on.draw_circle(c, r, GOLD, true, -1.0, true)
+	on.draw_circle(c, r * 0.78, Color("6a3cc4"), true, -1.0, true)
+	skull(on, c + Vector2(0, 0.02) * r, r * 0.74, Color("fff0cc"), INK)
+	if r >= 9.0:
+		for side in [-1.0, 1.0]:
+			on.draw_circle(c + Vector2(side * 0.207, -0.02) * r, r * 0.075, FAMILY["undead"], true, -1.0, true)
+
+
+const CORNER := preload("res://assets/ui/orn_corner.png")
+const CREST := preload("res://assets/ui/orn_crest.png")
+const GEM := preload("res://assets/ui/orn_gem.png")
+
+
+## Permata belah ketupat; gambarnya 32 piksel dengan jari-jari isi 12.
+static func gem(on: CanvasItem, c: Vector2, r: float, color: Color) -> void:
+	var size := Vector2.ONE * r * 32.0 / 12.0
+	on.draw_texture_rect(GEM, Rect2(c - size * 0.5, size), false, color)
+
+
+## Bingkai berukir di atas panel: siku emas, sulur melingkar, permata sudut, dan lencana di tengah atas.
+static func ornate(panel: Control, tint := GOLD, crest := "") -> void:
+	panel.set_meta("tint", tint)
+	panel.draw.connect(func(): _ornament(panel, panel.get_meta("tint"), crest))
+
+
+static func _ornament(on: Control, tint: Color, crest: String) -> void:
+	var r := Rect2(Vector2.ZERO, on.size).grow(-4.0)
+	if r.size.x < 60.0 or r.size.y < 36.0:
+		return
+	var side := minf(44.0, minf(r.size.x, r.size.y) * 0.45)
+	var faint := Color(tint, 0.3)
+	var line := side * 0.1
+	on.draw_rect(Rect2(r.position + Vector2(side, line), Vector2(r.size.x - side * 2.0, 1.5)), faint)
+	on.draw_rect(Rect2(Vector2(r.position.x + side, r.end.y - line - 1.5), Vector2(r.size.x - side * 2.0, 1.5)), faint)
+	on.draw_rect(Rect2(r.position + Vector2(line, side), Vector2(1.5, r.size.y - side * 2.0)), faint)
+	on.draw_rect(Rect2(Vector2(r.end.x - line - 1.5, r.position.y + side), Vector2(1.5, r.size.y - side * 2.0)), faint)
+	# Ukuran negatif membalik gambar, jadi satu siku cukup untuk empat sudut.
+	for x in [0.0, 1.0]:
+		for y in [0.0, 1.0]:
+			on.draw_texture_rect(CORNER, Rect2(r.position + (r.size - Vector2(side, side)) * Vector2(x, y), Vector2(side * (1.0 - x * 2.0), side * (1.0 - y * 2.0))), false, tint)
+	if crest != "" and r.size.x > 150.0:
+		var c := Vector2(on.size.x * 0.5, 3.0)
+		on.draw_texture_rect(CREST, Rect2(c - Vector2(60, 20), Vector2(120, 40)), false, tint)
+		icon(on, crest, c, 7.0, WHITE)
+
+
+## Garis pembatas dengan permata di tengah.
+static func divider(parent: Node, tint := GOLD) -> Control:
+	var line := Control.new()
+	line.custom_minimum_size.y = 12
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.draw.connect(func():
+		var c := line.size * 0.5
+		for side in [-1.0, 1.0]:
+			line.draw_line(c + Vector2(side * 12, 0), c + Vector2(side * (c.x - 4), 0), Color(tint, 0.45), 1.5)
+			line.draw_circle(c + Vector2(side * 14, 0), 2.0, tint, true, -1.0, true)
+		gem(line, c, 4.0, tint))
+	parent.add_child(line)
+	return line
+
+
+## Kepala bagian: ikon dalam lencana, judul, lalu garis yang memudar.
+static func heading(parent: Node, key: String, kind: String, size := 15, tint := GOLD) -> Label:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	var mark := Control.new()
+	mark.custom_minimum_size = Vector2.ONE * size * 1.7
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.draw.connect(func():
+		var c := mark.size * 0.5
+		gem(mark, c, c.x - 2.0, tint)
+		mark.draw_circle(c, c.x * 0.56, PLUM, true, -1.0, true)
+		if kind == "token":
+			token(mark, c, c.x * 0.62)
+		else:
+			icon(mark, kind, c, c.x * 0.44, WHITE))
+	row.add_child(mark)
+	var title := text(row, "", size, tint, true)
+	Txt.bind(title, key)
+	var tail := Control.new()
+	tail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tail.draw.connect(func():
+		var y := tail.size.y * 0.5
+		tail.draw_polyline_colors(PackedVector2Array([Vector2(0, y), Vector2(tail.size.x, y)]), PackedColorArray([Color(tint, 0.7), Color(tint, 0.0)]), 2.0))
+	row.add_child(tail)
+	return title
+
+
+## Batang kemajuan bertepi tinta.
+static func meter(parent: Node, tint: Color, tall := 10.0) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = tall
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back := flat(Color("1d0f40"), 0.0, 5)
+	back.border_color = INK
+	back.set_border_width_all(2)
+	bar.add_theme_stylebox_override("background", back)
+	fill(bar, tint)
+	parent.add_child(bar)
+	return bar
+
+
+static func fill(bar: ProgressBar, tint: Color) -> void:
+	var s := flat(tint, 0.0, 4)
+	s.border_color = tint.lightened(0.5)
+	s.border_width_top = 3
+	s.set_expand_margin_all(-2.0)
+	bar.add_theme_stylebox_override("fill", s)
+
+
+## Angka tahap di dalam permata.
+static func numeral(on: CanvasItem, c: Vector2, tier: int, tint: Color) -> void:
+	gem(on, c, 13.0, tint)
+	gem(on, c, 8.5, PLUM)
+	var words: String = ["I", "II", "III", "IV"][tier - 1]
+	on.draw_string_outline(font(true, 0), c + Vector2(-14, 5), words, HORIZONTAL_ALIGNMENT_CENTER, 28, 13, 5, INK)
+	on.draw_string(font(true, 0), c + Vector2(-14, 5), words, HORIZONTAL_ALIGNMENT_CENTER, 28, 13, WHITE)

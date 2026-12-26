@@ -1,6 +1,5 @@
 extends RefCounted
-## Ruang tertutup lobby: lorong latihan dan aula rekor. Gudang senjata laut (armory) tidak dipakai lagi;
-## halaman Senjata memakai ruang pamer di stage3d.gd.
+## Ruang tertutup lobby: kripta senjata, lorong latihan, dan aula rekor.
 ## Tiap ruang berpusat di (0, 0, 0) dan hanya satu yang tampil. Bagian diamnya
 ## digabung menjadi satu mesh dengan satu perintah gambar per bahan.
 ## Hasilnya disimpan di assets/rooms oleh tools/bake_rooms.gd; jalankan lagi alat itu
@@ -11,7 +10,7 @@ const Cemetery := preload("res://scripts/cemetery_kit.gd")
 
 const FLOOR := -0.14
 const BAKED := "res://assets/rooms/%s.scn"
-const NAMES := ["gallery", "hall"]
+const NAMES := ["crypt", "gallery", "hall"]
 
 
 ## Mulai memuat berkas ruang di latar belakang. Tanpa layar (server, tes) ruang dimuat saat dibuka:
@@ -43,7 +42,7 @@ static func open(id: String) -> Dictionary:
 
 static func make(id: String) -> Node3D:
 	match id:
-		"armory": return armory()
+		"crypt": return crypt()
 		"gallery": return gallery()
 	return hall()
 
@@ -353,16 +352,6 @@ static func _chain(n: Node3D, a: Vector3, b: Vector3, m: Material, link := 0.07)
 		node.transform = Transform3D(turn * Basis(Vector3.UP, i * PI / 2) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(1.0, 1.0, 1.7)), a.lerp(b, (i + 0.5) / count))
 
 
-static func _coral(n: Node3D, rng: RandomNumberGenerator, from: Vector3, dir: Vector3, length: float, r: float, depth: int, m: Material) -> void:
-	var to := from + dir * length
-	Kit.limb(n, from, to, r, r * 0.72, m)
-	if depth == 0:
-		return
-	for i in 2 + rng.randi() % 2:
-		var side := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.1, 1.0), rng.randf_range(-1, 1)).normalized()
-		_coral(n, rng, to, (dir * 0.8 + side * 0.8).normalized(), length * rng.randf_range(0.6, 0.85), r * 0.7, depth - 1, m)
-
-
 static func _skull(n: Node3D, pos: Vector3, yaw: float, s := 1.0) -> void:
 	var fine := Kit.coarse
 	Kit.coarse = true
@@ -470,158 +459,118 @@ static func _flame(root: Node3D, pos: Vector3, size: float) -> void:
 	root.add_child(p)
 
 
-# --- Ruang 1: gudang senjata laut ---------------------------------------------
+# --- Ruang 1: kripta pamer senjata -----------------------------------------------
 
-const PORT := Vector3(0, 1.72, -4.42)     # jendela bundar
-const PORT_R := 1.42
-
-static func armory() -> Node3D:
+## Panggung batu di depan gerbang tulang; dinding dan lingkaran bercahayanya dipasang stage3d.gd.
+static func crypt() -> Node3D:
 	var root := Node3D.new()
 	var n := Node3D.new()
-	var half := 4.3
-	var back := -4.6
+	var half := 4.5
+	var back := -3.3
 	var front := 4.4
 	var spring := 2.5
-	var rise := 1.75
-	var depth := front - back
+	var rise := 1.5
 	var mid := (front + back) * 0.5
+	var depth := front - back
 	var wall := _tex("brick")
-	var trim := _tex("stone_dark")
+	var stone := _tex("stone")
+	var dark := _tex("stone_dark")
+	var bone := _paint("ffeccb")
 	_plane(n, Vector2(half * 2, depth), Vector3(0, FLOOR, mid), _tex("flag"), Vector3.ZERO, 0.35)
-	_plane(n, Vector2(half * 2, 4.6), Vector3(0, FLOOR + 2.3, back), wall, Vector3(PI / 2, 0, 0), 0.35)
 	for side in [-1.0, 1.0]:
 		_plane(n, Vector2(spring - FLOOR, depth), Vector3(side * half, (spring + FLOOR) * 0.5, mid), wall, Vector3(0, 0, side * PI / 2), 0.4)
-		_box(n, Vector3(0.16, 0.3, depth), Vector3(side * (half - 0.06), FLOOR + 0.15, mid), trim)
+		_plane(n, Vector2(half - 2.2, 4.4), Vector3(side * (half + 2.2) * 0.5, FLOOR + 2.2, back + 0.3), wall, Vector3(PI / 2, 0, 0), 0.35)
 	_vault(n, half, spring, rise, back, front, wall)
-	_box(n, Vector3(half * 2, 0.3, 0.16), Vector3(0, FLOOR + 0.15, back + 0.06), trim)
-	# Rusuk kapal menopang langit-langit.
-	for z in [-4.4, -2.5, -0.6, 1.3]:
-		_rib(n, half, spring, rise, z, Vector2(0.3, 0.34), _tex("planks"))
-		for side in [-1.0, 1.0]:
-			_box(n, Vector3(0.3, spring - FLOOR, 0.34), Vector3(side * (half - 0.14), (spring + FLOOR) * 0.5, z), _tex("planks"))
-			for y in [0.35, 1.5, 2.42]:
-				_box(n, Vector3(0.34, 0.09, 0.39), Vector3(side * (half - 0.14), y, z), _bronze(), Vector3.ZERO, 0.0)
-
-	# Jendela bundar perunggu dengan mur besar.
-	_turned(n, [[0.0, PORT_R + 0.42], [0.12, PORT_R + 0.42], [0.18, PORT_R + 0.34]], PORT + Vector3(0, 0, -0.16), trim, 40, Vector3(PI / 2, 0, 0))
-	var frame := [Vector2(PORT_R - 0.02, 0.03), Vector2(PORT_R + 0.03, 0.17), Vector2(PORT_R + 0.27, 0.17), Vector2(PORT_R + 0.33, 0.02)]
-	for band in 3:
-		var part := func(u: float, v: float) -> Vector3:
-			var q: Vector2 = frame[band].lerp(frame[band + 1], v)
-			return PORT + Vector3(cos(u * TAU) * q.x, sin(u * TAU) * q.x, q.y)
-		Kit.node(n, _sheet(part, 48, 1, PORT + Vector3(0, 0, 40)), _bronze())
-	_ring(n, PORT + Vector3(0, 0, 0.17), PORT_R + 0.03, 0.035, _brass(), Vector3(PI / 2, 0, 0), 48)
-	_ring(n, PORT + Vector3(0, 0, 0.17), PORT_R + 0.27, 0.035, _brass(), Vector3(PI / 2, 0, 0), 48)
-	for i in 16:
-		var a := TAU * (i + 0.5) / 16.0
-		var p := PORT + Vector3(cos(a) * (PORT_R + 0.15), sin(a) * (PORT_R + 0.15), 0.19)
-		Kit.rod(n, 0.055, 0.05, p, _brass(), Vector3(PI / 2, 0, 0), 6)
-	# Palang kaca.
-	for x in [-0.5, 0.5]:
-		_box(n, Vector3(0.05, PORT_R * 1.74, 0.06), PORT + Vector3(x * PORT_R, 0, 0.05), _metal("5c4426"), Vector3.ZERO, 0.0)
-
-	# Papan pajangan senjata di kiri dan kanan jendela.
+	_rib(n, half, spring, rise, -1.2, Vector2(0.3, 0.4), stone, 13)
+	# Dinding di atas gerbang mengikuti lengkungnya.
+	var over := func(u: float, v: float) -> Vector3:
+		var a := PI * (1.0 - u)
+		return Vector3(cos(a) * 2.25, lerpf(1.25 + sin(a) * 1.5, 4.4, v), back + 0.3)
+	Kit.node(n, _sheet(over, 20, 5, Vector3(0, 1.5, 3)), wall)
+	# Gerbang: batu potong, rusuk tulang, dan tengkorak raja di puncaknya.
+	_rib(n, 2.42, 1.25, 1.62, back + 0.42, Vector2(0.34, 0.5), stone, 15)
 	for side in [-1.0, 1.0]:
-		var c := Vector3(side * 3.05, 1.5, back + 0.1)
-		_box(n, Vector3(1.86, 2.3, 0.1), c, _tex("planks"))
-		for y in [-1.0, 1.0]:
-			_box(n, Vector3(2.0, 0.1, 0.16), c + Vector3(0, y * 1.17, 0.02), _bronze(), Vector3.ZERO, 0.0)
-		for x in [-1.0, 1.0]:
-			_box(n, Vector3(0.1, 2.44, 0.16), c + Vector3(x * 0.97, 0, 0.02), _bronze(), Vector3.ZERO, 0.0)
-			for y in [-1.0, 1.0]:
-				Kit.ball(n, c + Vector3(x * 0.97, y * 1.17, 0.1), 0.06, _brass())
-		for y in [0.62, 0.0, -0.62]:
-			for x in [-0.38, 0.38]:
-				Kit.limb(n, c + Vector3(x, y - 0.12, 0.04), c + Vector3(x, y - 0.12, 0.2), 0.02, 0.02, _brass())
-				Kit.limb(n, c + Vector3(x, y - 0.12, 0.2), c + Vector3(x, y - 0.03, 0.23), 0.02, 0.014, _brass())
-	var rack := [["shotgun", -1.0, 0.62, 1.15], ["rifle", -1.0, 0.0, 1.05], ["knife", -1.0, -0.62, 1.7], ["minigun", 1.0, 0.62, 1.05], ["pistol", 1.0, 0.0, 1.7], ["rifle", 1.0, -0.62, 1.05]]
-	for item in rack:
-		_place(root, Look.lean(Models3D.weapon_mesh(item[0]), 0.006), Vector3(item[1] * 3.05, 1.5 + item[2], back + 0.3), Vector3(0, PI / 2 * item[1], 0), item[3])
-
-	# Jangkar besar bersandar di dinding kiri.
-	var g := _group(n, Vector3(-3.55, FLOOR, -2.9), 0.75)
-	g.rotation.z = 0.16
-	var rust := _metal("6b5a4c")
-	Kit.limb(g, Vector3(0, 0.2, 0), Vector3(0, 1.75, 0), 0.075, 0.06, rust)
-	Kit.node(g, Kit.sweep(Kit.curve([Vector3(-0.72, 0.72, 0), Vector3(-0.5, 0.3, 0), Vector3(0, 0.12, 0), Vector3(0.5, 0.3, 0), Vector3(0.72, 0.72, 0)], 17), [0.03, 0.05, 0.06, 0.07, 0.075, 0.08, 0.085, 0.09, 0.09, 0.09, 0.085, 0.08, 0.075, 0.07, 0.06, 0.05, 0.03], 8), rust)
-	for side in [-1.0, 1.0]:
-		Kit.node(g, Kit.loft([[0.0, 0.17, 0.05, 0.0], [0.16, 0.11, 0.035, 0.0], [0.36, 0.01, 0.01, 0.0]], 8), rust, Vector3(side * 0.66, 0.55, 0), Vector3(0, 0, side * -0.32))
-	Kit.limb(g, Vector3(-0.42, 1.5, 0), Vector3(0.42, 1.5, 0), 0.045, 0.045, rust)
-	_ring(g, Vector3(0, 1.9, 0), 0.13, 0.025, rust, Vector3(PI / 2, 0, 0), 20)
-
+		_column(n, Vector3(side * 2.32, FLOOR, back + 0.5), 1.45, 0.19, stone, _gold())
+		for i in 6:
+			var a := PI * (0.06 + i * 0.07)
+			var from := Vector3(side * cos(a) * 2.22, 1.25 + sin(a) * 1.46, back + 0.62)
+			Kit.node(n, Kit.sweep(Kit.curve([from + Vector3(side * 0.16, 0.1, 0), from + Vector3(0, 0.0, 0.16), from * Vector3(0.86, 1, 1) + Vector3(0, -0.13, 0.12)], 7), [0.045, 0.055, 0.05, 0.042, 0.032, 0.02, 0.003], 7), bone)
+	var king := Vector3(0, 2.3, back + 0.7)
+	_chain(n, king + Vector3(0, 0.4, 0), king + Vector3(0, 0.75, 0), _gold(), 0.08)
+	_skull(n, king, 0.0, 1.9)
+	for i in 5:
+		var x := (i - 2) * 0.07
+		_turned(n, [[0.0, 0.04], [0.15 - absf(x) * 0.4, 0.003]], king + Vector3(x, 0.37 - absf(x) * 0.5, 0.0), _gold(), 6)
+	for x in [-1.0, 1.0]:
+		Kit.ball(n, king + Vector3(x * 0.07, 0.19, 0.175), 0.03, Kit.mat(Color("8cff3c"), 0.4, 0.0, "", 2.2))
+	_glow(root, king + Vector3(0, 0.19, 0.3), 0.9, Color(0.35, 0.9, 0.2, 0.45))
+	# Panggung bulat bertangga.
+	_turned(n, [[-0.14, 2.2], [-0.07, 2.2], [-0.07, 1.98]], Vector3.ZERO, dark, 40)
+	_turned(n, [[-0.07, 1.98], [0.0, 1.98], [0.0, 1.79]], Vector3.ZERO, stone, 40)
+	_ring(n, Vector3(0, -0.01, 0), 1.9, 0.022, _gold(), Vector3.ZERO, 48)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 12
-	_barrel(n, Vector3(3.55, FLOOR, -2.95))
-	_barrel(n, Vector3(2.95, FLOOR, -3.5), 0.95)
-	_barrel(n, Vector3(3.25, FLOOR + 0.3, -2.1), 0.85, Vector3(PI / 2, 0.5, 0))
-	_crate(n, Vector3(-3.0, FLOOR, -3.75), Vector3(0.8, 0.55, 0.6), 0.15)
-	_chest(n, rng, Vector3(-2.35, FLOOR, -2.7), 0.45)
-	_coins(n, rng, Vector3(-1.75, FLOOR, -2.3), 0.16, 26)
-	_crate(n, Vector3(3.5, FLOOR, -0.95), Vector3(0.75, 0.6, 0.75), -0.2)
-	_crate(n, Vector3(-3.55, FLOOR, -1.25), Vector3(0.7, 0.6, 0.7), 0.2)
-	# Karang tumbuh di sela lantai.
-	for data in [[Vector3(-1.75, FLOOR, -4.1), "ff6248", 0.24], [Vector3(1.8, FLOOR, -4.05), "ffb055", 0.22], [Vector3(2.2, FLOOR, -3.0), "f0649a", 0.16], [Vector3(-3.6, FLOOR + 0.6, -1.25), "ff6248", 0.13], [Vector3(3.9, FLOOR, -1.9), "ffb055", 0.18]]:
-		Kit.coarse = true
-		for k in 3:
-			var lean := Vector3(rng.randf_range(-0.5, 0.5), 1, rng.randf_range(-0.2, 0.5)).normalized()
-			_coral(n, rng, data[0] + Vector3(k * 0.07 - 0.07, 0, 0), lean, data[2], data[2] * 0.16, 2, _paint(data[1]))
-		Kit.coarse = false
-	# Kolam dan etalase di tengah.
-	_ring(n, Vector3(0, FLOOR + 0.03, 0), 1.55, 0.13, trim, Vector3.ZERO, 48, 0.8)
-	_ring(n, Vector3(0, FLOOR + 0.13, 0), 1.55, 0.03, _brass(), Vector3.ZERO, 48)
-	_turned(n, [[-0.12, 0.78], [-0.03, 0.78], [0.0, 0.72], [0.1, 0.6], [0.13, 0.66], [0.19, 0.66], [0.2, 0.6]], Vector3.ZERO, _tex("stone"), 40)
-	_ring(n, Vector3(0, 0.16, 0), 0.665, 0.022, _brass(), Vector3.ZERO, 48)
-	_ring(n, Vector3(0, 0.2, 0), 0.4, 0.014, _brass(), Vector3.ZERO, 40)
-	for i in 8:
-		var a := TAU * i / 8.0
-		_box(n, Vector3(0.05, 0.02, 0.2), Vector3(sin(a) * 0.52, 0.2, cos(a) * 0.52), _brass(), Vector3(0, a, 0), 0.0)
-	var water := ShaderMaterial.new()
-	water.shader = load("res://shaders/pool.gdshader")
-	water.set_shader_parameter("detail_map", load(Look.TEX % "detail"))
-	var round_mesh := CylinderMesh.new()
-	round_mesh.top_radius = 1.5
-	round_mesh.bottom_radius = 1.5
-	round_mesh.height = 0.02
-	round_mesh.cap_bottom = false
-	round_mesh.radial_segments = 40
-	round_mesh.rings = 0
-	round_mesh.material = water
-	_place(root, round_mesh, Vector3(0, FLOOR + 0.05, 0))
-
-	for p in [Vector3(-2.1, 2.75, -2.5), Vector3(2.1, 2.75, -2.5)]:
-		_lantern(n, root, p, 4.0)
-	_chain(n, Vector3(-1.0, 4.1, -3.4), Vector3(-3.4, 2.9, -3.6), _iron(), 0.1)
-	_chain(n, Vector3(1.0, 4.1, -3.4), Vector3(3.4, 2.9, -3.6), _iron(), 0.1)
-
-	var sea := ShaderMaterial.new()
-	sea.shader = load("res://shaders/sea_window.gdshader")
-	sea.set_shader_parameter("detail_map", load(Look.TEX % "detail"))
-	# Kaca bulat: kipas segitiga dengan UV kotak penuh.
-	var fan := SurfaceTool.new()
-	fan.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 48:
-		var a := TAU * i / 48.0
-		var b := TAU * (i + 1) / 48.0
-		for q in [Vector2.ZERO, Vector2(cos(b), sin(b)), Vector2(cos(a), sin(a))]:
-			fan.set_uv(Vector2(0.5 + q.x * 0.5, 0.5 - q.y * 0.5))
-			fan.add_vertex(Vector3(q.x, q.y, 0) * PORT_R)
-	var pane := fan.commit()
-	pane.surface_set_material(0, sea)
-	_place(root, pane, PORT + Vector3(0, 0, 0.03))
-	_beam(root, PORT + Vector3(0, 0.3, 0.3), Vector3(0, FLOOR, -0.6), 1.2, 1.75, Color(0.12, 0.55, 0.62, 0.20))
-	_motes(root, Vector3(0, 1.4, -1.6), Vector3(3.2, 1.3, 2.0), Color(0.45, 0.95, 1.0, 0.8), 40, 0.10)
+	rng.seed = 21
+	for i in 14:
+		var a := TAU * (i + 0.5) / 14.0
+		var o := Vector3(sin(a), 0, cos(a))
+		if i % 2 == 0:
+			_skull(n, o * 2.1 + Vector3(0, -0.07, 0), 0.0, 0.95)
+		else:
+			Cemetery.candles(n, o * 2.1 + Vector3(0, -0.07, 0), 3)
+	# Rak tengkorak, guci, dan lilin di dinding belakang; panji di atasnya.
+	for side in [-1.0, 1.0]:
+		var g := _group(n, Vector3(side * 3.4, 0, back + 0.34))
+		for y in [0.35, 1.05]:
+			_box(g, Vector3(1.4, 0.56, 0.05), Vector3(0, y + 0.3, 0.01), _paint("2a1650"), Vector3.ZERO, 0.0)
+			_box(g, Vector3(1.6, 0.09, 0.42), Vector3(0, y, 0.14), dark)
+			for x in [-1.0, 1.0]:
+				_box(g, Vector3(0.12, 0.56, 0.2), Vector3(x * 0.74, y + 0.31, 0.08), stone, Vector3.ZERO, 0.0)
+			for i in 5:
+				var at := Vector3(-0.5 + i * 0.25, y + 0.04, 0.17)
+				match (i + int(y * 2.0)) % 3:
+					0: _skull(g, at, rng.randf_range(-0.4, 0.4), 1.15)
+					1: _jar(g, at, ["8cff3c", "c05cff", "49e6ff"][rng.randi() % 3], 1.0)
+					2: Cemetery.candles(g, at, 2)
+		_box(g, Vector3(1.7, 0.14, 0.3), Vector3(0, 1.72, 0.1), stone)
+		_banner(n, Vector3(side * 3.4, 3.1, back + 0.5), 0.0, 0.9, 0.95)
+		# Obor, peti token, tong, dan rantai menggantung.
+		_torch(n, root, Vector3(side * (half - 0.32), 1.9, -1.9), side)
+		_chain(n, Vector3(side * 1.75, 2.3, -1.9), Vector3(side * 1.75, 3.9, -1.9), _iron(), 0.08)
+		_lantern(n, root, Vector3(side * 1.75, 2.2, -1.9), 2.5)
+		_crystal(n, Vector3(side * 2.75, FLOOR, -2.1), rng, 1.0)
+		_glow(root, Vector3(side * 2.75, FLOOR + 0.4, -1.9), 1.5, Color(0.5, 0.3, 1.0, 0.4))
+	_chest(n, rng, Vector3(-2.95, FLOOR, -0.9), 0.75)
+	_barrel(n, Vector3(2.95, FLOOR, -1.0), 0.95)
+	_skull(n, Vector3(2.95, FLOOR + 0.69, -1.0), -0.6, 1.3)
+	_motes(root, Vector3(0, 1.2, -1.8), Vector3(3.0, 1.2, 1.2), Color(0.55, 1.0, 0.4, 0.8), 30, 0.12)
 	var setup := _setup([
-		[PORT + Vector3(0, 0, 1.0), 9.0, Color(0.35, 1.45, 1.7), 0.0],
-		[Vector3(-2.1, 2.6, -2.3), 6.0, Color(2.7, 1.35, 0.5), 0.05],
-		[Vector3(2.1, 2.6, -2.3), 6.0, Color(2.7, 1.35, 0.5), 0.05],
-		[Vector3(0, 0.25, 0), 4.0, Color(0.10, 0.9, 1.05), 0.0],
-		[Vector3(0, 2.6, 1.4), 9.0, Color(3.2, 2.5, 1.9), 0.0],
-	], {"ambient": Color(0.13, 0.17, 0.205), "sky": Color(0.42, 0.52, 0.55), "haze": Color(0.008, 0.045, 0.06), "haze_range": Vector2(6.0, 26.0),
-		"bounds": Vector4(half, spring + rise, back, front), "caustic": 0.35, "caustic_color": Color(0.10, 0.60, 0.70)})
+		[Vector3(-4.0, 2.0, -1.9), 6.5, Color(2.5, 1.5, 0.68), 0.14],
+		[Vector3(4.0, 2.0, -1.9), 6.5, Color(2.5, 1.5, 0.68), 0.14],
+		[Vector3(0, 1.6, -2.2), 5.0, Color(1.0, 1.7, 0.9), 0.0],
+		[Vector3(0, 2.6, 2.2), 9.0, Color(2.5, 2.2, 2.5), 0.0],
+	], {"ambient": Color(0.52, 0.44, 0.78), "haze": Color(0.16, 0.08, 0.34), "haze_range": Vector2(8.0, 26.0),
+		"bounds": Vector4(half, spring + rise, back, front)})
 	_finish(root, n, setup)
-	var env := _light(root, Color("7fa6b8"), Color("8fb4c4"), Color("6b5a40"), Color("fff0dc"), Color("38c8e8"))
-	root.set_meta("env", env)
+	root.set_meta("env", _light(root, Color("8fa0bd"), Color("aab6cc"), Color("4a4038"), Color("fff3e2"), Color("8fb4ff")))
 	return root
+
+
+## Guci kaca berisi cairan menyala, bertutup gabus.
+static func _jar(n: Node3D, pos: Vector3, hex: String, s: float) -> void:
+	var liquid := Kit.mat(Color(hex), 0.3, 0.0, "", 1.3)
+	_turned(n, [[0.0, 0.05 * s], [0.03 * s, 0.085 * s], [0.12 * s, 0.09 * s], [0.18 * s, 0.05 * s], [0.22 * s, 0.045 * s]], pos, liquid, 12)
+	_turned(n, [[0.21 * s, 0.055 * s], [0.24 * s, 0.055 * s], [0.28 * s, 0.035 * s]], pos, _paint("b06a3c"), 10)
+	_turned(n, [[0.09 * s, 0.093 * s], [0.115 * s, 0.093 * s]], pos, _gold(), 12)
+
+
+## Gugus kristal ungu bersinar.
+static func _crystal(n: Node3D, pos: Vector3, rng: RandomNumberGenerator, s: float) -> void:
+	for i in 6:
+		var a := TAU * i / 6.0
+		var tall := s * (0.75 if i == 0 else rng.randf_range(0.28, 0.5))
+		var r := tall * 0.17
+		var lean := Vector3(cos(a) * 0.42, 0, sin(a) * 0.42) if i > 0 else Vector3.ZERO
+		_turned(n, [[0.0, r * 0.7], [tall * 0.7, r], [tall, 0.004]], pos + lean * 0.4 * s, Kit.mat(Color(["c05cff", "8f6bff", "ff7be0"][i % 3]), 0.2, 0.0, "", 1.2), 6, Vector3(lean.z, 0, -lean.x))
 
 
 # --- Ruang 2: lorong latihan ----------------------------------------------------
@@ -701,6 +650,45 @@ static func gallery() -> Node3D:
 	_barrel(n, Vector3(-1.75, FLOOR, -9.4))
 	_barrel(n, Vector3(1.8, FLOOR, -6.7), 0.9)
 	_crate(n, Vector3(-1.75, FLOOR, -4.4), Vector3(0.6, 0.5, 0.6), 0.2)
+	# Umbul-umbul melintang, kurungan gantung, sasaran besar di dinding, dan meja mesiu.
+	var flags := ["ff5fa2", "ffcc33", "7dff3a", "49b6ff", "ff8a3c"]
+	for z in [-1.5, -4.3, -7.1]:
+		var from := Vector3(-half + 0.25, 2.62, z)
+		var last := from
+		for i in 11:
+			var u := (i + 1) / 11.0
+			var next := Vector3(lerpf(-half + 0.25, half - 0.25, u), 2.62 - sin(u * PI) * 0.3, z)
+			Kit.limb(n, last, next, 0.012, 0.012, _paint("6a4a2c"))
+			var c := (last + next) * 0.5
+			var cloth := _group(n, c)
+			Kit.node(cloth, Kit.profile([Vector2(-0.17, 0.0), Vector2(0.17, 0.0), Vector2(0.0, -0.36)], 0.012, 0.002), _paint(flags[i % 5]), Vector3.ZERO, Vector3(0, PI / 2, 0))
+			last = next
+	for side in [-1.0, 1.0]:
+		var c := Vector3(side * 1.25, 2.05, -5.0 - side * 1.3)
+		_chain(n, c + Vector3(0, 0.36, 0), Vector3(c.x, 3.4, c.z), _iron(), 0.07)
+		for y in [-0.3, 0.0, 0.24]:
+			_ring(n, c + Vector3(0, y, 0), 0.23 if y < 0.2 else 0.16, 0.014, _iron(), Vector3.ZERO, 18)
+		for i in 8:
+			var a := TAU * i / 8.0
+			Kit.limb(n, c + Vector3(cos(a) * 0.23, -0.3, sin(a) * 0.23), c + Vector3(cos(a) * 0.05, 0.36, sin(a) * 0.05), 0.012, 0.012, _iron())
+		_turned(n, [[-0.33, 0.25], [-0.29, 0.25]], c, _iron(), 16)
+		_skull(n, c + Vector3(0, -0.29, 0), -side * 0.5, 1.7)
+	var goal := Vector3(0, 2.72, back + 0.12)
+	for ring in [[0.62, "2a1650"], [0.56, "fff3dc"], [0.43, "f0304c"], [0.3, "fff3dc"], [0.17, "f0304c"], [0.07, "ffe04a"]]:
+		Kit.rod(n, ring[0], 0.03, goal, _paint(ring[1]), Vector3(PI / 2, 0, 0), 32)
+		goal.z += 0.02
+	for side in [-1.0, 1.0]:
+		var desk := Vector3(side * 2.05, FLOOR, 0.95)
+		_box(n, Vector3(0.95, 0.08, 0.6), desk + Vector3(0, 0.8, 0), _tex("planks"))
+		for x in [-0.4, 0.4]:
+			for z in [-0.22, 0.22]:
+				_box(n, Vector3(0.09, 0.78, 0.09), desk + Vector3(x, 0.39, z), _tex("planks"), Vector3.ZERO, 0.0)
+		_crate(n, desk + Vector3(-side * 0.2, 0.84, 0), Vector3(0.32, 0.2, 0.26), 0.15)
+		for i in 6:
+			_turned(n, [[0.0, 0.03], [0.11, 0.03], [0.17, 0.004]], desk + Vector3(-side * 0.2 - 0.1 + (i % 3) * 0.1, 1.02, -0.05 + (i / 3) * 0.1), _brass(), 8)
+		_jar(n, desk + Vector3(side * 0.18, 0.84, 0.05), "8cff3c" if side < 0.0 else "c05cff", 1.1)
+		_skull(n, desk + Vector3(side * 0.36, 0.84, -0.08), -side * 0.5, 1.1)
+		_banner(n, Vector3(side * (half - 0.36), 2.2, 0.15), 0.0, 0.5, 0.75)
 	# Boneka latihan cadangan di pinggir.
 	_dummy(n, Vector3(-1.75, FLOOR, -7.0), 0.35, 0.9)
 	_dummy(n, Vector3(1.8, FLOOR, -9.6), -0.3, 0.9)
@@ -878,6 +866,28 @@ static func hall() -> Node3D:
 			_turned(n, [[y - 0.018, 0.372], [y + 0.018, 0.372]], p, _gold(), 8, Vector3(0, PI / 8, 0))
 		_coins(n, rng, p + Vector3(signf(x) * 0.62, 0, 0.2), 0.27, 60)
 		_coins(n, rng, p + Vector3(signf(x) * 0.95, 0, -0.35), 0.2, 34)
+		# Tengkorak penjaga dan lilin mengapit alas piala.
+		_skull(n, p + Vector3(signf(x) * 0.5, 0, 0.5), signf(x) * 0.4, 1.4)
+		Cemetery.candles(n, p + Vector3(-signf(x) * 0.42, 0, 0.42), 5)
+	# Kepala zombie di papan kayu berbingkai emas, di antara tiang.
+	for side in [-1.0, 1.0]:
+		for data in [[-4.05, "a9e04a", "ff7fb0"], [-1.75, "8fd0a8", "ffcc33"]]:
+			var g := _group(n, Vector3(side * (half - 0.12), 1.35, data[0]), -side * PI / 2)
+			_turned(g, [[0.0, 0.46], [0.05, 0.46], [0.08, 0.4]], Vector3.ZERO, _gold(), 24, Vector3(PI / 2, 0, 0))
+			_turned(g, [[0.05, 0.38], [0.1, 0.36]], Vector3.ZERO, _tex("planks"), 24, Vector3(PI / 2, 0, 0))
+			_trophy_head(g, Vector3(0, 0.0, 0.26), data[1], data[2])
+		# Lemari kaca berisi tulang naga dan kristal di kiri kanan karpet.
+		var stand := Vector3(side * 2.35, FLOOR, 0.35)
+		_turned(n, [[0.0, 0.36], [0.08, 0.36], [0.12, 0.28], [0.6, 0.25], [0.66, 0.34], [0.72, 0.34]], stand, marble, 8)
+		_turned(n, [[0.655, 0.345], [0.69, 0.345]], stand, _gold(), 8)
+		_crystal(n, stand + Vector3(0, 0.7, 0), rng, 0.95)
+		_glow(root, stand + Vector3(0, 1.1, 0.1), 1.5, Color(0.6, 0.35, 1.0, 0.4))
+	# Lilin melayang.
+	for i in 16:
+		var at := Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(2.35, 3.7), rng.randf_range(-4.6, -1.0))
+		at.x += signf(at.x) * 1.0
+		Cemetery._cyl(n, 0.034, 0.03, 0.24, at, _paint("fff0cc"), 8)
+		Cemetery._cyl(n, 0.026, 0.0, 0.11, at + Vector3(0, 0.18, 0), Cemetery.flame(), 5)
 	# Lampu gantung.
 	for z in [-3.9]:
 		var c := Vector3(0, 4.55, z)
@@ -914,7 +924,20 @@ static func hall() -> Node3D:
 	return root
 
 
-## Panji biru laut berlambang trisula, menggantung dari tiang emas.
+## Kepala zombie kartun untuk pajangan.
+static func _trophy_head(g: Node3D, face: Vector3, skin: String, brain: String) -> void:
+	Kit.ball(g, face, 0.24, _paint(skin), Vector3(1.0, 1.06, 0.8))
+	for x in [-1.0, 1.0]:
+		Kit.ball(g, face + Vector3(x * 0.09, 0.04, 0.165), 0.07 if x < 0.0 else 0.052, _paint("fff36b"), Vector3(1.0, 1.0, 0.45))
+		Kit.ball(g, face + Vector3(x * 0.085, 0.035, 0.196), 0.024, _paint("5a0f2e"), Vector3(1.0, 1.0, 0.5))
+		Kit.ball(g, face + Vector3(x * 0.24, 0.0, 0.0), 0.06, _paint(skin), Vector3(0.6, 1.0, 0.7))
+		Kit.ball(g, face + Vector3(x * 0.075, 0.215, 0.02), 0.09, _paint(brain), Vector3(1.0, 0.75, 1.0))
+	_box(g, Vector3(0.2, 0.08, 0.04), face + Vector3(0, -0.12, 0.165), _paint("5b1536"), Vector3.ZERO, 0.0)
+	for i in 4:
+		_box(g, Vector3(0.03, 0.036, 0.02), face + Vector3(-0.066 + i * 0.044, -0.1, 0.19), _paint("fff3cf"), Vector3.ZERO, 0.0)
+
+
+## Panji ungu berlambang tengkorak bermahkota, menggantung dari tiang emas.
 static func _banner(n: Node3D, pos: Vector3, yaw: float, w: float, h: float) -> void:
 	var g := _group(n, pos, yaw)
 	Kit.limb(g, Vector3(-w * 0.62, 0, 0), Vector3(w * 0.62, 0, 0), 0.03, 0.03, _gold())
@@ -926,14 +949,20 @@ static func _banner(n: Node3D, pos: Vector3, yaw: float, w: float, h: float) -> 
 			var tip := 0.3 * (1.0 - absf(u - 0.5) * 2.0)
 			return Vector3(x, -v * (drop + tip * v), 0.02 + lift + sin(u * 11.0) * 0.035 * v)
 	Kit.node(g, _sheet(cloth.call(w, h, 0.0), 14, 10, Vector3(0, -1, 9)), _paint("ffcc33"))
-	Kit.node(g, _sheet(cloth.call(w * 0.88, h * 0.965, 0.012), 14, 10, Vector3(0, -1, 9)), _paint("3f6fe8"))
-	# Trisula.
-	var gold := _paint("ffe27a")
-	_box(g, Vector3(0.05, 1.15, 0.015), Vector3(0, -1.35, 0.085), gold, Vector3.ZERO, 0.0)
-	_box(g, Vector3(0.46, 0.05, 0.015), Vector3(0, -1.06, 0.085), gold, Vector3.ZERO, 0.0)
-	for x in [-0.21, 0.0, 0.21]:
-		_box(g, Vector3(0.05, 0.3, 0.015), Vector3(x, -0.92, 0.085), gold, Vector3.ZERO, 0.0)
-		_box(g, Vector3(0.09, 0.09, 0.015), Vector3(x, -0.75, 0.085), gold, Vector3(0, 0, PI / 4), 0.0)
+	Kit.node(g, _sheet(cloth.call(w * 0.88, h * 0.965, 0.03), 14, 10, Vector3(0, -1, 9)), _paint("7a3fe0"))
+	# Tengkorak bermahkota.
+	var k := w * 0.42
+	var c := Vector3(0, -h * 0.5, 0.075)
+	var bone := _paint("ffeccb")
+	var hole := _paint("35106e")
+	Kit.ball(g, c + Vector3(0, 0.12, 0) * k, 0.4 * k, bone, Vector3(1.0, 0.92, 0.12))
+	_box(g, Vector3(0.42 * k, 0.34 * k, 0.03), c + Vector3(0, -0.28, 0) * k, bone, Vector3.ZERO, 0.0)
+	for x in [-1.0, 1.0]:
+		Kit.ball(g, c + Vector3(x * 0.16 * k, 0.08 * k, 0.045 * k), 0.12 * k, hole, Vector3(1.0, 1.0, 0.15))
+	for x in [-0.1, 0.0, 0.1]:
+		_box(g, Vector3(0.035 * k, 0.18 * k, 0.012), c + Vector3(x * k, -0.36 * k, 0.018), hole, Vector3.ZERO, 0.0)
+	for x in [-0.26, 0.0, 0.26]:
+		Kit.node(g, Kit.profile([Vector2(-0.14 * k, 0.0), Vector2(0.14 * k, 0.0), Vector2(0.0, 0.34 * k if x == 0.0 else 0.26 * k)], 0.02, 0.003), _paint("ffcc33"), c + Vector3(x * k, 0.44 * k, 0.01), Vector3(0, PI / 2, 0))
 
 
 ## Piala besar: Solo emas dengan kristal laut, co-op perak bertatah emas dengan rantai mutiara.

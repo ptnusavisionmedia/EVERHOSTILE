@@ -77,7 +77,7 @@ Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (
 - Bangunan **tembus pandang** bila menutupi pemain atau zombie yang dekat. Tampilan transparannya disiapkan sebelum wave supaya tidak membuat game membeku
 - Di first person tampak langit ungu ke merah muda dengan bulan, bintang, dan awan; rumput lebih dari 30 m tidak digambar
 - Grafis **Hemat** mematikan rumpun rumput, semak, dan daun; bayangan tetap ada karena sudah tersimpan
-- Latar 3D lobby memakai pemakaman yang sama: kapel, mausoleum, kubah, pagar, nisan, lentera, bulan, kunang-kunang
+- Latar 3D lobby memakai pemakaman yang sama: kapel, mausoleum, kubah, pagar, nisan, lentera, bulan, kunang-kunang. Sejak 26 Des 2026 halaman Beranda ditambah gerbang batu bertengkorak, makam terbuka, kuali, dan peti harta; hiasan ini tidak ada di arena
 
 ![[54_toon_zombie.png]]
 

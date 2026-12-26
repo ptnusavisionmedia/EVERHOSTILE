@@ -125,8 +125,6 @@ def guns():
     save("minigun_tail", *[level(fade(high(mix((pitch(churn[int(t * SR):int((t + 1.5) * SR)], 0.8), 0, 0.6), (blast(4)[int(0.3 * SR):int(1.9 * SR)], 0, 0.6)), 50), 1.2, 0.03), 0.12) for t in (0.5, 3.0)])
     # Tetes air jatuh setelah tembakan (menggantikan selongsong).
     save("shell", *[level(fade(high(tone(i, p), 300), 0.1), 0.08) for i, p in ((1, 1.2), (2, 1.0), (3, 1.35))])
-    # Belati Hiu: ayunan bilah yang membelah air.
-    save("knife", *[level(fade(mix((high(load("swish-%d.wav" % i), 120), 0, 0.85), (splash(b, 1.15)[:int(0.3 * SR)], 0.05, 0.4)), 0.12), 0.22) for i, b in ((3, 6), (4, 15), (9, 8))])
     save("equip", level(fade(mix((onset(load("seax-unsheathe-01.wav")), 0, 0.7), (onset(load("bubble_02.ogg")), 0.12, 0.6)), 0.12), 0.2))
     save("splash", *[level(fade(high(x[:int(0.32 * SR)], 180), 0.2), 0.13) for x in (splash(14), splash(15), ezwa(2), splash(3))])
 
@@ -149,37 +147,42 @@ def classic():
     save("classic_minigun", *[gun("C_28P.wav", t, 0.17, 4.0, 1.6) for t in (0.61, 3.25, 6.02, 9.15)])
     save("classic_minigun_tail", *[tail("C_28P.wav", t, 0.1, 2.0, 0.15) for t in (0.61, 6.02)])
     save("classic_shell", *[level(fade(high(pitch(onset(load(n)), p), 1500), 0.08), 0.1) for n, p in (("sfx100v2_metal_hit_02.ogg", 1.15), ("metal_hit_02.ogg", 1.2), ("sfx100v2_metal_hit_02.ogg", 1.4))])
-    save("classic_knife", *[level(high(load("swish-%d.wav" % i), 120), 0.22) for i in (3, 4, 9)])
 
 
-def arcane():
-    """Senjata arkana: petir, api, es, dan arwah."""
+def undead():
+    """Senjata undead: api kubur, rahang tulang, gagak, dan raungan raja."""
     def punch(i, p=1.0): return pitch(onset(cut("Silencers - %d.wav" % i, 0, 0.6)), p)
     def flame(i, p=1.0): return pitch(onset(load("spell_fire_%02d.ogg" % i), 0.2), p)
-    def glass(n, p=1.0): return pitch(onset(load(n), 0.2), p)
-    storm = load("sfx100v2_thunder_01.ogg")
-    peak = int(np.argmax(np.abs(storm)))
-    def crack(shift, p): return pitch(high(storm[max(0, peak + int(shift * SR)):][:int(0.6 * SR)], 700), p)
-    clang = [high(onset(load("sword-clash-0%d.wav" % i)), 2600) for i in (2, 3, 4)]
-    # Tongkat Petir: lecutan kering dan berderak, ekornya guruh.
-    save("arcane_pistol", *[burst(0.24, (crack(s, p), 0, 0.95), (punch(a, 1.25), 0, 0.7), (spell[:int(0.2 * SR)], 0.0, 0.25), drive=3.0, low_gain=0.5)
-        for s, p, a, spell in ((0.0, 1.5, 4, load("spell_01.ogg")), (0.05, 1.7, 7, load("spell_02.ogg")), (0.1, 1.35, 4, load("spell_01.ogg")))])
-    save("arcane_pistol_tail", level(fade(high(storm[peak + int(0.1 * SR):][:int(1.7 * SR)], 50), 1.3, 0.05), 0.1))
-    # Naga Api: dentuman bara disusul semburan api.
+    def snap(i, p=1.0): return pitch(onset(cut("Deep Break %d.wav" % i, 0.03, 0.5)), p)
+    def spell(i, p=1.0): return pitch(onset(load("spell_%02d.ogg" % i)), p)
+    def caw(at, p=1.0): return high(pitch(cut("crows.ogg", at, 0.5), p), 500)
+    shout = load("Spirit Shout.wav")
     boom = onset(load("cannon_fire_1.ogg"))
-    save("arcane_shotgun", *[burst(0.6, (boom[:int(0.5 * SR)], 0, 0.85), (flame(i, p), 0.0, 0.95), drive=3.0, low_gain=1.0) for i, p in ((1, 0.85), (2, 0.8), (6, 0.85))])
-    save("arcane_shotgun_tail", *[level(fade(high(flame(i, 0.7)[int(0.35 * SR):int(2.2 * SR)], 60), 1.1, 0.06), 0.11) for i in (3, 4)])
-    # Busur Silang Es: sentakan tali, dentingan es yang rapat.
-    save("arcane_rifle", *[burst(0.19, (punch(a, 1.2), 0, 0.95), (high(glass(g, p), 1500), 0.002, 0.4), (c[:int(0.1 * SR)], 0, 0.16), drive=2.6)
-        for a, g, p, c in ((8, "glass_01.ogg", 1.25, clang[0]), (3, "glass_02.ogg", 1.35, clang[1]), (7, "sfx100v2_glass_04.ogg", 1.15, clang[2]))])
-    save("arcane_rifle_tail", level(fade(high(mix((glass("glass_05.ogg", 0.8), 0, 0.5), (glass("glass_04.ogg", 1.1), 0.12, 0.35)), 900), 0.8, 0.03), 0.06))
-    # Meriam Arwah: denyut berat dengan bisikan yang diseret turun.
-    save("arcane_minigun", *[burst(0.17, (punch(a, 0.75), 0, 0.95), (pitch(onset(load(sp)), p)[:int(0.3 * SR)], 0, 0.55), drive=3.4, low_gain=0.9)
-        for a, sp, p in ((1, "spell_01.ogg", 0.7), (10, "spell_02.ogg", 0.75), (4, "spell_02.ogg", 0.62), (2, "spell_01.ogg", 0.8))])
-    save("arcane_minigun_tail", *[level(fade(high(mix((pitch(onset(load(sp)), 0.42), 0, 0.6), (pitch(flame(5), 0.6)[:int(1.7 * SR)], 0, 0.45)), 50), 1.2, 0.03), 0.11) for sp in ("spell_01.ogg", "spell_02.ogg")])
-    # Pedang Bulan: ayunan panjang yang bernyanyi.
-    save("arcane_knife", *[level(fade(mix((high(pitch(load("swish-%d.wav" % i), 0.88), 120), 0, 0.85), (pitch(c, 0.8)[:int(0.35 * SR)], 0.03, 0.3)), 0.15), 0.22) for i, c in ((3, clang[0]), (4, clang[1]), (9, clang[2]))])
-    save("shatter", *[level(fade(high(glass(g), 900), 0.1), 0.12) for g in ("glass_03.ogg", "sfx100v2_glass_01.ogg", "sfx100v2_glass_06.ogg")])
+    # Jari Lich: jentikan tulang yang menyulut api kubur.
+    save("undead_pistol", *[burst(0.26, (punch(a, 1.1), 0, 0.85), (snap(b, 1.35), 0, 0.75), (flame(f, 1.4), 0.004, 0.6), drive=2.6) for a, b, f in ((4, 1, 3), (7, 4, 5), (4, 9, 7))])
+    save("undead_pistol_tail", level(fade(high(mix((flame(4, 0.75)[int(0.25 * SR):int(1.5 * SR)], 0, 0.6), (pitch(shout, 0.55)[int(0.2 * SR):int(1.3 * SR)], 0.05, 0.4)), 90), 1.0, 0.05), 0.09))
+    # Rahang Kubur: ledakan, gigitan tulang, dan auman pendek dari dalam tenggorokan.
+    save("undead_shotgun", *[burst(0.6, (boom[:int(0.5 * SR)], 0, 0.8), (snap(b, 0.7), 0, 0.9), (pitch(cut("troll-roars.ogg", t, 0.8), 0.72), 0.0, 0.6), (flame(6, 0.8), 0.01, 0.4), drive=3.0, low_gain=1.0) for b, t in ((2, 1.85), (7, 5.35), (3, 9.37))])
+    save("undead_shotgun_tail", *[level(fade(high(mix((flame(i, 0.65)[int(0.35 * SR):int(2.0 * SR)], 0, 0.6), (snap(b, 0.9), 0.16, 0.35), (snap(b, 1.2), 0.30, 0.25)), 60), 1.1, 0.05), 0.11) for i, b in ((3, 8), (4, 5))])
+    # Gagak Penuai: letusan rapat dengan kepak dan kaok yang terpotong.
+    save("undead_rifle", *[burst(0.19, (punch(a, 1.05), 0, 0.95), (snap(b, 1.6), 0, 0.4), (caw(c, 1.5)[:int(0.2 * SR)], 0.0, 0.28), (high(load("swish-%d.wav" % w), 300)[:int(0.2 * SR)], 0, 0.25), drive=2.7) for a, b, c, w in ((8, 1, 0.55, 3), (3, 4, 3.4, 4), (7, 9, 6.5, 9))])
+    save("undead_rifle_tail", level(fade(high(mix((caw(3.3, 0.8), 0.02, 0.35), (pitch(load("swish-3.wav"), 0.5), 0, 0.5), (spell(2, 0.6), 0, 0.35)), 150), 0.9, 0.03), 0.08))
+    # Raja Kubur: dentum berat dari dalam makam, dengan geram yang diseret.
+    save("undead_minigun", *[burst(0.17, (punch(a, 0.72), 0, 0.95), (snap(b, 0.8), 0, 0.5), (spell(sp, 0.65)[:int(0.3 * SR)], 0, 0.45), drive=3.4, low_gain=1.0) for a, b, sp in ((1, 2, 1), (10, 7, 2), (4, 3, 2), (2, 5, 1))])
+    save("undead_minigun_tail", *[level(fade(high(mix((pitch(shout, p)[:int(1.8 * SR)], 0, 0.55), (flame(5, 0.6)[:int(1.7 * SR)], 0, 0.5)), 50), 1.2, 0.03), 0.11) for p in (0.5, 0.6)])
+    save("undead_minigun_spin", level(fade(high(mix((pitch(cut("troll-idle.ogg", 6.92, 0.6), 1.0), 0, 0.6), (pitch(shout, 0.8)[int(0.1 * SR):][:int(0.45 * SR)][::-1], 0, 0.6)), 80), 0.14, 0.05), 0.12))
+    # Pecahan tulang jatuh setelah tembakan (menggantikan selongsong).
+    save("undead_shell", *[level(fade(high(snap(i, p)[:int(0.2 * SR)], 900), 0.1), 0.08) for i, p in ((1, 2.0), (4, 2.3), (9, 1.8))])
+    save("undead_equip", level(fade(mix((snap(5, 1.2), 0, 0.6), (snap(8, 1.4), 0.12, 0.5), (spell(2, 0.9), 0.06, 0.5)), 0.2), 0.2))
+    # Peluru kena tembok: bara, tulang remuk, gagak, dan bisikan arwah.
+    save("ember", *[level(fade(high(flame(i, 1.35)[:int(0.4 * SR)], 300), 0.22), 0.12) for i in (3, 5, 7)])
+    save("crunch", *[level(fade(high(mix((snap(i, 1.1)[:int(0.3 * SR)], 0, 0.9), (snap(j, 1.6)[:int(0.2 * SR)], 0.05, 0.4)), 200), 0.15), 0.13) for i, j in ((2, 1), (7, 4), (3, 9))])
+    save("caw", *[level(fade(high(mix((caw(t, p)[:int(0.28 * SR)], 0, 0.6), (load("swish-%d.wav" % w)[:int(0.25 * SR)], 0, 0.5)), 350), 0.15), 0.11) for t, p, w in ((0.55, 1.5, 3), (3.4, 1.7, 4), (6.5, 1.4, 9))])
+    save("haunt", *[level(fade(high(spell(i, 0.8)[:int(0.3 * SR)], 250), 0.18), 0.11) for i in (1, 2)])
+    # Token undead: koin tulang yang terpental lalu tertangkap.
+    ring = cut("glocke.ogg", 0.99, 2.0)
+    save("token_drop", *[level(fade(mix((onset(load("item_coins_0%d.ogg" % i))[:int(0.3 * SR)], 0, 0.6), (snap(b, 1.7)[:int(0.15 * SR)], 0, 0.6)), 0.12), 0.12) for i, b in ((1, 1), (2, 4))])
+    save("token", *[level(fade(mix((onset(load("item_coins_0%d.ogg" % i))[:int(0.35 * SR)], 0, 0.5), (pitch(ring, p)[:int(0.7 * SR)], 0, 0.4), (high(pitch(shout, 1.6)[int(0.2 * SR):][:int(0.4 * SR)], 500), 0.02, 0.3)), 0.4), 0.14) for i, p in ((1, 1.9), (2, 2.13), (3, 2.4))])
 
 
 def bodies():
@@ -270,11 +273,14 @@ def skills():
     save("kraken_churn", level(fade(bass(high(churn * swell, 40), 200, 0.7), 0.35, 0.35), 0.2))
     slap = pitch(onset(load("slam_02.ogg")), 0.75)
     save("kraken_slam", *[level(fade(bass(mix((boom, 0, 0.8), (slap, 0, 0.8), (surf(i, 0.85), 0.01, 0.95), (pitch(onset(load("slime_08.ogg")), 0.7), 0.0, 0.5)), 150, 0.8), 1.0), 0.36, 2.4) for i in (6, 8)])
-    # Panen Arwah: helaan arwah, jerit yang lewat, pecah menjadi abu.
-    shout, spirit = load("Spirit Shout.wav"), load("Children Spirit Sounds.wav")
-    save("soul_rise", level(fade(high(mix((pitch(shout, 0.62), 0, 0.8), (pitch(spirit[int(5.6 * SR):int(6.85 * SR)], 0.8), 0.05, 0.45), (pitch(onset(load("spell_01.ogg")), 0.45), 0, 0.5)), 90), 0.8, 0.06), 0.24))
-    save("soul_fly", *[level(fade(high(mix((pitch(shout, p)[int(a * SR):][:int(0.6 * SR)], 0, 0.6), (low(pitch(load("swish-%d.wav" % s), 0.6), 3500), 0.03, 0.7)), 200), 0.35, 0.05), 0.18) for p, a, s in ((1.0, 0.15, 3), (1.18, 0.1, 4), (0.86, 0.2, 9))])
-    save("soul_hit", *[level(fade(bass(mix((onset(cut("Silencers - %d.wav" % g, 0, 0.5)), 0, 0.8), (pitch(onset(load("spell_fire_0%d.ogg" % f), 0.2), 0.62)[:int(0.9 * SR)], 0, 0.8), (pitch(shout[int(0.35 * SR):], 0.7)[:int(0.8 * SR)], 0.02, 0.4)), 150, 0.7), 0.6), 0.28, 2.2) for g, f in ((1, 5), (10, 4), (2, 7))])
+    # Kebangkitan Raja Kubur: tanah merekah, tangan menembus, raungan raja, dan tebasan sabit.
+    shout = load("Spirit Shout.wav")
+    crack = lambda i, p: pitch(onset(cut("Deep Break %d.wav" % i, 0.03, 0.6)), p)
+    save("grave_open", level(fade(bass(mix((boom, 0, 0.8), (stones[0], 0.02, 0.7), (pitch(stones[2], 0.7), 0.25, 0.7), (crack(2, 0.5), 0.05, 0.6), (pitch(shout, 0.45), 0.1, 0.5)), 150, 0.8), 1.0), 0.32, 2.0))
+    save("grave_hand", *[level(fade(bass(mix((metal(n, 1.1)[:int(0.6 * SR)], 0, 0.7), (crack(i, 0.85), 0.02, 0.8), (crack(j, 1.3), 0.12, 0.45)), 150, 0.4), 0.3), 0.22) for n, i, j in (("stones_01.ogg", 1, 4), ("stones_03.ogg", 7, 9), ("sfx100v2_stones_02.ogg", 3, 5))])
+    roar = pitch(cut("roar.wav", 0.1, 2.6), 0.85)
+    save("grave_king", level(fade(bass(high(mix((roar, 0, 0.9), (pitch(cut("troll-roars.ogg", 7.06, 1.6), 0.55), 0.05, 0.6), (pitch(cut("glocke.ogg", 0.99, 3.0), 0.38)[:int(2.6 * SR)], 0, 0.45)), 35), 200, 0.6), 1.2, 0.03), 0.34, 2.0))
+    save("grave_reap", *[level(fade(bass(mix((pitch(load("swish-%d.wav" % w), 0.45), 0, 0.9), (high(metal("sword-clash-0%d.wav" % c, 0.6), 700), 0.12, 0.45), (boom[:int(1.0 * SR)], 0.12, 0.7), (crack(i, 0.7), 0.13, 0.7)), 150, 0.6), 0.7), 0.34, 2.2) for w, c, i in ((3, 1, 2), (9, 5, 7))])
     save("soul_catch", *[level(fade(high(pitch(shout, p)[int(0.2 * SR):][:int(0.35 * SR)], 500), 0.25, 0.08), 0.1) for p in (1.5, 1.75)])
     # Laras mulai berputar saat pelatuk ditekan.
     motor = load("sfx100v2_loop_machine_01.ogg")[:int(1.2 * SR)]
@@ -282,20 +288,14 @@ def skills():
     spin = np.interp(ramp, np.arange(len(motor)), motor)
     save("classic_minigun_spin", level(fade(mix((high(spin, 180), 0, 0.8), (metal("metal_hit_04.ogg", 1.3)[:int(0.1 * SR)], 0, 0.4)), 0.2, 0.02), 0.13))
     save("minigun_spin", level(fade(mix((pitch(load("bubble_02.ogg"), 0.6), 0, 0.6), (pitch(load("swim.wav")[int(1.1 * SR):], 1.2)[:int(0.45 * SR)], 0, 0.6)), 0.2, 0.03), 0.13))
-    save("arcane_minigun_spin", level(fade(high(pitch(shout, 0.8)[int(0.1 * SR):][:int(0.45 * SR)][::-1], 150), 0.12, 0.05), 0.12))
 
 
 def details():
     """Bunyi kecil yang melengkapi: mengganti senjata, benturan peluru, langkah Raja Zombie, menu."""
     g = lambda n, p=1.0, lev=0.08: pitch(onset(load(n), lev), p)
     save("classic_equip", level(fade(mix((g("clothBelt2.ogg"), 0, 0.4), (cut("Rack.mp3", 0.6, 0.45), 0.08, 0.8)), 0.1), 0.2))
-    save("arcane_equip", level(fade(mix((g("seax-unsheathe-02.wav", 0.9), 0, 0.6), (g("spell_02.ogg", 1.1), 0.1, 0.5)), 0.2), 0.2))
     # Timah mengenai batu: pecahan kering, kadang berdenting.
     save("ricochet", *[level(fade(high(mix((g(s, p), 0, 0.8), (high(g(m, 1.5), 2500)[:int(0.18 * SR)], 0.0, w)), 350), 0.12), 0.13) for s, p, m, w in (("sfx100v2_stones_01.ogg", 1.1, "metal_hit_04.ogg", 0.3), ("sfx100v2_stones_03.ogg", 1.2, "metal_hit_02.ogg", 0.12), ("stones_04.ogg", 1.0, "metal_hit_04.ogg", 0.4), ("sfx100v2_stones_02.ogg", 1.3, "metal_hit_02.ogg", 0.15))])
-    storm = load("sfx100v2_thunder_01.ogg"); peak = int(np.argmax(np.abs(storm)))
-    save("zap", *[level(fade(high(pitch(storm[peak + int(t * SR):][:int(0.5 * SR)], 2.0), 1500), 0.12), 0.12) for t in (0.0, 0.12, 0.2)])
-    save("scorch", *[level(fade(high(g("spell_fire_0%d.ogg" % i, 1.25, 0.2)[:int(0.45 * SR)], 250), 0.25), 0.12) for i in (3, 5, 7)])
-    save("haunt", *[level(fade(high(g(s, 0.8)[:int(0.3 * SR)], 250), 0.18), 0.11) for s in ("spell_01.ogg", "spell_02.ogg")])
     # Tubuh zombie larut setelah roboh.
     save("burn", *[level(fade(low(high(g("spell_fire_0%d.ogg" % i, 0.8, 0.2)[:int(1.3 * SR)], 200), 5000), 0.8, 0.12), 0.13) for i in (4, 6)])
     boom = cut("boom.wav", 0, 0.7)
@@ -347,6 +347,6 @@ def beds():
 if __name__ == "__main__":
     for d in ("sfx", "music"):
         os.makedirs(os.path.join(OUT, d), exist_ok=True)
-    for part in sys.argv[2:] or ["guns", "classic", "arcane", "bodies", "zombies", "world", "interface", "skills", "details", "beds"]:
+    for part in sys.argv[2:] or ["guns", "classic", "undead", "bodies", "zombies", "world", "interface", "skills", "details", "beds"]:
         globals()[part]()
     print(len(glob.glob(os.path.join(OUT, "sfx", "*.wav"))), "suara,", sum(os.path.getsize(f) for f in glob.glob(os.path.join(OUT, "*", "*.wav")) + glob.glob(os.path.join(OUT, "music", "*.ogg"))) // 1024, "KB")

@@ -16,8 +16,8 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 deep = mix(vec3(0.17, 0.09, 0.38), accent, 0.10);
-	vec3 mid = mix(vec3(0.27, 0.15, 0.56), accent, 0.18);
+	vec3 deep = accent * 0.16 + vec3(0.10, 0.05, 0.24);
+	vec3 mid = accent * 0.27 + vec3(0.13, 0.07, 0.30);
 	vec3 ink = vec3(0.070, 0.030, 0.140);
 	vec3 col;
 	if (part == 0) {
@@ -26,16 +26,17 @@ void fragment() {
 		float ray = edge(sin(atan(p.y, p.x) * 14.0 + TIME * 0.10));
 		col = mix(deep, mid, ray);
 		// Lingkaran terang di belakang senjata, bertepi tegas.
-		vec3 hot = mix(mix(vec3(0.42, 0.24, 0.78), accent, 0.42), vec3(1.0), 0.04);
-		col = mix(col, mix(mid, hot, 0.55), 1.0 - edge(r - 1.95));
-		col = mix(col, hot, 1.0 - edge(r - 1.45));
+		vec3 hot = accent * 0.52 + vec3(0.12, 0.06, 0.24);
+		col = mix(col, mix(mid, hot, 0.55), 1.0 - edge(r - 1.38));
+		col = mix(col, hot, 1.0 - edge(r - 1.08));
 		// Titik cetak komik mengecil ke tengah.
 		vec2 g = mat2(vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071)) * p * 7.0;
-		float dots = 1.0 - edge(length(fract(g) - 0.5) - clamp((r - 1.7) * 0.22, 0.0, 0.42));
+		float dots = 1.0 - edge(length(fract(g) - 0.5) - clamp((r - 1.2) * 0.4, 0.0, 0.42));
 		col = mix(col, col * 0.80, dots);
 		col = mix(col, ink, 1.0 - edge(at.y - 0.03));
 	} else {
 		float r = length(at.xz);
+		if (r > 1.80) discard;
 		float ang = atan(at.x, at.z);
 		vec3 top = mix(vec3(0.46, 0.30, 0.82), accent, 0.22);
 		col = mix(deep, mid, edge(sin(ang * 14.0)) * 0.6);

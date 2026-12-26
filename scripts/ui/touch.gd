@@ -12,11 +12,10 @@ const DEFS := {
 	"ads": [Vector2(0.90, 0.43), 54.0, "touch.ads"],
 	"interact": [Vector2(0.73, 0.56), 58.0, "touch.interact"],
 	"sprint": [Vector2(0.27, 0.52), 48.0, "touch.sprint"],
-	"knife": [Vector2(0.33, 0.92), 48.0, "touch.knife"],
-	"pistol": [Vector2(0.415, 0.92), 48.0, "touch.pistol"],
-	"shotgun": [Vector2(0.50, 0.92), 48.0, "touch.shotgun"],
-	"rifle": [Vector2(0.585, 0.92), 48.0, "touch.rifle"],
-	"minigun": [Vector2(0.67, 0.92), 48.0, "touch.minigun"],
+	"pistol": [Vector2(0.365, 0.92), 50.0, "touch.pistol"],
+	"shotgun": [Vector2(0.455, 0.92), 50.0, "touch.shotgun"],
+	"rifle": [Vector2(0.545, 0.92), 50.0, "touch.rifle"],
+	"minigun": [Vector2(0.635, 0.92), 50.0, "touch.minigun"],
 	"view": [Vector2(0.77, 0.42), 48.0, "touch.view"],
 	"shop": [Vector2(0.77, 0.27), 54.0, "touch.shop"],
 	"ready": [Vector2(0.50, 0.74), 72.0, "touch.ready"],
@@ -296,7 +295,7 @@ func _draw() -> void:
 		match id:
 			"pistol":
 				UI.gun(self, at - Vector2(20, 11) * r / 38.0, arsenal[id], r / 38.0, ink)
-			"knife", "shotgun", "rifle", "minigun":
+			"shotgun", "rifle", "minigun":
 				UI.gun(self, at - Vector2(43, 8) * r / 72.0, arsenal[id], r / 72.0, ink)
 			"spec_prev", "spec_next":
 				UI.icon(self, id, c, r * 0.5, ink)

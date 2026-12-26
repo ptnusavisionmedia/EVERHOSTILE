@@ -23,6 +23,7 @@ var pending := {}        # slot -> type (sedang spawn)
 var enemies := {}        # eid -> {type, hp, max_hp, contrib}
 var wave_players := 1
 var rng := RandomNumberGenerator.new()
+var loot := RandomNumberGenerator.new()    # undian token, terpisah supaya isi wave tidak ikut bergeser
 var seed_value := 0
 var god_mode := false    # hanya build debug
 var results := {}
@@ -38,6 +39,7 @@ var _next_slot := 1
 
 func _init() -> void:
 	rng.randomize()
+	loot.randomize()
 
 
 func _set_phase(p: String, duration: float = 0.0) -> void:
@@ -121,7 +123,7 @@ func _new_player(id: int) -> Dictionary:
 	return {
 		"id": id, "name": peers[id]["name"], "life": "active", "hp": 100,
 		"weapons": {first: true}, "arsenal": peers[id]["arsenal"].duplicate(), "slot": first, "tier": 0,
-		"upgrade": 0, "cash": 0, "earned": 0, "charge": 0, "kills": 0, "assists": 0, "cd": 0.0,
+		"upgrade": 0, "cash": 0, "tokens": 0, "charge": 0, "kills": 0, "assists": 0, "cd": 0.0,
 		"invuln": 0.0, "down_left": 0.0, "helper": 0, "revive_prog": 0.0, "target": 0,
 		"requests": {}, "respawn_seq": 0,
 	}
@@ -290,10 +292,8 @@ func _reward_wave(number: int) -> int:
 	return bonus
 
 
-## Semua koin yang didapat juga masuk tabungan pemain di luar pertandingan.
 func _earn(id: int, amount: int) -> void:
 	players[id]["cash"] += amount
-	players[id]["earned"] += amount
 
 
 func _respawn(pl: Dictionary) -> void:
@@ -440,7 +440,7 @@ func damage_enemy(eid: int, attacker: int, amount: int, by_skill := false) -> Di
 	if e["hp"] <= 0:
 		out["killed"] = true
 		enemies.erase(eid)
-		_pay_kill(e, attacker)
+		_pay_kill(eid, e, attacker)
 		if not by_skill:
 			_charge(attacker, "kills")
 		enemy_removed.emit(eid, true)
@@ -449,12 +449,17 @@ func damage_enemy(eid: int, attacker: int, amount: int, by_skill := false) -> Di
 	return out
 
 
-func _pay_kill(e: Dictionary, killer: int) -> void:
-	var value: int = Cfg.ENEMIES[e["type"]]["cash"]
+func _pay_kill(eid: int, e: Dictionary, killer: int) -> void:
+	var def: Dictionary = Cfg.ENEMIES[e["type"]]
+	var value: int = def["cash"]
 	if players.has(killer):
 		players[killer]["kills"] += 1
 		_earn(killer, value)
 		event.emit("cash", {"to": killer, "amount": value})
+		if loot.randf() < def["token"]:
+			# Token langsung tercatat; yang terbang ke pemain hanya gambarnya.
+			players[killer]["tokens"] += def["tokens"]
+			event.emit("token", {"to": killer, "amount": def["tokens"], "eid": eid})
 	for id in e["contrib"]:
 		if id == killer or not players.has(id):
 			continue
@@ -541,7 +546,7 @@ func switch_slot(id: int, slot: String) -> bool:
 	var pl: Dictionary = players[id]
 	if pl["life"] != "active":
 		return false
-	if slot != "knife" and not pl["weapons"].has(slot):
+	if not pl["weapons"].has(slot):
 		if Cfg.TIERS.has(slot):
 			_say(["say.locked", [["weapon." + pl["arsenal"][slot]]]], "deny", id)
 		return false

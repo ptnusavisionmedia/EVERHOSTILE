@@ -163,11 +163,11 @@ func _run() -> void:
 	for i in 5:
 		park.append(Vector3(0, 0, -6.0 - i))
 	await volley(ids.slice(1), "pistol", park)
-	for weapon in ["pistol", "shotgun", "rifle", "classic_pistol", "arcane_pistol", "arcane_rifle"]:
+	for weapon in ["pistol", "shotgun", "rifle", "classic_pistol", "undead_pistol", "undead_rifle"]:
 		got = await volley(one, weapon, [Vector3(2.8, 0, 8.0)])
 		check(got[0] > 0, "%s berbelok ke zombie 2,8 m dari garis tembak: %s" % [weapon, got])
 	# Minigun menyebar, jadi dihitung dari banyak tembakan.
-	for weapon in ["minigun", "classic_minigun", "arcane_minigun"]:
+	for weapon in ["minigun", "classic_minigun", "undead_minigun"]:
 		var rates: Array = []
 		for off in [0.0, 2.6, 6.0]:
 			var landed := 0
@@ -187,7 +187,7 @@ func _run() -> void:
 	got = await volley(ids.slice(0, 2), "pistol", [Vector3(1.0, 0, 6.0), Vector3(0, 0, 10.0)])
 	check(got[0] == 0 and got[1] > 0, "tembakan yang sudah tepat tidak dibelokkan: %s" % [got])
 	# Dikejar: laras belum lurus pun tetap kena, semua senjata.
-	for weapon in ["pistol", "shotgun", "rifle", "minigun", "classic_pistol", "arcane_shotgun", "arcane_minigun"]:
+	for weapon in ["pistol", "shotgun", "rifle", "minigun", "classic_pistol", "undead_shotgun", "undead_minigun"]:
 		got = await volley(one, weapon, [Vector3(5.0, 0, 9.0)], ids[0])
 		check(got[0] > 0, "%s terkunci: kena walau laras melenceng 29 derajat: %s" % [weapon, got])
 	got = await volley(one, "shotgun", [Vector3(0, 0, 7.0)], ids[0])

@@ -102,3 +102,51 @@ ring("focus", 64, (255, 255, 255), 3)
 dot("toggle_on", 46, 26, toggle(True))
 dot("toggle_off", 46, 26, toggle(False))
 dot("knob", 20, 20, knob(20))
+
+
+# --- Ukiran: putih bertinta gelap, diwarnai saat digambar -------------------------
+
+def lines(d, points, width, color):
+    d.line([(x * SS, y * SS) for x, y in points], fill=color, width=int(width * SS), joint="curve")
+    for x, y in points:
+        r = width / 2
+        d.ellipse([(x - r) * SS, (y - r) * SS, (x + r) * SS, (y + r) * SS], fill=color)
+
+
+def rounded(d, x, y, r, color, width=None):
+    box = [(x - r) * SS, (y - r) * SS, (x + r) * SS, (y + r) * SS]
+    d.ellipse(box, fill=None if width else color, outline=color if width else None, width=int((width or 0) * SS))
+
+
+def diamond(d, x, y, r, tone=255):
+    for k, color in [(r + 2.4, INK + (255,)), (r, (tone, tone, tone, 255)), (r * 0.42, (255, 255, 255, 255))]:
+        d.polygon([(x * SS, (y - k) * SS), ((x + k) * SS, y * SS), (x * SS, (y + k) * SS), ((x - k) * SS, y * SS)], fill=color)
+
+
+def corner(d):
+    """Siku kiri atas 48x48 dengan sulur melingkar, daun, dan permata."""
+    for color, grow in [(INK + (255,), 3.2), ((236, 236, 236, 255), 0)]:
+        lines(d, [(40, 5), (15, 5), (10, 6), (6, 10), (5, 15), (5, 40)], 2.6 + grow, color)
+        for x, y in [(38, 11), (11, 38)]:
+            rounded(d, x, y, 6 + grow / 2, color, 2.4 + grow)
+        lines(d, [(15, 5), (22, 12), (27, 13)], 1.6 + grow * 0.8, color)
+        lines(d, [(5, 15), (12, 22), (13, 27)], 1.6 + grow * 0.8, color)
+    diamond(d, 13, 13, 5, 225)
+
+
+def crest(d):
+    """Hiasan tengah atas 120x40; lencananya diisi ikon saat digambar."""
+    for color, grow in [(INK + (255,), 3.2), ((236, 236, 236, 255), 0)]:
+        for s in (-1, 1):
+            lines(d, [(60 + s * 15, 20), (60 + s * 34, 15), (60 + s * 54, 20)], 2.2 + grow, color)
+            lines(d, [(60 + s * 18, 24), (60 + s * 30, 27), (60 + s * 38, 22)], 1.6 + grow * 0.8, color)
+    for s in (-1, 1):
+        diamond(d, 60 + s * 34, 19, 3.6, 225)
+    rounded(d, 60, 20, 16, INK + (255,))
+    rounded(d, 60, 20, 13.4, (236, 236, 236, 255))
+    rounded(d, 60, 20, 10.6, INK + (255,))
+
+
+dot("orn_corner", 48, 48, corner)
+dot("orn_crest", 120, 40, crest)
+dot("orn_gem", 32, 32, lambda d: diamond(d, 16, 16, 12, 225))

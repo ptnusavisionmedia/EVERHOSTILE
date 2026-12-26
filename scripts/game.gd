@@ -23,7 +23,7 @@ var my_id := 1
 var sim: MatchSim
 var view := {}
 var profile := ProfileStore.new()
-var banked := 0             # koin pertandingan ini yang sudah masuk tabungan
+var banked := 0             # token pertandingan ini yang sudah masuk tabungan
 var _bank_match := -1
 var new_record := false
 var last_ip := ""
@@ -36,6 +36,7 @@ var enemies_root: Node3D
 var effects_root: Node3D
 var fx
 var skills
+var tokens
 var _was_tired := false
 var _count_seen := -1
 var _corpses: Array = []
@@ -131,7 +132,7 @@ func _ready() -> void:
 
 func _register_actions() -> void:
 	var keys := {"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D, "sprint": KEY_SHIFT,
-		"slot_pistol": KEY_1, "slot_shotgun": KEY_2, "slot_rifle": KEY_3, "slot_minigun": KEY_4, "slot_knife": KEY_5, "interact": KEY_E,
+		"slot_pistol": KEY_1, "slot_shotgun": KEY_2, "slot_rifle": KEY_3, "slot_minigun": KEY_4, "interact": KEY_E,
 		"ready_toggle": KEY_F, "fire_key": KEY_SPACE, "camera_view": KEY_V, "skip_wave": KEY_G, "upgrade_weapon": KEY_Q, "shop": KEY_B, "menu": KEY_ESCAPE, "spectate_next": KEY_RIGHT, "spectate_prev": KEY_LEFT}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -199,6 +200,10 @@ func _build_world() -> void:
 	skills.name = "Skills"
 	skills.game = self
 	world.add_child(skills)
+	tokens = preload("res://scripts/tokens.gd").new()
+	tokens.name = "Tokens"
+	tokens.game = self
+	world.add_child(tokens)
 	spectator_cam = Camera3D.new()
 	world.add_child(spectator_cam)
 	spectator_cam.current = true
@@ -244,7 +249,7 @@ func _build_world() -> void:
 
 func _clear_session() -> void:
 	if _bank_match >= 0:
-		_bank_coins()
+		_bank_tokens()
 		_bank_match = -1
 		banked = 0
 		profile.save()
@@ -411,7 +416,7 @@ func leave_to_lobby() -> void:
 
 
 func quit_game() -> void:
-	_bank_coins()
+	_bank_tokens()
 	net.close()
 	profile.save()
 	audio.silence()
@@ -481,6 +486,7 @@ func _remove_enemy(eid: int, killed: bool) -> void:
 func _clear_effects() -> void:
 	fx.clear()
 	skills.clear()
+	tokens.clear()
 	audio.clear()
 	for c in _corpses:
 		if is_instance_valid(c):
@@ -622,14 +628,14 @@ func _on_phase(previous: String, phase: String) -> void:
 			arena.warn_next(view["wave"] + 1, true)
 			var me := my_data()
 			if not me.is_empty():
-				_bank_coins()
+				_bank_tokens()
 				profile.save()
 				# Checkpoint rekor setelah tiap wave.
 				if profile.submit(view["category"], view["completed"], int(view["active_time"] * 1000.0)):
 					new_record = true
 				hud.toast(["say.shop"], 4.0)
 		"RESULTS":
-			_bank_coins()
+			_bank_tokens()
 			profile.save()
 			var r: Dictionary = view["results"]
 			if not r.is_empty() and r["players"].has(my_id):
@@ -738,7 +744,7 @@ func _on_touch_pressed(action: String) -> void:
 			toggle_view()
 		"ads":
 			ads = true if profile.data["settings"]["hold_ads"] else not ads
-		"knife", "pistol", "shotgun", "rifle", "minigun":
+		"pistol", "shotgun", "rifle", "minigun":
 			select_slot(action)
 		"interact":
 			interact_pressed()
@@ -1013,6 +1019,7 @@ func _warm_up() -> void:
 	var at := ARENA_ORIGIN + Vector3(0, 0, 10)
 	fx.warm_up(at)
 	skills.warm = 20
+	tokens.warm = 20
 	# Versi transparan bangunan juga disiapkan sekarang.
 	for node in arena.occluders:
 		var ghost: MeshInstance3D = node.warm_up_copy()
@@ -1223,18 +1230,18 @@ func request_buy(item: String) -> void:
 
 
 func _slot_of(event: InputEvent) -> String:
-	for id in Cfg.SLOTS:
+	for id in Cfg.TIERS:
 		if event.is_action_pressed("slot_" + id):
 			return id
 	return ""
 
 
-## Roda mouse: berpindah di antara senjata yang dimiliki, lalu belati.
+## Roda mouse: berpindah di antara senjata yang dimiliki.
 func cycle_weapon(step: int) -> void:
 	var me := my_data()
 	if me.is_empty() or not _in_match():
 		return
-	var owned: Array = Cfg.TIERS.filter(func(id): return me["weapons"].has(id)) + ["knife"]
+	var owned: Array = Cfg.TIERS.filter(func(id): return me["weapons"].has(id))
 	select_slot(owned[posmod(owned.find(me["slot"]) + step, owned.size())])
 
 
@@ -1245,14 +1252,13 @@ func set_loadout(weapon: String) -> void:
 		return
 	var s: Dictionary = profile.data["settings"]
 	s["arsenal"][Cfg.kind(weapon)] = weapon
-	if Cfg.TIERS.has(Cfg.kind(weapon)):
-		s["loadout"] = weapon
+	s["loadout"] = weapon
 	profile.save()
 	audio.equip(weapon)
 	_send_loadout()
 
 
-## Beli senjata di lobby dengan koin tabungan, lalu langsung dipakai.
+## Beli senjata di lobby dengan token undead, lalu langsung dipakai.
 func buy_weapon(weapon: String) -> bool:
 	if not profile.buy(weapon):
 		audio.play("deny", "UI")
@@ -1262,17 +1268,17 @@ func buy_weapon(weapon: String) -> bool:
 	return true
 
 
-## Koin yang didapat di pertandingan masuk tabungan, juga bila pemain keluar di tengah jalan.
-func _bank_coins() -> void:
+## Token yang didapat di pertandingan masuk tabungan, juga bila pemain keluar di tengah jalan.
+func _bank_tokens() -> void:
 	var me := my_data()
 	if me.is_empty():
 		return
 	if _bank_match != int(view["match_id"]):
 		_bank_match = int(view["match_id"])
 		banked = 0
-	var earned := int(me.get("earned", 0))
+	var earned := int(me.get("tokens", 0))
 	if earned > banked:
-		profile.data["coins"] += earned - banked
+		profile.data["tokens"] += earned - banked
 		banked = earned
 
 
@@ -1403,7 +1409,7 @@ func _tick_local(delta: float) -> void:
 	if not frozen and not fp:
 		_update_aim(p, move, delta)
 	var weapon := MatchSim.held(me)
-	if armed and not modal and (attacking or _fire_queued) and Cfg.kind(weapon) != "knife":
+	if armed and not modal and (attacking or _fire_queued):
 		seeker.track(p, weapon, delta, fp)
 	else:
 		seeker.reset()
@@ -1495,7 +1501,7 @@ func _try_fire(p, weapon: String) -> void:
 	p.sprinting = false
 	var origin: Vector3 = p.global_position + Vector3(0, 1.1, 0)
 	var dir: Vector3 = Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
-	if first_person() and Cfg.kind(weapon) != "knife":
+	if first_person():
 		dir = p.look_dir()
 		if seeker.target == 0:
 			# Tanpa sasaran, peluru menuju titik di tengah layar.
@@ -1507,7 +1513,7 @@ func _try_fire(p, weapon: String) -> void:
 				dir = (point - origin).normalized()
 	p.kick(weapon, profile.data["settings"]["camera_shake"])
 	audio.shot(my_id, weapon, p.global_position, true)
-	if mode == "client" or Cfg.kind(weapon) == "knife":
+	if mode == "client":
 		# Semburan langsung tampil; jejak dan kena datang dari host.
 		_muzzle_fire(p, weapon, dir)
 	var shot := {"origin": origin, "dir": dir, "target": seeker.target}
@@ -1701,7 +1707,7 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 	dir = dir.normalized()
 	var face := dir
 	var goal := Vector3.INF
-	if target != 0 and sim.enemies.has(target) and sim.players.has(id) and Cfg.kind(MatchSim.held(sim.players[id])) != "knife":
+	if target != 0 and sim.enemies.has(target) and sim.players.has(id):
 		goal = homing.aim(origin, face, target, Cfg.WEAPONS[MatchSim.held(sim.players[id])]["range"])
 	var locked := goal != Vector3.INF
 	if locked:
@@ -1712,11 +1718,6 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 		return
 	if id != my_id:
 		audio.shot(id, weapon, p.global_position, false)
-	if Cfg.kind(weapon) == "knife":
-		if id != my_id:
-			_muzzle_fire(p, weapon, dir)
-		_resolve_melee(id, p, weapon, origin, dir)
-		return
 	var def: Dictionary = Cfg.WEAPONS[weapon]
 	var level: int = sim.players[id]["upgrade"]
 	var totals := {}
@@ -1826,36 +1827,9 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 			fallen = place
 	if best != "":
 		var note := {"kind": best}
-		if best == "kill" and Cfg.SKILLS.get(weapon, {}).get("key", "") == "souls":
+		if best == "kill" and Cfg.SKILLS.get(weapon, {}).get("key", "") == "grave":
 			note["soul"] = fallen
 		_deliver(id, "hit", note)
-
-
-func _resolve_melee(id: int, p, weapon: String, origin: Vector3, dir: Vector3) -> void:
-	var flat := Vector3(dir.x, 0, dir.z).normalized()
-	var best := 0
-	var best_d := 999.0
-	for eid in enemies:
-		var e = enemies[eid]
-		var to: Vector3 = e.global_position - p.global_position
-		to.y = 0
-		var reach: float = Cfg.WEAPONS[weapon]["range"] + Cfg.ENEMIES[e.type]["radius"]
-		if to.length() > reach or to.length() >= best_d or flat.dot(to.normalized()) < homing.FRONT:
-			continue
-		if not _ray(origin, e.global_position + Vector3(0, 1.1, 0), Build.WORLD).is_empty():
-			continue
-		best = eid
-		best_d = to.length()
-	if best != 0:
-		var amount := int(round(Cfg.pellet_damage(weapon, 0, best_d, "torso", sim.enemies[best]["type"])))
-		var kind := _apply_hit(best, id, amount, false)
-		if kind != "":
-			_deliver(id, "hit", {"kind": kind})
-		var hit_at := origin + flat * best_d
-		fx.blood(hit_at, flat, false, weapon)
-		if mode == "host":
-			for peer in net.accepted:
-				net.shot.rpc_id(peer, {"id": id, "weapon": weapon, "dir": flat, "ends": PackedVector3Array([hit_at]), "kinds": PackedByteArray([2])})
 
 
 ## Damage dari skill; tidak mengisi skill berikutnya.
@@ -1894,6 +1868,8 @@ func _deliver(id: int, kind: String, data: Dictionary) -> void:
 
 func _on_sim_event(kind: String, data: Dictionary) -> void:
 	var to: int = data.get("to", 0)
+	if kind == "token" and enemies.has(data["eid"]):
+		data["at"] = enemies[data["eid"]].global_position
 	if to != 0:
 		_deliver(to, kind, data)
 		return
@@ -1926,6 +1902,9 @@ func show_fx(kind: String, data: Dictionary) -> void:
 		"cash":
 			audio.play("cash", "UI")
 			hud.toast(["hud.coins", [int(data.get("amount", 0))]], 1.2)
+		"token":
+			if data.get("at") is Vector3 and players.has(my_id):
+				tokens.drop(data["at"], int(data.get("amount", 1)))
 		"purchase":
 			audio.play("buy" if data.get("ok", false) else "deny", "UI")
 			hud.toast(data.get("msg", ""))
@@ -2174,7 +2153,7 @@ func _think(e, targets: Array, delta: float) -> void:
 		move = (move + e.push * 1.2).normalized()
 		e.rotation.y = lerp_angle(e.rotation.y, atan2(-move.x, -move.z), minf(1.0, delta * 8.0))
 	e.velocity = move * Cfg.enemy_speed(e.type, sim.wave)
-	# Pusaran Kraken menyeret zombie; langkahnya sendiri hampir tidak berarti.
+	# Pusaran Kraken dan tangan kubur menahan zombie; langkahnya sendiri hampir tidak berarti.
 	var grip: Vector3 = skills.grip(e)
 	if grip != Vector3.ZERO:
 		e.velocity = e.velocity * 0.2 + grip
@@ -2363,7 +2342,7 @@ func _process(delta: float) -> void:
 	world.visible = watching or _in_match()
 	render.set_active(world.visible)
 	_sync_wave()
-	_bank_coins()
+	_bank_tokens()
 	_update_view(delta)
 	_update_occlusion()
 	_update_effects()
@@ -2416,7 +2395,8 @@ func _hud_info(delta: float) -> Dictionary:
 			elif d["life"] == "dead":
 				note = Txt.t("hud.dead_short")
 			squad.append({"name": peers.get(id, {}).get("name", "?"), "hp": d["hp"], "note": note, "color": players[id].suit_color().lightened(0.25) if players.has(id) else Color.GRAY})
-		var panel := {"hp": me["hp"], "stamina": p.stamina, "squad": squad, "clock": format_time(view["active_time"]), "cash": me["cash"]}
+		var panel := {"hp": me["hp"], "stamina": p.stamina, "squad": squad, "clock": format_time(view["active_time"]), "cash": me["cash"],
+				"tokens": maxi(0, int(me.get("tokens", 0)) - tokens.flying())}
 		info["panel"] = panel
 		if phase == "WAVE":
 			panel["wave_no"] = view["wave"]
@@ -2474,13 +2454,13 @@ func _hud_info(delta: float) -> Dictionary:
 			info["fps"] = fp
 			info["lock"] = _lock_mark() if fp else Vector3.ZERO
 			panel["view"] = "fps" if fp else "top"
-			for key in ["fire", "knife", "sprint", "view"]:
+			for key in ["fire", "sprint", "view"]:
 				shown[key] = true
 			if fp:
 				shown["ads"] = true
 			for id in me["weapons"]:
 				shown[id] = true
-			for id in Cfg.SLOTS:
+			for id in Cfg.TIERS:
 				touch.glowing[id] = me["slot"] == id
 			var ally := _downed_ally()
 			if me["target"] != 0 and view["players"].has(me["target"]):

@@ -16,21 +16,18 @@ const AIM := {
 	"shotgun": [Vector3(0.175, 1.325, -0.46), Vector3(0.0, 0.05, 0.0)],
 	"rifle": [Vector3(0.175, 1.325, -0.46), Vector3(0.0, 0.05, 0.0)],
 	"minigun": [Vector3(0.21, 1.07, -0.40), Vector3(0.0, 0.05, 0.0)],
-	"knife": [Vector3(0.27, 1.22, -0.42), Vector3(0.45, 0.30, 0.0)],
 }
 const REST := {
 	"pistol": [Vector3(0.05, 1.14, -0.36), Vector3(-0.55, 0.30, 0.0)],
 	"shotgun": [Vector3(0.03, 1.14, -0.33), Vector3(-0.30, 0.95, 0.0)],
 	"rifle": [Vector3(0.03, 1.14, -0.33), Vector3(-0.30, 0.95, 0.0)],
 	"minigun": [Vector3(0.12, 0.98, -0.36), Vector3(-0.16, 0.55, 0.0)],
-	"knife": [Vector3(0.33, 1.03, -0.30), Vector3(0.55, 0.35, 0.0)],
 }
 const RUN := {
 	"pistol": [Vector3(0.12, 1.17, -0.34), Vector3(-0.50, 0.45, 0.0)],
 	"shotgun": [Vector3(0.08, 1.19, -0.34), Vector3(-0.28, 0.75, 0.10)],
 	"rifle": [Vector3(0.08, 1.19, -0.34), Vector3(-0.28, 0.75, 0.10)],
 	"minigun": [Vector3(0.18, 1.02, -0.38), Vector3(-0.14, 0.35, 0.0)],
-	"knife": [Vector3(0.30, 1.10, -0.30), Vector3(0.50, 0.40, 0.0)],
 }
 ## Putaran tangan (ruang tangan -> ruang senjata) dan tekukan jari per jenis senjata.
 ## kanan, kiri, [pangkal, tengah, ujung] kanan, sama untuk kiri, geseran genggaman kiri.
@@ -39,7 +36,6 @@ const HOLD := {
 	"shotgun": [Vector3(1.05, 0, 0), Vector3(0, 0, 1.95), [1.0, 1.25, 0.8], [0.75, 0.95, 0.6], Vector3(0, -0.012, 0)],
 	"rifle": [Vector3(1.05, 0, 0), Vector3(0, 0, 1.95), [1.0, 1.25, 0.8], [0.75, 0.95, 0.6], Vector3(0, -0.012, 0)],
 	"minigun": [Vector3(1.05, 0, 0), Vector3.ZERO, [1.0, 1.25, 0.8], [1.0, 1.2, 0.8], Vector3.ZERO],
-	"knife": [Vector3(0.0, 0, -0.75), Vector3.ZERO, [1.15, 1.35, 0.9], [0.55, 0.7, 0.45], Vector3.ZERO],
 }
 
 const BIG_HEAD := 1.24
@@ -57,7 +53,6 @@ var velocity := Vector3.ZERO       # ruang badan, depan = -Z
 var facing := 0.0                  # yaw dunia
 var pitch := 0.0
 var kick := 0.0
-var swing := 0.0                   # ayunan pisau 0..1
 var firing := false
 var sprinting := false
 var down := false
@@ -222,7 +217,7 @@ func _curl() -> void:
 		for f in 4:
 			for j in 3:
 				var angle: float = amount[j] * (1.0 + 0.05 * f)
-				if side == "r" and f == 0 and kind != "knife":
+				if side == "r" and f == 0:
 					# Telunjuk di pelatuk.
 					angle = [0.45, 0.95, 0.55][j]
 				var turn := Basis(Vector3.BACK, -s * angle)
@@ -314,13 +309,12 @@ func advance(delta: float) -> void:
 	_turn(hips, _tilt(lean * 0.6) * Basis(UP, hip + pelvis_turn) * Basis(Vector3.BACK, roll + sin(_time * 0.7) * 0.012 * (1.0 - _move)) * Basis(Vector3.RIGHT, -0.22 * _low))
 
 	# Badan atas tetap menghadap bidikan.
-	var stance := {"pistol": -0.10, "knife": -0.30, "minigun": -0.42}.get(kind, -0.55) as float
+	var stance := {"pistol": -0.10, "minigun": -0.42}.get(kind, -0.55) as float
 	if calm:
-		stance = {"pistol": 0.0, "knife": -0.12, "minigun": -0.25}.get(kind, -0.12)
+		stance = {"pistol": 0.0, "minigun": -0.25}.get(kind, -0.12)
 	stance = lerpf(stance, stance * 0.45 - pelvis_turn * 1.6, _run)
 	var hit := kick * 0.9
-	var twist := sin(swing * PI) * 0.75
-	var chest := tilt * Basis(UP, stance - pelvis_turn * 0.5 + twist) * Basis(Vector3.RIGHT, pitch * 0.35 + breath * 0.012 + hit * 0.35 - 0.05 * ready - 0.30 * _low)
+	var chest := tilt * Basis(UP, stance - pelvis_turn * 0.5) * Basis(Vector3.RIGHT, pitch * 0.35 + breath * 0.012 + hit * 0.35 - 0.05 * ready - 0.30 * _low)
 	var spine: int = _id["spine"]
 	_turn(spine, _g[hips].slerp(chest, 0.45))
 	_turn(_id["chest"], chest)
@@ -329,7 +323,7 @@ func advance(delta: float) -> void:
 	_turn(_id["head"], look)
 
 	_legs(hip, duty, stride, quick, ready)
-	_hold_gun(bob, breath, lean, hit, twist, ready)
+	_hold_gun(bob, breath, lean, hit, ready)
 	_push()
 
 
@@ -396,7 +390,7 @@ func _legs(hip: float, duty: float, stride: float, quick: float, ready: float) -
 		_leg(side, ankle, foot, toe, foot * Vector3(s * 0.10, 0.25, -1.0))
 
 
-func _hold_gun(bob: float, breath: float, lean: Vector3, hit: float, twist: float, ready: float) -> void:
+func _hold_gun(bob: float, breath: float, lean: Vector3, hit: float, ready: float) -> void:
 	var table := AIM if ready > 0.0 else REST
 	var held := pose_of(table, kind)
 	var pivot := Vector3(0.0, 1.40, 0.0)
@@ -405,11 +399,6 @@ func _hold_gun(bob: float, breath: float, lean: Vector3, hit: float, twist: floa
 	if away > 0.001:
 		held = held.interpolate_with(pose_of(RUN, kind), away)
 		held.origin += Vector3(cos(TAU * _phase) * 0.035, sin(TAU * 2.0 * _phase) * 0.018, 0.0) * _run * _move
-	if kind == "knife" and swing > 0.0:
-		var arc := sin(swing * PI)
-		held = Transform3D(Basis(UP, twist * 0.9), Vector3.ZERO) * held
-		held.origin += Vector3(-0.10, 0.06, -0.20) * arc
-		held.basis = held.basis * Basis(Vector3.BACK, 0.9 * arc)
 	held.origin += Vector3(0, bob * 0.6 + breath * 0.0035 - 0.03 * _move - 0.34 * _low, hit) + lean * 0.42
 	held.basis = held.basis * Basis(Vector3.RIGHT, hit * 0.45)
 	gun.transform = held
@@ -419,13 +408,7 @@ func _hold_gun(bob: float, breath: float, lean: Vector3, hit: float, twist: floa
 		var s := 1.0 if side == "r" else -1.0
 		var seat := grip(side, held)
 		var pole := Vector3(s * 0.75, -0.75, 0.55)
-		if side == "l" and kind == "knife":
-			# Tangan bebas berjaga di depan badan; di lobby tergantung santai.
-			var guard := Vector3(-0.22, 1.22, -0.36) if ready > 0.0 else Vector3(-0.35, 0.95, -0.06)
-			guard += Vector3(0, bob * 0.6 - 0.34 * _low, sin(TAU * _phase) * 0.12 * _run) + lean * 0.4
-			seat = [guard, Basis(UP, 0.5) * Basis(Vector3.RIGHT, 1.25 * ready + 0.1) * Basis(Vector3.BACK, SPREAD * 0.9)]
-			pole = Vector3(-0.6, -0.6, 0.6)
-		elif side == "l" and kind == "minigun":
+		if side == "l" and kind == "minigun":
 			pole = Vector3(-1.0, 0.1, 0.2)
 		# Tulang selangka maju sedikit ke arah pegangan.
 		var c: int = _id["clav_" + side]
@@ -445,9 +428,7 @@ func follow_gun(held: Transform3D, right: Vector3, left: Vector3) -> void:
 		var s := 1.0 if side == "r" else -1.0
 		var seat := grip(side, held)
 		var pole := Vector3(s * 0.55, -1.0, 0.25)
-		if side == "l" and kind == "knife":
-			seat = [Vector3(-0.22, -0.20, -0.50), Basis(UP, -0.35) * Basis(Vector3.RIGHT, 1.45) * Basis(Vector3.BACK, SPREAD * 0.9)]
-		elif side == "l" and kind == "minigun":
+		if side == "l" and kind == "minigun":
 			pole = Vector3(-1.0, -0.4, 0.2)
 		var arm: int = _id["arm_" + side]
 		var root := right if side == "r" else left

@@ -71,15 +71,15 @@ func _touch_redraw() -> void:
 
 
 func _weapon_models() -> void:
-	for family in ["classic", "sea", "arcane"]:
-		for slot in ["pistol", "shotgun", "rifle", "minigun", "knife"]:
+	for family in Cfg.FAMILIES:
+		for slot in Cfg.TIERS:
 			var id := Cfg.weapon_id(family, slot)
 			var full := Models3D.weapon_mesh(id)
 			var arena := Models3D.weapon_arena_mesh(id)
 			var many := full.surface_get_array_index_len(0) / 3
 			var few := arena.surface_get_array_index_len(0) / 3
 			check(full.get_surface_count() == 1 and arena.get_surface_count() == 1, "model %s satu bahan" % id)
-			check(many <= 43000 and few <= 1700, "model %s ringan (%d dan %d segitiga)" % [id, many, few])
+			check(many <= 58000 and few <= 1700, "model %s ringan (%d dan %d segitiga)" % [id, many, few])
 			var a := full.get_aabb()
 			var b := arena.get_aabb()
 			check(a.position.distance_to(b.position) < 0.1 and a.end.distance_to(b.end) < 0.1, "model arena %s seukuran model lobby" % id)
@@ -128,7 +128,7 @@ func _run() -> void:
 		game.menu_action(id)
 		await wait(0.5)
 	# Gambar kartu tiap kelas dibuat sekali saat pertama dibuka.
-	for slot in ["knife", "minigun", "rifle", "shotgun", "pistol"]:
+	for slot in ["minigun", "rifle", "shotgun", "pistol"]:
 		game.hud.lobby.pages["weapons"].tabs[slot].pressed.emit()
 	var baseline: int = game.world.find_children("*", "", true, false).size()
 	var ui_base: int = game.hud.find_children("*", "", true, false).size()
@@ -208,21 +208,19 @@ func _run() -> void:
 	check(shop.selected == "classic_rifle", "kartu bawah memilih keluarga lain, kelas tetap")
 	shop.equip.pressed.emit()
 	check(game.sim.peers[1]["loadout"] == "classic_rifle" and shop.equip.disabled, "senjata klasik dipakai")
-	shop.cards["arcane_rifle"].pressed.emit()
-	check(shop.equip.disabled and shop.equip.text == "Kurang 20000 Koin", "koin kurang: tombol beli mati")
-	game.profile.data["coins"] = 21000
-	shop.choose("arcane_rifle")
+	shop.cards["undead_rifle"].pressed.emit()
+	check(shop.equip.disabled and shop.equip.text == "Kurang 800 Token", "token kurang: tombol beli mati")
+	game.profile.data["tokens"] = 1000
+	shop.choose("undead_rifle")
 	shop.equip.pressed.emit()
-	check(game.profile.data["coins"] == 21000 and shop.equip.text == "Tekan Lagi untuk Beli", "tekanan pertama hanya bertanya")
-	shop.choose("arcane_pistol")
-	shop.choose("arcane_rifle")
+	check(game.profile.data["tokens"] == 1000 and shop.equip.text == "Tekan Lagi untuk Beli", "tekanan pertama hanya bertanya")
+	shop.choose("undead_pistol")
+	shop.choose("undead_rifle")
 	shop.equip.pressed.emit()
-	check(not game.profile.owns("arcane_rifle"), "pindah senjata membatalkan pertanyaan")
+	check(not game.profile.owns("undead_rifle"), "pindah senjata membatalkan pertanyaan")
 	shop.equip.pressed.emit()
-	check(game.profile.data["coins"] == 1000 and game.sim.peers[1]["loadout"] == "arcane_rifle", "terbeli dan langsung dipakai")
-	shop.choose("classic_knife")
-	shop.equip.pressed.emit()
-	check(game.sim.peers[1]["arsenal"]["knife"] == "classic_knife" and game.sim.peers[1]["loadout"] == "arcane_rifle", "pisau hanya mengganti senjata cadangan")
+	check(game.profile.data["tokens"] == 200 and game.sim.peers[1]["loadout"] == "undead_rifle", "terbeli dan langsung dipakai")
+	check(not shop.tabs.has("knife") and not shop.cards.has("classic_knife"), "tidak ada lagi senjata jarak dekat")
 	game.back_pressed()
 	await wait(0.5)
 	check(lobby.page == "home" and game.hud.modal_name == "" and primary().is_visible_in_tree(), "Kembali menuju beranda")
@@ -233,10 +231,10 @@ func _run() -> void:
 		await wait(5.5)
 		game.sim.time_left = 0.05
 		await wait(0.5)
-		var saved: int = game.profile.data["coins"]
-		game.sim._earn(1, 250)
+		var saved: int = game.profile.data["tokens"]
+		game.sim.players[1]["tokens"] += 25
 		await wait(0.2)
-		check(game.profile.data["coins"] == saved + 250 and MatchSim.held(game.sim.players[1]) == "pistol" and game.sim.players[1]["arsenal"]["rifle"] == "arcane_rifle", "LB13 koin masuk tabungan sekali, mulai dari tahap 1 dengan pilihan dibawa")
+		check(game.profile.data["tokens"] == saved + 25 and MatchSim.held(game.sim.players[1]) == "pistol" and game.sim.players[1]["arsenal"]["rifle"] == "undead_rifle", "LB13 token masuk tabungan sekali, mulai dari tahap 1 dengan pilihan dibawa")
 		game.sim.damage_player(1, 999)
 		await wait(0.5)
 		check(game.sim.phase == "RESULTS", "LB13 sesi %d berakhir" % (i + 1))

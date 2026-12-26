@@ -18,6 +18,7 @@ func setup(owner_game) -> void:
 func _ready() -> void:
 	add_theme_constant_override("separation", 12)
 	UI.text(self, Txt.t("res.title"), 38, UI.AMBER, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.divider(self)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 12)
 	add_child(_body)
@@ -41,10 +42,11 @@ func _ready() -> void:
 	refresh()
 
 
-func _tile(parent: Node, caption: String, value: String) -> void:
+func _tile(parent: Node, caption: String, value: String, kind: String) -> void:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", UI.box("glass", 12))
+	panel.add_theme_stylebox_override("panel", UI.box("glass", 18))
+	UI.ornate(panel, UI.GOLD, kind)
 	parent.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", -2)
@@ -60,12 +62,12 @@ func _build(r: Dictionary) -> void:
 	var tiles := HBoxContainer.new()
 	tiles.add_theme_constant_override("separation", 10)
 	_body.add_child(tiles)
-	_tile(tiles, Txt.t("res.waves"), str(r["completed"]))
-	_tile(tiles, Txt.t("res.time"), game.format_time(r["active_ms"] / 1000.0))
+	_tile(tiles, Txt.t("res.waves"), str(r["completed"]), "upgrade")
+	_tile(tiles, Txt.t("res.time"), game.format_time(r["active_ms"] / 1000.0), "clock")
 	var kills := 0
 	for p in r["players"].values():
 		kills += int(p["kills"])
-	_tile(tiles, Txt.t("res.kills"), str(kills))
+	_tile(tiles, Txt.t("res.kills"), str(kills), "skull")
 	if coop:
 		var scroll := ScrollContainer.new()
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -84,7 +86,7 @@ func _build(r: Dictionary) -> void:
 			UI.text(row, Txt.t("res.score", [p["kills"], p["assists"]]), 16, UI.SOFT)
 	var best: Dictionary = game.profile.data["best_coop" if coop else "best_solo"]
 	if game.banked > 0:
-		UI.text(_body, Txt.t("res.coins", [game.banked, game.profile.data["coins"]]), 18, UI.AMBER, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		UI.text(_body, Txt.t("res.tokens", [game.banked, game.profile.data["tokens"]]), 18, UI.FAMILY["undead"], true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if game.new_record:
 		UI.text(_body, Txt.t("res.new"), 26, UI.AMBER, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.text(_body, Txt.t("res.best", [best["completed"], game.format_time(best["active_ms"] / 1000.0)]), 16, UI.WHITE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

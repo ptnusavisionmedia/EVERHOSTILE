@@ -6,7 +6,7 @@
 Versi: 0.3.0 • Godot 4.8 stable • GDScript • renderer Compatibility
 Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemakaman]]
 
-![[50_toon_lobby.png]]
+![[59_undead_beranda.png]]
 
 ## 0. Sekilas keadaan sekarang
 
@@ -16,15 +16,15 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Platform | Windows bisa dimainkan; APK Android jadi dan jalan di Galaxy A53 5G |
 | Mode | Solo (offline) dan co-op LAN 2–8 pemain |
 | Peta | 1 peta: pemakaman malam ([[17 Peta Pemakaman]]) |
-| Senjata | 15 senjata: Klasik, Laut, dan Arkana, masing-masing 4 tahap dan 1 senjata cadangan |
+| Senjata | 12 senjata tembak: Klasik, Laut, dan Undead, masing-masing 4 tahap; tidak ada senjata jarak dekat |
 | Musuh | 4 jenis zombie: Zombie Warga, Zombie Pelari, Zombie Ksatria, Raja Zombie |
-| Skill | tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, Panen Arwah |
-| Mata uang | koin untuk upgrade di pertandingan; jumlah yang sama masuk tabungan untuk membeli senjata Arkana |
+| Skill | tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, Kebangkitan Raja Kubur |
+| Mata uang | koin untuk upgrade di dalam pertandingan; token undead dari zombie untuk membeli senjata Undead |
 | Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
 | Peluru | model Blender sendiri untuk tiap senjata tembak; mengejar zombie di depan pemain, menembus zombie, berhenti di tembok |
 | Karakter | prajurit berkostum TNI, dibuat di Blender |
 | Tampilan | kartun berwarna cerah dengan garis tinta; UI ungu dan kuning, huruf Oswald (dirombak 26 Des 2026) |
-| Lobby | 4 halaman, masing-masing dengan ruang 3D sendiri |
+| Lobby | 4 halaman, masing-masing dengan ruang 3D sendiri, panel berbingkai ukiran, dan tab berikon |
 
 ![[55_toon_atas.png]]
 
@@ -69,7 +69,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - Garis kecil di bawah nomor wave: seberapa banyak iblis wave ini yang sudah habis
 - Kiri bawah: HP (dengan jejak HP yang baru hilang) dan stamina; di layar sentuh pindah ke tengah bawah
 - Kanan bawah: nama, gambar, dan tahap senjata; di layar sentuh pindah ke kanan atas
-- Di atasnya (PC): rak lima senjata dengan nomor tombol. Di layar sentuh, tiap senjata punya tombol di bawah
+- Di atasnya (PC): rak empat senjata dengan nomor tombol. Di layar sentuh, tiap senjata punya tombol di bawah
 - Dekat gambar senjata tahap 4: batang pengisi skill
 - Bawah tengah: tombol upgrade (menyala bila koin cukup)
 - Tengah atas: tombol skip wave dan pesan kejadian
@@ -78,15 +78,16 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 
 ### Lobby 3D
 - [x] Tiap halaman punya ruang sendiri; rincian di [[#Ruang lobby per halaman (25 Des 2026)]]
+- [x] Hiasan, token, dan isi halaman terbaru: [[#Senjata Undead, token, dan hiasan lobby (26 Des 2026)]]
 - [x] Beranda: pemakaman malam, prajurit di panggung bercahaya (bisa diseret untuk memutar), rekan tim berdiri di sampingnya sampai 8 orang
 - [x] Atas: logo, tab Beranda, Senjata, Latihan, Rekor, lalu nama dan rekor, bahasa, dan pengaturan
 - [x] Kanan bawah: panel tim, pilihan Solo/LAN, tombol Siap besar
-- [x] Senjata: gudang senjata satu layar penuh; rincian di [[#Gudang senjata baru dan grafik lebih tajam (25 Des 2026)]]
+- [x] Senjata: kripta senjata satu layar penuh; tata letaknya di [[#Gudang senjata baru dan grafik lebih tajam (25 Des 2026)]]
 - [x] Karakter memegang senjata pilihan pemainnya, termasuk rekan LAN
 - [x] Latihan: lorong tembak bawah tanah tanpa hadiah untuk semua senjata, termasuk yang belum dibeli
 - [x] Rekor: aula marmer dengan piala Solo dan Co-op
 
-![[04_weapons.png]]
+![[60_undead_senjata.png]]
 ![[05_lan_penuh.png]]
 
 ### Peta pemakaman
@@ -94,7 +95,7 @@ Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 p
 
 ### Kamera dan kontrol
 - [x] Kamera atas 2.5D (miring 62°, jarak bisa diatur) dan first person (sudut pandang 60–100°)
-- [x] PC: WASD gerak, mouse untuk arah, tahan klik kiri atau Spasi untuk menembak, V ganti kamera, Shift lari, 1–5 senjata, E revive, B toko, G skip wave, Esc menu
+- [x] PC: WASD gerak, mouse untuk arah, tahan klik kiri atau Spasi untuk menembak, V ganti kamera, Shift lari, 1–4 senjata, E revive, B toko, G skip wave, Esc menu
 - [x] Sentuh: joystick, tombol TEMBAK ditahan, KAMERA, lari, slot, aksi, belanja, skip, menu
 - [x] Tata letak kidal, tombol bisa dipindah, transparansi, skala UI, kontras tinggi
 
@@ -106,7 +107,7 @@ Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 p
 | Tembak | tahan klik kiri atau Spasi | tahan TEMBAK |
 | Membidik dekat (first person) | tahan klik kanan | BIDIK |
 | Lari | Shift | LARI |
-| Ganti senjata | 1–4 senjata tahap 1–4, 5 Belati Hiu, atau roda mouse | satu tombol per senjata |
+| Ganti senjata | 1–4 senjata tahap 1–4, atau roda mouse | satu tombol per senjata |
 | Upgrade senjata | Q | NAIK |
 | Revive | tahan E | tahan REVIVE |
 | Toko (saat jeda) | B | BELANJA |
@@ -121,7 +122,7 @@ Bahasa (Indonesia, English), nama pemain, jenis kamera, sensitivitas, sudut pand
 
 ### Karakter dan senjata
 - [x] Prajurit TNI: loreng hijau sage, baret hijau, rompi, sarung tangan, sepatu lars; pita lengan berwarna berbeda tiap pemain (rincian di bagian First person dan prajurit TNI)
-- [x] Lima senjata laut fantasy (rincian di bagian Senjata laut)
+- [x] Tiga keluarga senjata, masing-masing 4 tahap: Klasik, Laut, dan Undead
 
 ### Efek tembakan
 ![[18_efek_tembakan.png]]
@@ -137,7 +138,7 @@ Bahasa (Indonesia, English), nama pemain, jenis kamera, sensitivitas, sudut pand
 | Kena iblis | semburan darah, air, dan uap karena iblisnya membara |
 | Iblis mati | bara padam jadi uap dan gelembung, meninggalkan bekas yang memudar |
 | Hantaman Raja Iblis | cincin debu dan puing |
-| Senjata | badan terdorong mundur, kamera berguncang sesuai senjata; Belati Hiu meninggalkan sabetan air berbentuk sabit |
+| Senjata | badan terdorong mundur, kamera berguncang sesuai senjata |
 
 - Senjata operator kini diarahkan lurus ke depan saat bermain, searah peluru
 - Garis bidik dibuat tipis dan hilang saat menembak
@@ -482,12 +483,12 @@ Semua layar memakai satu sistem desain di `scripts/ui/ui_kit.gd`: warna, huruf, 
 ### Zombie
 ![[54_toon_zombie.png]]
 
-| Jenis | Wujud | HP dasar | Kecepatan | Damage / jeda serang | Koin |
-|---|---|---:|---:|---|---:|
-| Zombie Warga | hijau, baju oranye, tangan ke depan | 30 | 3,2 (maks 5,0) | 15 / 1,3 dtk | 6 |
-| Zombie Pelari | kulit toska, rompi merah muda, rambut oranye | 24 | 5,4 (maks 7,5) | 10 / 1 dtk | 8 |
-| Zombie Ksatria | berzirah biru, bersenjata gada (dada tahan 35%) | 80 | 2,8 (maks 4,4) | 25 / 1,7 dtk | 12 |
-| Raja Zombie | raksasa ungu bermahkota emas, berjubah merah | 480 × wave ÷ 10 | 3,0 (maks 4,6) | 40 / 3,2 dtk, area 3 m | 100 |
+| Jenis | Wujud | HP dasar | Kecepatan | Damage / jeda serang | Koin | Token undead |
+|---|---|---:|---:|---|---:|---|
+| Zombie Warga | hijau, baju oranye, tangan ke depan | 30 | 3,2 (maks 5,0) | 15 / 1,3 dtk | 6 | 15%, 1 token |
+| Zombie Pelari | kulit toska, rompi merah muda, rambut oranye | 24 | 5,4 (maks 7,5) | 10 / 1 dtk | 8 | 18%, 1 token |
+| Zombie Ksatria | berzirah biru, bersenjata gada (dada tahan 35%) | 80 | 2,8 (maks 4,4) | 25 / 1,7 dtk | 12 | 30%, 1 token |
+| Raja Zombie | raksasa ungu bermahkota emas, berjubah merah | 480 × wave ÷ 10 | 3,0 (maks 4,6) | 40 / 3,2 dtk, area 3 m | 100 | pasti, 15 token |
 
 - Jumlah zombie biasa per wave: (30 + 15 × (wave − 1) + (wave − 1)² ÷ 2) × (1 + 0,5 × (pemain − 1)); pembagian dibulatkan ke bawah, hasil akhir ke atas
 - Hidup bersamaan: 30 + 4 × (pemain − 1) + 5 × (wave − 1), paling banyak 64
@@ -620,23 +621,23 @@ Semua senjata **otomatis selama tombol ditahan**, peluru **tak terbatas**. Koin 
 | 3 | Tombak Leviathan | 27 | 0,065 dtk | 75 m | 1200 |
 | 4 | Pusaran Kraken | 32 | 0,045 dtk | 75 m | 3000 |
 
-Belati Hiu (45 damage) selalu tersedia sebagai senjata samping. Tabel ini berlaku juga untuk senjata Klasik; angka Arkana ada di [[#Tiga keluarga senjata dan tabungan koin (25 Des 2026)]].
+Tabel ini berlaku juga untuk senjata Klasik; angka Undead ada di [[#Senjata Undead, token, dan hiasan lobby (26 Des 2026)]]. Senjata jarak dekat sudah dihapus sejak 26 Des 2026.
 
 **Pilih senjata di lobby (24 Des 2026).** Di halaman Senjata, pilih satu senjata untuk tiap tahap lalu tekan **Pakai**.
 - Sejak 25 Des 2026 pertandingan **selalu mulai dari tahap 1**. Senjata pilihan untuk tahap 2, 3, dan 4 baru terbuka lewat upgrade satu per satu
 - Pilihan tersimpan, dan karakter di lobby memegang senjata yang dipilih. Di LAN, pilihan tiap pemain terlihat oleh semua
-- Senjata Laut dan Klasik bisa dipilih gratis; Arkana dibeli dengan koin tabungan. Membeli senjata di lobby tidak melewati upgrade di pertandingan
+- Senjata Laut dan Klasik bisa dipilih gratis; Undead dibeli dengan token undead. Membeli senjata di lobby tidak melewati upgrade di pertandingan
 - Mengubah pilihan saat pertandingan berjalan berlaku mulai pertandingan berikutnya
 
 **Ganti senjata saat bermain.** Senjata lama tidak hilang setelah upgrade. Di PC ada rak kecil di kanan bawah berisi nomor tombol; senjata yang belum dimiliki tampil redup. Senjata terkunci ditolak dengan pesan.
 
-> Versi LAN sekarang 8, jadi semua pemain harus memakai build terbaru.
+> Versi LAN sekarang 11, jadi semua pemain harus memakai build terbaru.
 
 Toko saat jeda: pulihkan 40 HP 100, upgrade damage I (+20%) 600, II (+40%) 1200.
 
 **Peluru pencari (25 Des 2026).** Tembakan yang nyaris kena berbelok sedikit ke iblis di dekat garis tembak. Lihat [[#Peluru pencari dan semburan minigun (25 Des 2026)]]. Diperkuat di [[#Peluru pengejar dan tembakan jauh (25 Des 2026)]].
 
-**Peluru tembus (23 Des 2026).** Peluru semua senjata tembak menembus iblis dan hanya berhenti di tembok atau gerbang. Iblis pertama kena damage penuh; tiap iblis berikutnya 15% lebih sedikit, paling rendah separuh, sampai 12 iblis per peluru. Contoh Duri Karang pada enam Imp sebaris: 34, 29, 25, 21, 18, 17. Angkanya ada di `scripts/config.gd` (`PIERCE_KEEP`, `PIERCE_LOWEST`, `PIERCE_MAX`). Belati Hiu tetap mengenai satu iblis. Permainan jadi lebih mudah dan koin lebih cepat terkumpul; belum diseimbangkan lewat playtest.
+**Peluru tembus (23 Des 2026).** Peluru semua senjata tembak menembus iblis dan hanya berhenti di tembok atau gerbang. Iblis pertama kena damage penuh; tiap iblis berikutnya 15% lebih sedikit, paling rendah separuh, sampai 12 iblis per peluru. Contoh Duri Karang pada enam Imp sebaris: 34, 29, 25, 21, 18, 17. Angkanya ada di `scripts/config.gd` (`PIERCE_KEEP`, `PIERCE_LOWEST`, `PIERCE_MAX`). Permainan jadi lebih mudah dan koin lebih cepat terkumpul; belum diseimbangkan lewat playtest.
 
 ### Pengerjaan pilih senjata (24 Des 2026)
 > [!note] Sebagian sudah berubah
@@ -772,6 +773,9 @@ Rekor turun karena ruangnya jauh lebih detail. FPS tempur 74 dan arena kosong 78
 - [ ] Tulisan tetap mudah dibaca di atas ruang yang ramai, terutama judul Rekor
 
 ### Tiga keluarga senjata dan tabungan koin (25 Des 2026)
+> [!note] Sudah diganti
+> Keluarga Arkana, senjata cadangan, dan tabungan koin di bagian ini diganti pada 26 Des 2026. Lihat [[#Senjata Undead, token, dan hiasan lobby (26 Des 2026)]].
+
 ![[04_weapons.png]]
 ![[27_senjata_arkana.png]]
 ![[28_senjata_klasik.png]]
@@ -842,6 +846,8 @@ Klasik memakai angka yang sama dengan laut. Arkana lebih kuat:
 - [ ] Tab, kartu, dan tombol beli nyaman ditekan di HP
 
 ### Skill senjata tahap 4 dan suara lengkap (25 Des 2026)
+> [!note] Panen Arwah sudah diganti Kebangkitan Raja Kubur pada 26 Des 2026.
+
 ![[30_hujan_roket.png]]
 ![[31_amukan_kraken.png]]
 ![[32_panen_arwah.png]]
@@ -1513,6 +1519,92 @@ Aturan main, angka senjata, HP, jumlah musuh, dan `PROTOCOL` (10) tidak berubah.
 
 First person sedikit lebih berat dari sebelumnya. Belum dimainkan manusia, belum dicoba di HP, dan suara zombie belum didengar manusia. Zombie yang menempel ke pemain masih bisa menutupi layar di first person.
 
+### Senjata Undead, token, dan hiasan lobby (26 Des 2026)
+
+Permintaan: hapus senjata jarak dekat, ganti semua senjata Arkana dengan keluarga bertema undead (tahap 1–4) lengkap dengan suara dan skill tahap 4, beli senjatanya dengan token undead yang jatuh dari zombie, dan hias halaman lobby supaya tidak polos.
+
+![[59_undead_beranda.png]]
+![[65_undead_senjata_semua.png]]
+
+#### Senjata Undead
+
+| Tahap | Senjata | Wujud | Damage | Jeda tembak | Jangkauan | Harga lobby |
+|---:|---|---|---|---|---|---:|
+| 1 | Jari Lich | telunjuk tulang dengan mata hidup | 42 | 0,115 dtk | 75 m | 200 token |
+| 2 | Rahang Kubur | rahang monster, badan rusuk, popor peti mati | 9 × 18 | 0,33 dtk | 20 m | 450 token |
+| 3 | Gagak Penuai | tengkorak gagak dengan dua sabit | 34 | 0,065 dtk | 75 m | 800 token |
+| 4 | Raja Kubur | enam laras tulang, tengkorak bermahkota, jubah | 40 | 0,045 dtk | 75 m | 1.500 token |
+
+- Upgrade di dalam pertandingan tetap memakai koin dengan harga yang sama seperti keluarga lain: 400, 1200, 3000.
+- Tiap senjata punya model Blender, gerak, peluru, efek kena, dan suara sendiri: derak tulang, rahang mengatup, kepak dan kaok gagak, api kubur, dan geraman.
+- Suara dicampur dari rekaman CC0 yang sudah ada. Tidak ada berkas baru yang diunduh. Sumbernya dicatat di `docs/assets.md`.
+
+#### Skill Raja Kubur: Kebangkitan Raja Kubur
+
+Keluar otomatis tiap 16 kill, ke arah tembakan: tanah merekah, 8 tangan tulang mencengkeram zombie (24 damage tiap denyut cengkeraman), lalu Raja Kubur bangkit dan menebas dua kali dengan sabit (110 damage tiap tebasan, radius 4,6 m).
+
+![[63_undead_skill_atas.png]]
+![[64_undead_skill_first_person.png]]
+
+#### Token undead
+
+| Zombie | Peluang | Jumlah |
+|---|---:|---:|
+| Warga | 15% | 1 |
+| Pelari | 18% | 1 |
+| Ksatria | 30% | 1 |
+| Raja Zombie | pasti | 15 |
+
+Token langsung masuk tabungan, dan jumlahnya tampil di HUD serta layar hasil. Hitungan rancangan untuk solo, bukan hasil bermain:
+
+| Bertahan sampai | Rata-rata token |
+|---|---:|
+| Wave 8 | ±117 |
+| Wave 10 | ±200 |
+| Wave 20 | ±900 |
+
+Senjata pertama terbeli setelah sekitar 2 permainan sampai wave 8; keempatnya (2.950 token) butuh sekitar 25 permainan sejenis.
+
+**Profil lama dipindahkan otomatis:** 30 koin tabungan menjadi 1 token, senjata Arkana yang sudah dibeli menjadi Undead di tahap yang sama, dan Pedang Bulan diganti 130 token.
+
+#### Senjata jarak dekat dihapus
+
+Pisau Tempur, Belati Hiu, dan Pedang Bulan hilang beserta tombol 5, tombol sentuh, model, suara, dan aturannya. `PROTOCOL` naik ke 11, jadi semua pemain LAN harus memakai build yang sama.
+
+#### Halaman lobby
+
+| Halaman | Ruang 3D | Isi baru di layar |
+|---|---|---|
+| Beranda | gerbang batu bertengkorak raja, makam terbuka, kuali hijau, peti harta, panji, kristal | jumlah token, target senjata berikutnya, senjata bawaan |
+| Senjata | kripta baru dengan gerbang tulang dan panji tengkorak | harga token, kemajuan tabungan, angka tahap, ikon statistik |
+| Latihan | umbul-umbul, kurungan gantung, sasaran besar, meja mesiu | jumlah tembakan untuk mengalahkan tiap jenis zombie |
+| Rekor | lilin melayang, pajangan kepala zombie, tiang kristal | lencana wave 5, 10, 15, 20, 30 dan target berikutnya |
+
+Panel utama berbingkai ukiran dengan permata dan lambang, dan tab halaman berikon.
+
+![[60_undead_senjata.png]]
+![[61_undead_latihan.png]]
+![[62_undead_rekor.png]]
+
+#### Masalah yang ditemukan dan diperbaiki
+
+- Ukiran panel yang digambar garis demi garis menaikkan beban lobby ke 518–582 draw call. Setelah disimpan sebagai tekstur, turun ke 237–294.
+- Rak senjata di Beranda menutupi rekan LAN dan judul saat teks 125%. Sekarang rak disembunyikan bila tim lebih dari satu orang atau layarnya pendek.
+
+#### Hasil ukur di PC uji (layar penuh, Seimbang)
+
+| Tampilan | Sebelumnya | Sekarang |
+|---|---|---|
+| Kamera atas, wave 12 | 45–46 FPS | 44–45 FPS |
+| First person, wave 12 | 34–36 FPS | 33–35 FPS |
+| Saat skill Raja Kubur keluar | - | 43–45 FPS |
+| Beranda | 46–48 FPS | 43–44 FPS |
+| Senjata | sekitar 60 FPS | 52 FPS |
+| Latihan | belum diukur | 45 FPS |
+| Rekor | sekitar 58 FPS | 60 FPS |
+
+Belum dimainkan manusia, belum dicoba di HP, dan suara barunya belum didengar manusia.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1521,23 +1613,23 @@ First person sedikit lebih berat dari sebelumnya. Belum dimainkan manusia, belum
 
 ## 3. Hasil pengujian terakhir (26 Des 2026)
 
-Dijalankan ulang 26 Desember di Godot 4.8 setelah tampilan kartun, kecuali uji tahan yang masih dari 4.7.2.
+Dijalankan ulang 26 Desember di Godot 4.8 setelah senjata Undead dan token, kecuali uji tahan yang masih dari 4.7.2.
 
 | Tes | Hasil |
 |---|---|
-| Aturan (`tests/run_tests.gd`) | 188 / 188 lulus, termasuk kecepatan zombie per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, pembelian, dan tabungan |
-| Dua bahasa (`tests/language_test.gd`) | sekitar 3.700 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
-| Kamera, tembakan, dan rangka (`tests/view_test.gd`) | 70 / 70 lulus: senjata tidak menutupi bidikan, model peluru, ganti kamera, tembakan ditahan, pemain tidak diputar, tangan di senjata, kaki tidak meluncur, sentuh, kursor |
+| Aturan (`tests/run_tests.gd`) | 188 / 188 lulus, termasuk kecepatan zombie per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, peluang dan harga token, pembelian, dan pemindahan profil lama |
+| Dua bahasa (`tests/language_test.gd`) | sekitar 4.100 pemeriksaan, 0 gagal (jumlahnya sedikit berubah tiap jalan) |
+| Kamera, tembakan, dan rangka (`tests/view_test.gd`) | 68 / 68 lulus: senjata tidak menutupi bidikan, model peluru, ganti kamera, tembakan ditahan, pemain tidak diputar, tangan di senjata, kaki tidak meluncur, sentuh, kursor |
 | Peluru (`tests/pierce_test.gd`) | 39 / 39 lulus: posisi dan arah acak di seluruh peta, tembus zombie, berhenti di tembok |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
-| Skill (`tests/skill_test.gd`) | 147 / 147 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
-| Lobby (`tests/lobby_test.gd`) | 220 / 220 lulus, termasuk gerak senjata fantasy, beli dan pakai senjata, model, siluet, dan tombol sentuh |
-| LAN 2 proses | host dan client lulus, termasuk client membeli Naga Api, memakainya, dan koinnya masuk tabungan sendiri. Client juga melihat skill host |
+| Skill (`tests/skill_test.gd`) | 148 / 148 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
+| Lobby (`tests/lobby_test.gd`) | 186 / 186 lulus (berkurang karena senjata jarak dekat dihapus), termasuk gerak senjata fantasy, beli dan pakai senjata, model, siluet, dan tombol sentuh |
+| LAN 2 proses | host dan client lulus, termasuk pembelian senjata Undead dan token yang masuk tabungan masing-masing. Client juga melihat skill host |
 | Lobby LAN 3 dan 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 64 zombie | p50 2,4–3,5 ms, p95 umumnya 10–23 ms (versi lama 8–16 ms, bergantian; satu pengukuran versi baru 40 ms). p95 mencakup detik pertama saat puluhan zombie muncul bersamaan; sesudahnya puncak per detik 2–5 ms |
-| Build Windows (Godot 4.8) | dibuat ulang setelah tampilan kartun; jalan 300 frame tanpa error, belum dimainkan |
+| Beban 8 peserta, wave 30, 64 zombie | p50 2,3 ms, p95 7,8 ms (satu kali jalan) |
+| Build Windows (Godot 4.8) | dibuat ulang setelah senjata Undead; jalan 300 frame tanpa error, belum dimainkan |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
 
@@ -1551,8 +1643,9 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | Arena bengkel Foundry | peta pemakaman |
 | Tidak ada skip wave | ada |
 | Tampilan realistis | tampilan kartun berwarna |
-| 5 senjata api modern | 15 senjata: klasik, laut fantasy, dan arkana |
-| Koin hanya untuk satu pertandingan | koin juga ditabung untuk membeli senjata |
+| 5 senjata api modern | 12 senjata tembak: klasik, laut fantasy, dan undead |
+| Ada senjata jarak dekat | dihapus |
+| Koin hanya untuk satu pertandingan | tetap begitu; senjata Undead dibeli dengan token undead yang ditabung |
 
 ## 5. Keputusan teknis
 - Aturan pertandingan di `scripts/match_sim.gd`, dipakai sama oleh solo dan host
@@ -1585,7 +1678,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/ui/combat_panel.gd` | panel HUD saat bertempur |
 | `tools/`, `assets/` | pembuat tekstur dan cahaya, beserta hasilnya |
 | `scripts/effects.gd` | semua efek tempur dan bayangan karakter |
-| `scripts/profile_store.gd` | rekor, tabungan koin, senjata yang dibeli, dan setelan (JSON dengan cadangan) |
+| `scripts/profile_store.gd` | rekor, tabungan token, senjata yang dibeli, dan setelan (JSON dengan cadangan) |
 | `scripts/txt.gd` | semua teks game dalam dua bahasa |
 | `scripts/ui/hud.gd`, `reticle.gd` | layar saat bermain dan panel |
 | `scripts/ui/touch.gd` | kontrol sentuh |
@@ -1594,17 +1687,18 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/ui/ui_kit.gd`, `glyph.gd` | sistem desain UI dan ikon |
 | `tools/make_ui.py` | membuat tekstur panel dan tombol di `assets/ui` |
 | `scripts/ui/stage3d.gd`, `view3d.gd` | kamera, perpindahan ruang, dan isi bergerak di lobby; gambar kecil senjata |
-| `scripts/ui/rooms.gd`, `assets/rooms/` | pembuat tiga ruang lobby dan hasil jadinya |
+| `scripts/ui/rooms.gd`, `assets/rooms/` | pembuat ruang lobby dan hasil jadinya |
 | `tools/bake_rooms.gd` | menyimpan ruang lobby sebagai scene jadi |
 | `shaders/room.gdshader`, `sea_window`, `pool`, `range_bolt` | bahan ruang, laut di jendela, kolam, panah air latihan |
 | `scripts/ui/models3d.gd`, `model_kit.gd` | pemuat model senjata dan prajurit, alat pembentuk mesh |
 | `scripts/ui/sea_weapons.gd`, `shaders/relic*` | bahan senjata |
-| `scripts/skills.gd` | skill senjata tahap 4 |
+| `scripts/skills.gd`, `shaders/grave*.gdshader` | skill senjata tahap 4 |
+| `scripts/tokens.gd` | token undead yang jatuh dari zombie |
 | `assets/vfx/`, `tools/blender/vfx.py`, `shaders/vfx_bolt.gdshader`, `vfx_burst.gdshader` | model peluru, ledakan, dan skill, skrip pembuatnya, dan shadernya |
 | `shaders/relic_motion.gdshaderinc`, `tools/blender/alive.py` | gerak senjata fantasy: shader dan penandanya |
 | `shaders/tentacle.gdshader`, `maelstrom.gdshader` | tentakel dan pusaran air |
-| `assets/weapons/`, `tools/blender/`, `tools/import_weapons.gd` | model 15 senjata, skrip pembuatnya, dan pengubahnya ke mesh Godot |
-| `shaders/water_bolt.gdshader`, `arc_bolt.gdshader` | jejak cahaya di belakang peluru dan kilat |
+| `assets/weapons/`, `tools/blender/`, `tools/import_weapons.gd` | model 12 senjata, skrip pembuatnya, dan pengubahnya ke mesh Godot |
+| `shaders/water_bolt.gdshader` | jejak cahaya di belakang peluru |
 | `scripts/ui/training_panel.gd` | latihan |
 | `tests/` | tes aturan, alur, lobby, LAN, beban, screenshot |
 
@@ -1621,12 +1715,14 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
 - [ ] Tampilan kartun dan zombie belum dimainkan manusia dan belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Suara erangan zombie belum didengar manusia
-- [ ] First person 34–36 FPS di wave 12 di PC uji, sedikit di bawah versi lama
+- [ ] First person 33–35 FPS di wave 12 di PC uji, sedikit di bawah versi lama
 - [ ] Peluru dan skill dari Blender belum dimainkan manusia dan belum dicoba di HP
 - [ ] First person dan prajurit TNI belum dimainkan manusia dan belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Senjata fantasy yang bergerak belum dicoba di HP; APK 0.3.0 belum memuatnya
+- [ ] Senjata Undead, token, dan hiasan lobby belum dicoba di HP; APK 0.3.0 belum memuatnya
+- [ ] Beranda dan Senjata sedikit lebih berat setelah dihias (43–44 dan 52 FPS di PC uji)
 - [ ] Teks Inggris belum dibaca penutur asli
-- [ ] Suara senjata laut dan arkana belum didengar dan dinilai manusia
+- [ ] Suara senjata laut dan undead belum didengar dan dinilai manusia
 - [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak; Duri Karang paling sederhana bentuknya
 - [ ] Model zombie buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
 - [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 73 FPS saat tempur setelah ada rak senjata (74–75 sebelumnya); Lancar 79 dan Hemat 84 diukur sebelum UI baru dan senjata laut; belum diukur di HP
@@ -1636,14 +1732,14 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Ruang lobby baru belum dicoba di HP; halaman Rekor 68 → 59 FPS di PC uji
 - [ ] Suara skill dan suara tambahan 25 Desember belum didengar manusia
 - [ ] Kekuatan dan seringnya skill tahap 4 belum diseimbangkan lewat playtest
-- [ ] Harga dan kekuatan senjata arkana belum diseimbangkan lewat playtest
+- [ ] Peluang token, harga, dan kekuatan senjata Undead belum diseimbangkan lewat playtest
 - [ ] Ikon bawaan Godot; nama paket Android masih contoh `id.contoh.everhostile`
 
 ## 8. Langkah berikutnya
 1. Playtest di PC, catat yang janggal
 2. Nilai peluru tembus: terlalu mudah atau pas, koin terlalu cepat atau tidak
-3. Nilai tingkat kesulitan baru: wave awal, lonjakan di wave 8, dan bagian ringan di wave 10–14. Nilai juga kecepatan naik tahap dan harga Arkana: terlalu lama, terlalu cepat, atau pas
-4. Playtest tampilan baru: zombie mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama senjata laut dan arkana: ada yang terlalu keras, pelan, atau tidak cocok
+3. Nilai tingkat kesulitan baru: wave awal, lonjakan di wave 8, dan bagian ringan di wave 10–14. Nilai juga kecepatan naik tahap, peluang token, dan harga Undead: terlalu lama, terlalu cepat, atau pas
+4. Playtest tampilan baru: zombie mudah dibedakan atau tidak, HUD terbaca atau tidak, lalu dengarkan suaranya, terutama senjata laut dan undead: ada yang terlalu keras, pelan, atau tidak cocok
 5. Uji LAN dengan dua komputer
 6. Mainkan APK dengan jari sungguhan dan jalankan uji [[15 Android dan Kontrol Sentuh]]
 7. Seimbangkan angka dari hasil playtest ([[14 Uji dan Rilis]])
@@ -1663,6 +1759,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **26 Des 2026** — Atas permintaan, senjata jarak dekat dihapus, keluarga Arkana diganti empat senjata Undead dengan suara dan skill Kebangkitan Raja Kubur, dan token undead yang jatuh dari zombie menjadi alat belinya. Semua halaman lobby dihias ulang. `PROTOCOL` naik ke 11. FPS tempur hampir sama, Beranda dan Senjata sedikit turun. Belum dimainkan manusia dan belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, seluruh tampilan game diganti menjadi kartun berwarna dengan garis tinta, dan iblis diganti menjadi zombie: model, teks, suara, dan efek. FPS lobby naik, kamera atas hampir sama, first person turun sekitar 4 FPS di PC uji. Belum dimainkan manusia dan belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, senjata first person dikecilkan ke sudut kanan bawah, dan peluru 12 senjata, ledakan, serta tiga skill dibuat ulang di Blender. FPS setara versi sebelumnya. Belum dimainkan manusia
 - **25 Des 2026** — Atas permintaan, game terbuka layar penuh saat dites dari editor dan di build Windows; F11 berpindah ke jendela

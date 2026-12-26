@@ -10,13 +10,12 @@ const WORLD_VOICES := 24
 const RULES := {
 	"pistol": [-6.0, 0, 5, 0.03], "shotgun": [-4.0, 0, 5, 0.03], "rifle": [-9.0, 0, 6, 0.03], "minigun": [-10.5, 0, 7, 0.03],
 	"pistol_tail": [-4.0, 0, 2, 0.03], "shotgun_tail": [-2.0, 0, 2, 0.02], "rifle_tail": [-2.0, 0, 2, 0.03], "minigun_tail": [0.0, 0, 2, 0.03],
-	"shell": [-12.0, 90, 3, 0.15], "knife": [-4.0, 60, 3, 0.1], "equip": [-3.0, 80, 1, 0.03], "splash": [-9.0, 70, 3, 0.12],
+	"shell": [-12.0, 90, 3, 0.15], "equip": [-3.0, 80, 1, 0.03], "splash": [-9.0, 70, 3, 0.12],
 	"classic_pistol": [-6.0, 0, 5, 0.03], "classic_shotgun": [-4.0, 0, 5, 0.03], "classic_rifle": [-9.0, 0, 6, 0.03], "classic_minigun": [-10.5, 0, 7, 0.03],
 	"classic_pistol_tail": [-4.0, 0, 2, 0.03], "classic_shotgun_tail": [-2.0, 0, 2, 0.02], "classic_rifle_tail": [-2.0, 0, 2, 0.03], "classic_minigun_tail": [0.0, 0, 2, 0.03],
-	"classic_shell": [-12.0, 90, 3, 0.15], "classic_knife": [-4.0, 60, 3, 0.1],
-	"arcane_pistol": [-7.0, 0, 5, 0.05], "arcane_shotgun": [-4.0, 0, 5, 0.03], "arcane_rifle": [-9.0, 0, 6, 0.04], "arcane_minigun": [-10.5, 0, 7, 0.04],
-	"arcane_pistol_tail": [-4.0, 0, 2, 0.03], "arcane_shotgun_tail": [-2.0, 0, 2, 0.02], "arcane_rifle_tail": [-3.0, 0, 2, 0.03], "arcane_minigun_tail": [-1.0, 0, 2, 0.03],
-	"arcane_knife": [-4.0, 60, 3, 0.08], "shatter": [-10.0, 70, 3, 0.12],
+	"classic_shell": [-12.0, 90, 3, 0.15],
+	"undead_pistol": [-7.0, 0, 5, 0.05], "undead_shotgun": [-4.0, 0, 5, 0.03], "undead_rifle": [-9.0, 0, 6, 0.04], "undead_minigun": [-10.5, 0, 7, 0.04],
+	"undead_pistol_tail": [-4.0, 0, 2, 0.03], "undead_shotgun_tail": [-2.0, 0, 2, 0.02], "undead_rifle_tail": [-3.0, 0, 2, 0.03], "undead_minigun_tail": [-1.0, 0, 2, 0.03],
 	"hit": [-12.0, 45, 3, 0.12], "head": [-5.0, 60, 2, 0.08], "kill": [-6.0, 70, 3, 0.1], "hurt": [-2.0, 260, 2, 0.05],
 	"growl_walker": [-1.0, 120, 3, 0.12], "growl_runner": [0.0, 120, 2, 0.1], "growl_armored": [2.0, 200, 2, 0.08], "growl_crusher": [6.0, 900, 1, 0.05],
 	"attack_walker": [1.0, 110, 2, 0.1], "attack_runner": [0.0, 110, 2, 0.1], "attack_armored": [3.0, 160, 2, 0.08],
@@ -30,11 +29,12 @@ const RULES := {
 	# Skill senjata tahap 4.
 	"pod": [-2.0, 200, 2, 0.03], "rocket": [-5.0, 60, 4, 0.06], "rocket_boom": [1.0, 70, 4, 0.06],
 	"kraken_rise": [2.0, 300, 2, 0.03], "kraken_churn": [-1.0, 300, 2, 0.02], "kraken_slam": [3.0, 200, 2, 0.04],
-	"soul_rise": [0.0, 300, 2, 0.04], "soul_fly": [-5.0, 60, 4, 0.08], "soul_hit": [-1.0, 60, 4, 0.08], "soul_catch": [-9.0, 110, 2, 0.1],
-	"classic_minigun_spin": [-3.0, 250, 1, 0.03], "minigun_spin": [-3.0, 250, 1, 0.03], "arcane_minigun_spin": [-3.0, 250, 1, 0.03],
+	"grave_open": [1.0, 300, 2, 0.03], "grave_hand": [-3.0, 50, 4, 0.08], "grave_king": [3.0, 300, 2, 0.02], "grave_reap": [2.0, 200, 2, 0.03], "soul_catch": [-9.0, 110, 2, 0.1],
+	"token": [-5.0, 60, 3, 0.06], "token_drop": [-8.0, 60, 2, 0.08],
+	"classic_minigun_spin": [-3.0, 250, 1, 0.03], "minigun_spin": [-3.0, 250, 1, 0.03], "undead_minigun_spin": [-3.0, 250, 1, 0.03],
 	# Pelengkap: benturan peluru, tubuh, menu.
-	"classic_equip": [-3.0, 80, 1, 0.03], "arcane_equip": [-3.0, 80, 1, 0.03],
-	"ricochet": [-9.0, 70, 3, 0.12], "zap": [-10.0, 70, 3, 0.12], "scorch": [-10.0, 90, 3, 0.1], "haunt": [-11.0, 70, 3, 0.12],
+	"classic_equip": [-3.0, 80, 1, 0.03], "undead_equip": [-3.0, 80, 1, 0.03], "undead_shell": [-12.0, 90, 3, 0.15],
+	"ricochet": [-9.0, 70, 3, 0.12], "ember": [-10.0, 70, 3, 0.1], "crunch": [-9.0, 70, 3, 0.12], "caw": [-11.0, 110, 2, 0.12], "haunt": [-11.0, 70, 3, 0.12],
 	"burn": [-7.0, 260, 2, 0.1], "step_crusher": [0.0, 220, 2, 0.05], "pant": [-4.0, 500, 1, 0.05],
 	"page": [-4.0, 60, 1, 0.05], "ready": [-2.0, 100, 1, 0.02], "count": [-3.0, 400, 1, 0.0], "start": [-1.0, 800, 1, 0.0],
 	"upgrade": [0.0, 200, 1, 0.02], "unlock": [0.0, 200, 1, 0.02], "defeat": [0.0, 1500, 1, 0.0], "record": [-1.0, 1500, 1, 0.0],
@@ -196,12 +196,6 @@ func play_at(key: String, at: Vector3, bus: String = "Threats", volume_db: float
 
 ## Satu tembakan. Gema dimainkan sekali saat pemain itu berhenti menembak.
 func shot(id: int, weapon: String, at: Vector3, own: bool) -> void:
-	if Cfg.kind(weapon) == "knife":
-		if own:
-			play(weapon)
-		else:
-			play_at(weapon, at, "Effects")
-		return
 	var now := Time.get_ticks_msec()
 	# Laras senjata besar mulai berputar.
 	if own and not _firing.has(id) and Cfg.kind(weapon) == "minigun":
@@ -212,7 +206,7 @@ func shot(id: int, weapon: String, at: Vector3, own: bool) -> void:
 			play(weapon)
 			if now - _shell >= 90:
 				_shell = now
-				var drop: String = {"sea": "shell", "classic": "classic_shell"}.get(Cfg.family(weapon), "")
+				var drop: String = {"sea": "shell", "classic": "classic_shell", "undead": "undead_shell"}.get(Cfg.family(weapon), "")
 				if drop != "":
 					get_tree().create_timer(randf_range(0.3, 0.45), false).timeout.connect(play.bind(drop))
 		else:
@@ -224,7 +218,7 @@ func shot(id: int, weapon: String, at: Vector3, own: bool) -> void:
 
 
 ## Peluru kena tembok, sesuai unsurnya.
-const WALL := {"sea": "splash", "classic": "ricochet", "arcane_pistol": "zap", "arcane_shotgun": "scorch", "arcane_rifle": "shatter", "arcane_minigun": "haunt"}
+const WALL := {"sea": "splash", "classic": "ricochet", "undead_pistol": "ember", "undead_shotgun": "crunch", "undead_rifle": "caw", "undead_minigun": "haunt"}
 
 
 func impact(weapon: String, at: Vector3) -> void:
@@ -235,7 +229,7 @@ func impact(weapon: String, at: Vector3) -> void:
 
 ## Bunyi mengganti senjata mengikuti keluarganya.
 func equip(weapon: String) -> void:
-	play({"classic": "classic_equip", "arcane": "arcane_equip"}.get(Cfg.family(weapon), "equip"))
+	play({"classic": "classic_equip", "undead": "undead_equip"}.get(Cfg.family(weapon), "equip"))
 
 
 func _process(delta: float) -> void:

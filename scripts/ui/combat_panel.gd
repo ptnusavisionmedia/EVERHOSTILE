@@ -8,7 +8,7 @@ const RED := UI.RED
 const SOFT := UI.SOFT
 const WHITE := UI.WHITE
 ## Warna tiap skill, sama dengan cahaya senjatanya.
-const SKILL_TINT := {"rockets": Color("ff9a3c"), "kraken": Color("3cd8ff"), "souls": Color("c98bff")}
+const SKILL_TINT := {"rockets": Color("ff9a3c"), "kraken": Color("3cd8ff"), "grave": Color("9dff4f")}
 const CALL_TIME := 1.5
 
 var info := {}
@@ -63,7 +63,7 @@ func feed(data: Dictionary, touch_mode: bool, delta: float) -> void:
 	_stamina = data.get("stamina", 0.0)
 	var low := target > 0.0 and target <= 30.0
 	var now := "%d|%d|%d|%s|%s|%s" % [int(_hp * 2), int(_ghost * 2), int(_stamina), size, touching, Txt.lang]
-	for key in ["wave_no", "left", "title", "clock", "cash", "weapon", "tier_no", "slot", "arsenal", "boss", "squad", "view"]:
+	for key in ["wave_no", "left", "title", "clock", "cash", "tokens", "weapon", "tier_no", "slot", "arsenal", "boss", "squad", "view"]:
 		now += "|" + str(data.get(key, ""))
 	if low:
 		now += str(Time.get_ticks_msec() / 120)
@@ -176,11 +176,13 @@ func _draw() -> void:
 		_text(Vector2(w / 2 - 190, 88), Txt.t("boss"), 17, Color("ff7a70"), 380, HORIZONTAL_ALIGNMENT_CENTER, true)
 		_bar(Rect2(w / 2 - 190, 94, 380, 9), info["boss"], info["boss"], Color("ff3f6a"), 10)
 	# Waktu dan koin di kanan atas.
-	var purse := Rect2(w - 156, 8, 144, 58)
+	var purse := Rect2(w - 156, 8, 144, 84)
 	draw_style_box(_glass, purse)
 	_text(purse.position + Vector2(0, 21), info.get("clock", ""), 14, SOFT, purse.size.x - 16, HORIZONTAL_ALIGNMENT_RIGHT)
 	UI.coin(self, purse.position + Vector2(26, 36), 10.0)
 	_text(purse.position + Vector2(0, 48), str(info.get("cash", 0)), 26, WHITE, purse.size.x - 16, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	UI.token(self, purse.position + Vector2(26, 66), 9.5)
+	_text(purse.position + Vector2(0, 73), str(info.get("tokens", 0)), 18, UI.FAMILY["undead"], purse.size.x - 16, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	# Tim di kiri atas.
 	var y := 8.0
 	for mate in info.get("squad", []):
@@ -230,12 +232,12 @@ func _draw() -> void:
 
 ## Rak senjata di PC: nomor tombol, yang dimiliki terang, yang dipakai merah muda bertepi putih.
 func _rack(area: Rect2) -> void:
-	var ids: Array = Cfg.SLOTS
+	var ids: Array = Cfg.TIERS
 	var step := area.size.x / ids.size()
 	for i in ids.size():
 		var cell := Rect2(area.position + Vector2(step * i, 0), Vector2(step - 4, area.size.y))
 		var used: bool = info["slot"] == ids[i]
-		var has: bool = ids[i] == "knife" or info["owned"].has(ids[i])
+		var has: bool = info["owned"].has(ids[i])
 		var ink := WHITE if used else Color(1, 1, 1, 0.9 if has else 0.28)
 		UI.chip(self, cell, Color("ec3f8c") if used else Color(UI.PLUM, 0.88 if has else 0.55), 8, 2, WHITE if used else UI.INK)
 		_text(cell.position + Vector2(4, 13), str(i + 1), 11, ink, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)

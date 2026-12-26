@@ -4,7 +4,7 @@ blender -b --factory-startup -P tools/blender/vfx.py -- <folder keluaran> [nama 
 
 bolt_*  : peluru tiap senjata, hidung ke -Z, ekor ke +Z. Shader menekuk ekornya mengikuti jalur.
 burst_* : semburan laras dan hantaman tiap unsur, terbuka ke +Z, jari-jari sekitar 1.
-Lainnya : roket, peluncur, tengkorak (-Z), tentakel dan mulut Kraken (berdiri ke +Y).
+Lainnya : roket, peluncur, token (-Z), tentakel, mulut Kraken, tangan dan Raja Kubur (berdiri ke +Y).
 """
 import math
 import os
@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Euler, Matrix, Vector, noise
 
 import kit
+import undead as U
 from kit import CLEAN, METAL, PEARL, PLAIN, TINTED, Mat, ball, box, crystal, cyl, lathe, pipe, ring, sheet, spike, sweep
 
 BACK = Vector((0, 0, 1))
@@ -209,79 +210,75 @@ def bolt_classic_minigun():
     swirl(glow("ff3c0a"), 0.06, 1.3, 0.06, 0.10, 1.8, 3, 0.014)
 
 
-# --- Peluru arkana ---------------------------------------------------------------
+# --- Peluru undead ---------------------------------------------------------------
 
-def bolt_arcane_pistol():
-    """Kristal badai: petir melompat dari cincin emas ke ekornya."""
-    gem, core = glow("3f8cff"), glow("e6f3ff")
-    gold = Mat("f2bf4e", 0.25, METAL)
-    crystal((0, 0, 0.16), (0, 0, -0.42), 0.062, gem, 6, 0.6)
-    crystal((0, 0, 0.10), (0, 0, -0.30), 0.036, core, 4)
-    for k, (z, tilt) in enumerate(((-0.10, 0.45), (0.03, -0.45))):
-        ring(0.115, 0.010, (0, 0, z), gold, sides=18, tube=5, rot=(tilt, 0.2, 0))
-    for k in range(4):
-        o = turn(1, 0, math.tau * k / 4)
-        spike(o * 0.10 - BACK * 0.04, o * 0.17 - BACK * 0.14, 0.014, gold, 4)
-    rng = random.Random(8)
-    for k in range(5):
-        a = math.tau * k / 5
-        zigzag(turn(0.06, 0, a), turn(0.10, 0, a + 0.8) + BACK * rng.uniform(0.9, 1.5), 0.022, core if k % 2 else gem, rng, 8, 0.055, 2)
-
-
-def dragon_head(scale, hide, horn, eye, tooth, dark):
-    start = len(kit.PARTS)
-    # Tengkorak, moncong berongga hidung, rahang terbuka.
-    ball((0, 0.02, 0.02), 0.12, hide, (0.95, 0.85, 1.15), sub=2)
-    lathe([(0.30, 0), (0.285, 0.040), (0.24, 0.056), (0.12, 0.072), (0.0, 0.085), (-0.02, 0)], hide, (0, 0.035, 0), sides=12, squash=(0.95, 0.62), rot=(0.10, 0, 0))
-    lathe([(0.24, 0), (0.22, 0.034), (0.12, 0.052), (0.0, 0.070), (-0.02, 0)], hide, (0, -0.060, 0.02), sides=10, squash=(0.95, 0.40), rot=(-0.42, 0, 0))
-    lathe([(0.20, 0), (0.12, 0.05), (0.0, 0.06), (-0.02, 0)], dark, (0, -0.018, 0.0), sides=8, squash=(0.9, 0.5), rot=(-0.16, 0, 0))
-    for s in (1, -1):
-        ball((s * 0.026, 0.070, -0.272), 0.013, dark, sub=1)
-        ball((s * 0.075, 0.068, -0.055), 0.026, eye, (0.7, 0.8, 1.2), sub=2)
-        sweep([(s * 0.03, 0.090, -0.13), (s * 0.085, 0.105, -0.06), (s * 0.11, 0.085, 0.04)], [0.012, 0.022, 0.012], hide, 5, 5)
-        sweep([(s * 0.06, 0.09, 0.05), (s * 0.12, 0.17, 0.16), (s * 0.13, 0.19, 0.30), (s * 0.09, 0.25, 0.42)], [0.034, 0.028, 0.018, 0.001], horn, 8, 6, fn=lambda a, t: 1 + 0.10 * math.sin(t * 60))
-        sweep([(s * 0.10, 0.0, 0.06), (s * 0.18, 0.0, 0.16), (s * 0.20, -0.02, 0.28)], [0.024, 0.016, 0.001], horn, 6, 5)
-        for i in range(4):
-            z = -0.25 + i * 0.055
-            spike((s * (0.030 + i * 0.008), 0.012 - i * 0.004, z), (s * (0.032 + i * 0.008), -0.045, z - 0.008), 0.010, tooth, 4)
-            spike((s * (0.024 + i * 0.008), -0.115 + i * 0.022, z + 0.055), (s * (0.028 + i * 0.008), -0.060 + i * 0.016, z + 0.045), 0.008, tooth, 4)
-    moved(start, size=scale)
-
-
-def bolt_arcane_shotgun():
-    """Naga Api: kepala naga dari bara dengan surai api."""
-    hide = Mat("d8330c", 0.5, PLAIN, paint=lambda p, n, c: (1.0, 0.30 + 0.35 * noise.noise(p * 26), 0.04, 0.75 if noise.noise(p * 34) > 0.12 else 0.0))
-    yellow, orange = glow("ffe06a"), glow("ff7a0c")
-    fires = [heat("fff0a0", "ff8a10", "e01a04", 0.02, 0.62 + 0.14 * k, True) for k in range(3)]
-    dragon_head(0.85, hide, Mat("3a1712", 0.4), yellow, Mat("fff0d0", 0.3), yellow)
-    for k in range(15):
+def _grave_tail(count, size, z, violet=3):
+    """Ekor api kubur: hijau racun, tiap lidah ke-`violet` ungu kutukan."""
+    green = heat("f4ffd0", "8cff3c", "0c7a3a", z, z + size, True)
+    hexed = heat("f4e4ff", "b04cff", "4a10a8", z, z + size, True)
+    for k in range(count * 2):
         a = k * 2.4
         o = turn(1, 0, a)
-        flame(o * (0.03 + 0.05 * (k % 2)) + BACK * (0.03 + 0.02 * (k % 4)), BACK + o * (0.10 + 0.13 * (k % 3)), o * 0.3 + turn(0, 0.45, a), 0.50 + 0.17 * (k % 4), fires[k % 3], 0.35, 5)
-    swirl(orange, 0.2, 1.3, 0.05, 0.10, 1.0, 3, 0.038)
+        flame(o * (0.05 + 0.05 * (k % 2)) * size + BACK * z, BACK + o * (0.05 + 0.09 * (k % 3)), o * 0.25 + turn(0, 0.4, a), size * (0.65 + 0.16 * (k % 4)), hexed if k % violet == violet - 1 else green, 0.32, 5)
 
 
-def bolt_arcane_rifle():
-    """Panah es: mata kristal bercabang, batang beku, dan bulu es."""
-    ice, deep, frost = glow("9fe6ff"), Mat("3d8fe0", 0.15, PEARL), glow("f2fdff")
-    crystal((0, 0, -0.26), (0, 0, -0.78), 0.056, deep, 4)
-    crystal((0, 0, -0.30), (0, 0, -0.62), 0.030, frost, 4)
-    for k in range(4):
-        o = turn(1, 0, math.tau * k / 4 + 0.78)
-        crystal(o * 0.02 - BACK * 0.30, o * 0.13 - BACK * 0.16, 0.022, ice, 4)
-        crystal(o * 0.015 - BACK * 0.18, o * 0.075 - BACK * 0.07, 0.015, frost, 4)
-    sweep([(0, 0, -0.30), (0.004, 0, 0.0), (0, 0.004, 0.42)], [0.020, 0.016, 0.018], deep, 6, 6)
-    for k in range(3):
-        o = turn(1, 0, math.tau * k / 3)
-        for i in range(4):
-            z = 0.18 + i * 0.075
-            crystal(o * 0.01 + BACK * z, o * (0.13 - i * 0.012) + BACK * (z + 0.16), 0.017, ice if i % 2 else frost, 4)
-    rng = random.Random(5)
-    for i in range(8):
-        o = turn(rng.uniform(0.05, 0.11), 0, rng.uniform(0, 6.3))
-        at = o + BACK * (0.55 + i * 0.12)
-        crystal(at, at + Vector((rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), 0.09)), 0.013, frost, 4)
-    swirl(ice, 0.25, 1.9, 0.03, 0.09, 1.8, 2, 0.016, 0, 20)
+def bolt_undead_pistol():
+    """Jari Lich: telunjuk kerangka berkuku menyala, bercincin kutukan."""
+    m = U.palette()
+    U.finger([(0, 0, 0.16), (0.012, 0.012, 0.0), (-0.004, 0.018, -0.17), (0, 0.0, -0.31)], 0.050, m["bone"], glow("d8ff8a"), 0.24)
+    for k, z in enumerate((0.09, -0.09)):
+        ring(0.066 - k * 0.006, 0.014, (0.006, 0.010, z), m["gold"], sides=16, tube=5)
+        ball((0.006, 0.088 - k * 0.008, z), 0.026, glow("c05cff"), sub=1)
+    for k in range(5):
+        o = turn(1, 0, math.tau * k / 5)
+        spike(o * 0.030 + BACK * 0.15, o * 0.090 + BACK * 0.29, 0.016, m["old"], 5)
+    _grave_tail(5, 0.95, 0.08)
+    swirl(glow("8cff3c"), 0.10, 1.5, 0.06, 0.13, 1.6, 2, 0.024)
+
+
+def bolt_undead_shotgun():
+    """Rahang Kubur: rahang bertaring yang menggigit sambil terbang, dikawal serpihan tulang."""
+    m = U.palette()
+    gum, throat = Mat("c23a68", 0.35), glow("a8ff4a")
+    for up in (1, -1):
+        start = len(kit.PARTS)
+        sweep([(-0.150, 0.02, 0.10), (-0.140, 0.0, -0.06), (-0.075, -0.01, -0.21), (0.0, -0.012, -0.25), (0.075, -0.01, -0.21), (0.140, 0.0, -0.06), (0.150, 0.02, 0.10)], [0.036, 0.040, 0.044, 0.048, 0.044, 0.040, 0.036], m["bone"], 14, 6, up=(0, 1, 0))
+        sweep([(-0.120, -0.022, 0.0), (-0.066, -0.030, -0.17), (0, -0.032, -0.205), (0.066, -0.030, -0.17), (0.120, -0.022, 0.0)], [0.026, 0.028, 0.028, 0.028, 0.026], gum, 10, 5)
+        for k in range(9):
+            a = math.pi * (0.10 + 0.80 * k / 8)
+            at = Vector((math.cos(a) * 0.138, -0.022, 0.03 - math.sin(a) * 0.255))
+            spike(at, at + Vector((0, -0.125 if k in (2, 6) else -0.080, -0.022)), 0.023, m["bone"], 5)
+        ball((0, 0.035, 0.03), 0.128, m["flesh"], (1.0, 0.55, 1.0), sub=2)
+        moved(start, (0, 0.085 * up, 0), (0.42 if up > 0 else -0.42, 0, 0 if up > 0 else math.pi))
+    ball((0, 0, 0.04), 0.082, throat, (1.1, 0.8, 1.2), sub=2)
+    for k in range(8):
+        o = turn(1, 0, k * 2.4)
+        U.shard(o * (0.20 + 0.03 * (k % 3)) + BACK * (0.02 + 0.09 * k), BACK * -1 + o * 0.4, 0.15, 0.022, m["bone"], k)
+    _grave_tail(4, 0.75, 0.10, 4)
+
+
+def bolt_undead_rifle():
+    """Gagak Penuai: gagak arwah menukik dengan sayap terlipat ke belakang."""
+    m = U.palette()
+    plume = Mat("3a2480", 0.4, PLAIN, paint=lambda p, n, c: Vector((0.16, 0.09, 0.40)).lerp(Vector((0.52, 0.30, 0.98)), min(1, max(0, p.z * 1.1 + 0.35 + 0.35 * noise.noise(p * 12)))))
+    light, eye = glow("b264ff"), glow("b8ff4a")
+    lathe([(0.24, 0), (0.18, 0.030), (0.05, 0.066), (-0.10, 0.074), (-0.22, 0.050), (-0.27, 0.044), (-0.33, 0.052), (-0.39, 0.036), (-0.42, 0)], plume, sides=12)
+    for s in (1, -1):
+        # Paruh tulang, mata menyala.
+        sweep([(0, s * 0.010, -0.38), (0, 0.014 * s + 0.010, -0.50), (0, -0.004, -0.61)], [0.032, 0.022, 0.0008], m["bone"], 7, 6)
+        ball((s * 0.036, 0.018, -0.352), 0.018, eye, sub=1)
+        # Bulu primer menyapu ke belakang, makin luar makin pendek.
+        root = Vector((s * 0.055, 0.02, -0.14))
+        for k in range(7):
+            t = k / 6
+            way = Vector((s * (1.0 - 0.72 * t), 0.20 - 0.30 * t, 0.42 + 0.75 * t))
+            U.feather(root + Vector((s * 0.018 * (6 - k), 0.006 * (6 - k), 0.055 * t)), way, 0.46 + 0.10 * math.sin(t * math.pi), 0.050, light if k == 1 else plume)
+        sweep([root, root + Vector((s * 0.12, 0.045, -0.03)), root + Vector((s * 0.24, 0.055, 0.10))], [0.034, 0.030, 0.008], m["bone"], 8, 6)
+    for k in range(5):
+        x = (k - 2) * 0.032
+        U.feather((x * 0.6, 0.0, 0.17), (x * 4.0, 0.0, 1.0), 0.40 - abs(x) * 1.6, 0.032, plume if k % 2 else light)
+    swirl(light, 0.22, 2.0, 0.04, 0.11, 2.0, 2, 0.022, 0, 20)
+    swirl(eye, 0.24, 1.5, 0.03, 0.07, 1.6, 1, 0.014)
 
 
 def skull(bone, black, ghost, detail=True):
@@ -309,21 +306,14 @@ def skull(bone, black, ghost, detail=True):
     return start
 
 
-def _soul_tail(soul, ghost, count, size, z):
-    veil = heat("f4e4ff", "9a3dff", "3a0fa0", z, z + size, True)
-    mist = heat("eafff4", "3dffa6", "0a7a6a", z, z + size, True)
-    for k in range(count * 2):
-        a = k * 2.4
-        o = turn(1, 0, a)
-        flame(o * (0.05 + 0.05 * (k % 2)) * size + BACK * z, BACK + o * (0.05 + 0.09 * (k % 3)), o * 0.25 + turn(0, 0.4, a), size * (0.65 + 0.16 * (k % 4)), mist if k % 3 == 2 else veil, 0.32, 5)
-
-
-def bolt_arcane_minigun():
-    bone, black, ghost, soul = Mat("f0e6cc", 0.5), Mat("08060c", 0.9), glow("4dffb0"), glow("9a3dff")
-    skull(bone, black, ghost, False)
-    moved(0, rot=(0.55, 0, 0), size=0.72)
-    _soul_tail(soul, ghost, 7, 0.75, 0.06)
-    swirl(soul, 0.12, 1.4, 0.07, 0.13, 1.3, 3, 0.030)
+def bolt_undead_minigun():
+    """Raja Kubur: tengkorak bermahkota dengan surai api kubur."""
+    m = U.palette()
+    skull(m["bone"], m["black"], glow("a8ff3c"), False)
+    U.crown((0, 0.165, 0.03), 0.118, m, points=7, tall=1.0)
+    moved(0, rot=(0.42, 0, 0), size=0.78)
+    _grave_tail(8, 0.85, 0.06)
+    swirl(glow("8cff3c"), 0.12, 1.5, 0.08, 0.14, 1.3, 3, 0.030)
 
 
 # --- Semburan dan hantaman (terbuka ke +Z) ------------------------------------------
@@ -372,37 +362,65 @@ def burst_lead():
     ring(0.42, 0.018, (0, 0, 0.10), hot, sides=20, tube=4)
 
 
-def burst_spark():
-    blue, white = glow("3a86ff"), glow("eaf5ff")
-    rng = random.Random(9)
-    ball((0, 0, 0.10), 0.14, white, sub=2)
-    for k in range(11):
-        way = (turn(1, 0, k * 2.4) * rng.uniform(0.5, 1.0) + BACK * rng.uniform(0.1, 0.9)).normalized()
-        zigzag((0, 0, 0.05), way * rng.uniform(0.75, 1.1), 0.045, white if k % 3 == 0 else blue, rng, 6, 0.08, 1)
+def burst_ecto():
+    """Api kubur: lidah hijau dengan tangan-tangan kecil yang mencakar keluar."""
+    green, pale = heat("f6ffd8", "8cff3c", "0a7a3e", 0.2, 1.0), glow("e8ffb4")
+    hexed = heat("f4e4ff", "b04cff", "4a10a8", 0.2, 1.0)
+    m = U.palette()
+    ball((0, 0, 0.12), 0.18, pale, (1, 1, 0.8), sub=2)
+    rng = random.Random(11)
+    for k in range(26):
+        a = k * 2.4
+        o = turn(1, 0, a)
+        flame(o * 0.14 + BACK * 0.06, o + BACK * rng.uniform(0.1, 1.2), turn(0, 0.5, a) + BACK * 0.3, rng.uniform(0.6, 1.0), hexed if k % 4 == 3 else green, 0.45, 5)
+    for k in range(5):
+        o = turn(1, 0, math.tau * k / 5 + 0.3)
+        U.finger([o * 0.20 + BACK * 0.16, o * 0.42 + BACK * 0.46, o * 0.66 + BACK * 0.58], 0.040, m["bone"], pale, 0.15)
 
 
-def burst_ice():
-    ice, deep, frost = glow("8fdcff"), Mat("4aa0ea", 0.15, PEARL), glow("f4fdff")
-    rng = random.Random(7)
-    for k in range(17):
-        way = (turn(1, 0, k * 2.4) * rng.uniform(0.25, 1.0) + BACK * rng.uniform(0.35, 1.0)).normalized()
-        crystal(way * 0.03, way * rng.uniform(0.5, 1.08), rng.uniform(0.05, 0.09), (deep, ice, frost)[k % 3], 5)
-    for k in range(8):
-        way = (turn(1, 0, k * 0.8) + BACK * rng.uniform(0.2, 0.9)) * rng.uniform(0.7, 0.95)
-        crystal(way, way * 1.13, 0.024, frost, 4)
+def burst_bone():
+    """Tulang pecah: serpihan, taring, dan debu kapur."""
+    m = U.palette()
+    dust, glare = Mat("e8dcc0", 0.9), glow("b4ff5a")
+    rng = random.Random(12)
+    ball((0, 0, 0.10), 0.16, glare, sub=2)
+    for k in range(22):
+        way = (turn(1, 0, k * 2.4) * rng.uniform(0.3, 1.0) + BACK * rng.uniform(0.2, 1.0)).normalized()
+        U.shard(way * rng.uniform(0.38, 0.72), way, rng.uniform(0.35, 0.62), rng.uniform(0.045, 0.085), m["bone"] if k % 3 else m["old"], k)
+    for k in range(7):
+        way = (turn(1, 0, k * 0.9) + BACK * rng.uniform(0.2, 0.9)).normalized() * rng.uniform(0.75, 0.95)
+        spike(way, way * 1.22, 0.050, m["bone"], 5)
+    for k in range(9):
+        o = turn(rng.uniform(0.25, 0.55), 0, k * 0.7)
+        ball(o + BACK * rng.uniform(0.05, 0.35), rng.uniform(0.07, 0.13), dust, sub=1)
+
+
+def burst_raven():
+    """Bulu gagak berhamburan dengan cakar cahaya ungu."""
+    dark, light, eye = Mat("3a2480", 0.4), glow("b264ff"), glow("c8ff6a")
+    rng = random.Random(13)
+    ball((0, 0, 0.10), 0.14, eye, sub=2)
+    for k in range(20):
+        way = (turn(1, 0, k * 2.4) * rng.uniform(0.35, 1.0) + BACK * rng.uniform(0.15, 1.0)).normalized()
+        U.feather(way * 0.14, way + turn(0, 0.25, k), rng.uniform(0.60, 0.92), 0.075, light if k % 3 == 0 else dark, turn(0.3, 1, k * 1.7))
+    for k in range(3):
+        o = turn(1, 0, math.tau * k / 3)
+        side = turn(0, 1, math.tau * k / 3)
+        sweep([o * 0.75 - side * 0.35 + BACK * 0.1, o * 0.62 + BACK * 0.24, o * 0.75 + side * 0.40 + BACK * 0.1], [0.002, 0.055, 0.002], light, 9, 5)
 
 
 def burst_soul():
-    soul, ghost, white = glow("8f35ff"), glow("3dffa6"), glow("f0dcff")
-    bone, black = Mat("efe4ff", 0.5), Mat("0a0610", 0.9)
-    skull(bone, black, ghost, False)
+    """Tengkorak raja meraung di tengah kobaran api kubur."""
+    m = U.palette()
+    skull(m["bone"], m["black"], glow("a8ff3c"), False)
+    U.crown((0, 0.165, 0.03), 0.118, m, points=7)
     moved(0, (0, 0, 0.42), (0, math.pi, 0), 1.35)
-    veil, mist = heat("f4e4ff", "9a3dff", "3a0fa0", 0.25, 1.0), heat("eafff4", "3dffa6", "0a7a6a", 0.25, 1.0)
+    green, hexed = heat("f4ffd0", "8cff3c", "0c7a3a", 0.25, 1.0), heat("f4e4ff", "b04cff", "4a10a8", 0.25, 1.0)
     for k in range(24):
         a = math.tau * k / 24
         o = turn(1, 0, a)
-        flame(o * 0.20 + BACK * 0.05, o + BACK * (0.15 + 0.4 * (k % 3)), turn(0, 0.5, a) + BACK * 0.3, 0.62 + 0.13 * (k % 4), mist if k % 3 == 2 else veil, 0.45, 5)
-    ring(0.36, 0.030, (0, 0, 0.04), soul, sides=20, tube=5)
+        flame(o * 0.20 + BACK * 0.05, o + BACK * (0.15 + 0.4 * (k % 3)), turn(0, 0.5, a) + BACK * 0.3, 0.62 + 0.13 * (k % 4), hexed if k % 3 == 2 else green, 0.45, 5)
+    ring(0.36, 0.030, (0, 0, 0.04), glow("c05cff"), sides=20, tube=5)
 
 
 # --- Skill ----------------------------------------------------------------------------
@@ -463,25 +481,143 @@ def pod():
     sweep([(-0.18, 0.16, 0.18), (-0.18, 0.36, 0.20)], [0.006, 0.002], steel, 0, 5)
 
 
-def ghost_skull():
-    bone = Mat("efe4c8", 0.5, PLAIN, paint=lambda p, n, c: tuple(Vector(c) * (0.80 + 0.28 * noise.noise(p * 18))))
-    black, ghost, soul, white = Mat("07050a", 0.95), glow("46ffb0"), glow("9434ff"), glow("e9ccff")
-    skull(bone, black, ghost)
-    # Mahkota tanduk arwah.
+PALM = 1.05          # tinggi telapak tangan kubur; sama dengan shaders/grave.gdshader
+
+
+def grave_hand():
+    """Tangan raksasa dari kubur: lengan bawah, telapak, lima jari tegak yang ditekuk shader."""
+    m = U.palette()
+    claw = Mat("3a2458", 0.22)
     for s in (1, -1):
-        sweep([(s * 0.10, 0.13, 0.0), (s * 0.20, 0.20, 0.05), (s * 0.23, 0.31, 0.02), (s * 0.17, 0.40, -0.06)], [0.032, 0.028, 0.018, 0.001], Mat("3a2450", 0.4), 9, 6, fn=lambda a, t: 1 + 0.12 * math.sin(t * 55))
-    moved(0, rot=(0.62, 0, 0))
-    _soul_tail(soul, ghost, 9, 0.95, 0.05)
-    for k in range(4):
-        o = turn(1, 0, math.tau * k / 4 + 0.4)
-        flame(o * 0.03 + BACK * 0.12, BACK + o * 0.05, o * 0.2, 1.15, white, 0.12, 5)
-    # Dua tangan arwah menjulur ke depan.
+        U.bone((s * 0.075, -0.25, 0), (s * 0.095, PALM - 0.24, 0), 0.062, m["bone"], 1.5, 8)
+    for k in range(6):
+        a = math.tau * k / 6
+        ball((math.cos(a) * 0.105, PALM - 0.17 + 0.03 * (k % 2), math.sin(a) * 0.105), 0.068, m["old"], sub=2)
+    ball((0, PALM - 0.05, 0), 0.20, m["flesh"], (1.15, 0.45, 1.15), sub=2)
+    # Belenggu patah dan perban di pergelangan.
+    ring(0.185, 0.040, (0, PALM - 0.36, 0), m["iron"], "y", 18, 6)
+    for k in range(5):
+        a = math.tau * k / 5
+        ball((math.cos(a) * 0.215, PALM - 0.36, math.sin(a) * 0.215), 0.026, m["gold"], sub=1)
+    sweep([(0.16, PALM - 0.30, 0.08), (0.27, PALM - 0.44, 0.14), (0.30, PALM - 0.70, 0.18)], [0.055, 0.045, 0.004], m["wrap"], 8, 5, (1, 0.25))
+    for k in range(5):
+        a = math.tau * k / 5 + 0.3
+        o = Vector((math.cos(a), 0, math.sin(a)))
+        long = 0.78 if k == 0 else 1.0
+        r = 0.062
+        U.bone(o * 0.06 + Vector((0, PALM - 0.06, 0)), o * 0.30 + Vector((0, PALM + 0.02, 0)), 0.052, m["bone"], 1.4, 7)
+        y = PALM
+        for i, part in enumerate((0.40, 0.31, 0.24)):
+            q = r * (1 - 0.15 * i)
+            sweep([o * 0.32 + Vector((0, y, 0)), o * 0.32 + Vector((0, y + part * long * 0.5, 0)), o * 0.32 + Vector((0, y + part * long, 0))], [q * 1.05, q * 0.70, q * 0.95], m["bone"], 6, 8)
+            ball(o * 0.32 + Vector((0, y, 0)), q * 1.32, m["bone"], sub=2)
+            y += part * long
+        sweep([o * 0.32 + Vector((0, y - 0.02, 0)), o * 0.31 + Vector((0, y + 0.13, 0)), o * 0.29 + Vector((0, y + 0.27, 0))], [0.050, 0.034, 0.001], claw, 7, 6)
+    # Gumpalan tanah dan akar yang ikut terangkat.
+    rng = random.Random(3)
+    soil = Mat("4a2a4e", 0.95)
+    for k in range(9):
+        a = math.tau * k / 9 + rng.uniform(-0.2, 0.2)
+        ball((math.cos(a) * 0.27, rng.uniform(-0.06, 0.05), math.sin(a) * 0.27), rng.uniform(0.09, 0.15), soil, (1.2, 0.7, 1.0), sub=1)
+
+
+KING = 4.3           # tinggi Raja Kubur; sama dengan shaders/grave.gdshader
+
+
+def grave_king():
+    """Raja Kubur: badan kerangka bermahkota dan berjubah, dua tangan menggenggam sabit raksasa. Depan = -Z."""
+    m = U.palette()
+    fire, hexed = glow("9dff4f"), glow("c05cff")
+    robe = Mat("5a2a9a", 0.8, PLAIN, paint=lambda p, n, c: Vector((0.16, 0.07, 0.36)).lerp(Vector((0.52, 0.24, 0.86)), min(1, max(0, p.y / 3.2 + 0.25 * noise.noise(Vector((p.x * 3, p.y * 0.8, p.z * 3)))))))
+    # Jubah koyak dari pinggang ke tanah.
+    lathe([(0.35, 0.98), (0.0, 0.86), (-0.55, 0.62), (-1.15, 0.42), (-1.50, 0.34), (-1.52, 0.0)], robe, (0, 0, 0.05), rot=(math.pi / 2, 0, 0), sides=26, fn=lambda a, d: 1.0 + 0.11 * math.cos(a * 9) + 0.05 * math.sin(a * 4 + d * 3))
+    for k in range(11):
+        a = math.tau * k / 11
+        o = Vector((math.cos(a), 0, math.sin(a)))
+        spike(o * 0.92 + Vector((0, 0.05, 0)), o * 1.30 + Vector((0, -0.25, 0)), 0.16, robe, 5)
+    ring(0.40, 0.065, (0, 1.42, 0.05), m["gold"], "y", 22, 6)
+    ball((0, 1.42, -0.37), 0.105, fire, (1, 1, 0.6), sub=2)
+    # Tulang belakang, api di rongga dada, dan enam pasang rusuk.
+    sweep([(0, 1.35, 0.10), (0, 2.0, 0.16), (0, 2.75, 0.10), (0, 3.15, 0.0)], [0.10, 0.085, 0.080, 0.070], m["bone"], 14, 8, fn=lambda a, t: 1 + 0.28 * math.sin(t * 62))
+    ball((0, 2.18, -0.02), 0.225, fire, (1.0, 1.35, 0.85), sub=2)
+    ball((0, 2.18, -0.04), 0.13, glow("f2ffd0"), (1.0, 1.3, 0.9), sub=1)
+    for i in range(6):
+        y = 2.72 - i * 0.20
+        w = 0.52 - 0.045 * abs(i - 1.5)
+        for s in (1, -1):
+            sweep([(0, y + 0.05, 0.14), (s * w, y + 0.02, 0.04), (s * w * 0.86, y - 0.13, -0.26), (s * 0.07, y - 0.17, -0.36)], [0.045, 0.052, 0.046, 0.030], m["bone"], 10, 6)
+    box((0.13, 0.95, 0.07), (0, 2.16, -0.37), m["old"], 0.03)
+    # Bahu: tengkorak dan duri; kerah jubah menjulang.
     for s in (1, -1):
-        wrist = Vector((s * 0.27, -0.12, -0.08))
-        sweep([(s * 0.10, -0.06, 0.26), (s * 0.24, -0.12, 0.10), tuple(wrist)], [0.004, 0.030, 0.022], soul, 7, 6)
+        U.bone((s * 0.08, 2.86, -0.10), (s * 0.66, 2.88, 0.0), 0.060, m["bone"], 1.4, 7)
+        ball((s * 0.76, 2.90, 0.02), 0.27, m["gold"], (1.05, 0.72, 1.05), sub=2)
+        for k in range(4):
+            a = -0.7 + k * 0.48
+            d = Vector((s * (0.55 + 0.25 * math.cos(a)), 0.80, math.sin(a) * 0.8)).normalized()
+            spike(Vector((s * 0.80, 2.98, 0.02)) + d * 0.08, Vector((s * 0.80, 2.98, 0.02)) + d * (0.52 if k in (1, 2) else 0.36), 0.075, m["bone"], 6, tuple(Vector((s * 0.05, 0, 0.0))))
+        for k in range(4):
+            at = Vector((s * (0.20 + 0.13 * k), 2.88, 0.18))
+            U.feather(at, (s * (0.12 + 0.20 * k), 1.0, 0.34), 1.02 - 0.12 * k, 0.17, robe, (0, 0, 1))
+    # Kepala bermahkota yang menunduk ke depan.
+    start = len(kit.PARTS)
+    skull(m["bone"], m["black"], fire)
+    U.crown((0, 0.165, 0.03), 0.128, m, points=9, tall=1.25)
+    for k in range(5):
+        a = math.pi * (0.15 + 0.7 * k / 4)
+        flame((math.cos(a) * 0.09, 0.02, 0.16), (math.cos(a) * 0.5, 0.45, 1.0), (0, 0.4, 0), 0.52, heat("f4ffd0", "8cff3c", "0c7a3a", 0.1, 0.65), 0.3, 5)
+    moved(start, (0, 3.50, -0.20), (-0.16, 0, 0), 2.15)
+    # Lengan: kanan di ujung gagang, kiri di tengah.
+    top, low = Vector((-0.98, 2.62, -1.05)), Vector((0.62, 1.72, -0.92))
+    for shoulder, elbow, hand in ((Vector((0.80, 2.80, 0.0)), Vector((1.12, 2.08, -0.36)), low), (Vector((-0.80, 2.80, 0.0)), Vector((-1.26, 2.24, -0.46)), low.lerp(top, 0.74))):
+        U.bone(shoulder, elbow, 0.066, m["bone"], 1.45, 8)
+        U.bone(elbow, hand + Vector((0, 0.03, 0.10)), 0.054, m["bone"], 1.45, 8)
+        ring(0.105, 0.035, tuple(elbow.lerp(hand, 0.68)), m["gold"], sides=14, tube=5, rot=tuple((hand - elbow).to_track_quat("Z", "Y").to_euler()))
+        way = (top - low).normalized()
         for f in range(4):
-            base = wrist + Vector((s * (f - 1.5) * 0.024, 0.006, -0.02))
-            sweep([wrist, base + Vector((0, 0.030, -0.05)), base + Vector((s * (f - 1.5) * 0.010, 0.0, -0.12))], [0.013, 0.010, 0.001], ghost, 5, 5)
+            q = hand + way * (f - 1.5) * 0.075
+            sweep([q + Vector((0, 0.05, 0.08)), q + Vector((0, 0.10, -0.05)), q + Vector((0, 0.0, -0.11)), q + Vector((0, -0.08, -0.02))], [0.034, 0.034, 0.030, 0.012], m["bone"], 7, 5)
+    # Sabit raksasa: gagang tulang, bilah melengkung bermata api.
+    way = (top - low).normalized()
+    head = top + way * 0.95
+    sweep([low - way * 0.80, low, top, head], [0.050, 0.048, 0.050, 0.062], m["wood"], 18, 7)
+    for q in (0.10, 0.52, 0.94):
+        ring(0.066, 0.022, tuple(low.lerp(head, q)), m["gold"], sides=12, tube=5, rot=tuple(way.to_track_quat("Z", "Y").to_euler()))
+    spike(low - way * 0.78, low - way * 1.10, 0.060, m["steel"], 6)
+    ball(head, 0.13, hexed, sub=2)
+    out = Vector((-0.10, -0.30, -1.0)).normalized()     # arah bilah: ke depan
+    side = way.cross(out).normalized()
+    curve = [head + out * 2.15 * math.sin(t * 1.5) + way * 0.55 * math.sin(t * 2.6) - way * 1.05 * t * t for t in (i / 12 for i in range(13))]
+    sweep(curve, [0.21, 0.27, 0.25, 0.19, 0.10, 0.002], m["steel"], 22, 8, (1.0, 0.16), up=tuple(side))
+    edge = [p - way * (0.21 + 0.06 * math.sin(i / 12 * 3)) * (1 - i / 12) ** 0.7 for i, p in enumerate(curve)]
+    sweep(edge, [0.030, 0.042, 0.036, 0.022, 0.001], fire, 22, 5)
+    for k in range(4):
+        q = curve[1 + k * 2]
+        spike(q + way * 0.17, q + way * (0.42 - k * 0.05) - out * 0.10, 0.060, m["steel"], 5)
+
+
+def token():
+    """Token undead: koin tulang berbingkai emas dengan wajah tengkorak di kedua sisi. Tegak, muka ke -Z."""
+    m = U.palette()
+    fire = glow("9dff4f")
+    lathe([(0.030, 0), (0.030, 0.150), (-0.030, 0.150), (-0.030, 0)], Mat("7a4ad0", 0.35, CLEAN), sides=22)
+    ring(0.166, 0.030, (0, 0, 0), m["gold"], sides=26, tube=7, wide=1.5)
+    for k in range(8):
+        o = turn(1, 0, math.tau * k / 8)
+        if k % 2 == 0:
+            ball(o * 0.186, 0.024, fire, (1, 1, 1.5), sub=1)
+        else:
+            spike(o * 0.180, o * 0.232, 0.024, m["gold"], 5)
+    for s in (0, math.pi):
+        start = len(kit.PARTS)
+        ball((0, 0.024, -0.030), 0.078, m["bone"], (1.0, 0.92, 0.46), sub=2)
+        box((0.070, 0.056, 0.030), (0, -0.046, -0.040), m["bone"], 0.012)
+        for q in (1, -1):
+            ball((q * 0.031, 0.018, -0.062), 0.0215, m["black"], (1, 1, 0.45), sub=1)
+            ball((q * 0.031, 0.018, -0.070), 0.0100, fire, sub=1)
+        spike((0, 0.0, -0.064), (0, -0.026, -0.062), 0.010, m["black"], 4)
+        for q in range(4):
+            box((0.0030, 0.030, 0.012), ((q - 1.5) * 0.0155, -0.056, -0.054), m["black"], 0)
+        moved(start, rot=(0, s, 0))
 
 
 HEIGHT = 3.4
@@ -558,9 +694,10 @@ def maw():
 LIST = {
     "bolt_pistol": (bolt_pistol, 800), "bolt_shotgun": (bolt_shotgun, 750), "bolt_rifle": (bolt_rifle, 850), "bolt_minigun": (bolt_minigun, 850),
     "bolt_classic_pistol": (bolt_classic_pistol, 450), "bolt_classic_shotgun": (bolt_classic_shotgun, 400), "bolt_classic_rifle": (bolt_classic_rifle, 550), "bolt_classic_minigun": (bolt_classic_minigun, 500),
-    "bolt_arcane_pistol": (bolt_arcane_pistol, 700), "bolt_arcane_shotgun": (bolt_arcane_shotgun, 1200), "bolt_arcane_rifle": (bolt_arcane_rifle, 800), "bolt_arcane_minigun": (bolt_arcane_minigun, 1200),
-    "burst_water": (burst_water, 600), "burst_fire": (burst_fire, 900), "burst_lead": (burst_lead, 350), "burst_spark": (burst_spark, 450), "burst_ice": (burst_ice, 450), "burst_soul": (burst_soul, 1000),
-    "rocket": (rocket, 1600), "pod": (pod, 3000), "skull": (ghost_skull, 1900), "tentacle": (tentacle, 3200), "maw": (maw, 3200),
+    "bolt_undead_pistol": (bolt_undead_pistol, 900), "bolt_undead_shotgun": (bolt_undead_shotgun, 1300), "bolt_undead_rifle": (bolt_undead_rifle, 1000), "bolt_undead_minigun": (bolt_undead_minigun, 1300),
+    "burst_water": (burst_water, 600), "burst_fire": (burst_fire, 900), "burst_lead": (burst_lead, 350), "burst_ecto": (burst_ecto, 900), "burst_bone": (burst_bone, 550), "burst_raven": (burst_raven, 650), "burst_soul": (burst_soul, 1100),
+    "rocket": (rocket, 1600), "pod": (pod, 3000), "tentacle": (tentacle, 3200), "maw": (maw, 3200),
+    "hand": (grave_hand, 2000), "king": (grave_king, 9000), "token": (token, 700),
 }
 
 

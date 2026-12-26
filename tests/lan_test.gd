@@ -133,8 +133,8 @@ func run_client() -> void:
 	game.join_lan("127.0.0.1", PORT)
 	check(await until(func(): return game.mode == "client" and phase() != "", 15), "terhubung")
 	# Tiap pemain membawa senjata pilihannya sendiri.
-	game.profile.data["coins"] = 12000
-	check(game.buy_weapon("arcane_shotgun"), "client membeli Naga Api")
+	game.profile.data["tokens"] = 450
+	check(game.buy_weapon("undead_shotgun"), "client membeli Rahang Kubur")
 	game.set_loadout("classic_pistol")
 	game.toggle_ready()
 	check(await until(func(): return phase() == "PREPARE", 30), "persiapan diterima")
@@ -173,8 +173,8 @@ func run_client() -> void:
 	check(await until(func(): return toast() == "Restore 40 HP purchased", 4), "pesan toko dari host tampil dalam bahasa Inggris")
 	check(await until(func(): return int(game.my_data()["hp"]) == 90, 6), "saldo dan HP diperbarui")
 	game.upgrade_weapon()
-	check(await until(func(): return int(game.my_data()["tier"]) == 1 and MatchSim.held(game.my_data()) == "arcane_shotgun", 6), "client naik tahap ke Naga Api")
-	check(game.banked > 0 and game.profile.data["coins"] == game.banked, "koin client masuk tabungannya sendiri (%d)" % game.banked)
+	check(await until(func(): return int(game.my_data()["tier"]) == 1 and MatchSim.held(game.my_data()) == "undead_shotgun", 6), "client naik tahap ke Rahang Kubur")
+	check(int(game.my_data()["tokens"]) == game.banked and game.profile.data["tokens"] == game.banked, "token client masuk tabungannya sendiri (%d)" % game.banked)
 	game.select_slot("pistol")
 	check(await until(func(): return game.my_data()["slot"] == "pistol", 6), "client kembali ke senjata sebelumnya")
 	game.select_slot("minigun")

@@ -1,8 +1,11 @@
 class_name ProfileStore
 extends RefCounted
-## Profil lokal JSON: rekor, koin, senjata yang dibeli, dan pengaturan. Tidak menyimpan data pertandingan.
+## Profil lokal JSON: rekor, token undead, senjata yang dibeli, dan pengaturan. Tidak menyimpan data pertandingan.
 
 const VERSION := 1
+## Profil lama menabung koin untuk senjata Arkana; koin itu ditukar sekali menjadi token.
+const OLD_COINS := 30
+const OLD_BLADE := 130         # token pengganti Pedang Bulan yang sudah dibeli
 
 var path := "user://profile.json"
 var data := {}
@@ -16,7 +19,7 @@ static func defaults() -> Dictionary:
 		"version": VERSION,
 		"best_solo": {"completed": 0, "active_ms": 0},
 		"best_coop": {"completed": 0, "active_ms": 0},
-		"coins": 0,
+		"tokens": 0,
 		"owned": [],
 		"settings": {
 			"look_sensitivity": 1.0, "ads_sensitivity": 0.7, "fov": 75.0, "cam_distance": 20.0, "camera_view": "top", "master": 0.8, "music": 0.4,
@@ -67,7 +70,9 @@ func _apply(src) -> void:
 		var best = src.get(key)
 		if best is Dictionary:
 			data[key] = {"completed": maxi(0, int(_num(best.get("completed"), 0))), "active_ms": maxi(0, int(_num(best.get("active_ms"), 0)))}
-	data["coins"] = clampi(int(_num(src.get("coins"), 0)), 0, 999999999)
+	if not src.has("tokens") and src.has("coins"):
+		src = _from_coins(src)
+	data["tokens"] = clampi(int(_num(src.get("tokens"), 0)), 0, 999999999)
 	data["owned"] = []
 	if src.get("owned") is Array:
 		for id in src["owned"]:
@@ -86,10 +91,10 @@ func _apply(src) -> void:
 	if not Txt.LANGS.has(s["language"]):
 		s["language"] = "id"
 	s["arsenal"] = Cfg.arsenal(s["arsenal"])
-	for slot in Cfg.SLOTS:
+	for slot in Cfg.TIERS:
 		if not owns(s["arsenal"][slot]):
 			s["arsenal"][slot] = slot
-	if not Cfg.WEAPONS.has(s["loadout"]) or not Cfg.TIERS.has(Cfg.kind(s["loadout"])) or not owns(s["loadout"]):
+	if not Cfg.WEAPONS.has(s["loadout"]) or not owns(s["loadout"]):
 		s["loadout"] = "pistol"
 	s["arsenal"][Cfg.kind(s["loadout"])] = s["loadout"]
 	s["look_sensitivity"] = clampf(s["look_sensitivity"], 0.1, 3.0)
@@ -104,19 +109,41 @@ func _apply(src) -> void:
 		s[key] = clampf(s[key], 0.0, 1.0)
 
 
+## Profil sebelum ada token: senjata Arkana yang sudah dibeli menjadi senjata Undead tahap yang sama.
+func _from_coins(old: Dictionary) -> Dictionary:
+	var src: Dictionary = old.duplicate(true)
+	@warning_ignore("integer_division")
+	src["tokens"] = maxi(0, int(_num(src.get("coins"), 0))) / OLD_COINS
+	if src.get("owned") is Array:
+		if src["owned"].has("arcane_knife"):
+			src["tokens"] += OLD_BLADE
+		src["owned"] = src["owned"].map(_renamed)
+	var s = src.get("settings")
+	if s is Dictionary:
+		s["loadout"] = _renamed(s.get("loadout"))
+		if s.get("arsenal") is Dictionary:
+			for slot in s["arsenal"]:
+				s["arsenal"][slot] = _renamed(s["arsenal"][slot])
+	return src
+
+
+func _renamed(id):
+	return id.replace("arcane_", "undead_") if id is String else id
+
+
 func owns(id: String) -> bool:
 	return Cfg.cost(id) == 0 or data["owned"].has(id)
 
 
-## Beli senjata dengan koin tabungan. Koin dikembalikan bila profil gagal disimpan.
+## Beli senjata dengan token undead. Token dikembalikan bila profil gagal disimpan.
 func buy(id: String) -> bool:
-	if not Cfg.WEAPONS.has(id) or owns(id) or data["coins"] < Cfg.cost(id):
+	if not Cfg.WEAPONS.has(id) or owns(id) or data["tokens"] < Cfg.cost(id):
 		return false
-	data["coins"] -= Cfg.cost(id)
+	data["tokens"] -= Cfg.cost(id)
 	data["owned"].append(id)
 	if save():
 		return true
-	data["coins"] += Cfg.cost(id)
+	data["tokens"] += Cfg.cost(id)
 	data["owned"].erase(id)
 	return false
 

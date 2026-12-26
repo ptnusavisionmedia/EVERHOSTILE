@@ -181,7 +181,7 @@ func _run() -> void:
 	check(absf(angle_difference(turned, p.yaw) + deg_to_rad(30)) < 0.01 and absf(p.pitch - deg_to_rad(10)) < 0.01, "geser kamera memutar pandangan")
 	game.turn_camera(Vector2(0, -400))
 	check(p.pitch <= 1.401, "pandangan tidak bisa terbalik")
-	for id in ["pistol", "shotgun", "rifle", "minigun", "knife"]:
+	for id in ["pistol", "shotgun", "rifle", "minigun"]:
 		hold(Cfg.kind(id))
 		await wait(0.3)
 		check(hands_on_gun(), "tangan menempel di senjata: %s" % id)
@@ -204,8 +204,6 @@ func _run() -> void:
 
 	# Efek peluru: tiap senjata api punya modelnya, habis terbang tidak ada yang tersisa.
 	for id in Cfg.WEAPONS:
-		if Cfg.kind(id) == "knife":
-			continue
 		var muzzle: Vector3 = p.eye_position()
 		for i in 60:
 			game.fx.tracer(id, muzzle, muzzle + Vector3(0, 0, 12))
@@ -304,7 +302,7 @@ func _run() -> void:
 func hands_on_gun() -> bool:
 	var rig = game.viewmodel._hands
 	var seat: Array = rig.grip("r", rig.gun.transform)
-	return rig.bone_at("hand_r").distance_to(seat[0]) < 0.02 and (rig.kind == "knife" or rig.bone_at("hand_l").distance_to(rig.grip("l", rig.gun.transform)[0]) < 0.02)
+	return rig.bone_at("hand_r").distance_to(seat[0]) < 0.02 and rig.bone_at("hand_l").distance_to(rig.grip("l", rig.gun.transform)[0]) < 0.02
 
 
 ## Rangka: kaki menapak tanpa meluncur, sendi utuh, tangan di senjata, 8 arah, tiap jenis senjata.
@@ -325,7 +323,7 @@ func rig_checks() -> void:
 	var loose := 0.0
 	var sunk := 0.0
 	var steps := 0
-	for id in ["pistol", "shotgun", "rifle", "minigun", "knife"]:
+	for id in ["pistol", "shotgun", "rifle", "minigun"]:
 		var rig := SoldierRig.new()
 		game.world.add_child(rig)
 		rig.setup(Models3D.soldier_mesh("soldier_arena"), Look.soldier("soldier_arena"), Color.RED)

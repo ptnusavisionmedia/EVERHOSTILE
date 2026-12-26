@@ -48,7 +48,7 @@ func test_dictionary() -> void:
 		check(pair.size() == 2 and pair[0] != "" and pair[1] != "", "%s ada di dua bahasa" % key)
 		check(marks(pair[0]) == marks(pair[1]), "%s punya isian yang sama" % key)
 		var family: String = key.get_slice(".", 0) + "."
-		var built: bool = family in ["weapon.", "family.", "class.", "skill.", "touch.", "gate.", "item.", "info.", "stat.", "set.", "nav."] or key.begins_with("lobby.state_") or key.begins_with("hud.view_") or key.begins_with("say.view_")
+		var built: bool = family in ["weapon.", "family.", "class.", "skill.", "touch.", "gate.", "item.", "info.", "stat.", "set.", "nav.", "foe."] or key.begins_with("lobby.state_") or key.begins_with("hud.view_") or key.begins_with("say.view_")
 		check(built or source.contains('"%s"' % key), "%s masih dipakai" % key)
 	# Setiap kunci yang ditulis di kode harus ada di kamus.
 	var re := RegEx.create_from_string('"((?:lobby|hud|say|end|shop|res|pause|quit|leave|set|edit|lan|net|profile|touch|train|records|weapons|home|lang)\\.[a-z_0-9]+)"')
@@ -61,7 +61,7 @@ func test_dictionary() -> void:
 	for id in Cfg.SHOP:
 		check(Txt.T.has("item." + id) and Txt.T.has("info." + id), "barang " + id)
 	Txt.set_language("en")
-	check(Txt.say(["say.short", [50, ["weapon.knife"]]]) == "You need 50 more coins for the Shark Fang", "nama di dalam pesan ikut diterjemahkan")
+	check(Txt.say(["say.short", [50, ["weapon.rifle"]]]) == "You need 50 more coins for the " + Txt.t("weapon.rifle"), "nama di dalam pesan ikut diterjemahkan")
 	check(Txt.say("cancel") == "cancel", "nama pemain tidak diterjemahkan")
 	Txt.set_language("xx")
 	check(Txt.lang == "id", "bahasa tak dikenal kembali ke Indonesia")
