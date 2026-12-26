@@ -2,7 +2,7 @@
 
 | Tahap | Status |
 |---|---|
-| M0 Fondasi | Ditulis; F5/PC teruji. APK di HP belum. |
+| M0 Fondasi | Ditulis; F5/PC teruji. APK jalan di Galaxy A53 5G; sentuhan jari belum. |
 | M1 Lobby, arena pemakaman, Siap | Selesai, teruji di PC |
 | M2 Solo lengkap | Selesai, teruji otomatis; belum dimainkan manusia |
 | M3 Latihan, senjata, gerbang, tipe zombie | Selesai; shotgun/rifle belum diuji lewat tembakan di dunia 3D |
@@ -14,6 +14,6 @@ Validasi terakhir: 2026-12-22, lihat TESTS.md.
 
 ## Berikutnya
 
-1. Pasang JDK 17 + Android SDK, ekspor APK, jalankan matriks AND01–AND12 di HP.
+1. Jalankan matriks AND01–AND12 di HP.
 2. Uji LAN dua perangkat.
 3. Playtest manusia: keseimbangan, ukuran tombol, keterbacaan.

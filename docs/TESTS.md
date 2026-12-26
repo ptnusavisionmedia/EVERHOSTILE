@@ -81,4 +81,4 @@ Screenshot: `docs/screenshots/`.
 | P01 | Sebagian | 2 pertandingan, jumlah node sama (bukan 10) |
 | P02 | Sebagian | lihat load_test |
 | B01 | Sebagian | Windows saja, headless |
-| AND01–AND12 | Belum diuji | tidak ada APK dan perangkat |
+| AND01–AND12 | Belum diuji | APK terpasang dan FPS terukur di Galaxy A53 5G; matriks sentuh belum dijalankan |

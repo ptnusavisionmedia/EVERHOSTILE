@@ -1,7 +1,7 @@
 # 16 — Progres pengembangan EVERHOSTILE
 
 > [!info] Ringkasan per 26 Desember 2026
-> Game **bisa dimainkan di PC** (F5 dan build Windows) dan **di HP Android** (APK 0.3.0, terpasang di Galaxy A53 5G). Solo lengkap dan co-op LAN lulus tes otomatis di PC. Belum ada playtest manusia yang dicatat.
+> Game **bisa dimainkan di PC** (F5 dan build Windows) dan **di HP Android** (APK 0.3.0 dibuat ulang 26 Desember, terpasang di Galaxy A53 5G, 60 FPS di setelan bawaan). Solo lengkap dan co-op LAN lulus tes otomatis di PC. Belum ada playtest manusia yang dicatat.
 
 Versi: 0.3.0 • Godot 4.8 stable • GDScript • renderer Compatibility
 Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemakaman]]
@@ -1408,7 +1408,7 @@ Bila mengubah gerak: ubah tanda di `sea.py`, `arcane.py`, atau `beasts.py`, lalu
 
 **Belum diuji**
 - [ ] Dimainkan manusia, baik di PC maupun HP
-- [ ] FPS first person di HP
+- [x] FPS first person di HP: 61–65 saat menembak, Seimbang (26 Des)
 - [ ] Tingkat kesulitan tanpa auto aim
 
 Dari jarak sangat dekat, model iblis masih tampak kasar.
@@ -1735,6 +1735,36 @@ Modelnya dibuat oleh `tools/blender/sea.py`. Di `kit.py`, `core()` menandai bagi
 
 **Uji:** aturan 188, lobby 195, bahasa sekitar 3.550, kamera 68, skill 148, peluru 39, alur penuh 55, LAN dua proses, serta lobby LAN 3 dan 4 proses, semuanya 0 gagal. Build Windows dibuat ulang dan jalan 300 frame tanpa error. Belum dimainkan manusia dan belum dicoba di HP.
 
+### FPS versi terbaru di HP (26 Des 2026)
+
+**Permintaan:** build APK dari versi terbaru, pasang di HP, lalu ukur FPS-nya. Kode game tidak diubah.
+
+![[79_tempur_di_hp.png]]
+
+Galaxy A53 5G (Android 16, Mali-G68), build rilis, wave 12 dengan 51–64 zombie. Diukur otomatis dua putaran, tanpa batas FPS dan tanpa penurunan resolusi, 4 detik per kondisi:
+
+| Kondisi | Seimbang | Hemat |
+|---|---|---|
+| Kamera atas, tidak menembak | 88–97 | 117–118 |
+| Kamera atas, menembak minigun | 69–72 | 74–80 |
+| First person, tidak menembak | 82 | 102–103 |
+| First person, menembak minigun | 61–65 | 83 |
+
+| Ukuran lain | Hasil |
+|---|---|
+| Setelan bawaan (Seimbang, batas 60), menembak | 60 FPS di kedua kamera; hanya 8 detik dengan 13–43 zombie |
+| Arena kosong, Seimbang | 109–116 FPS |
+| Beranda / Senjata / Latihan / Rekor | 77–86 / 88–98 / 95–98 / 115 FPS |
+| Waktu buka, pertama kali setelah dipasang | sekitar 8 detik |
+| Waktu buka berikutnya | sekitar 4 detik, 3,4 detik di antaranya memuat isi game |
+| Suhu baterai | sekitar 38 °C |
+
+- First person sambil menembak paling berat dan hampir tanpa sisa di atas 60. Frame lambatnya (p95) 20–22 ms, jadi bisa turun sesaat ke 45–50 FPS.
+- Senjata yang diukur pistol dan minigun Laut. Senjata Undead dan skill belum diukur di HP.
+- Zombie yang mengerubungi pemain memenuhi layar di first person. Terlihat saat pemain dibuat kebal dan diam di tempat.
+
+APK: `../build/android/EVERHOSTILE.apk` (79 MB), nomor versinya masih 0.3.0. Beranda di HP: `docs/screenshots/80_beranda_di_hp.png`.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1843,25 +1873,24 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] APK baru dicoba di satu HP dan memakai kunci debug; multi-sentuh asli belum dites
 - [ ] Belum playtest manusia yang dicatat; tanpa isi ulang dan dengan peluru tembus game menjadi lebih mudah dan perlu diseimbangkan
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
-- [ ] Tampilan kartun dan zombie belum dimainkan manusia dan belum dicoba di HP; APK 0.3.0 belum memuatnya
+- [ ] Tampilan kartun dan zombie belum dimainkan manusia
 - [ ] Suara erangan zombie belum didengar manusia
 - [ ] First person 31–38 FPS di wave 12 di PC uji, sedikit di bawah versi lama
-- [ ] Peluru dan skill dari Blender belum dimainkan manusia dan belum dicoba di HP
-- [ ] First person dan prajurit TNI belum dimainkan manusia dan belum dicoba di HP; APK 0.3.0 belum memuatnya
-- [ ] Senjata fantasy yang bergerak belum dicoba di HP; APK 0.3.0 belum memuatnya
-- [ ] Senjata Undead, token, dan hiasan lobby belum dicoba di HP; APK 0.3.0 belum memuatnya
+- [ ] Peluru dan skill dari Blender belum dimainkan manusia; skill belum diukur di HP
+- [ ] First person dan prajurit TNI belum dimainkan manusia; di HP first person hampir tanpa sisa di atas 60 FPS saat menembak
+- [ ] Senjata Undead dan token belum dicoba di HP
 - [ ] Beranda 44 dan Senjata 55 FPS di PC uji, sedikit lebih berat daripada sebelum dihias
-- [ ] Halaman baru, putaran 360°, dan model laut baru belum dimainkan manusia dan belum dicoba dengan jari di HP; APK 0.3.0 belum memuatnya
-- [ ] Warna UI dan HUD baru belum dicoba di HP; APK 0.3.0 belum memuatnya
+- [ ] Halaman baru, putaran 360°, dan model laut baru belum dimainkan manusia dan belum dicoba dengan jari di HP
+- [ ] Warna UI dan HUD baru tampil di HP, tetapi tombolnya belum dicoba dengan jari
 - [ ] Teks Inggris belum dibaca penutur asli
 - [ ] Suara senjata laut dan undead belum didengar dan dinilai manusia
 - [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak
 - [ ] Model zombie buatan kode, bukan model seniman; tanpa animasi serang khusus per senjata Ksatria
-- [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 73 FPS saat tempur setelah ada rak senjata (74–75 sebelumnya); Lancar 79 dan Hemat 84 diukur sebelum UI baru dan senjata laut; belum diukur di HP
+- [ ] Uji berat di PC uji (layar penuh 1080p): Seimbang 73 FPS saat tempur setelah ada rak senjata (74–75 sebelumnya); Lancar 79 dan Hemat 84 diukur sebelum UI baru dan senjata laut
 - [ ] Kotak kena tidak mengikuti bentuk baru (mahkota, helm, dan gada tidak bisa ditembak)
-- [ ] Muat awal game sekitar 3 detik di PC uji (membuat model)
+- [ ] Muat awal game sekitar 3 detik di PC uji (membuat model); di HP buka game 4–8 detik
 - [ ] Editor sentuh belum bisa mengubah ukuran per tombol; belum ada getaran
-- [ ] Ruang lobby baru belum dicoba di HP; halaman Rekor 68 → 59 FPS di PC uji
+- [ ] Halaman Rekor 68 → 59 FPS di PC uji
 - [ ] Suara skill dan suara tambahan 25 Desember belum didengar manusia
 - [ ] Kekuatan dan seringnya skill tahap 4 belum diseimbangkan lewat playtest
 - [ ] Peluang token, harga, dan kekuatan senjata Undead belum diseimbangkan lewat playtest
@@ -1891,6 +1920,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **26 Des 2026** — Atas permintaan, APK dibuat ulang dari versi terbaru, dipasang di Galaxy A53 5G, dan FPS-nya diukur. Setelan bawaan 60 FPS; tanpa batas, yang terberat first person sambil menembak 61–65. Kode game tidak diubah. Belum dimainkan dengan jari
 - **26 Des 2026** — Atas permintaan, semua halaman lobby dibuat lebih lega, senjata di lobby bisa diputar 360 derajat, dan empat senjata laut dibangun ulang di Blender. Nama, damage, dan skill tetap. FPS tempur setara. Belum dimainkan manusia dan belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, HUD saat bermain dirapikan: panel digabung dan dikecilkan, menempel di tepi, dan yang tidak perlu dihilangkan. FPS tetap. Belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, warna ungu di seluruh UI diganti bahan bertema pemakaman: papan peti mati, batu, perunggu, dan kuningan, dengan sudut dipotong dan tanpa gradasi. FPS tetap. Belum dicoba di HP
