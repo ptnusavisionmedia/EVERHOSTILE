@@ -20,7 +20,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Merah lembut dari tepi layar, bening di tengah.
 	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.55, 1.0])
+	g.offsets = PackedFloat32Array([0.70, 1.0])
 	g.colors = PackedColorArray([Color(0.95, 0.08, 0.28, 0.0), Color(0.95, 0.08, 0.28, 1.0)])
 	_edge = GradientTexture2D.new()
 	_edge.gradient = g
@@ -48,9 +48,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var c := size / 2.0
 	var aim := get_local_mouse_position() if show_crosshair and not first_person else c
-	var red := hurt_time * (0.5 if reduce_flashes else 1.3)
+	var red := hurt_time * (0.5 if reduce_flashes else 1.0)
 	if danger:
-		red = maxf(red, 0.4 if reduce_flashes else 0.45 + 0.15 * sin(Time.get_ticks_msec() * 0.006))
+		red = maxf(red, 0.35 if reduce_flashes else 0.4 + 0.12 * sin(Time.get_ticks_msec() * 0.006))
 	if red > 0.0:
 		draw_texture_rect(_edge, Rect2(Vector2.ZERO, size), false, Color(1, 1, 1, minf(red, 0.85)))
 	if lock.z > 0.0:

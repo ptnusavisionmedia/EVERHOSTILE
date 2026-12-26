@@ -63,16 +63,15 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 ![[13_arena_sentuh.png]]
 
 ### Layar saat bermain (HUD)
-- Atas tengah: nomor wave dan sisa iblis
-- Kanan atas: waktu dan jumlah koin
+![[73_hud_rapi.png]]
+
+- Atas tengah: satu panel tipis berisi nomor wave, sisa zombie, dan garis kemajuannya
+- Kanan atas: satu baris waktu, koin, dan token; tombol skip wave kecil di bawahnya, menyala emas saat aktif
 - Kiri atas (co-op): nama, HP, dan status tiap rekan
-- Garis kecil di bawah nomor wave: seberapa banyak iblis wave ini yang sudah habis
-- Kiri bawah: HP (dengan jejak HP yang baru hilang) dan stamina; di layar sentuh pindah ke tengah bawah
-- Kanan bawah: nama, gambar, dan tahap senjata; di layar sentuh pindah ke kanan atas
-- Di atasnya (PC): rak empat senjata dengan nomor tombol. Di layar sentuh, tiap senjata punya tombol di bawah
-- Dekat gambar senjata tahap 4: batang pengisi skill
-- Bawah tengah: tombol upgrade (menyala bila koin cukup)
-- Tengah atas: tombol skip wave dan pesan kejadian
+- Kiri bawah: HP (dengan jejak HP yang baru hilang) dan stamina; di layar sentuh di tengah bawah
+- Kanan bawah: satu kartu berisi nama senjata, pengisi skill, dan rak empat tahap; tahap berikutnya menampilkan harga. Di layar sentuh kartunya di bawah koin, dan tiap senjata punya tombol sendiri
+- Bawah tengah: tombol upgrade, hanya muncul saat koin cukup
+- Di bawah panel wave: pesan singkat
 - Panah ancaman, penanda kena, dan cincin revive
 - Tepi layar memerah saat terluka dan saat HP 30 ke bawah
 
@@ -1647,6 +1646,29 @@ Permintaan: warna ungu polos di seluruh UI diganti karena terlihat seperti buata
 
 Belum dicoba di HP.
 
+### HUD dirapikan (26 Des 2026)
+
+Permintaan: UI saat bermain berantakan dan mengganggu pandangan.
+
+| Bagian | Sebelumnya | Sekarang |
+|---|---|---|
+| Tengah atas | panel wave, tulisan skip wave, pesan, dan tombol bertumpuk | satu panel tipis |
+| Skip wave | tombol besar di tengah | tombol kecil di bawah koin |
+| Kanan atas | kotak tiga baris | satu baris |
+| Kanan bawah | tiga kotak terpisah | satu kartu |
+| Tengah bawah | tombol upgrade atau "senjata maksimal" selalu tampil | tombol hanya saat koin cukup |
+| Kiri bawah | HP besar, petunjuk tombol terus tampil | HP kecil, petunjuk hanya saat bersiap |
+| Tepi merah saat HP rendah | melebar ke tengah | tipis di pinggir |
+
+- Pesan "Wave dimulai" dan "Wave datang" dihapus karena nomornya sudah tampil. Suaranya tetap ada. Pesan lain lebih kecil dan lebih cepat hilang.
+- Di layar sentuh waktu bermain tidak ditampilkan. Kotak koin turun sendiri bila bertabrakan dengan tombol MENU, misalnya saat skala UI 140%.
+- Kodenya di `scripts/ui/combat_panel.gd`, `hud.gd`, dan `reticle.gd`.
+
+![[74_hud_upgrade.png]]
+![[75_hud_sentuh.png]]
+
+**Uji:** aturan 188, lobby 186, bahasa sekitar 4.100, kamera 68, skill 148, alur penuh 55, dan LAN dua proses, semuanya 0 gagal. Satu pemeriksaan LAN disesuaikan karena menunggu pesan wave yang sudah dihapus. FPS tempur tetap sekitar 44 di PC uji. Belum dicoba di HP.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1671,7 +1693,7 @@ Dijalankan ulang 26 Desember di Godot 4.8 setelah senjata Undead dan token, kecu
 | Lobby LAN 3 dan 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
 | Beban 8 peserta, wave 30, 64 zombie | p50 2,3 ms, p95 7,8 ms (satu kali jalan) |
-| Build Windows (Godot 4.8) | dibuat ulang setelah warna UI baru; jalan 300 frame tanpa error, belum dimainkan |
+| Build Windows (Godot 4.8) | dibuat ulang setelah HUD dirapikan; jalan 300 frame tanpa error, belum dimainkan |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
 
@@ -1763,7 +1785,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Senjata fantasy yang bergerak belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Senjata Undead, token, dan hiasan lobby belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Beranda dan Senjata sedikit lebih berat setelah dihias (43–44 dan 52 FPS di PC uji)
-- [ ] Warna UI baru belum dicoba di HP; APK 0.3.0 belum memuatnya
+- [ ] Warna UI dan HUD baru belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Teks Inggris belum dibaca penutur asli
 - [ ] Suara senjata laut dan undead belum didengar dan dinilai manusia
 - [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak; Duri Karang paling sederhana bentuknya
@@ -1802,6 +1824,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **26 Des 2026** — Atas permintaan, HUD saat bermain dirapikan: panel digabung dan dikecilkan, menempel di tepi, dan yang tidak perlu dihilangkan. FPS tetap. Belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, warna ungu di seluruh UI diganti bahan bertema pemakaman: papan peti mati, batu, perunggu, dan kuningan, dengan sudut dipotong dan tanpa gradasi. FPS tetap. Belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, senjata jarak dekat dihapus, keluarga Arkana diganti empat senjata Undead dengan suara dan skill Kebangkitan Raja Kubur, dan token undead yang jatuh dari zombie menjadi alat belinya. Semua halaman lobby dihias ulang. `PROTOCOL` naik ke 11. FPS tempur hampir sama, Beranda dan Senjata sedikit turun. Belum dimainkan manusia dan belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, seluruh tampilan game diganti menjadi kartun berwarna dengan garis tinta, dan iblis diganti menjadi zombie: model, teks, suara, dan efek. FPS lobby naik, kamera atas hampir sama, first person turun sekitar 4 FPS di PC uji. Belum dimainkan manusia dan belum dicoba di HP

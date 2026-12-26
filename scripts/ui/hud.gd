@@ -63,13 +63,13 @@ func _ready() -> void:
 	safe_area.add_child(reticle)
 	combat_panel = CombatPanel.new()
 	safe_area.add_child(combat_panel)
-	_make_label("banner", Control.PRESET_CENTER_TOP, Vector2(-400, 74), Vector2(800, 30), 22, HORIZONTAL_ALIGNMENT_CENTER, AMBER)
+	_make_label("banner", Control.PRESET_CENTER_TOP, Vector2(-400, 48), Vector2(800, 24), 16, HORIZONTAL_ALIGNMENT_CENTER, AMBER)
 	# Pesan singkat tampil dalam pil yang selebar teksnya.
-	var note := _make_label("toast", Control.PRESET_CENTER_TOP, Vector2(0, 104), Vector2.ZERO, 17, HORIZONTAL_ALIGNMENT_CENTER)
+	var note := _make_label("toast", Control.PRESET_CENTER_TOP, Vector2(0, 82), Vector2.ZERO, 14, HORIZONTAL_ALIGNMENT_CENTER)
 	note.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	var pill := UI.box("glass", 8)
-	pill.content_margin_left = 22
-	pill.content_margin_right = 22
+	var pill := UI.flat(Color(UI.COAL, 0.8), 4, 4)
+	pill.content_margin_left = 14
+	pill.content_margin_right = 14
 	note.add_theme_stylebox_override("normal", pill)
 	note.visible = false
 	_make_label("prompt", Control.PRESET_CENTER, Vector2(-300, 70), Vector2(600, 40), 20, HORIZONTAL_ALIGNMENT_CENTER, GREEN)
@@ -79,13 +79,20 @@ func _ready() -> void:
 	_upgrade_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_upgrade_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_upgrade_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_upgrade_button.offset_bottom = -16
+	_upgrade_button.offset_bottom = -12
+	_upgrade_button.custom_minimum_size = Vector2(0, 38)
+	_upgrade_button.add_theme_font_size_override("font_size", 15)
+	UI.paint(_upgrade_button, "on")
 	_upgrade_button.focus_mode = Control.FOCUS_NONE
 	_upgrade_button.visible = false
 	_skip_button = _add_button(safe_area, "", func(): game.toggle_rush())
-	_skip_button.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_skip_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_skip_button.offset_top = 150
+	_skip_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_skip_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_skip_button.offset_right = -12
+	_skip_button.offset_top = 46
+	_skip_button.custom_minimum_size = Vector2(0, 28)
+	_skip_button.add_theme_font_size_override("font_size", 13)
+	_paint_skip(false)
 	_skip_button.focus_mode = Control.FOCUS_NONE
 	_skip_button.visible = false
 	_return_button = _add_button(safe_area, "hud.back", func(): game.stop_watching())
@@ -211,20 +218,21 @@ func refresh(info: Dictionary) -> void:
 		_labels[id].text = info.get(id, "")
 	var combat: bool = info.get("combat", false)
 	var touching: bool = touch.enabled
+	if touching:
+		var r: float = touch.radius_of("menu")
+		combat_panel.menu = Rect2(touch.center_of("menu") - Vector2(r, r), Vector2(r, r) * 2.0)
 	combat_panel.feed(info.get("panel", {}) if combat and modal_name == "" else {}, touching, delta)
 	if combat:
 		_labels["wave"].text = ""
 	_down.visible = info.get("down", false)
-	# Di layar sentuh tombolnya ada di kontrol sentuh.
-	_upgrade_button.visible = info.has("upgrade") and modal_name == "" and not touching
+	# Hanya muncul saat koinnya cukup; di layar sentuh tombolnya ada di kontrol sentuh.
+	_upgrade_button.visible = info.get("upgrade_ok", false) and modal_name == "" and not touching
 	_upgrade_button.text = info.get("upgrade", "")
-	var can_upgrade: bool = info.get("upgrade_ok", false)
-	if can_upgrade != _upgrade_button.get_meta("on", false):
-		_upgrade_button.set_meta("on", can_upgrade)
-		UI.paint(_upgrade_button, "on" if can_upgrade else "")
-	_upgrade_button.modulate.a = 1.0 if can_upgrade else 0.8
 	_skip_button.visible = info.has("rush") and modal_name == "" and not touching
-	_skip_button.text = Txt.t("hud.skip_stop" if info.get("rush", false) else "hud.skip")
+	var rush: bool = info.get("rush", false)
+	_skip_button.text = Txt.t("hud.skip_stop" if rush else "hud.skip")
+	if rush != _skip_button.get_meta("on"):
+		_paint_skip(rush)
 	if modal_name != "":
 		for id in ["prompt", "center"]:
 			_labels[id].text = ""
@@ -254,6 +262,20 @@ func refresh(info: Dictionary) -> void:
 		_modal_content.refresh()
 	if touching:
 		touch.refresh()
+
+
+## Tombol skip kecil di bawah kotak koin; perunggu bertepi emas selama menyala.
+func _paint_skip(on: bool) -> void:
+	_skip_button.set_meta("on", on)
+	for state in ["normal", "hover", "pressed"]:
+		var s := UI.flat(Color("7d5423") if on else Color(UI.COAL, 0.85), 4, 4)
+		if state == "hover":
+			s.bg_color = s.bg_color.lightened(0.15)
+		s.border_color = AMBER if on else UI.INK
+		s.set_border_width_all(2)
+		s.content_margin_left = 12
+		s.content_margin_right = 12
+		_skip_button.add_theme_stylebox_override(state, s)
 
 
 # --- Panel modal -------------------------------------------------------------

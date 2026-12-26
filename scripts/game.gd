@@ -1882,7 +1882,10 @@ func _on_sim_event(kind: String, data: Dictionary) -> void:
 func show_fx(kind: String, data: Dictionary) -> void:
 	match kind:
 		"toast":
-			hud.toast(data.get("text", ""))
+			# Nomor wave sudah tampil di atas; cukup suaranya.
+			var words = data.get("text", "")
+			if not (words is Array and words[0] in ["say.wave_start", "say.wave_next"]):
+				hud.toast(words, 2.4)
 			var sound := str(data.get("sound", ""))
 			if sound != "":
 				audio.play(sound, "Threats" if sound in ["siren", "down", "warn", "boss"] else "UI")
@@ -2404,9 +2407,6 @@ func _hud_info(delta: float) -> Dictionary:
 		match phase:
 			"PREPARE":
 				info["wave"] = Txt.t("hud.prepare", [left])
-			"WAVE":
-				if view.get("rush", false):
-					info["banner"] = Txt.t("hud.rush")
 			"SHOP":
 				info["wave"] = Txt.t("hud.cleared", [view["wave"]])
 				info["banner"] = Txt.t("hud.shop" if touch.enabled else "hud.shop_key", [left])
@@ -2433,11 +2433,9 @@ func _hud_info(delta: float) -> Dictionary:
 		if phase in ["PREPARE", "WAVE", "SHOP"] and me["life"] == "active":
 			var tier: int = me.get("tier", 0)
 			var next := MatchSim.next_weapon(me)
-			if next == "":
-				info["upgrade"] = Txt.t("hud.max")
-				info["upgrade_ok"] = false
-			else:
+			if next != "":
 				var price: int = Cfg.WEAPONS[next]["price"]
+				panel["price"] = price
 				info["upgrade_ok"] = me["cash"] >= price
 				info["upgrade"] = Txt.t("hud.upgrade", [Txt.weapon(next).to_upper(), price])
 				shown["upgrade"] = true
@@ -2454,6 +2452,8 @@ func _hud_info(delta: float) -> Dictionary:
 			info["fps"] = fp
 			info["lock"] = _lock_mark() if fp else Vector3.ZERO
 			panel["view"] = "fps" if fp else "top"
+			if phase == "PREPARE":
+				panel["hint"] = true
 			for key in ["fire", "sprint", "view"]:
 				shown[key] = true
 			if fp:

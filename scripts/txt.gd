@@ -168,7 +168,6 @@ const T := {
 
 	# Layar bermain
 	"hud.wave": ["WAVE", "WAVE"],
-	"hud.left": ["ZOMBIE TERSISA", "ZOMBIES LEFT"],
 	"hud.prepare": ["BERSIAP • %d", "GET READY • %d"],
 	"hud.cleared": ["WAVE %d SELESAI", "WAVE %d CLEARED"],
 	"hud.finished": ["PERMAINAN SELESAI", "GAME OVER"],
@@ -176,12 +175,10 @@ const T := {
 	"hud.shop_key": ["Waktu belanja %d detik  —  tekan B", "Shop closes in %d seconds  —  press B"],
 	"hud.gate_east": ["GERBANG TIMUR TERBUKA DALAM %d", "EAST GATE OPENS IN %d"],
 	"hud.gate_west": ["GERBANG BARAT TERBUKA DALAM %d", "WEST GATE OPENS IN %d"],
-	"hud.rush": ["SKIP WAVE AKTIF • zombie datang tanpa jeda", "SKIP WAVE ON • zombies keep coming"],
 	"hud.skip": ["SKIP WAVE  [G]", "SKIP WAVE  [G]"],
-	"hud.skip_stop": ["HENTIKAN SKIP WAVE  [G]", "STOP SKIP WAVE  [G]"],
+	"hud.skip_stop": ["SKIP WAVE AKTIF  [G]", "SKIP WAVE ON  [G]"],
 	"hud.view_top": ["TEMBAK [TAHAN KLIK]     FIRST PERSON [V]", "FIRE [HOLD CLICK]     FIRST PERSON [V]"],
 	"hud.view_fps": ["TEMBAK [TAHAN KLIK]     DARI ATAS [V]", "FIRE [HOLD CLICK]     TOP-DOWN [V]"],
-	"hud.max": ["SENJATA SUDAH MAKSIMAL", "WEAPON MAXED OUT"],
 	"hud.upgrade": ["UPGRADE KE %s  •  %d koin  [Q]", "UPGRADE TO %s  •  %d coins  [Q]"],
 	"hud.down_short": ["TUMBANG %d", "DOWN %d"],
 	"hud.dead_short": ["GUGUR", "DEAD"],

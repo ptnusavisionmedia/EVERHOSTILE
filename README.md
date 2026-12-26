@@ -233,6 +233,7 @@ godot --headless --path . --import
 - Client memprediksi gerak sendiri; host mensimulasikan input yang sama dan mengoreksi bila melenceng.
 - Tampilan kartun: warna cerah, tiga tingkat cahaya, dan garis tinta. Bahan menghitung cahayanya sendiri, tanpa lampu atau bayangan langsung. Zombie jauh memakai model ringkas (`scripts/crowd.gd`).
 - Antarmuka memakai bahan gelap netral: papan peti mati untuk panel, batu untuk tombol, perunggu bertepi emas untuk yang terpilih, kuningan untuk tombol utama, merah untuk batal siap. Warnanya ada di `scripts/ui/ui_kit.gd`, teksturnya dibuat `tools/make_ui.py`.
+- HUD saat bermain tipis dan menempel di tepi layar. Tombol upgrade hanya muncul saat koin cukup; sebelum itu harganya tampil di rak senjata. Petunjuk tombol hanya tampil saat bersiap.
 - Gambar dibuat oleh kode; suara dan musik dari rekaman CC0. Lihat [docs/assets.md](docs/assets.md).
 
 ## Batasan saat ini
