@@ -69,7 +69,8 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 6)
 	add_child(row)
 	fire_button = _button(row, "", func(): pass)
-	Txt.bind(fire_button, "train.fire")
+	Txt.bind(fire_button, "train.fire", "tooltip_text")
+	UI.iconize(fire_button, "icons/fire", 30)
 	UI.paint(fire_button, "on")
 	fire_button.button_down.connect(func():
 		holding = true
@@ -80,7 +81,9 @@ func _ready() -> void:
 		_distance_buttons[d] = _button(row, "%.1f m" % d, func():
 			distance = d
 			_refresh())
-	Txt.bind(_button(row, "", reset), "train.reset")
+	var again := _button(row, "", reset)
+	Txt.bind(again, "train.reset", "tooltip_text")
+	UI.iconize(again, "icons/turn", 26)
 	reset()
 	choose(weapon)
 	_cd = 0.0

@@ -7,11 +7,8 @@ var pid := 0
 var is_local := false
 var yaw := 0.0
 var pitch := 0.0
-var stamina := 100.0
 var sprinting := false
 var shooting := false         # tembak sedang menyala; senjata tidak diturunkan saat lari
-var exhausted := false
-var regen_delay := 0.0
 var down := false
 var weapon := "pistol"
 var net_pos := Vector3.ZERO
@@ -139,8 +136,6 @@ func place(pos: Vector3, facing: float) -> void:
 	yaw = facing
 	pitch = 0.0
 	rotation.y = yaw
-	stamina = 100.0
-	exhausted = false
 
 
 func apply_look() -> void:
@@ -157,18 +152,7 @@ func move(delta: float, dir: Vector2, want_sprint: bool, ads: bool, frozen: bool
 	if frozen:
 		dir = Vector2.ZERO
 	dir = dir.limit_length(1.0)
-	if exhausted and stamina >= 15.0:
-		exhausted = false
-	sprinting = want_sprint and not ads and not down and not exhausted and dir.length() > 0.3
-	if sprinting:
-		stamina = maxf(0.0, stamina - 20.0 * delta)
-		regen_delay = 1.0
-		if stamina <= 0.0:
-			exhausted = true
-	else:
-		regen_delay -= delta
-		if regen_delay <= 0.0:
-			stamina = minf(100.0, stamina + 15.0 * delta)
+	sprinting = want_sprint and not ads and not down and dir.length() > 0.3
 	var speed := Cfg.WALK_SPEED
 	if down:
 		speed = Cfg.CRAWL_SPEED

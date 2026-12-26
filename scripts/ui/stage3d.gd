@@ -386,6 +386,7 @@ func _build_showroom() -> Dictionary:
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/showroom.gdshader")
 		m.set_shader_parameter("part", i)
+		m.set_shader_parameter("wall", preload("res://assets/brand/armory.jpg"))
 		quad.material = m
 		_show_mats.append(m)
 		var plane := MeshInstance3D.new()

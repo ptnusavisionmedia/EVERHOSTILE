@@ -21,7 +21,7 @@ splash = Image.open(raw / "splash.png").convert("RGBA")
 wide, tall = splash.size
 font = ImageFont.truetype(str(ROOT / "assets" / "fonts" / "Cinzel.ttf"), 168)
 font.set_variation_by_axes([900])
-at = (wide // 2, int(tall * 0.755))
+at = (wide // 2, int(tall * 0.785))
 
 
 def words(fill, stroke=0, offset=(0, 0)):

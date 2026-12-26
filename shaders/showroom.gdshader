@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
-// Ruang pamer senjata bergaya komik: satu bahan untuk dinding (part 0) dan lantai (part 1).
-// Berkas sinar berputar pelan, titik cetak, dan panggung bulat memakai warna keluarga senjata.
+// Ruang pamer senjata: satu bahan untuk dinding (part 0) dan lantai (part 1).
+// Dindingnya gambar gudang senjata; panggung dan cahayanya memakai warna keluarga senjata.
 uniform vec3 accent = vec3(1.0, 0.7, 0.2);
 uniform int part = 0;
+uniform sampler2D wall : source_color, filter_linear_mipmap, repeat_disable;
 varying vec3 at;
 
 float edge(float d) {
@@ -21,18 +22,15 @@ void fragment() {
 	vec3 ink = vec3(0.070, 0.030, 0.140);
 	vec3 col;
 	if (part == 0) {
+		// Dinding gudang senjata dari Blender, sedikit diperbesar supaya pajangannya
+		// masuk di dalam gerbang ruangan.
+		col = texture(wall, (UV - 0.5) / vec2(0.82, 0.90) + 0.5).rgb;
+		// Cahaya warna keluarga senjata di ceruk, dan nyala obor yang bergoyang.
 		vec2 p = vec2(at.x, at.y - 1.25);
-		float r = length(p * vec2(0.82, 1.0));
-		float ray = edge(sin(atan(p.y, p.x) * 14.0 + TIME * 0.10));
-		col = mix(deep, mid, ray);
-		// Lingkaran terang di belakang senjata, bertepi tegas.
-		vec3 hot = accent * 0.52 + vec3(0.12, 0.06, 0.24);
-		col = mix(col, mix(mid, hot, 0.55), 1.0 - edge(r - 1.38));
-		col = mix(col, hot, 1.0 - edge(r - 1.08));
-		// Titik cetak komik mengecil ke tengah.
-		vec2 g = mat2(vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071)) * p * 7.0;
-		float dots = 1.0 - edge(length(fract(g) - 0.5) - clamp((r - 1.2) * 0.4, 0.0, 0.42));
-		col = mix(col, col * 0.80, dots);
+		col += accent * 0.20 * (1.0 - smoothstep(0.1, 1.15, length(p)));
+		float side = abs(abs(at.x) - 0.94);
+		float flick = 0.5 + 0.3 * sin(TIME * 9.0 + at.x) + 0.2 * sin(TIME * 23.0);
+		col += vec3(1.0, 0.45, 0.12) * flick * 0.10 * (1.0 - smoothstep(0.0, 0.55, length(vec2(side, at.y - 1.66))));
 		col = mix(col, ink, 1.0 - edge(at.y - 0.03));
 	} else {
 		float r = length(at.xz);

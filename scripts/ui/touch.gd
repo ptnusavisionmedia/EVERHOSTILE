@@ -12,7 +12,6 @@ const DEFS := {
 	"fire_left": [Vector2(0, 1), Vector2(118, -200), Vector2(56, 56), "touch.fire"],
 	"ads": [Vector2(1, 1), Vector2(-50, -178), Vector2(56, 56), "touch.ads"],
 	"interact": [Vector2(1, 1), Vector2(-174, -118), Vector2(60, 60), "touch.interact"],
-	"sprint": [Vector2(1, 1), Vector2(-160, -42), Vector2(54, 54), "touch.sprint"],
 	"pistol": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.pistol"],
 	"shotgun": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.shotgun"],
 	"rifle": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.rifle"],
@@ -40,7 +39,6 @@ var layout := {}                     # nama -> [x, y]
 var size_scale := 1.0
 var opacity := 0.6
 var left_handed := false
-var floating_stick := false
 var safe := Rect2()
 var labels := {}                     # label kontekstual
 var arsenal := Cfg.arsenal({})       # senjata untuk tiap tombol kelas
@@ -52,14 +50,12 @@ var aim_vector := Vector2.ZERO     # arah bidik di layar, nol = bantuan bidik
 var _aim_start := {}
 var stick_sprint := false
 var firing := false                  # tembak otomatis: sekali ketuk nyala, ketuk lagi berhenti
-var running := false                 # tombol lari: sama, ketuk nyala dan ketuk mati
 var _stops := {}                     # id jari yang, bila diangkat tanpa digeser, mematikan tembakan
 var look_mode := false             # first person: geseran sisi kanan memutar kamera
 var _look := Vector2.ZERO          # geseran yang belum diambil, dalam dp
 var _last := {}                    # id -> posisi jari terakhir
 
 var _fingers := {}                   # id -> peran
-var _stick_center := Vector2.ZERO
 var _held := {}
 var _base: Control                   # lingkaran stik dan kenopnya: digeser, tidak digambar ulang
 var _knob: Control
@@ -93,7 +89,7 @@ func refresh() -> void:
 	# Gugur atau tumbang: tombol tembak hilang, jadi tembakan otomatis ikut mati.
 	if firing and not shown.get("fire", false):
 		firing = false
-	var now := hash([enabled, blocked, editing, shown, glowing, labels, arsenal, _held, firing, running, layout, opacity, left_handed, floating_stick,
+	var now := hash([enabled, blocked, editing, shown, glowing, labels, arsenal, _held, firing, layout, opacity, left_handed,
 		size_scale, safe, get_viewport_rect().size, dp(), Txt.lang])
 	if now != _seen:
 		_seen = now
@@ -103,15 +99,11 @@ func refresh() -> void:
 	_place_knob()
 
 
-func _stick_at() -> Vector2:
-	return _stick_center if floating_stick and _fingers.values().has("stick") else center_of("stick")
-
-
 func _place_knob() -> void:
 	_knob.visible = enabled and not blocked and (shown.get("stick", false) or editing)
 	_base.visible = _knob.visible
-	_base.position = _stick_at()
-	_knob.position = _stick_at() + move_vector * radius_of("stick") * 0.7
+	_base.position = center_of("stick")
+	_knob.position = center_of("stick") + move_vector * radius_of("stick") * 0.7
 
 
 func _draw_base() -> void:
@@ -138,6 +130,8 @@ func center_of(id: String) -> Vector2:
 		p = safe.position + safe.size * Vector2(layout[id][0], layout[id][1])
 	else:
 		p = safe.position + safe.size * (DEFS[id][0] as Vector2) + (DEFS[id][1] as Vector2) * dp()
+		if DEFS[id][0].x == 0.5:
+			p.x += get_viewport_rect().size.x * 0.5 - safe.get_center().x    # tengah layar, bukan tengah area aman
 		if id in Cfg.TIERS:
 			# Kotak senjata selalu berjajar di tengah, berapa pun yang dimiliki.
 			var row: Array = Cfg.TIERS.filter(func(t): return shown.get(t, false) or editing or t == id)
@@ -178,8 +172,6 @@ func dock() -> float:
 func held(action: String) -> bool:
 	if action.begins_with("fire"):
 		return firing
-	if action == "sprint":
-		return running
 	return _held.get(action, 0) > 0
 
 
@@ -201,7 +193,6 @@ func release_all() -> void:
 	_held.clear()
 	_stops.clear()
 	firing = false
-	running = false
 	move_vector = Vector2.ZERO
 	aim_vector = Vector2.ZERO
 	stick_sprint = false
@@ -270,15 +261,12 @@ func _down(id: int, pos: Vector2) -> void:
 				queue_redraw()
 				return
 			firing = true
-		elif button == "sprint":
-			running = not running
 		pressed.emit(button)
 		queue_redraw()
 		return
 	var stick_side := (pos.x > safe.get_center().x) if left_handed else (pos.x < safe.get_center().x)
 	if stick_side and shown.get("stick", false) and not _fingers.values().has("stick"):
-		if floating_stick or pos.distance_to(center_of("stick")) <= radius_of("stick") * 1.5:
-			_stick_center = pos if floating_stick else center_of("stick")
+		if pos.distance_to(center_of("stick")) <= radius_of("stick") * 1.5:
 			_fingers[id] = "stick"
 			_update_stick(pos)
 			return
@@ -290,10 +278,8 @@ func _down(id: int, pos: Vector2) -> void:
 
 
 func _update_stick(pos: Vector2) -> void:
-	var v := (pos - _stick_center) / radius_of("stick")
-	# Mode mengikuti jari: pusatnya ikut terseret, jadi berbalik arah cukup geser sedikit.
-	if floating_stick and v.length() > 1.25:
-		_stick_center = pos - v.normalized() * radius_of("stick") * 1.25
+	# Stik diam di tempat; hanya kenopnya yang bergerak, mentok di tepi.
+	var v := (pos - center_of("stick")) / radius_of("stick")
 	v = v.limit_length(1.0)
 	var length := v.length()
 	move_vector = Vector2.ZERO if length < 0.12 else v.normalized() * ((length - 0.12) / 0.88)

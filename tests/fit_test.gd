@@ -13,7 +13,7 @@ const SCREENS := {
 	"tablet 4:3": [2048, 1536, 320, 0], "layar lipat": [2176, 1812, 420, 0],
 	"PC": [1920, 1080, 0, 0], "laptop": [1366, 768, 0, 0], "jendela kecil": [960, 540, 0, 0], "ultrawide": [3440, 1440, 0, 0],
 }
-const PLAY := ["stick", "fire", "fire_left", "ads", "interact", "sprint", "pistol", "shotgun", "rifle", "minigun", "upgrade", "health", "skip", "view", "menu"]
+const PLAY := ["stick", "fire", "fire_left", "ads", "interact", "pistol", "shotgun", "rifle", "minigun", "upgrade", "health", "skip", "view", "menu"]
 
 var checks := 0
 var failed := 0

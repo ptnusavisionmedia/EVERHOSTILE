@@ -432,7 +432,7 @@ const SETTINGS := {
 	"general": ["language", "player_name", "preset", "ui_scale"],
 	"audio": ["master", "music", "effects"],
 	"view": ["camera_view", "cam_distance", "fov", "camera_shake", "reduce_flashes", "high_contrast"],
-	"controls": ["look_sensitivity", "hold_ads", "tap_revive", "touch_opacity", "left_handed", "left_fire", "stick_follow", "force_touch", "layout"],
+	"controls": ["look_sensitivity", "hold_ads", "tap_revive", "touch_opacity", "left_handed", "left_fire", "force_touch", "layout"],
 }
 const RANGES := {"fov": [60.0, 100.0, 1.0], "look_sensitivity": [0.1, 3.0, 0.05], "cam_distance": [14.0, 28.0, 1.0], "touch_opacity": [0.2, 1.0, 0.05], "ui_scale": [0.8, 1.4, 0.05]}
 
@@ -443,9 +443,12 @@ func _build_settings(height: float, short: bool) -> void:
 	var tabs := HBoxContainer.new()
 	_modal_body.add_child(tabs)
 	for id in SETTINGS:
-		var b := _add_button(tabs, "set.tab_" + id, func():
+		var b := _add_button(tabs, "", func():
 			settings_tab = id
 			open("settings"))
+		var art: String = {"general": "settings", "audio": "audio", "view": "view", "controls": "gamepad"}[id]
+		UI.iconize(b, "icons/" + art, 28)
+		Txt.bind(b, "set.tab_" + id, "tooltip_text")
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if id == settings_tab:
 			UI.paint(b, "on")
@@ -490,7 +493,10 @@ func _setting(box: Node, key: String) -> void:
 	match key:
 		"language":
 			for code in Txt.LANGS:
-				_choice(h, Txt.LANGS[code], code == Txt.lang, func(): game.set_language(code))
+				_choice(h, "", code == Txt.lang, func(): game.set_language(code))
+				var flag: Button = h.get_child(-1)
+				UI.iconize(flag, "flags/" + code, 46)
+				flag.tooltip_text = Txt.LANGS[code]
 		"preset":
 			for preset in ["hemat", "lancar", "seimbang", "tinggi"]:
 				_choice(h, Txt.t("set." + preset), s["preset"] == preset, func():

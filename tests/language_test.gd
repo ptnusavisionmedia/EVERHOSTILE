@@ -135,7 +135,7 @@ func _run() -> void:
 	check(game.hud.lobby.primary.text == "Siap", "bawaan Bahasa Indonesia")
 	game.hud.lobby.buttons["language"].pressed.emit()
 	await wait(0.2)
-	check(game.hud.lobby.primary.text == "Ready" and game.hud.lobby.buttons["language"].text == "EN", "tombol lobby mengganti bahasa seketika")
+	check(game.hud.lobby.primary.text == "Ready" and game.hud.lobby.buttons["language"].icon.resource_path.ends_with("flags/en.png"), "tombol lobby mengganti bahasa seketika")
 	var saved := ProfileStore.new()
 	saved.path = PROFILE
 	saved.load_profile()

@@ -38,7 +38,6 @@ var effects_root: Node3D
 var fx
 var skills
 var tokens
-var _was_tired := false
 var _count_seen := -1
 var _corpses: Array = []
 var crowd: Node3D
@@ -746,8 +745,6 @@ func _on_touch_pressed(action: String) -> void:
 			select_slot(action)
 		"interact":
 			interact_pressed()
-		"sprint":
-			pass
 		"health":
 			upgrade_health()
 		"ready":
@@ -802,11 +799,10 @@ func toggle_view() -> void:
 func set_camera_view(value: String) -> void:
 	profile.data["settings"]["camera_view"] = value
 	ads = false
-	# Ganti kamera tidak mematikan tembak otomatis atau tombol lari.
-	var keep := [hud.touch.firing, hud.touch.running]
+	# Ganti kamera tidak mematikan tembak otomatis.
+	var keep: bool = hud.touch.firing
 	hud.touch.release_all()
-	hud.touch.firing = keep[0]
-	hud.touch.running = keep[1]
+	hud.touch.firing = keep
 	if players.has(my_id):
 		players[my_id].pitch = 0.0
 
@@ -1081,11 +1077,6 @@ func _update_sounds(delta: float) -> void:
 				audio.play(key)
 			else:
 				audio.play_at(key, at, "Effects")
-	if players.has(my_id):
-		var tired: bool = players[my_id].exhausted
-		if tired and not _was_tired:
-			audio.play("pant")
-		_was_tired = tired
 	for e in enemies.values():
 		if e.type == "crusher" and e.anim == 0:
 			# Langkah Raja Zombie menggetarkan tanah.
@@ -1393,7 +1384,7 @@ func _tick_local(delta: float) -> void:
 	if touch.enabled:
 		if touch.move_vector != Vector2.ZERO:
 			move = touch.move_vector
-		want_sprint = want_sprint or touch.stick_sprint or touch.held("sprint")
+		want_sprint = want_sprint or touch.stick_sprint
 	if modal:
 		move = Vector2.ZERO
 		want_sprint = false
@@ -2291,7 +2282,7 @@ func _send_snapshot() -> void:
 	var pd := PackedFloat64Array()
 	for id in players:
 		var p = players[id]
-		pd.append_array(PackedFloat64Array([id, p.global_position.x, p.global_position.z, p.yaw, p.stamina]))
+		pd.append_array(PackedFloat64Array([id, p.global_position.x, p.global_position.z, p.yaw]))
 	var ed := PackedFloat32Array()
 	for eid in enemies:
 		var e = enemies[eid]
@@ -2310,7 +2301,7 @@ func apply_snapshot(phase_seq: int, pd: PackedFloat64Array, ed: PackedFloat32Arr
 	if mode != "client" or view.is_empty() or phase_seq != view["phase_seq"]:
 		return
 	var seen := {}
-	for i in range(0, pd.size(), 5):
+	for i in range(0, pd.size(), 4):
 		var id := int(pd[i])
 		seen[id] = true
 		var pos := Vector3(pd[i + 1], 0, pd[i + 2])
@@ -2384,7 +2375,7 @@ func _hud_info(delta: float) -> Dictionary:
 		audio.play("tick", "UI")
 	_last_count = left
 	var in_match := _in_match()
-	var info := {"delta": delta, "arrows": [], "hp": 0, "stamina": 0.0}
+	var info := {"delta": delta, "arrows": [], "hp": 0}
 	var shown := {"menu": true}
 	var touch = hud.touch
 	if phase == "COUNTDOWN":
@@ -2404,7 +2395,6 @@ func _hud_info(delta: float) -> Dictionary:
 		shown["spec_next"] = true
 	else:
 		var p = players[my_id]
-		info["stamina"] = p.stamina
 		shown["stick"] = true
 		info["combat"] = true
 		info["hp"] = me["hp"]
@@ -2420,7 +2410,7 @@ func _hud_info(delta: float) -> Dictionary:
 			elif d["life"] == "dead":
 				note = Txt.t("hud.dead_short")
 			squad.append({"name": peers.get(id, {}).get("name", "?"), "hp": d["hp"], "max_hp": d["max_hp"], "note": note, "color": players[id].suit_color().lightened(0.25) if players.has(id) else Color.GRAY})
-		var panel := {"hp": me["hp"], "max_hp": me["max_hp"], "stamina": p.stamina, "squad": squad, "clock": format_time(view["active_time"]), "cash": me["cash"],
+		var panel := {"hp": me["hp"], "max_hp": me["max_hp"], "squad": squad, "clock": format_time(view["active_time"]), "cash": me["cash"],
 				"tokens": maxi(0, int(me.get("tokens", 0)) - tokens.flying())}
 		info["panel"] = panel
 		if phase == "WAVE":
@@ -2482,7 +2472,7 @@ func _hud_info(delta: float) -> Dictionary:
 			panel["view"] = "fps" if fp else "top"
 			if phase == "PREPARE":
 				panel["hint"] = true
-			for key in ["fire", "sprint", "view"]:
+			for key in ["fire", "view"]:
 				shown[key] = true
 			if fp:
 				shown["ads"] = true
@@ -2646,7 +2636,6 @@ func apply_settings() -> void:
 	t.layout = s["touch_layout"]
 	t.opacity = minf(1.0, s["touch_opacity"] + (0.3 if s["high_contrast"] else 0.0))
 	t.left_handed = s["left_handed"]
-	t.floating_stick = s["stick_follow"]
 	t.queue_redraw()
 	hud.reticle.reduce_flashes = s["reduce_flashes"]
 	hud.lobby.reduce_motion = s["reduce_flashes"]

@@ -245,6 +245,18 @@ static func icon(on: CanvasItem, kind: String, c: Vector2, r: float, color: Colo
 	_draw_art(on, "icons/" + name, c, r * 1.25, color)
 
 
+## Tombol bergambar saja: ikon di tengah, tanpa tulisan.
+static func iconize(b: Button, name: String, px := 30, tint := Color.WHITE) -> void:
+	b.text = ""
+	b.icon = load("res://assets/ui/%s.png" % name)
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	b.add_theme_constant_override("icon_max_width", px)
+	for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		b.add_theme_color_override(state, tint)
+
+
 static func coin(on: CanvasItem, c: Vector2, r: float) -> void:
 	_draw_art(on, "icons/coin", c, r * 1.16, Color.WHITE)
 

@@ -95,15 +95,22 @@ func _ready() -> void:
 	_nav.alignment = BoxContainer.ALIGNMENT_CENTER
 	_nav.add_theme_constant_override("separation", 2)
 	_header.add_child(_nav)
+	# Alas gelap supaya ikon tab terbaca di atas latar yang ramai.
+	var shelf := UI.box("glass", 4)
+	_nav.draw.connect(func():
+		var around := Rect2()
+		for b: Control in _nav.get_children():
+			around = b.get_rect() if around.size == Vector2.ZERO else around.merge(b.get_rect())
+		_nav.draw_style_box(shelf, around.grow_individual(10, 0, 10, 0)))
 	for id in PAGES:
-		var b := _button(_nav, id, "nav." + id)
+		var b := _button(_nav, id, "")
+		Txt.bind(b, "nav." + id, "tooltip_text")
+		UI.iconize(b, "icons/" + id, 30, SOFT)
 		for state in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(state, _tab_box(state == "normal", false))
 		b.set_meta("tab", true)
-		b.draw.connect(func():
-			if b.get_theme_stylebox("normal").content_margin_left > 20.0:
-				UI.icon(b, id, Vector2(20, b.size.y * 0.5), 9.5, AMBER if id == page else SOFT))
 		b.item_rect_changed.connect(_place_indicator.bind(false))
+		b.item_rect_changed.connect(_nav.queue_redraw)
 	# Garis emas berpermata di bawah bilah atas.
 	_header.draw.connect(func():
 		var y := _header.size.y + 5.0
@@ -194,8 +201,11 @@ func _ready() -> void:
 	var modes := HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 6)
 	_side.add_child(modes)
-	_button(modes, "solo", "solo").size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(modes, "lan", "lan").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for id in ["solo", "lan"]:
+		var mode := _button(modes, id, "")
+		mode.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UI.iconize(mode, "icons/" + id, 28)
+		Txt.bind(mode, id, "tooltip_text")
 	primary = _button(_side, "primary", "")
 	primary.add_theme_font_size_override("font_size", 25)
 	primary.add_theme_font_override("font", UI.font(true, 2))
@@ -227,7 +237,7 @@ func _ready() -> void:
 
 ## Halaman yang menyusun teksnya sendiri disegarkan saat bahasa berganti.
 func retranslate() -> void:
-	buttons["language"].text = Txt.lang.to_upper()
+	UI.iconize(buttons["language"], "flags/" + Txt.lang, 36)
 	buttons["language"].tooltip_text = Txt.t("set.language") + ": " + Txt.LANGS[Txt.lang]
 	if pages.has("records"):
 		pages["records"].update(game)
@@ -435,10 +445,9 @@ func _relayout() -> void:
 		buttons[id].custom_minimum_size.x = maxf(min_touch, 48.0)
 	for id in buttons:
 		if id in PAGES:
-			buttons[id].custom_minimum_size = Vector2(0, maxf(min_touch, 48.0))
-			buttons[id].add_theme_font_size_override("font_size", 15 if compact else 18)
+			buttons[id].custom_minimum_size = Vector2(maxf(min_touch, 56.0), maxf(min_touch, 48.0))
 			for state in ["normal", "hover", "pressed"]:
-				buttons[id].add_theme_stylebox_override(state, _tab_box(state == "normal", size.x >= 1180.0))
+				buttons[id].add_theme_stylebox_override(state, _tab_box(state == "normal", false))
 		elif not id in ["primary", "profile"]:
 			buttons[id].custom_minimum_size.y = min_touch
 
@@ -501,8 +510,8 @@ func _tab(id: String, selected: bool) -> void:
 	if not b.has_meta("tab"):
 		UI.paint(b, "on" if selected else "")
 		return
-	for key in ["font_color", "font_focus_color"]:
-		b.add_theme_color_override(key, AMBER if selected else WHITE)
+	for key in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		b.add_theme_color_override(key, AMBER if selected else SOFT)
 
 
 func _set_primary_style(style: String) -> void:

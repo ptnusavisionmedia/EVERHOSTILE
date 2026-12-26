@@ -542,8 +542,36 @@ def icon_spec_next():
     chevron(52, 50, 0, 28, 14)
 
 
+def icon_solo():
+    D(50, 68, 17)
+    P([(20, 12), (80, 12), (78, 32), (66, 45), (50, 49), (34, 45), (22, 32)])
+
+
+def icon_lan():
+    # Tiga komputer tersambung.
+    for x, y in ((50, 76), (23, 26), (77, 26)):
+        P(chamfer(x - 16, y - 12, x + 16, y + 12, 4))
+    L([(50, 66), (50, 50), (23, 50), (23, 36)], 6)
+    L([(50, 50), (77, 50), (77, 36)], 6)
+
+
+def icon_audio():
+    P([(14, 36), (30, 36), (52, 16), (52, 84), (30, 64), (14, 64)])
+    A(13, 20, -52, 52, 54, 50)
+    A(28, 35, -52, 52, 54, 50)
+
+
+def icon_gamepad():
+    P(chamfer(10, 28, 90, 70, 18))
+    stroke([(22, 49), (42, 49)], 7, Z1 - 1, Z1 + 1, INK)
+    stroke([(32, 39), (32, 59)], 7, Z1 - 1, Z1 + 1, INK)
+    hole(64, 43, 5.5)
+    hole(75, 56, 5.5)
+
+
 def icons():
-    for name, make in [(n[5:], f) for n, f in globals().items() if n.startswith("icon_")]:
+    only = sys.argv[sys.argv.index("--") + 2:]
+    for name, make in [(n[5:], f) for n, f in globals().items() if n.startswith("icon_") and (not only or n[5:] in only)]:
         fresh(100, 100)
         make()
         shoot("icons/" + name)
@@ -560,9 +588,12 @@ def coins():
 
 
 os.makedirs(os.path.join(OUT, "icons"), exist_ok=True)
-slabs()
-extras()
-medals()
-icons()
-coins()
+if len(sys.argv) > sys.argv.index("--") + 2:
+    icons()                 # hanya ikon yang disebut namanya
+else:
+    slabs()
+    extras()
+    medals()
+    icons()
+    coins()
 print("SELESAI")

@@ -31,6 +31,15 @@ func _ready() -> void:
 	_bar.offset_right = 220.0
 	_bar.offset_top = -52.0
 	_bar.offset_bottom = -38.0
+	var percent := UI.text(_bar, "", 15, UI.WHITE, true)
+	# Di kanan batang, supaya tidak menimpa judul.
+	percent.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	percent.offset_left = 10.0
+	percent.offset_right = 70.0
+	percent.offset_top = -10.0
+	percent.offset_bottom = 10.0
+	percent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bar.value_changed.connect(func(v: float): percent.text = "%d%%" % roundi(v * 100.0))
 	ResourceLoader.load_threaded_request(GAME)
 
 

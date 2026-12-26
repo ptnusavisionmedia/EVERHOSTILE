@@ -1,5 +1,5 @@
 extends Control
-## Panel tempur: wave, tim, HP, stamina, koin, dan senjata. Semuanya tipis dan menempel di
+## Panel tempur: wave, tim, HP, koin, dan senjata. Semuanya tipis dan menempel di
 ## tepi supaya tengah layar kosong. Digambar ulang hanya saat datanya berubah.
 
 const UI := preload("res://scripts/ui/ui_kit.gd")
@@ -26,7 +26,6 @@ var _wave_total := 1.0    # zombie terbanyak yang terlihat pada wave ini
 var _hp := 0.0            # HP yang tergambar, menyusul nilai asli
 var _ghost := 0.0         # jejak HP yang baru hilang
 var _max := 100.0
-var _stamina := 0.0
 var _seen := ""
 ## Nama skill dan pengisinya digambar terpisah supaya gerakannya tidak menggambar ulang seluruh HUD.
 var _banner: Control
@@ -74,9 +73,8 @@ func feed(data: Dictionary, touch_mode: bool, delta: float) -> void:
 	var target: float = data.get("hp", 0)
 	_hp = lerpf(_hp, target, minf(1.0, delta * 14.0)) if absf(_hp - target) > 0.3 else target
 	_ghost = maxf(_hp, _ghost - delta * 45.0)
-	_stamina = data.get("stamina", 0.0)
 	var low := target > 0.0 and target <= 30.0
-	var now := "%d|%d|%d|%s|%s|%s" % [int(_hp * 2), int(_ghost * 2), int(_stamina), size, [touching, keep_out, dock], Txt.lang]
+	var now := "%d|%d|%s|%s|%s" % [int(_hp * 2), int(_ghost * 2), size, [touching, keep_out, dock], Txt.lang]
 	for key in ["wave_no", "left", "title", "clock", "cash", "tokens", "weapon", "tier_no", "slot", "arsenal", "boss", "squad", "view", "hint", "price", "rush", "owned"]:
 		now += "|" + str(data.get(key, ""))
 	if low:
@@ -100,7 +98,7 @@ func _feed_skill(delta: float) -> void:
 	if _call_time > 0.0:
 		_call_time = maxf(0.0, _call_time - delta)
 		var t := CALL_TIME - _call_time
-		_banner.position = Vector2(size.x * 0.5, size.y * 0.24)
+		_banner.position = Vector2(_mid(), size.y * 0.24)
 		_banner.scale = Vector2.ONE * lerpf(1.35, 1.0, smoothstep(0.0, 0.16, t))
 		_banner.modulate.a = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(CALL_TIME - 0.4, CALL_TIME, t))
 		_banner.visible = _call_time > 0.0
@@ -133,7 +131,7 @@ func _purse_at(wide: float) -> Rect2:
 				box.position.x = r.position.x - 10.0 - wide
 				box.position.y = clampf(r.get_center().y - tall * 0.5, 6.0, 40.0)
 				low = maxf(low, r.end.y + 8.0)
-	if box.position.x < size.x * 0.5 + 106.0:
+	if box.position.x < _mid() + 106.0:
 		box.position = Vector2(size.x - 12.0 - wide, low)
 	return box
 
@@ -143,11 +141,18 @@ func _arm() -> Rect2:
 	return Rect2(size - ARM - Vector2(12, 12), ARM)
 
 
+## Tengah layar. Panel berada di area aman yang bisa tergeser lubang kamera.
+func _mid() -> float:
+	if not is_inside_tree():
+		return size.x * 0.5
+	return get_viewport_rect().size.x * 0.5 - global_position.x
+
+
 func _life() -> Rect2:
 	if not touching:
 		return Rect2(12, size.y - 50, 232, 38)
 	var wide := 212.0 + (SKILL_WIDE if info.has("skill") else 0.0)
-	return Rect2((size.x - wide) * 0.5, dock - 36.0, wide, 36)
+	return Rect2(_mid() - wide * 0.5, dock - 36.0, wide, 36)
 
 
 ## Pengisi skill: garis tipis di bawah nama senjata dan persennya di kanan.
@@ -201,7 +206,7 @@ func _wide(text: String, px: int) -> float:
 
 
 func _draw() -> void:
-	var w := size.x
+	var w := _mid() * 2.0
 	var mates: int = info.get("squad", []).size()
 	_bake.show_on(self, [Rect2(w * 0.5 - 170, 2, 340, 78 if info.get("boss", 0.0) > 0.0 else 46), _purse_at(_purse_wide()).grow(4),
 		Rect2(8, 4, 166, mates * 27 + 4), _life().grow(4).merge(Rect2(12, size.y - 78, 220 if info.has("hint") and not touching else 1, 10) if not touching else _life()),
@@ -209,7 +214,7 @@ func _draw() -> void:
 
 
 func _paint(part: int) -> void:
-	var w := size.x
+	var w := _mid() * 2.0
 	match part:
 		0: _draw_wave(w)
 		1: _draw_purse()
@@ -297,10 +302,9 @@ func _draw_life(_w: float) -> void:
 	var tint := RED.lightened(0.18 + 0.18 * sin(Time.get_ticks_msec() * 0.012)) if low else WHITE
 	UI.icon(_bake.ink, "heal", life.position + Vector2(20, 19), 7.0, tint)
 	_text(life.position + Vector2(33, 27), str(int(ceil(_hp))), 22, tint, 44, HORIZONTAL_ALIGNMENT_LEFT, true)
-	var line := life.position + Vector2(80, 12)
+	var line := life.position + Vector2(80, 14)
 	var long := life.size.x - 94 - (SKILL_WIDE - 6.0 if touching and info.has("skill") else 0.0)
 	_bar(Rect2(line, Vector2(long, 8)), _hp / _max, _ghost / _max, RED if low else Color("8cc044"), 4)
-	_bar(Rect2(line + Vector2(0, 14), Vector2(long, 2)), _stamina / 100.0, 0.0, AMBER, 1)
 	# Petunjuk tombol hanya muncul saat bersiap.
 	if not touching and info.has("view") and not info.has("wave_no") and info.has("hint"):
 		_text(Vector2(16, h - 62), Txt.t("hud.view_" + info["view"]), 13, WHITE, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)

@@ -26,7 +26,7 @@ static func defaults() -> Dictionary:
 			"effects": 0.8, "camera_shake": 0.5, "reduce_flashes": false, "touch_layout": {},
 			"touch_opacity": 0.6, "left_handed": false, "preset": "seimbang", "ui_scale": 1.0,
 			"high_contrast": false, "tap_revive": false, "hold_ads": false,
-			"left_fire": false, "stick_follow": true, "force_touch": false, "player_name": "Operator",
+			"left_fire": false, "force_touch": false, "player_name": "Operator",
 			"language": "id", "loadout": "pistol", "arsenal": Cfg.arsenal({}),
 		},
 	}

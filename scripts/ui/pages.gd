@@ -243,7 +243,15 @@ class Weapons extends Control:
 		_info = PanelContainer.new()
 		_info.add_theme_stylebox_override("panel", UI.box("glass", 16))
 		UI.ornate(_info)
-		_right.add_child(_info)
+		_info.mouse_filter = Control.MOUSE_FILTER_PASS
+		# Statistik bisa digeser; tombol beli/pakai di bawahnya selalu kelihatan.
+		var scroll := ScrollContainer.new()
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.scroll_deadzone = 8
+		_right.add_child(scroll)
+		_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(_info)
 		var info := VBoxContainer.new()
 		info.add_theme_constant_override("separation", 3)
 		_info.add_child(info)
@@ -297,10 +305,6 @@ class Weapons extends Control:
 		purse.add_child(coin)
 		_saving_text = UI.text(purse, "", 15, WHITE, true)
 		_saving_bar = UI.meter(_saving, UI.FAMILY["undead"], 8.0)
-		var gap := Control.new()
-		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_right.add_child(gap)
 		equip = Button.new()
 		equip.add_theme_font_override("font", UI.font(true, 1))
 		equip.pressed.connect(_equip)
@@ -403,7 +407,7 @@ class Weapons extends Control:
 		_left.offset_right = left
 		_right.custom_minimum_size.x = right
 		_right.offset_left = -right
-		_name.add_theme_font_size_override("font_size", 20 if small else 26)
+		_fit_name()
 		equip.custom_minimum_size.y = 48 if small else 56
 		equip.add_theme_font_size_override("font_size", 18 if small else 21)
 		for row in _rows.values() + [_hint]:
@@ -459,6 +463,15 @@ class Weapons extends Control:
 		if problem != "":
 			_price.text = problem
 
+	## Nama panjang dikecilkan sampai muat, bukan dipotong.
+	func _fit_name() -> void:
+		var px := 20 if size.y < 520.0 or size.x < 960.0 else 26
+		var font := _name.get_theme_font("font")
+		var room := _right.custom_minimum_size.x - 40.0
+		while px > 14 and font.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
+			px -= 1
+		_name.add_theme_font_size_override("font_size", px)
+
 	func _describe() -> void:
 		var profile = game.profile
 		var saved: int = profile.data["tokens"]
@@ -488,6 +501,7 @@ class Weapons extends Control:
 		UI.paint(equip, "" if equip.disabled else "on")
 		var tint: Color = UI.FAMILY[Cfg.family(selected)]
 		_name.text = Txt.weapon(selected).to_upper()
+		_fit_name()
 		_family.text = "◆ " + Txt.t("family." + Cfg.family(selected))
 		_family.add_theme_color_override("font_color", tint)
 		_price.text = Txt.t("weapons.first") if Cfg.WEAPONS[selected]["price"] == 0 else Txt.t("weapons.tier", [Cfg.TIERS.find(slot) + 1, Cfg.WEAPONS[selected]["price"]])
