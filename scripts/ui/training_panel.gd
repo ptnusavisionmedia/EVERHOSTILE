@@ -123,8 +123,10 @@ func _draw_weapon(b: Button, slot: String) -> void:
 	var s := minf((b.size.x - 16.0) / UI.gun_width(id), 0.5)
 	UI.gun(b, Vector2((b.size.x - UI.gun_width(id) * s) * 0.5, 17.0 - 8.0 * s), id, s, UI.WHITE)
 	var words := Txt.weapon(id)
-	b.draw_string_outline(UI.font(true), Vector2(3, b.size.y - 6), words, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 6, 11, 4, UI.INK)
-	b.draw_string(UI.font(true), Vector2(3, b.size.y - 6), words, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 6, 11, UI.WHITE)
+	var full := UI.font(true).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	var px := clampi(int(12.0 * (b.size.x - 6.0) / maxf(1.0, full)), 8, 12)
+	b.draw_string_outline(UI.font(true), Vector2(3, b.size.y - 6), words, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 6, px, 4, UI.INK)
+	b.draw_string(UI.font(true), Vector2(3, b.size.y - 6), words, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 6, px, UI.WHITE)
 
 
 func retranslate() -> void:

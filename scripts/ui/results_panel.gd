@@ -9,18 +9,20 @@ var _status: Label
 var _return: Label
 var _retry: Button
 var _built := false
+var _short := false          # layar HP: baris dan angka dirapatkan
 
 
-func setup(owner_game) -> void:
+func setup(owner_game, short := false) -> void:
 	game = owner_game
+	_short = short
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 12)
-	UI.text(self, Txt.t("res.title"), 30, UI.AMBER, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_theme_constant_override("separation", 5 if _short else 12)
+	UI.text(self, Txt.t("res.title"), 22 if _short else 30, UI.AMBER, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.divider(self)
 	_body = VBoxContainer.new()
-	_body.add_theme_constant_override("separation", 12)
+	_body.add_theme_constant_override("separation", 4 if _short else 12)
 	add_child(_body)
 	_status = UI.text(self, "", 15, UI.RED)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -31,7 +33,7 @@ func _ready() -> void:
 	add_child(_retry)
 	var back := Button.new()
 	back.text = Txt.t("res.back")
-	back.custom_minimum_size = Vector2(0, 58)
+	back.custom_minimum_size = Vector2(0, 48 if _short else 58)
 	back.focus_mode = Control.FOCUS_NONE
 	back.add_theme_font_size_override("font_size", 22)
 	UI.paint(back, "on")
@@ -45,13 +47,13 @@ func _ready() -> void:
 func _tile(parent: Node, caption: String, value: String) -> void:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", UI.box("glass", 14))
+	panel.add_theme_stylebox_override("panel", UI.box("glass", 8 if _short else 14))
 	UI.ornate(panel)
 	parent.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", -2)
 	panel.add_child(v)
-	UI.text(v, value, 32, UI.WHITE, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.text(v, value, 26 if _short else 32, UI.WHITE, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.text(v, caption, 14, UI.SOFT).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
@@ -71,7 +73,7 @@ func _build(r: Dictionary) -> void:
 	if coop:
 		var scroll := ScrollContainer.new()
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		scroll.custom_minimum_size.y = minf(120.0, r["players"].size() * 30.0)
+		scroll.custom_minimum_size.y = minf(60.0 if _short else 120.0, r["players"].size() * 30.0)
 		_body.add_child(scroll)
 		var list := VBoxContainer.new()
 		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL

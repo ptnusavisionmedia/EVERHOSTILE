@@ -8,6 +8,8 @@ const CAPACITY := 80
 ## segitiga yang sama dengan badannya, jadi tidak pernah menembus ke depan.
 const LEAN := [0.034, 0.105]
 const NEAR := 5.5             # meter dari kamera; lewat dari ini memakai versi ringkas
+const NEAR_PHONE := 3.6
+const ROOM := 1.15            # first person: jarak gambar terdekat, ditambah lebar badannya
 const INK := 10.0             # nomor bagian ditambah ini = selubung garis tinta
 
 const LEVEL := ["", "_far"]
@@ -37,21 +39,27 @@ func _ready() -> void:
 
 
 ## zombies: daftar node enemy.gd, termasuk yang sedang mati.
-func draw(zombies: Array) -> void:
+## first_person: zombie yang menempel digambar sedikit lebih jauh, searah pandangan, supaya
+## mukanya tidak menutup layar. Letak sebenarnya dan kotak kenanya tidak berubah.
+func draw(zombies: Array, first_person := false) -> void:
 	var used := {}
 	for kind in _multi:
 		used[kind] = 0
 	var camera := get_viewport().get_camera_3d()
 	var eye := camera.global_position if camera != null else Vector3.INF
+	var near := NEAR_PHONE * NEAR_PHONE if OS.has_feature("mobile") else NEAR * NEAR
 	for e in zombies:
 		if not is_instance_valid(e) or not e.is_inside_tree():
 			continue
-		var key: String = e.type if e.global_position.distance_squared_to(eye) < NEAR * NEAR else e.type + "_far"
+		var key: String = e.type if e.global_position.distance_squared_to(eye) < near else e.type + "_far"
 		var i: int = used[key]
 		if i >= CAPACITY:
 			continue
 		var mm: MultiMesh = _multi[key]
-		mm.set_instance_transform(i, e.global_transform.scaled_local(Vector3.ONE * e.size))
+		var at: Transform3D = e.global_transform.scaled_local(Vector3.ONE * e.size)
+		if first_person:
+			at.origin += _step_back(Vector2(at.origin.x - eye.x, at.origin.z - eye.z), Cfg.ENEMIES[e.type]["radius"])
+		mm.set_instance_transform(i, at)
 		mm.set_instance_custom_data(i, e.pose)
 		used[key] = i + 1
 	warm = maxi(0, warm - 1)
@@ -60,6 +68,15 @@ func draw(zombies: Array) -> void:
 			_multi[kind].set_instance_transform(0, Transform3D(Basis(), Vector3(180, -3, 10)))
 			used[kind] = 1
 		_multi[kind].visible_instance_count = used[kind]
+
+
+static func _step_back(off: Vector2, radius: float) -> Vector3:
+	var room := ROOM + radius * 1.4
+	var far := off.length()
+	if far >= room or far < 0.001:
+		return Vector3.ZERO
+	var out := off / far * (room - far) * 0.8
+	return Vector3(out.x, 0, out.y)
 
 
 static var _meshes := {}

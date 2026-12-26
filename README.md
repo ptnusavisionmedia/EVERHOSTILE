@@ -233,12 +233,13 @@ godot --headless --path . --import
 - Client memprediksi gerak sendiri; host mensimulasikan input yang sama dan mengoreksi bila melenceng.
 - Tampilan kartun: warna cerah, tiga tingkat cahaya, dan garis tinta. Bahan menghitung cahayanya sendiri, tanpa lampu atau bayangan langsung. Zombie jauh memakai model ringkas (`scripts/crowd.gd`).
 - Antarmuka memakai bahan gelap netral: papan peti mati untuk panel, batu untuk tombol, perunggu bertepi emas untuk yang terpilih, kuningan untuk tombol utama, merah untuk batal siap. Warnanya ada di `scripts/ui/ui_kit.gd`, teksturnya dibuat `tools/make_ui.py`.
+- Ukuran UI mengikuti ukuran fisik layar: HP, tablet, layar lipat, dan jendela PC kecil sama-sama terbaca. Tombol sentuh menempel di sudut dekat jempol.
 - HUD saat bermain tipis dan menempel di tepi layar. Tombol upgrade hanya muncul saat koin cukup; sebelum itu harganya tampil di rak senjata. Petunjuk tombol hanya tampil saat bersiap.
 - Gambar dibuat oleh kode; suara dan musik dari rekaman CC0. Lihat [docs/assets.md](docs/assets.md).
 
 ## Batasan saat ini
 
-- APK baru dicoba di satu HP (Galaxy A53 5G). Waktu bukanya masih 4–8 detik, dan FPS terendah 61–65 di first person sambil menembak (preset Seimbang, tanpa batas FPS).
+- APK baru dicoba di satu HP (Galaxy A53 5G). Waktu bukanya masih 4–8 detik, dan FPS di first person sambil menembak 63–67 saat HP panas (preset Seimbang, tanpa batas FPS).
 - Multi-sentuh belum diuji dengan jari sungguhan.
 - LAN baru diuji 2 proses di satu komputer, belum dua perangkat, 4 atau 8 pemain.
 - Belum dimainkan manusia: rasa bermain dan keseimbangan belum dinilai.

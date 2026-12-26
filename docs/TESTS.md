@@ -10,10 +10,11 @@ Tanggal 2026-12-26 • Windows 11 • Godot 4.8 • Intel HD 4600. Pengecualian:
 | tests/view_test.gd | 68 pemeriksaan, 0 gagal: senjata tidak menutupi bidikan, model peluru tiap senjata keluar dan hilang, ganti kamera, tembakan ditahan, peluru mengejar tanpa memutar pemain, tangan di semua jenis senjata, kaki tidak meluncur, sentuh, kursor |
 | tests/pierce_test.gd | 39 pemeriksaan, 0 gagal: posisi dan arah acak di seluruh peta, zombie di belakang atau terhalang tidak dikejar, zombie di gerbang kebal, peluru menembus enam zombie, berhenti di tembok |
 | tests/skill_test.gd | 148 pemeriksaan, 0 gagal: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, pesan rusak ditolak, semua berkas suara ada |
+| tests/fit_test.gd | 3.191 pemeriksaan, 0 gagal: UI di 12 ukuran layar (HP, tablet, lipat, PC, ultrawide), tangan kanan dan kidal: semua tombol di dalam layar, tidak bertumpuk, cukup besar, tengah layar kosong; kedua tangan menempel di 12 senjata saat diam, lari, dan membidik |
 | tests/lobby_test.gd | 195 pemeriksaan, 0 gagal; termasuk senjata diputar lebih dari satu putaran dengan geseran, tombol utama tetap di dalam layar saat tim berisi delapan orang, gerak senjata fantasy: data lengkap, gagang diam, senjata klasik tidak bergerak |
 | tests/lan_lobby_test.gd (3 dan 4 proses) | semua proses 0 gagal |
 | tests/lan_test.gd (2 proses, 127.0.0.1) | host dan client, 0 gagal; termasuk client melihat skill host dan menembak dengan tombol ditahan |
-| tests/load_test.gd | 8 peserta, wave 30, 64 zombie: p50 2,3 ms; p95 7,8 ms (satu kali jalan) |
+| tests/load_test.gd | 8 peserta, wave 30, 64 zombie: p50 7,8–8,9 ms; p95 14–38 ms (tiga kali jalan); versi sebelumnya p95 18–20 ms, setara |
 | FPS di PC uji, layar penuh, preset Seimbang, wave 12, senjata undead | kamera atas 44–45, first person 33–35 (Kraken pada pengukuran yang sama 45 dan 37). Senjata laut baru: kamera atas 44–45, first person 31–38; rifle lama dan baru dibandingkan bergantian, 35 dan 36; saat skill Raja Kubur keluar 43–45 |
 | FPS lobby, layar penuh, preset Seimbang | Beranda 44, Senjata 55, Latihan 48, Rekor 60 |
 | tests/screenshots.gd | dijalankan untuk Indonesia dan Inggris tanpa error; layar utama diperiksa mata |

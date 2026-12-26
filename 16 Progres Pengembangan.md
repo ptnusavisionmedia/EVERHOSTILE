@@ -1264,7 +1264,7 @@ Atas permintaan, game dioptimasi untuk HP lalu dipasang di Galaxy A53 5G (Androi
 | Menembak sekitar 70 detik, batas 60 FPS | - | 57–60 |
 | Halaman lobby, tanpa batas FPS | - | 73–98 |
 
-- Tinggi gambar 3D di HP: Hemat 540, Lancar 720, Seimbang 900, Tinggi 1080. Resolusi turun sendiri bila HP kewalahan.
+- Tinggi gambar 3D di HP: Hemat 540, Lancar 720, Seimbang 900, Tinggi 1080 (sejak 26 Des: Lancar 660, Seimbang 780). Resolusi turun sendiri bila HP kewalahan.
 - Strip abu-abu di samping lubang kamera hilang, dan gambar senjata di kartu tidak terpotong lagi.
 - Tes baru memastikan tombol sentuh yang diam tidak digambar ulang.
 
@@ -1765,6 +1765,47 @@ Galaxy A53 5G (Android 16, Mali-G68), build rilis, wave 12 dengan 51–64 zombie
 
 APK: `../build/android/EVERHOSTILE.apk` (79 MB), nomor versinya masih 0.3.0. Beranda di HP: `docs/screenshots/80_beranda_di_hp.png`.
 
+### UI adaptif, pegangan senjata, dan optimasi HP (26 Des 2026)
+
+**Permintaan:** UI rapi dan pas di perangkat apa pun terutama HP, tidak mengganggu pandangan, lebih besar di HP; karakter memegang senjata dengan benar untuk senjata apa pun; game lebih ringan di HP.
+
+![[81_hud_baru_di_hp.jpg]]
+
+#### UI
+- Ukuran UI mengikuti ukuran fisik layar (`scripts/ui/fit.gd`): sekitar 1 dp per satuan di HP, sama dengan ukuran tulisan baku Android. Di Galaxy A53 semua tulisan dan tombol sekitar 1,8 kali lebih besar. Di PC UI hanya membesar bila jendelanya kecil. Pilihan "Ukuran tampilan" tetap berlaku di atasnya.
+- Tombol sentuh menempel ke sudut dalam dp, jadi jaraknya ke jempol sama di HP pendek, HP panjang, dan tablet. Tata letak yang sudah diatur pemain tetap dipakai.
+- Kotak senjata berjajar di tengah bawah, HP dan pengisi skill tepat di atasnya. Tombol upgrade baru muncul saat koin cukup.
+- Toko, hasil, dan pengaturan memakai hampir seluruh tinggi layar HP.
+
+![[83_ui_banyak_layar.jpg]]
+
+#### Pegangan senjata
+- Letak gagang dan pegangan depan diukur dari bentuk modelnya (`Models3D.hold_of()`), bukan satu angka per kelas. Senjata baru tidak perlu diatur sendiri.
+- Popor menempel di bahu, laras setinggi mata, tangan kiri memegang pegangan depan yang sebenarnya, dan jari menyesuaikan tebalnya. Pistol dipegang dua tangan.
+- Senjata panjang dikecilkan sedikit di tangan prajurit supaya kedua pegangan terjangkau.
+
+![[82_pegangan_senjata.jpg]]
+
+#### Optimasi
+- HUD dilukis sekali ke tekstur lalu ditempel (`scripts/ui/baked.gd`): perintah gambar kamera atas 255 → 85, first person 355 → 172.
+- Zombie yang jauh dihitung bergiliran, dan pandangannya diperiksa 15 kali per detik.
+- Gambar 3D preset Seimbang di HP 900 → 780 garis, Lancar 720 → 660. Teks dan tombol tetap resolusi penuh.
+- Di first person zombie yang menempel digambar sedikit lebih jauh supaya tidak menutup layar. Kotak kenanya tidak berubah.
+
+Galaxy A53, wave 12, Seimbang, tanpa batas FPS, irama layar dimatikan. Versi lama dan baru dijalankan bergantian (lama, baru, baru, lama); angka rata-rata dua putaran:
+
+| Kondisi | Lama | Baru |
+|---|---|---|
+| Kamera atas, tidak menembak | 84 | 94 |
+| Kamera atas, menembak rifle | 68 | 76 |
+| First person, tidak menembak | 70 | 77 |
+| First person, menembak rifle | 63 | 65 |
+
+- Hampir semua kenaikan berasal dari resolusi 3D. Pada resolusi yang sama, versi lama dan baru setara.
+- Suhu sangat berpengaruh: versi yang sama turun dari 97 ke 71 FPS setelah beberapa menit (baterai 40–41 °C, HP sambil diisi daya). First person sambil menembak bisa turun ke 52 pada versi lama dan 63 pada versi baru.
+- Aplikasi ukur memakai ukuran UI lama; pengaruh UI besar pada FPS belum diukur.
+- Waktu buka tidak berubah, memuat isi game sekitar 3,5 detik.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1773,7 +1814,7 @@ APK: `../build/android/EVERHOSTILE.apk` (79 MB), nomor versinya masih 0.3.0. Ber
 
 ## 3. Hasil pengujian terakhir (26 Des 2026)
 
-Dijalankan ulang 26 Desember di Godot 4.8 setelah halaman lobby dirapikan dan senjata laut dibuat ulang, kecuali uji beban dan uji tahan yang tidak diulang; uji tahan masih dari 4.7.2.
+Dijalankan ulang 26 Desember di Godot 4.8 setelah UI adaptif dan pegangan senjata, kecuali build Windows dan uji tahan yang tidak diulang; uji tahan masih dari 4.7.2.
 
 | Tes | Hasil |
 |---|---|
@@ -1784,11 +1825,12 @@ Dijalankan ulang 26 Desember di Godot 4.8 setelah halaman lobby dirapikan dan se
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 55 / 55 lulus |
 | Skill (`tests/skill_test.gd`) | 148 / 148 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
+| UI adaptif dan pegangan (`tests/fit_test.gd`) | 3.191 / 3.191 lulus: 12 ukuran layar, tangan kanan dan kidal, kedua tangan menempel di 12 senjata |
 | Lobby (`tests/lobby_test.gd`) | 195 / 195 lulus, termasuk senjata diputar lebih dari satu putaran, tombol Siap tetap terlihat saat tim penuh, gerak senjata fantasy, beli dan pakai senjata, model, siluet, dan tombol sentuh |
 | LAN 2 proses | host dan client lulus, termasuk pembelian senjata Undead dan token yang masuk tabungan masing-masing. Client juga melihat skill host |
 | Lobby LAN 3 dan 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
-| Beban 8 peserta, wave 30, 64 zombie | p50 2,3 ms, p95 7,8 ms (satu kali jalan) |
+| Beban 8 peserta, wave 30, 64 zombie | p50 7,8–8,9 ms, p95 14–38 ms (tiga kali jalan); versi sebelumnya di komputer yang sama p50 8,7–9,7 ms, p95 18–20 ms, jadi setara. Angka lama 2,3 / 7,8 ms tidak terulang di kedua versi |
 | Build Windows (Godot 4.8) | dibuat ulang setelah halaman dan senjata laut baru; jalan 300 frame tanpa error, belum dimainkan |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
@@ -1842,6 +1884,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/txt.gd` | semua teks game dalam dua bahasa |
 | `scripts/ui/hud.gd`, `reticle.gd` | layar saat bermain dan panel |
 | `scripts/ui/touch.gd` | kontrol sentuh |
+| `scripts/ui/fit.gd`, `baked.gd` | ukuran UI per layar, HUD yang dilukis sekali |
 | `scripts/ui/shop_panel.gd`, `results_panel.gd` | toko dan hasil |
 | `scripts/ui/lobby_screen.gd`, `pages.gd` | tampilan menu |
 | `scripts/ui/ui_kit.gd`, `glyph.gd` | sistem desain UI dan ikon |
@@ -1877,11 +1920,11 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Suara erangan zombie belum didengar manusia
 - [ ] First person 31–38 FPS di wave 12 di PC uji, sedikit di bawah versi lama
 - [ ] Peluru dan skill dari Blender belum dimainkan manusia; skill belum diukur di HP
-- [ ] First person dan prajurit TNI belum dimainkan manusia; di HP first person hampir tanpa sisa di atas 60 FPS saat menembak
+- [ ] First person dan prajurit TNI belum dimainkan manusia; di HP yang panas first person sambil menembak 63–67 FPS
 - [ ] Senjata Undead dan token belum dicoba di HP
 - [ ] Beranda 44 dan Senjata 55 FPS di PC uji, sedikit lebih berat daripada sebelum dihias
 - [ ] Halaman baru, putaran 360°, dan model laut baru belum dimainkan manusia dan belum dicoba dengan jari di HP
-- [ ] Warna UI dan HUD baru tampil di HP, tetapi tombolnya belum dicoba dengan jari
+- [ ] Tata letak tombol dan ukuran UI baru belum dicoba dengan jari; tablet dan layar lipat baru ditiru di PC
 - [ ] Teks Inggris belum dibaca penutur asli
 - [ ] Suara senjata laut dan undead belum didengar dan dinilai manusia
 - [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak
@@ -1920,6 +1963,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **26 Des 2026** — Atas permintaan, UI menyesuaikan ukuran fisik layar dan lebih besar di HP, tombol sentuh ditata ulang di sudut, prajurit memegang tiap senjata sesuai bentuknya, dan game dibuat lebih ringan di HP (FPS naik 3–12%). APK baru terpasang di Galaxy A53. Belum dimainkan dengan jari
 - **26 Des 2026** — Atas permintaan, APK dibuat ulang dari versi terbaru, dipasang di Galaxy A53 5G, dan FPS-nya diukur. Setelan bawaan 60 FPS; tanpa batas, yang terberat first person sambil menembak 61–65. Kode game tidak diubah. Belum dimainkan dengan jari
 - **26 Des 2026** — Atas permintaan, semua halaman lobby dibuat lebih lega, senjata di lobby bisa diputar 360 derajat, dan empat senjata laut dibangun ulang di Blender. Nama, damage, dan skill tetap. FPS tempur setara. Belum dimainkan manusia dan belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, HUD saat bermain dirapikan: panel digabung dan dikecilkan, menempel di tepi, dan yang tidak perlu dihilangkan. FPS tetap. Belum dicoba di HP

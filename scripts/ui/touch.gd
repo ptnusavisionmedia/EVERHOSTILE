@@ -4,29 +4,34 @@ extends Control
 signal pressed(action: String)
 signal released(action: String)
 
-## posisi ternormalisasi dalam area aman, diameter dp, kunci teks
+## sudut acuan (0..1), geseran dari sudut itu dalam dp, ukuran dalam dp, kunci teks.
+## Ditempel ke sudut supaya jaraknya ke jempol sama di HP pendek, HP panjang, dan tablet.
 const DEFS := {
-	"stick": [Vector2(0.15, 0.74), 112.0, ""],
-	"fire": [Vector2(0.88, 0.68), 72.0, "touch.fire"],
-	"fire_left": [Vector2(0.07, 0.40), 56.0, "touch.fire"],
-	"ads": [Vector2(0.90, 0.43), 54.0, "touch.ads"],
-	"interact": [Vector2(0.73, 0.56), 58.0, "touch.interact"],
-	"sprint": [Vector2(0.27, 0.52), 48.0, "touch.sprint"],
-	"pistol": [Vector2(0.365, 0.92), 50.0, "touch.pistol"],
-	"shotgun": [Vector2(0.455, 0.92), 50.0, "touch.shotgun"],
-	"rifle": [Vector2(0.545, 0.92), 50.0, "touch.rifle"],
-	"minigun": [Vector2(0.635, 0.92), 50.0, "touch.minigun"],
-	"view": [Vector2(0.77, 0.42), 48.0, "touch.view"],
-	"shop": [Vector2(0.77, 0.27), 54.0, "touch.shop"],
-	"ready": [Vector2(0.50, 0.74), 72.0, "touch.ready"],
-	"spec_prev": [Vector2(0.40, 0.78), 56.0, "<"],
-	"spec_next": [Vector2(0.60, 0.78), 56.0, ">"],
-	"skip": [Vector2(0.30, 0.08), 56.0, "touch.skip"],
-	"upgrade": [Vector2(0.70, 0.08), 60.0, "touch.upgrade"],
-	"menu": [Vector2(0.84, 0.07), 48.0, "touch.menu"],
+	"stick": [Vector2(0, 1), Vector2(100, -100), Vector2(136, 136), ""],
+	"fire": [Vector2(1, 1), Vector2(-84, -88), Vector2(92, 92), "touch.fire"],
+	"fire_left": [Vector2(0, 1), Vector2(56, -208), Vector2(56, 56), "touch.fire"],
+	"ads": [Vector2(1, 1), Vector2(-50, -178), Vector2(56, 56), "touch.ads"],
+	"interact": [Vector2(1, 1), Vector2(-174, -118), Vector2(60, 60), "touch.interact"],
+	"sprint": [Vector2(1, 1), Vector2(-160, -42), Vector2(54, 54), "touch.sprint"],
+	"pistol": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.pistol"],
+	"shotgun": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.shotgun"],
+	"rifle": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.rifle"],
+	"minigun": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.minigun"],
+	"shop": [Vector2(1, 1), Vector2(-192, -184), Vector2(58, 58), "touch.shop"],
+	"ready": [Vector2(0.5, 1), Vector2(0, -134), Vector2(72, 72), "touch.ready"],
+	"spec_prev": [Vector2(0.5, 1), Vector2(-72, -60), Vector2(58, 58), "<"],
+	"spec_next": [Vector2(0.5, 1), Vector2(72, -60), Vector2(58, 58), ">"],
+	"upgrade": [Vector2(1, 1), Vector2(-124, -184), Vector2(60, 60), "touch.upgrade"],
+	"skip": [Vector2(1, 0), Vector2(-138, 30), Vector2(46, 46), "touch.skip"],
+	"view": [Vector2(1, 0), Vector2(-84, 30), Vector2(46, 46), "touch.view"],
+	"menu": [Vector2(1, 0), Vector2(-30, 30), Vector2(46, 46), "touch.menu"],
 }
+const SLOT_GAP := 72.0               # jarak antar kotak senjata, dp
+const TOP_ROW := ["skip", "view", "menu"]
 
 const UI := preload("res://scripts/ui/ui_kit.gd")
+const Baked := preload("res://scripts/ui/baked.gd")
+const Fit := preload("res://scripts/ui/fit.gd")
 
 var enabled := false
 var editing := false
@@ -56,11 +61,19 @@ var _sprint_hold := 0.0
 var _held := {}
 var _knob: Control                   # kenop stik: digeser, tidak digambar ulang
 var _seen := 0
+var _bake := Baked.new()
+var _drawn: Array = []                # tombol yang tergambar, urut petaknya
+
+
+func _init() -> void:
+	add_child(_bake)
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	material = Baked.material()
+	_bake.paint = _paint
 	_knob = Control.new()
 	_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_knob.draw.connect(_draw_knob)
@@ -71,7 +84,7 @@ func _ready() -> void:
 ## jadi hanya dilakukan bila ada yang benar-benar berubah.
 func refresh() -> void:
 	var now := hash([enabled, blocked, editing, shown, glowing, labels, arsenal, _held, layout, opacity, left_handed, floating_stick,
-		size_scale, safe, get_viewport_rect().size, Txt.lang, _stick_at()])
+		size_scale, safe, get_viewport_rect().size, dp(), Txt.lang, _stick_at()])
 	if now != _seen:
 		_seen = now
 		queue_redraw()
@@ -90,32 +103,57 @@ func _place_knob() -> void:
 
 func _draw_knob() -> void:
 	var r := radius_of("stick")
-	_knob.draw_circle(Vector2.ZERO, r * 0.36, Color(0.56, 0.36, 0.09, opacity), true, -1.0, true)
-	_knob.draw_circle(Vector2.ZERO, r * 0.26, Color(0.90, 0.66, 0.22, opacity), true, -1.0, true)
-
+	_knob.draw_circle(Vector2.ZERO, r * 0.36, Color(1, 1, 1, opacity * 0.75), true, -1.0, true)
+	_knob.draw_arc(Vector2.ZERO, r * 0.36, 0, TAU, 40, Color(0.90, 0.66, 0.22, minf(1.0, opacity + 0.2)), r * 0.05, true)
 
 
 func dp() -> float:
-	var vp := get_viewport_rect().size
-	if OS.has_feature("mobile"):
-		var win := Vector2(DisplayServer.window_get_size())
-		return DisplayServer.screen_get_dpi() / 160.0 * vp.y / maxf(1.0, win.y) * size_scale
-	return vp.y / 420.0 * size_scale
+	var window := Vector2(get_window().size)
+	return Fit.unit(window, get_viewport_rect().size) * Fit.reach(window) * size_scale
 
 
 func center_of(id: String) -> Vector2:
-	var n: Vector2 = DEFS[id][0]
+	var half := half_of(id)
+	var p: Vector2
 	if layout.has(id):
-		n = Vector2(layout[id][0], layout[id][1])
-	if left_handed and id != "menu":
-		n.x = 1.0 - n.x
-	var r := radius_of(id)
-	var p := safe.position + safe.size * n
-	return p.clamp(safe.position + Vector2(r, r), safe.end - Vector2(r, r))
+		p = safe.position + safe.size * Vector2(layout[id][0], layout[id][1])
+	else:
+		p = safe.position + safe.size * (DEFS[id][0] as Vector2) + (DEFS[id][1] as Vector2) * dp()
+		if id in Cfg.TIERS:
+			# Kotak senjata selalu berjajar di tengah, berapa pun yang dimiliki.
+			var row: Array = Cfg.TIERS.filter(func(t): return shown.get(t, false) or editing or t == id)
+			p.x += (row.find(id) - (row.size() - 1) * 0.5) * SLOT_GAP * dp()
+	if _mirrored(id):
+		p.x = safe.position.x * 2.0 + safe.size.x - p.x
+	return p.clamp(safe.position + half, safe.end - half)
+
+
+## Mode kidal menukar sisi kontrol jempol; baris atas dan kotak senjata tetap.
+func _mirrored(id: String) -> bool:
+	return left_handed and not id in TOP_ROW and not id in Cfg.TIERS
+
+
+func half_of(id: String) -> Vector2:
+	return (DEFS[id][2] as Vector2) * dp() * 0.5
 
 
 func radius_of(id: String) -> float:
-	return float(DEFS[id][1]) * dp() * 0.5
+	return half_of(id).x
+
+
+## Kotak yang ditempati satu tombol, untuk panel lain yang harus menghindarinya.
+func rect_of(id: String) -> Rect2:
+	var half := half_of(id)
+	return Rect2(center_of(id) - half, half * 2.0)
+
+
+## Batas atas deretan kotak senjata (dasar panel HP).
+func dock() -> float:
+	var top := safe.end.y - 6.0 * dp()
+	for id in Cfg.TIERS:
+		if shown.get(id, false) and not layout.has(id):
+			top = minf(top, rect_of(id).position.y - 5.0 * dp())
+	return top
 
 
 func held(action: String) -> bool:
@@ -147,12 +185,19 @@ func release_all() -> void:
 
 func _button_at(pos: Vector2) -> String:
 	var best := ""
-	var best_d := INF
+	var best_d := 1.0
+	var least := 22.0 * dp()         # bidang sentuh paling kecil 44 dp
 	for id in DEFS:
 		if id == "stick" or not (shown.get(id, false) or editing):
 			continue
-		var d := pos.distance_to(center_of(id))
-		if d <= radius_of(id) * 1.1 and d < best_d:
+		var half := half_of(id)
+		var off := (pos - center_of(id)).abs()
+		var d: float
+		if half.x == half.y:
+			d = off.length() / maxf(half.x * 1.1, least)
+		else:
+			d = maxf(off.x / (SLOT_GAP * 0.5 * dp()), off.y / maxf(half.y, least))
+		if d <= best_d:
 			best = id
 			best_d = d
 	return best
@@ -225,7 +270,7 @@ func _drag(id: int, pos: Vector2) -> void:
 	if role.begins_with("edit:"):
 		var n := (pos - safe.position) / safe.size
 		n = n.clamp(Vector2.ZERO, Vector2.ONE)
-		if left_handed and role != "edit:menu":
+		if _mirrored(role.trim_prefix("edit:")):
 			n.x = 1.0 - n.x
 		layout[role.trim_prefix("edit:")] = [n.x, n.y]
 		queue_redraw()
@@ -269,42 +314,77 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	_drawn.clear()
 	if not enabled or blocked:
 		return
-	var font := UI.font(false, 1)
+	var parts: Array = []
 	for id in DEFS:
-		if not (shown.get(id, false) or editing):
-			continue
-		var c := center_of(id)
+		if shown.get(id, false) or editing:
+			var box := rect_of(id)
+			if id == "stick":
+				box.position = _stick_at() - box.size * 0.5
+			_drawn.append(id)
+			parts.append(box.grow(2.0))
+	_bake.show_on(self, parts)
+
+
+func _paint(i: int) -> void:
+	if i >= _drawn.size():
+		return
+	var id: String = _drawn[i]
+	var u := dp()
+	if id == "stick":
+		var c := _stick_at()
 		var r := radius_of(id)
-		if id == "stick":
-			c = _stick_at()
-			draw_circle(c, r, Color(0.12, 0.10, 0.09, opacity * 0.6), true, -1.0, true)
-			draw_arc(c, r, 0, TAU, 56, Color(UI.INK, opacity), 4.0, true)
-			for i in 4:
-				draw_arc(c, r * 0.86, i * PI / 2 - 0.22, i * PI / 2 + 0.22, 8, Color(0.85, 0.64, 0.25, opacity), 3.0, true)
-			continue
-		var active: bool = held(id)
-		var main: bool = id.begins_with("fire")
-		var ready: bool = active or glowing.get(id, false)
-		var ink := Color(UI.DARK, minf(1.0, opacity + 0.35)) if ready else Color(1, 1, 1, minf(1.0, opacity + 0.3))
-		draw_circle(c, r, Color(0.90, 0.66, 0.22, opacity) if ready else (Color(0.68, 0.18, 0.15, opacity) if main else Color(0.24, 0.21, 0.19, opacity * 0.92)), true, -1.0, true)
-		draw_arc(c, r, 0, TAU, 48, Color(UI.INK, minf(1.0, opacity + 0.25)), 5.0 if main else 3.5, true)
-		draw_arc(c, r * 0.86, -PI * 0.85, -PI * 0.15, 20, Color(1, 1, 1, opacity * 0.5), 3.0, true)
-		var at := c - Vector2(0, r * 0.18)
-		match id:
-			"pistol":
-				UI.gun(self, at - Vector2(20, 11) * r / 38.0, arsenal[id], r / 38.0, ink)
-			"shotgun", "rifle", "minigun":
-				UI.gun(self, at - Vector2(43, 8) * r / 72.0, arsenal[id], r / 72.0, ink)
-			"spec_prev", "spec_next":
-				UI.icon(self, id, c, r * 0.5, ink)
-				continue
-			_:
-				UI.icon(self, "fire" if main else ("stop" if id == "skip" and ready else id), at, r * (0.46 if main else 0.38), ink)
-		var text: String = labels.get(id, Txt.t("touch." + arsenal[id] if arsenal.has(id) else DEFS[id][2]))
-		var fs := int(clampf(r * 0.27, 11.0, 24.0))
-		# Teks panjang dikecilkan agar tetap di dalam lingkaran.
-		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var px := mini(fs, int(fs * r * 1.45 / maxf(1.0, wide)))
-		draw_string(font, c + Vector2(-r, r * 0.62), text, HORIZONTAL_ALIGNMENT_CENTER, r * 2, px, ink)
+		var on := _bake.ink
+		on.draw_circle(c, r, Color(0.05, 0.045, 0.04, opacity * 0.42), true, -1.0, true)
+		on.draw_arc(c, r, 0, TAU, 56, Color(1, 1, 1, opacity * 0.45), 1.6 * u, true)
+		for n in 4:
+			var d := Vector2.RIGHT.rotated(n * PI / 2)
+			on.draw_line(c + d * r * 0.80, c + d * r * 0.90, Color(1, 1, 1, opacity * 0.7), 1.6 * u, true)
+	elif id in Cfg.TIERS:
+		_draw_slot(id, u)
+	else:
+		_draw_button(id, center_of(id), u)
+
+
+## Tombol bulat: dasar gelap tipis, cincin halus, dan ikon. Yang menyala berwarna emas.
+func _draw_button(id: String, c: Vector2, u: float) -> void:
+	var r := radius_of(id)
+	var main: bool = id.begins_with("fire")
+	var ready: bool = held(id) or glowing.get(id, false)
+	var fill := Color(0.05, 0.045, 0.04, opacity * 0.62)
+	if ready:
+		fill = Color(0.90, 0.64, 0.20, minf(1.0, opacity + 0.2))
+	elif main:
+		fill = Color(0.72, 0.17, 0.12, opacity * 0.85)
+	var ink := Color(UI.DARK, 1.0) if ready else Color(1, 1, 1, minf(1.0, opacity + 0.35))
+	_bake.ink.draw_circle(c, r, fill, true, -1.0, true)
+	_bake.ink.draw_arc(c, r - 0.8 * u, 0, TAU, 48, Color(1, 1, 1, opacity * (0.9 if main else 0.5)), (2.0 if main else 1.4) * u, true)
+	# Tulisan hanya untuk tombol yang ikonnya belum cukup jelas, dan saat menata tombol.
+	var worded: bool = editing or id in ["upgrade", "shop", "ready", "interact"]
+	if id in ["spec_prev", "spec_next"]:
+		worded = false
+	var at := c - Vector2(0, r * 0.2) if worded else c
+	var shape := "fire" if main else ("stop" if id == "skip" and ready else id)
+	UI.icon(_bake.ink, shape, at, r * (0.36 if worded else (0.52 if main else 0.46)), ink)
+	if worded:
+		var text: String = labels.get(id, Txt.t(DEFS[id][3]))
+		_words(c + Vector2(-r, r * 0.62), text, r * 2.0, maxf(9.0 * u, r * 0.34), ink)
+
+
+## Kotak senjata: siluet di atas dasar tipis; yang dipakai bertepi emas.
+func _draw_slot(id: String, u: float) -> void:
+	var box := rect_of(id)
+	var used: bool = glowing.get(id, false) or held(id)
+	var level := snappedf(opacity, 0.05)
+	UI.chip(_bake.ink, box, Color(0.49, 0.33, 0.14, minf(1.0, level + 0.15)) if used else Color(0.05, 0.045, 0.04, level * 0.62), int(5 * u), maxi(1, int((1.8 if used else 1.0) * u)), UI.AMBER if used else Color(1, 1, 1, level * 0.4))
+	var gun: String = arsenal[id]
+	var s := minf((box.size.x - 12.0 * u) / UI.gun_width(gun), (box.size.y - 6.0 * u) / 34.0)
+	UI.gun(_bake.ink, box.get_center() - Vector2(UI.gun_width(gun), 16.0) * s * 0.5, gun, s, Color(1, 1, 1, 1.0 if used else minf(1.0, opacity + 0.15)))
+
+
+func _words(at: Vector2, text: String, wide: float, px: float, ink: Color) -> void:
+	var font := UI.font(false, 1)
+	var full := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x
+	_bake.ink.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, wide, mini(int(px), int(px * wide * 0.78 / maxf(1.0, full))), ink)

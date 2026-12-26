@@ -36,6 +36,7 @@ var _eye := Vector3.ZERO
 func _ready() -> void:
 	visible = false
 	_hands = SoldierRig.new()
+	_hands.own_size = true
 	add_child(_hands)
 	_hands.setup(Models3D.soldier_mesh("soldier_hands"), Look.soldier("soldier_view"), Color.WHITE)
 	_gun = _hands.gun

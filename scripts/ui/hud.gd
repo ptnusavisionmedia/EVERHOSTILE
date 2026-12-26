@@ -8,6 +8,7 @@ const CombatPanel := preload("res://scripts/ui/combat_panel.gd")
 const ShopPanel := preload("res://scenes/ShopPanel.tscn")
 const ResultsPanel := preload("res://scenes/ResultsPanel.tscn")
 const MobileHUD := preload("res://scenes/MobileHUD.tscn")
+const Fit := preload("res://scripts/ui/fit.gd")
 const LobbyScreen := preload("res://scenes/ui/LobbyScreen.tscn")
 
 const AMBER := UI.AMBER
@@ -126,7 +127,9 @@ func _ready() -> void:
 	_overlay_cancel = _add_button(row, "lobby.unready", func(): game.toggle_ready())
 	_add_button(_edit_bar, "edit.done", func(): game.end_layout_edit(false))
 	_add_button(_edit_bar, "edit.reset", func(): game.end_layout_edit(true))
-	get_viewport().size_changed.connect(update_safe_area)
+	get_viewport().size_changed.connect(func():
+		game.fit_screen()
+		update_safe_area())
 	update_safe_area()
 
 
@@ -164,12 +167,8 @@ func _add_button(parent: Node, key: String, action: Callable) -> Button:
 
 func update_safe_area() -> void:
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	var rect := Rect2(Vector2.ZERO, vp)
-	if OS.has_feature("mobile"):
-		var screen := Vector2(DisplayServer.screen_get_size())
-		var area := Rect2(DisplayServer.get_display_safe_area())
-		if screen.x > 0 and area.size.x > 0:
-			rect = Rect2(area.position / screen * vp, area.size / screen * vp)
+	var window := Vector2(get_window().size)
+	var rect: Rect2 = Fit.safe(vp, window)
 	safe_area.position = rect.position
 	safe_area.size = rect.size
 	lobby.bleed(rect.position.x, rect.position.y, vp.x - rect.end.x, vp.y - rect.end.y)
@@ -178,8 +177,8 @@ func update_safe_area() -> void:
 		_backdrop.offset_top = -rect.position.y
 		_backdrop.offset_right = vp.x - rect.end.x
 		_backdrop.offset_bottom = vp.y - rect.end.y
-	if touch and OS.has_feature("mobile"):
-		lobby.min_touch = maxf(48.0, 48.0 * touch.dp())
+	if touch:
+		lobby.min_touch = clampf(42.0 * Fit.unit(window, vp), 48.0, 64.0) if Fit.handheld() else 48.0
 		lobby._relayout()
 	if touch:
 		touch.safe = Rect2(Vector2.ZERO, rect.size)
@@ -219,8 +218,8 @@ func refresh(info: Dictionary) -> void:
 	var combat: bool = info.get("combat", false)
 	var touching: bool = touch.enabled
 	if touching:
-		var r: float = touch.radius_of("menu")
-		combat_panel.menu = Rect2(touch.center_of("menu") - Vector2(r, r), Vector2(r, r) * 2.0)
+		combat_panel.keep_out = touch.TOP_ROW.filter(func(id): return touch.shown.get(id, false)).map(func(id): return touch.rect_of(id))
+		combat_panel.dock = touch.dock()
 	combat_panel.feed(info.get("panel", {}) if combat and modal_name == "" else {}, touching, delta)
 	if combat:
 		_labels["wave"].text = ""
@@ -307,20 +306,24 @@ func open(panel: String) -> void:
 	modal_name = panel
 	_modal.visible = true
 	_backdrop.visible = true
-	# Sisakan ruang di atas untuk bilah hitung mundur.
-	var height := minf(600.0, safe_area.size.y - 160.0)
+	# Layar pendek (HP): panel memakai hampir seluruh tinggi layar dan jaraknya dirapatkan.
+	# Layar biasa menyisakan ruang di atas untuk bilah hitung mundur.
+	var short := safe_area.size.y < 520.0
+	var height := safe_area.size.y - 30.0 if short else minf(600.0, safe_area.size.y - 160.0)
+	_modal.add_theme_stylebox_override("panel", UI.box("panel", 16 if short else 30))
+	_modal_body.add_theme_constant_override("separation", 8 if short else 12)
 	_modal.custom_minimum_size = Vector2(minf(720.0, safe_area.size.x - 40.0), 0)
 	match panel:
 		"shop":
 			_modal_content = ShopPanel.instantiate()
-			_modal_content.setup(game, height - 110)
+			_modal_content.setup(game, height - (86 if short else 110))
 			_modal_body.add_child(_modal_content)
 		"results":
 			_modal_content = ResultsPanel.instantiate()
-			_modal_content.setup(game)
+			_modal_content.setup(game, short)
 			_modal_body.add_child(_modal_content)
 		"settings":
-			_build_settings(height - 150)
+			_build_settings(height, short)
 		"lan":
 			_build_lan()
 		"leave":
@@ -428,8 +431,9 @@ const SETTINGS := {
 const RANGES := {"fov": [60.0, 100.0, 1.0], "look_sensitivity": [0.1, 3.0, 0.05], "cam_distance": [14.0, 28.0, 1.0], "touch_opacity": [0.2, 1.0, 0.05], "ui_scale": [0.8, 1.4, 0.05]}
 
 
-func _build_settings(height: float) -> void:
-	_title("set.title")
+func _build_settings(height: float, short: bool) -> void:
+	if not short:
+		_title("set.title")
 	var tabs := HBoxContainer.new()
 	_modal_body.add_child(tabs)
 	for id in SETTINGS:
@@ -440,7 +444,7 @@ func _build_settings(height: float) -> void:
 		if id == settings_tab:
 			UI.paint(b, "on")
 			b.grab_focus.call_deferred()
-	var box := _scroll(minf(height - 60.0, 340.0))
+	var box := _scroll(height - 146.0 if short else minf(height - 210.0, 340.0))
 	for key: String in SETTINGS[settings_tab]:
 		_setting(box, key)
 	var foot := HBoxContainer.new()

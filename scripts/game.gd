@@ -6,6 +6,7 @@ const PlayerScene := preload("res://scenes/Player.tscn")
 const EnemyScene := preload("res://scenes/Enemy.tscn")
 const ArenaScene := preload("res://scenes/Cemetery.tscn")
 const HudScene := preload("res://scenes/HUD.tscn")
+const Fit := preload("res://scripts/ui/fit.gd")
 const ArenaScript := preload("res://scripts/cemetery.gd")
 const NetScript := preload("res://scripts/net.gd")
 const AudioScript := preload("res://scripts/audio.gd")
@@ -150,8 +151,9 @@ func _register_actions() -> void:
 
 ## Tinggi gambar 3D (piksel) tiap preset grafis.
 const LINES := {"hemat": 540, "lancar": 720, "seimbang": 1080, "tinggi": 2160}
-## Layar HP kecil dan rapat: 900 garis tetap tajam dan HP tidak cepat panas.
-const LINES_PHONE := {"hemat": 540, "lancar": 720, "seimbang": 900, "tinggi": 1080}
+## Layar HP kecil dan rapat: 780 garis tetap tajam. Diukur di Galaxy A53 yang sudah panas:
+## 900 -> 780 garis menambah sekitar 10% FPS. Teks dan tombol selalu resolusi penuh.
+const LINES_PHONE := {"hemat": 540, "lancar": 660, "seimbang": 780, "tinggi": 1080}
 
 var environment: Environment
 var render        # render_view.gd: gambar 3D beresolusi terbatas
@@ -1014,6 +1016,7 @@ func _warm_up() -> void:
 	for id in players:
 		for weapon in view["players"].get(id, {}).get("arsenal", {}).values():
 			Models3D.weapon_arena_mesh(weapon)
+			Models3D.hold_of(weapon)
 			if id == my_id:
 				Models3D.weapon_mesh(weapon)
 	var at := ARENA_ORIGIN + Vector3(0, 0, 10)
@@ -2070,6 +2073,8 @@ func _tick_spawns(delta: float) -> void:
 
 
 var _crowd_at := PackedVector2Array()
+var _crowd_turn := 0
+const FAR_STEP := 7.0        # meter; zombie yang lebih jauh melangkah bergiliran tiap dua hitungan
 
 
 func _tick_enemies(delta: float) -> void:
@@ -2081,13 +2086,27 @@ func _tick_enemies(delta: float) -> void:
 	for e in enemies.values():
 		_crowd_at[i] = Vector2(e.global_position.x, e.global_position.z)
 		i += 1
+	_crowd_turn += 1
 	for eid in enemies.keys():
 		if not enemies.has(eid) or sim.phase != "WAVE":
 			return
-		_think(enemies[eid], targets, delta)
+		var e = enemies[eid]
+		# Zombie jauh cukup setengah jumlah hitungan fisika; jarak tempuhnya tetap sama.
+		var lazy: bool = e.state == "chase" or e.state == "exit"
+		if lazy:
+			for t in targets:
+				if e.global_position.distance_squared_to(t.global_position) < FAR_STEP * FAR_STEP:
+					lazy = false
+					break
+		if lazy:
+			if (eid + _crowd_turn) % 2 == 0:
+				_think(e, targets, delta * 2.0, 2.0)
+		else:
+			_think(e, targets, delta)
 
 
-func _think(e, targets: Array, delta: float) -> void:
+## stride = berapa hitungan fisika yang ditempuh sekali langkah.
+func _think(e, targets: Array, delta: float, stride := 1.0) -> void:
 	var def: Dictionary = Cfg.ENEMIES[e.type]
 	e.cooldown = maxf(0.0, e.cooldown - delta)
 	e.path_timer -= delta
@@ -2136,7 +2155,7 @@ func _think(e, targets: Array, delta: float) -> void:
 				move = _follow(e, e.exit_point)
 		_:
 			var reach: float = 2.5 if e.type == "crusher" else Cfg.ATTACK_RANGE
-			if to.length() <= reach and _sees(e, target):
+			if to.length() <= reach and _watches(e, target):
 				if e.cooldown <= 0.0:
 					e.state = "windup"
 					e.timer = Cfg.enemy_windup(e.type, sim.wave)
@@ -2162,7 +2181,9 @@ func _think(e, targets: Array, delta: float) -> void:
 		e.velocity = e.velocity * 0.2 + grip
 		e.stuck_time = 0.0
 	if e.velocity != Vector3.ZERO:
+		e.velocity *= stride
 		e.move_and_slide()
+		e.velocity /= stride
 		e.global_position.y = 0.0
 	_check_stuck(e, delta)
 
@@ -2196,6 +2217,17 @@ func _follow(e, goal: Vector3) -> Vector3:
 
 func _sees(e, target) -> bool:
 	return _ray(e.global_position + Vector3(0, 1.2, 0), target.global_position + Vector3(0, 1.0, 0), Build.WORLD).is_empty()
+
+
+## Penghalang di antara zombie dan sasaran cukup dilihat 15 kali per detik saat berdiri dekat;
+## pukulannya sendiri selalu memeriksa ulang.
+func _watches(e, target) -> bool:
+	if e.sight_turn <= 0 or e.sight_of != target.pid:
+		e.sight_turn = 4
+		e.sight_of = target.pid
+		e.sight = _sees(e, target)
+	e.sight_turn -= 1
+	return e.sight
 
 
 func _enemy_strike(e, targets: Array) -> void:
@@ -2351,7 +2383,7 @@ func _process(delta: float) -> void:
 	_update_effects()
 	_update_sounds(delta)
 	if world.visible:
-		crowd.draw(enemies.values() + _corpses)
+		crowd.draw(enemies.values() + _corpses, first_person())
 	hud.refresh(_hud_info(delta))
 
 
@@ -2438,7 +2470,8 @@ func _hud_info(delta: float) -> Dictionary:
 				panel["price"] = price
 				info["upgrade_ok"] = me["cash"] >= price
 				info["upgrade"] = Txt.t("hud.upgrade", [Txt.weapon(next).to_upper(), price])
-				shown["upgrade"] = true
+				# Di layar sentuh tombolnya baru muncul saat koin cukup, seperti di PC.
+				shown["upgrade"] = info["upgrade_ok"]
 				touch.labels["upgrade"] = str(price)
 				touch.glowing["upgrade"] = info["upgrade_ok"]
 		if phase in ["WAVE", "SHOP"] and me["life"] == "active":
@@ -2609,6 +2642,7 @@ func apply_settings() -> void:
 		Txt.set_language(s["language"])
 		Txt.refresh(get_tree())
 	audio.apply_volumes(s["master"], s["music"], s["effects"])
+	fit_screen()
 	touch_ui = DisplayServer.is_touchscreen_available() and OS.has_feature("mobile") or s["force_touch"]
 	Input.emulate_touch_from_mouse = s["force_touch"] and not OS.has_feature("mobile")
 	var t = hud.touch
@@ -2623,7 +2657,6 @@ func apply_settings() -> void:
 	hud.lobby.reduce_motion = s["reduce_flashes"]
 	SeaWeapons.set_still(s["reduce_flashes"])
 	if get_tree().current_scene == self:
-		get_window().content_scale_factor = s["ui_scale"]
 		Engine.max_fps = 60
 	arena.set_detail(s["preset"] == "hemat")
 	fx.low = s["preset"] == "hemat"
@@ -2632,6 +2665,16 @@ func apply_settings() -> void:
 	render.configure((LINES_PHONE if OS.has_feature("mobile") else LINES)[s["preset"]], not fx.low, s["preset"] == "tinggi", not fx.low)
 	fx.reduce_flashes = s["reduce_flashes"]
 	hud.update_safe_area()
+
+
+## Ukuran UI mengikuti layar; dipanggil lagi saat jendela atau layar lipat berubah ukuran.
+func fit_screen() -> void:
+	if get_tree().current_scene != self and Fit.fake_dpi <= 0.0:
+		return
+	var window := get_window()
+	var want: float = Fit.factor(Vector2(window.size), profile.data["settings"]["ui_scale"])
+	if not is_equal_approx(window.content_scale_factor, want):
+		window.content_scale_factor = want
 
 
 func save_settings() -> void:

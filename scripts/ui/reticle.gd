@@ -69,7 +69,7 @@ func _draw() -> void:
 			draw_line(aim + d * 8, aim + d * 18, color, 3.0)
 	for angle in arrows:
 		var dir := Vector2.UP.rotated(angle)
-		var tip := c + dir * 150.0
+		var tip := c + dir * minf(150.0, size.y * 0.27)
 		var side := dir.orthogonal() * 16.0
 		draw_polyline(PackedVector2Array([tip + side, tip + dir * 16.0, tip - side]), Color("120e0c"), 11.0)
 		draw_polyline(PackedVector2Array([tip + side, tip + dir * 16.0, tip - side]), Color("ec5a4a"), 5.0)

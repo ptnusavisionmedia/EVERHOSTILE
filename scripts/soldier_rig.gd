@@ -12,10 +12,10 @@ const UP := Vector3.UP
 
 ## Senjata saat membidik: [letak, putaran]; saat santai di lobby; saat berlari.
 const AIM := {
-	"pistol": [Vector3(0.075, 1.385, -0.50), Vector3(0.0, 0.03, 0.0)],
-	"shotgun": [Vector3(0.175, 1.325, -0.46), Vector3(0.0, 0.05, 0.0)],
-	"rifle": [Vector3(0.175, 1.325, -0.46), Vector3(0.0, 0.05, 0.0)],
-	"minigun": [Vector3(0.21, 1.07, -0.40), Vector3(0.0, 0.05, 0.0)],
+	"pistol": [Vector3(0.06, 1.475, -0.56), Vector3(0.0, 0.03, 0.0)],
+	"shotgun": [Vector3(0.125, 1.445, -0.375), Vector3(0.0, 0.05, 0.0)],
+	"rifle": [Vector3(0.125, 1.445, -0.375), Vector3(0.0, 0.05, 0.0)],
+	"minigun": [Vector3(0.20, 1.09, -0.42), Vector3(0.0, 0.05, 0.0)],
 }
 const REST := {
 	"pistol": [Vector3(0.05, 1.14, -0.36), Vector3(-0.55, 0.30, 0.0)],
@@ -46,6 +46,9 @@ var body: MeshInstance3D
 var gun: MeshInstance3D
 var weapon := ""
 var kind := "pistol"
+var grips := {}                    # Models3D.hold_of(): tempat menggenggam senjata ini
+var size := 1.0                    # ukuran senjata di tangan; first person memakai 1
+var own_size := false
 var calm := false                  # lobby: berdiri santai
 
 # Keadaan yang diisi pemakai sebelum advance().
@@ -117,6 +120,8 @@ func hold(id: String, mesh: Mesh) -> void:
 	weapon = id
 	kind = Cfg.kind(id)
 	gun.mesh = mesh
+	grips = Models3D.hold_of(id)
+	size = 1.0 if own_size else float(grips["size"])
 	_curl()
 
 
@@ -217,6 +222,9 @@ func _curl() -> void:
 		for f in 4:
 			for j in 3:
 				var angle: float = amount[j] * (1.0 + 0.05 * f)
+				if side == "l" and kind in ["shotgun", "rifle"]:
+					# Pegangan tebal: jari lebih terbuka.
+					angle *= clampf(1.45 - float(grips["thick"]) * size * 18.0, 0.7, 1.25)
 				if side == "r" and f == 0:
 					# Telunjuk di pelatuk.
 					angle = [0.45, 0.95, 0.55][j]
@@ -249,9 +257,17 @@ func grip(side: String, held: Transform3D) -> Array:
 	var s := 1.0 if side == "r" else -1.0
 	var data: Array = HOLD[kind]
 	var turn := Basis.from_euler(data[0] if side == "r" else data[1])
-	var point: Vector3 = Models3D.GRIPS[kind][0 if side == "r" else 1]
-	if side == "l":
-		point += data[4]
+	var point: Vector3 = grips["right"] if side == "r" else grips["left"]
+	if side == "r":
+		turn = Basis(Vector3.RIGHT, clampf(0.16 - float(grips["lean"]), -0.22, 0.22)) * turn
+	else:
+		match kind:
+			"pistol":
+				# Tangan kiri membungkus tangan kanan, bukan senjatanya.
+				point = grips["right"] + (Vector3(-0.012, -0.035, -0.015) + data[4]) / size
+			"shotgun", "rifle":
+				# Telapak menempel di sisi bawah pegangan.
+				point += Vector3(0, 0.024 / size, 0)
 		if kind == "minigun":
 			# Memegang gagang atas: telapak ke bawah, jari menyeberang ke kanan.
 			turn = Basis(Vector3.DOWN, Vector3.LEFT, Vector3.FORWARD)
@@ -309,7 +325,7 @@ func advance(delta: float) -> void:
 	_turn(hips, _tilt(lean * 0.6) * Basis(UP, hip + pelvis_turn) * Basis(Vector3.BACK, roll + sin(_time * 0.7) * 0.012 * (1.0 - _move)) * Basis(Vector3.RIGHT, -0.22 * _low))
 
 	# Badan atas tetap menghadap bidikan.
-	var stance := {"pistol": -0.10, "minigun": -0.42}.get(kind, -0.55) as float
+	var stance := {"pistol": -0.10, "minigun": -0.42}.get(kind, -0.72) as float
 	if calm:
 		stance = {"pistol": 0.0, "minigun": -0.25}.get(kind, -0.12)
 	stance = lerpf(stance, stance * 0.45 - pelvis_turn * 1.6, _run)
@@ -319,6 +335,9 @@ func advance(delta: float) -> void:
 	_turn(spine, _g[hips].slerp(chest, 0.45))
 	_turn(_id["chest"], chest)
 	var look := _tilt(lean * 0.25) * Basis(UP, sin(_time * 0.43) * 0.05 * (1.0 - ready)) * Basis(Vector3.RIGHT, pitch * 0.8 + 0.02 * breath - 0.12 * _low - 0.05 * ready)
+	if kind in ["shotgun", "rifle"]:
+		# Pipi menempel di popor saat membidik.
+		look = look * Basis(Vector3.BACK, -0.13 * ready * (1.0 - _run))
 	_turn(_id["neck"], chest.slerp(look, 0.5))
 	_turn(_id["head"], look)
 
@@ -401,6 +420,8 @@ func _hold_gun(bob: float, breath: float, lean: Vector3, hit: float, ready: floa
 		held.origin += Vector3(cos(TAU * _phase) * 0.035, sin(TAU * 2.0 * _phase) * 0.018, 0.0) * _run * _move
 	held.origin += Vector3(0, bob * 0.6 + breath * 0.0035 - 0.03 * _move - 0.34 * _low, hit) + lean * 0.42
 	held.basis = held.basis * Basis(Vector3.RIGHT, hit * 0.45)
+	held.basis = held.basis.orthonormalized().scaled_local(Vector3.ONE * size)
+	held = _within_reach(held)
 	gun.transform = held
 
 	var chest: int = _id["chest"]
@@ -421,6 +442,24 @@ func _hold_gun(bob: float, breath: float, lean: Vector3, hit: float, ready: floa
 		_arm(side, root, seat[0], seat[1], pole)
 
 
+## Pegangan depan di luar jangkauan lengan kiri: senjata mundur sepanjang larasnya
+## sampai tangan benar-benar menempel.
+func _within_reach(held: Transform3D) -> Transform3D:
+	var c: int = _id["clav_l"]
+	var a: int = _id["arm_l"]
+	var chest: int = _id["chest"]
+	var root := _p[chest] + _g[chest] * (_rest[c] - _rest[chest] + Basis(UP, -0.36) * (_rest[a] - _rest[c]))
+	var reach := (_rest[a].distance_to(_rest[_id["fore_l"]]) + _rest[_id["fore_l"]].distance_to(_rest[_id["hand_l"]])) * 0.975
+	var off: Vector3 = grip("l", held)[0] - root
+	if off.length() <= reach:
+		return held
+	var back := held.basis.z.normalized()
+	var along := off.dot(back)
+	var room := along * along - off.length_squared() + reach * reach
+	held.origin += back * clampf(-along - sqrt(maxf(0.0, room)), 0.0, 0.25)
+	return held
+
+
 ## Tangan first person: bahu di titik tetap, tidak ada badan.
 func follow_gun(held: Transform3D, right: Vector3, left: Vector3) -> void:
 	gun.transform = held
@@ -432,10 +471,12 @@ func follow_gun(held: Transform3D, right: Vector3, left: Vector3) -> void:
 			pole = Vector3(-1.0, -0.4, 0.2)
 		var arm: int = _id["arm_" + side]
 		var root := right if side == "r" else left
-		# Pegangan depan lebih jauh dari panjang lengan: bahunya ikut maju, tangan tetap menggenggam.
+		# Pegangan depan lebih jauh dari panjang lengan: lengannya datang dari bawah layar,
+		# jadi pangkalnya tidak terlihat menggantung.
 		var far: Vector3 = root - seat[0]
 		if far.length() > 0.530:
-			root = seat[0] + far.normalized() * 0.530
+			root = seat[0] + Vector3(s * 0.34, -0.86, 0.38).normalized() * 0.530
+			pole = Vector3(s * 0.8, -0.3, 0.5)
 		# Bahu diletakkan langsung lewat tulang selangka; induknya diam di pose dasar.
 		var c := _up[arm]
 		_p[c] = root - (_rest[arm] - _rest[c])
