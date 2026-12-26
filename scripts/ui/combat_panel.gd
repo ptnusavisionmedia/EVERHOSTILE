@@ -112,7 +112,7 @@ func _draw_meter() -> void:
 	var tint: Color = SKILL_TINT[info["skill"]]
 	var value: float = clampf(info["charge"], 0.0, 1.0)
 	var full := value >= 1.0
-	UI.chip(_meter, Rect2(Vector2.ZERO, r), Color(UI.PLUM, 0.9), 8, 2, tint if full else UI.INK)
+	UI.chip(_meter, Rect2(Vector2.ZERO, r), Color(UI.COAL, 0.9), 4, 2, tint if full else UI.INK)
 	_line(_meter, Vector2(12, 16), Txt.t("skill." + str(info["skill"])), 13, tint if full else WHITE)
 	_line(_meter, Vector2(0, 16), Txt.t("skill.ready") if full else "%d%%" % int(value * 100.0), 12, tint if full else SOFT, r.x - 10, HORIZONTAL_ALIGNMENT_RIGHT, full)
 	_meter.draw_rect(Rect2(11, 20, r.x - 20, 6), UI.INK)
@@ -173,8 +173,8 @@ func _draw() -> void:
 	else:
 		_text(plaque.position + Vector2(0, 39), info.get("title", ""), 26, WHITE, plaque.size.x, HORIZONTAL_ALIGNMENT_CENTER, true)
 	if info.get("boss", 0.0) > 0.0:
-		_text(Vector2(w / 2 - 190, 88), Txt.t("boss"), 17, Color("ff7a70"), 380, HORIZONTAL_ALIGNMENT_CENTER, true)
-		_bar(Rect2(w / 2 - 190, 94, 380, 9), info["boss"], info["boss"], Color("ff3f6a"), 10)
+		_text(Vector2(w / 2 - 190, 88), Txt.t("boss"), 17, Color("f07a5c"), 380, HORIZONTAL_ALIGNMENT_CENTER, true)
+		_bar(Rect2(w / 2 - 190, 94, 380, 9), info["boss"], info["boss"], Color("c8342c"), 10)
 	# Waktu dan koin di kanan atas.
 	var purse := Rect2(w - 156, 8, 144, 84)
 	draw_style_box(_glass, purse)
@@ -187,7 +187,7 @@ func _draw() -> void:
 	var y := 8.0
 	for mate in info.get("squad", []):
 		var row := Rect2(12, y, 184, 30)
-		UI.chip(self, row, Color(UI.PLUM, 0.88), 8, 2, mate["color"])
+		UI.chip(self, row, Color(UI.COAL, 0.88), 4, 2, mate["color"])
 		var alive: bool = mate["note"] == ""
 		_text(row.position + Vector2(12, 17), mate["name"], 13, WHITE if alive else SOFT, 112)
 		_text(row.position + Vector2(0, 17), str(mate["hp"]) if alive else mate["note"], 14, WHITE if alive else RED, row.size.x - 9, HORIZONTAL_ALIGNMENT_RIGHT, true)
@@ -203,7 +203,7 @@ func _draw() -> void:
 	UI.icon(self, "heal", life.position + Vector2(28, life.size.y * 0.5), 10.0, tint)
 	_text(life.position + Vector2(48, life.size.y * 0.5 + 14), str(int(ceil(_hp))), 38, tint, 66, HORIZONTAL_ALIGNMENT_LEFT, true)
 	var line := life.position + Vector2(118, life.size.y * 0.5 - 13)
-	_bar(Rect2(line, Vector2(life.size.x - 138, 14)), _hp / 100.0, _ghost / 100.0, RED if low else Color("4fe07a"), 4)
+	_bar(Rect2(line, Vector2(life.size.x - 138, 14)), _hp / 100.0, _ghost / 100.0, RED if low else Color("8cc044"), 4)
 	_bar(Rect2(line + Vector2(0, 22), Vector2(life.size.x - 138, 4)), _stamina / 100.0, 0.0, AMBER, 1)
 	if not touching and info.has("view"):
 		var chip := Rect2(12, h - 112, 340, 28)
@@ -230,7 +230,7 @@ func _draw() -> void:
 		UI.gun(self, at, shape, 1.0, WHITE)
 
 
-## Rak senjata di PC: nomor tombol, yang dimiliki terang, yang dipakai merah muda bertepi putih.
+## Rak senjata di PC: nomor tombol, yang dimiliki terang, yang dipakai perunggu bertepi emas.
 func _rack(area: Rect2) -> void:
 	var ids: Array = Cfg.TIERS
 	var step := area.size.x / ids.size()
@@ -239,7 +239,7 @@ func _rack(area: Rect2) -> void:
 		var used: bool = info["slot"] == ids[i]
 		var has: bool = info["owned"].has(ids[i])
 		var ink := WHITE if used else Color(1, 1, 1, 0.9 if has else 0.28)
-		UI.chip(self, cell, Color("ec3f8c") if used else Color(UI.PLUM, 0.88 if has else 0.55), 8, 2, WHITE if used else UI.INK)
+		UI.chip(self, cell, Color("7d5423") if used else Color(UI.COAL, 0.88 if has else 0.55), 4, 2, AMBER if used else UI.INK)
 		_text(cell.position + Vector2(4, 13), str(i + 1), 11, ink, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 		var id: String = info["arsenal"][ids[i]]
 		UI.gun(self, cell.get_center() + Vector2(2.0 - UI.gun_width(id) * 0.2, -1.0), id, 0.4, ink)

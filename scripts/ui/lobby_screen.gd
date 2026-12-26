@@ -17,8 +17,8 @@ const WHITE := UI.WHITE
 const SOFT := UI.SOFT
 const AMBER := UI.AMBER
 const DARK_TEXT := UI.DARK
-const OK := Color("7df59a")
-const BAD := Color("ff9db0")
+const OK := Color("a6d95f")
+const BAD := Color("ff8d78")
 
 var primary: Button
 var rows := {}                  # id -> Button
@@ -199,7 +199,7 @@ func _ready() -> void:
 	primary.add_theme_font_override("font", UI.font(true, 2))
 	primary.draw.connect(func():
 		# Tengkorak dan permata mengapit tulisan tombol utama.
-		var tint := Color("8a4310") if _primary_style == "go" and not primary.disabled else WHITE
+		var tint := Color("6b4210") if _primary_style == "go" and not primary.disabled else WHITE
 		for side in [-1.0, 1.0]:
 			var c := Vector2(primary.size.x * (0.5 + side * 0.41), primary.size.y * 0.47)
 			UI.skull(primary, c, 11.0, tint, Color(1, 1, 1, 0.85) if tint != WHITE else UI.INK)
@@ -230,11 +230,11 @@ func retranslate() -> void:
 		pages["home"].retranslate()
 
 
-## Gradasi ungu di tepi layar agar teks terbaca di atas adegan 3D. Hanya menutupi
+## Gradasi gelap di tepi layar agar teks terbaca di atas adegan 3D. Hanya menutupi
 ## bagian yang memang gelap; lapisan bening selebar layar tetap membebani GPU.
 func _shade(from: Vector2, to: Vector2, strength: float) -> void:
 	var gradient := Gradient.new()
-	gradient.colors = PackedColorArray([Color(0.13, 0.06, 0.30, strength), Color(0.13, 0.06, 0.30, 0.0)])
+	gradient.colors = PackedColorArray([Color(0.06, 0.045, 0.04, strength), Color(0.06, 0.045, 0.04, 0.0)])
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	var across := absf(to.x - from.x) > absf(to.y - from.y)
@@ -313,7 +313,7 @@ func _fit_pages() -> void:
 
 
 func _tab_box(clear: bool, icon: bool) -> StyleBoxFlat:
-	var s := UI.flat(Color(1, 1, 1, 0.0 if clear else 0.16), 10)
+	var s := UI.flat(Color(1, 1, 1, 0.0 if clear else 0.14), 3)
 	if icon:
 		s.content_margin_left = 36
 	return s
@@ -488,7 +488,7 @@ func _set_primary_style(style: String) -> void:
 	_primary_style = style
 	var go := style == "go"
 	for state in ["normal", "hover", "disabled"]:
-		var kind := {"normal": "cta", "hover": "cta_hover", "disabled": "btn_off"} if go else {"normal": "btn_pick", "hover": "btn_hover", "disabled": "btn_off"}
+		var kind := {"normal": "cta", "hover": "cta_hover", "disabled": "btn_off"} if go else {"normal": "btn_danger", "hover": "btn_hover", "disabled": "btn_off"}
 		primary.add_theme_stylebox_override(state, UI.box(kind[state]))
 	for key in ["font_color", "font_hover_color", "font_focus_color"]:
 		primary.add_theme_color_override(key, DARK_TEXT if go else WHITE)

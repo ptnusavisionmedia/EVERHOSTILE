@@ -260,7 +260,7 @@ func refresh(info: Dictionary) -> void:
 
 func _build_modal() -> void:
 	_backdrop = ColorRect.new()
-	_backdrop.color = Color(0.13, 0.06, 0.30, 0.62)
+	_backdrop.color = Color(0.05, 0.04, 0.035, 0.66)
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_backdrop.visible = false
 	safe_area.add_child(_backdrop)

@@ -340,7 +340,7 @@ class Weapons extends Control:
 		var tier := Cfg.TIERS.find(Cfg.kind(selected)) + 1
 		var tint: Color = UI.FAMILY[Cfg.family(selected)]
 		for i in 4:
-			UI.gem(_pips, Vector2(_pips.size.x - 66 + i * 19, 8), 5.5, tint if i < tier else Color("4c3a94"))
+			UI.gem(_pips, Vector2(_pips.size.x - 66 + i * 19, 8), 5.5, tint if i < tier else Color("4d453c"))
 
 	## Kartu dibuat langsung; gambar 3D-nya baru saat kelas itu dibuka.
 	func _build_row(slot: String) -> void:
@@ -406,14 +406,14 @@ class Weapons extends Control:
 			plate.show_behind_parent = true
 			plate.draw.connect(func():
 				if not game.profile.owns(weapon):
-					UI.chip(plate, Rect2(-5, -2, 38 + str(Cfg.cost(weapon)).length() * 8, 25), Color(UI.PLUM, 0.95), 11)
+					UI.chip(plate, Rect2(-5, -2, 38 + str(Cfg.cost(weapon)).length() * 8, 25), Color(UI.COAL, 0.95), 11)
 					UI.token(plate, Vector2(8, 10), 8.0))
 			badge.add_child(plate)
 			_plates[weapon] = plate
 
 	func _wash(tint: Color) -> GradientTexture2D:
 		var ramp := Gradient.new()
-		ramp.colors = PackedColorArray([Color(tint, 0.25), Color(tint, 0.85)])
+		ramp.colors = PackedColorArray([Color(tint, 0.10), Color(tint, 0.30)])
 		var t := GradientTexture2D.new()
 		t.gradient = ramp
 		t.width = 4
@@ -564,7 +564,7 @@ class Weapons extends Control:
 ## Judul berhias, deretan lencana wave, dan dua papan rekor di bawah piala.
 class Records extends Control:
 	const MEDALS := [5, 10, 15, 20, 30]
-	const METAL := [Color("e08a4a"), Color("c4d8ff"), Color("ffcc33"), Color("7dff3a"), Color("ff5fb0")]
+	const METAL := [Color("e08a4a"), Color("cdd3d6"), Color("f0b43c"), Color("9be03a"), Color("d8453a")]
 	var _waves := {}
 	var _times := {}
 	var _next := {}
@@ -590,7 +590,7 @@ class Records extends Control:
 		_medals.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_medals.draw.connect(_draw_medals)
 		top.add_child(_medals)
-		_warning = UI.text(top, "", 15, Color("ff9db0"))
+		_warning = UI.text(top, "", 15, Color("ff8d78"))
 		_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -598,7 +598,7 @@ class Records extends Control:
 		row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		add_child(row)
-		for pair in [["best_solo", "records.solo", Color("ffcc33"), "skull"], ["best_coop", "records.coop", Color("a9c6ff"), "coop"]]:
+		for pair in [["best_solo", "records.solo", Color("f0b43c"), "skull"], ["best_coop", "records.coop", Color("cdd3d6"), "coop"]]:
 			var panel := PanelContainer.new()
 			panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			panel.add_theme_stylebox_override("panel", UI.box("glass", 18))
@@ -621,17 +621,17 @@ class Records extends Control:
 			_medals.visible = size.y >= 420.0
 			_title.add_theme_font_size_override("font_size", 26 if size.y < 420.0 else 36))
 
-	## Lencana wave: berwarna bila sudah diraih, abu ungu bila belum.
+	## Lencana wave: berwarna bila sudah diraih, abu bila belum.
 	func _draw_medals() -> void:
 		var gap := minf(92.0, _medals.size.x / MEDALS.size())
 		var x := _medals.size.x * 0.5 - gap * (MEDALS.size() - 1) * 0.5
 		var font := UI.font(true, 0)
 		var wide := gap * MEDALS.size()
-		UI.chip(_medals, Rect2(_medals.size.x * 0.5 - wide * 0.5, 4, wide, 68), Color(UI.PLUM, 0.86), 34, 3)
+		UI.chip(_medals, Rect2(_medals.size.x * 0.5 - wide * 0.5, 4, wide, 68), Color(UI.COAL, 0.86), 34, 3)
 		for i in MEDALS.size():
 			var c := Vector2(x + i * gap, 38)
 			var won: bool = _best >= MEDALS[i]
-			var tint: Color = METAL[i] if won else Color("5a4a9c")
+			var tint: Color = METAL[i] if won else Color("5c5348")
 			if i > 0:
 				_medals.draw_line(c - Vector2(gap - 27, 0), c - Vector2(27, 0), Color(UI.GOLD if won else tint, 0.8), 3.0)
 			var star := PackedVector2Array()
@@ -639,10 +639,10 @@ class Records extends Control:
 				star.append(c + Vector2.UP.rotated(TAU * k / 24.0) * (28.0 if k % 2 == 0 else 23.0))
 			_medals.draw_colored_polygon(star, UI.INK)
 			_medals.draw_circle(c, 21.0, tint, true, -1.0, true)
-			_medals.draw_circle(c, 16.5, UI.PLUM if won else Color("2a1a62"), true, -1.0, true)
+			_medals.draw_circle(c, 16.5, UI.COAL if won else Color("1c1815"), true, -1.0, true)
 			var words := str(MEDALS[i])
 			_medals.draw_string_outline(font, c + Vector2(-20, 7), words, HORIZONTAL_ALIGNMENT_CENTER, 40, 19, 6, UI.INK)
-			_medals.draw_string(font, c + Vector2(-20, 7), words, HORIZONTAL_ALIGNMENT_CENTER, 40, 19, WHITE if won else Color("9a8cd0"))
+			_medals.draw_string(font, c + Vector2(-20, 7), words, HORIZONTAL_ALIGNMENT_CENTER, 40, 19, WHITE if won else Color("8f8575"))
 
 	func update(game) -> void:
 		_best = 0

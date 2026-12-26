@@ -1,18 +1,18 @@
 extends RefCounted
 ## Sistem desain antarmuka: warna, huruf, panel, tombol, dan ikon yang dipakai semua layar.
 
-const AMBER := Color("ffd03a")
-const RED := Color("ff4f64")
-const GREEN := Color("6ff08a")
-const WHITE := Color("ffffff")
-const SOFT := Color("d6ccff")
-const DARK := Color("3a1a08")
-## Garis tinta, sama dengan garis di dunia 3D, dan dasar kotak kecil di HUD.
-const INK := Color("180b2e")
-const PLUM := Color("35227e")
-const GOLD := Color("ffc24a")
+const AMBER := Color("f0b43c")
+const RED := Color("ec5a4a")
+const GREEN := Color("9fd45a")
+const WHITE := Color("fff9ec")
+const SOFT := Color("cfc3ae")
+const DARK := Color("2a1806")
+## Garis tinta UI dan dasar kotak kecil di HUD.
+const INK := Color("120e0c")
+const COAL := Color("2b2420")
+const GOLD := Color("d9a441")
 ## Warna kelangkaan tiap keluarga senjata.
-const FAMILY := {"classic": Color("4aa3ff"), "sea": Color("c06bff"), "undead": Color("7dff3a")}
+const FAMILY := {"classic": Color("b4bcc2"), "sea": Color("2fc4c0"), "undead": Color("9be03a")}
 
 const REGULAR := preload("res://assets/fonts/Oswald-Regular.ttf")
 const BOLD := preload("res://assets/fonts/Oswald-Bold.ttf")
@@ -20,7 +20,7 @@ const TEX := {
 	"panel": preload("res://assets/ui/panel.png"), "glass": preload("res://assets/ui/glass.png"),
 	"btn": preload("res://assets/ui/btn.png"), "btn_hover": preload("res://assets/ui/btn_hover.png"),
 	"btn_down": preload("res://assets/ui/btn_down.png"), "btn_off": preload("res://assets/ui/btn_off.png"),
-	"btn_on": preload("res://assets/ui/btn_on.png"), "btn_pick": preload("res://assets/ui/btn_pick.png"),
+	"btn_on": preload("res://assets/ui/btn_on.png"), "btn_pick": preload("res://assets/ui/btn_pick.png"), "btn_danger": preload("res://assets/ui/btn_danger.png"),
 	"focus": preload("res://assets/ui/focus.png"), "cta": preload("res://assets/ui/cta.png"), "cta_hover": preload("res://assets/ui/cta_hover.png"),
 }
 ## Tepi kosong berisi bayangan pada tekstur.
@@ -48,6 +48,9 @@ static func box(kind: String, content := 10.0) -> StyleBoxTexture:
 	s.texture = TEX[kind]
 	var pad: float = PADS.get(kind, 0.0)
 	s.set_texture_margin_all(18.0 + pad)
+	# Serat bahan diulang, bukan ditarik.
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.set_expand_margin_all(pad)
 	s.set_content_margin_all(content)
 	return s
@@ -65,7 +68,7 @@ static var _chips := {}
 
 
 ## Kotak kecil bertepi tinta untuk HUD yang digambar langsung.
-static func chip(on: CanvasItem, r: Rect2, color := Color(PLUM, 0.88), radius := 8, border := 2, line := INK) -> void:
+static func chip(on: CanvasItem, r: Rect2, color := Color(COAL, 0.88), radius := 4, border := 2, line := INK) -> void:
 	var key := "%s%d%d%s" % [color.to_html(), radius, border, line.to_html()]
 	if not _chips.has(key):
 		var s := flat(color, 0.0, radius)
@@ -88,7 +91,7 @@ static func theme() -> Theme:
 	t.set_color("font_color", "Button", WHITE)
 	t.set_color("font_hover_color", "Button", WHITE)
 	t.set_color("font_pressed_color", "Button", WHITE)
-	t.set_color("font_disabled_color", "Button", Color("a99ed6"))
+	t.set_color("font_disabled_color", "Button", Color("8f8575"))
 	var ring := box("focus")
 	for pair in [["normal", "btn"], ["hover", "btn_hover"], ["pressed", "btn_down"], ["disabled", "btn_off"]]:
 		t.set_stylebox(pair[0], "Button", box(pair[1]))
@@ -105,14 +108,14 @@ static func theme() -> Theme:
 		t.set_icon("checked" + side, "CheckButton", preload("res://assets/ui/toggle_on.png"))
 		t.set_icon("unchecked" + side, "CheckButton", preload("res://assets/ui/toggle_off.png"))
 	t.set_stylebox("panel", "PanelContainer", box("panel", 20))
-	var field := flat(Color("22114f"), 12)
+	var field := flat(Color("16120f"), 12)
 	field.border_color = INK
 	field.set_border_width_all(2)
 	var field_on: StyleBoxFlat = field.duplicate()
 	field_on.border_color = AMBER
 	t.set_stylebox("normal", "LineEdit", field)
 	t.set_stylebox("focus", "LineEdit", field_on)
-	t.set_color("font_placeholder_color", "LineEdit", Color("a99ed6"))
+	t.set_color("font_placeholder_color", "LineEdit", Color("8f8575"))
 	var groove := flat(INK, 0.0, 4)
 	groove.content_margin_top = 4
 	groove.content_margin_bottom = 4
@@ -131,7 +134,7 @@ static func theme() -> Theme:
 	return t
 
 
-## Beri tombol gaya tertentu: "" normal, "on" kuning penuh, "pick" merah muda (terpilih).
+## Beri tombol gaya tertentu: "" normal, "on" kuning penuh, "pick" perunggu bertepi emas (terpilih).
 static func paint(b: Button, look: String) -> void:
 	for state in ["normal", "hover"]:
 		if look == "":
@@ -301,11 +304,11 @@ static func skull(on: CanvasItem, c: Vector2, r: float, bone: Color, hole: Color
 		on.draw_line(c + Vector2(x, 0.46) * r, c + Vector2(x, 0.76) * r, hole, maxf(1.0, r * 0.09))
 
 
-## Token undead: koin ungu berbingkai emas dengan wajah tengkorak bermata hijau.
+## Token undead: koin hijau lumut berbingkai emas dengan wajah tengkorak bermata hijau.
 static func token(on: CanvasItem, c: Vector2, r: float) -> void:
 	on.draw_circle(c, r * 1.14, INK, true, -1.0, true)
 	on.draw_circle(c, r, GOLD, true, -1.0, true)
-	on.draw_circle(c, r * 0.78, Color("6a3cc4"), true, -1.0, true)
+	on.draw_circle(c, r * 0.78, Color("33461f"), true, -1.0, true)
 	skull(on, c + Vector2(0, 0.02) * r, r * 0.74, Color("fff0cc"), INK)
 	if r >= 9.0:
 		for side in [-1.0, 1.0]:
@@ -378,7 +381,7 @@ static func heading(parent: Node, key: String, kind: String, size := 15, tint :=
 	mark.draw.connect(func():
 		var c := mark.size * 0.5
 		gem(mark, c, c.x - 2.0, tint)
-		mark.draw_circle(c, c.x * 0.56, PLUM, true, -1.0, true)
+		mark.draw_circle(c, c.x * 0.56, COAL, true, -1.0, true)
 		if kind == "token":
 			token(mark, c, c.x * 0.62)
 		else:
@@ -402,7 +405,7 @@ static func meter(parent: Node, tint: Color, tall := 10.0) -> ProgressBar:
 	bar.show_percentage = false
 	bar.custom_minimum_size.y = tall
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var back := flat(Color("1d0f40"), 0.0, 5)
+	var back := flat(Color("0e0b09"), 0.0, 5)
 	back.border_color = INK
 	back.set_border_width_all(2)
 	bar.add_theme_stylebox_override("background", back)
@@ -422,7 +425,7 @@ static func fill(bar: ProgressBar, tint: Color) -> void:
 ## Angka tahap di dalam permata.
 static func numeral(on: CanvasItem, c: Vector2, tier: int, tint: Color) -> void:
 	gem(on, c, 13.0, tint)
-	gem(on, c, 8.5, PLUM)
+	gem(on, c, 8.5, COAL)
 	var words: String = ["I", "II", "III", "IV"][tier - 1]
 	on.draw_string_outline(font(true, 0), c + Vector2(-14, 5), words, HORIZONTAL_ALIGNMENT_CENTER, 28, 13, 5, INK)
 	on.draw_string(font(true, 0), c + Vector2(-14, 5), words, HORIZONTAL_ALIGNMENT_CENTER, 28, 13, WHITE)

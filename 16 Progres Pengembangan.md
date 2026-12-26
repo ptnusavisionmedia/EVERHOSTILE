@@ -6,7 +6,7 @@
 Versi: 0.3.0 • Godot 4.8 stable • GDScript • renderer Compatibility
 Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemakaman]]
 
-![[59_undead_beranda.png]]
+![[66_ui_beranda.png]]
 
 ## 0. Sekilas keadaan sekarang
 
@@ -23,7 +23,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
 | Peluru | model Blender sendiri untuk tiap senjata tembak; mengejar zombie di depan pemain, menembus zombie, berhenti di tembok |
 | Karakter | prajurit berkostum TNI, dibuat di Blender |
-| Tampilan | kartun berwarna cerah dengan garis tinta; UI ungu dan kuning, huruf Oswald (dirombak 26 Des 2026) |
+| Tampilan | kartun berwarna cerah dengan garis tinta; UI kayu peti mati, batu, dan kuningan, huruf Oswald (dirombak 26 Des 2026) |
 | Lobby | 4 halaman, masing-masing dengan ruang 3D sendiri, panel berbingkai ukiran, dan tab berikon |
 
 ![[55_toon_atas.png]]
@@ -87,7 +87,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 - [x] Latihan: lorong tembak bawah tanah tanpa hadiah untuk semua senjata, termasuk yang belum dibeli
 - [x] Rekor: aula marmer dengan piala Solo dan Co-op
 
-![[60_undead_senjata.png]]
+![[67_ui_senjata.png]]
 ![[05_lan_penuh.png]]
 
 ### Peta pemakaman
@@ -1484,7 +1484,7 @@ Permintaan: seluruh tampilan game dibuat kartun yang detail dan berwarna, tidak 
 | Prajurit TNI | loreng lebih cerah dan lebih besar, kepala 1,24 kali di lobby dan kamera atas |
 | Senjata | bahan kartun untuk ketiga keluarga, bergaris tinta |
 | Lobby | keempat ruang diwarnai ulang; halaman Senjata berlatar sinar komik |
-| UI | panel ungu, tombol utama kuning, tombol bahaya merah muda, sudut membulat |
+| UI | panel ungu, tombol utama kuning, tombol bahaya merah muda, sudut membulat (warnanya sudah diganti, lihat [[#Warna UI baru (26 Des 2026)]]) |
 | Teks | semua teks Indonesia dan Inggris memakai zombie |
 
 Aturan main, angka senjata, HP, jumlah musuh, dan `PROTOCOL` (10) tidak berubah.
@@ -1605,6 +1605,48 @@ Panel utama berbingkai ukiran dengan permata dan lambang, dan tab halaman beriko
 
 Belum dimainkan manusia, belum dicoba di HP, dan suara barunya belum didengar manusia.
 
+### Warna UI baru (26 Des 2026)
+
+Permintaan: warna ungu polos di seluruh UI diganti karena terlihat seperti buatan AI, dengan yang cocok dan profesional.
+
+![[66_ui_beranda.png]]
+![[67_ui_senjata.png]]
+
+| Bagian | Sebelumnya | Sekarang |
+|---|---|---|
+| Panel besar | ungu bergradasi | papan peti mati gelap, bingkai besi |
+| Panel kecil dan HUD | ungu bening | batu hitam kecokelatan |
+| Tombol dan kartu | ungu mengilap | batu abu tua |
+| Yang dipilih | merah muda | perunggu bertepi emas |
+| Tombol utama | kuning mainan | kuningan |
+| Batal siap, TEMBAK di layar sentuh | merah muda | merah tua |
+| Teks | putih dan ungu muda | putih gading dan warna tulang |
+| Warna keluarga | biru, ungu, hijau | Klasik perak, Laut hijau toska, Undead hijau racun |
+| Bentuk | sudut membulat, gradasi, kilap | sudut dipotong, warna rata, serat bahan |
+
+- Berlaku di lobby, LAN, HUD, toko, pengaturan, hasil, latihan, dan tombol sentuh. Dunia 3D tidak diubah.
+- Tekstur dibuat `tools/make_ui.py`. Bagian tengahnya berulang tanpa sambungan, jadi serat kayu dan batu tidak melar di panel lebar. Warna teks dan aksen ada di `scripts/ui/ui_kit.gd`.
+- Batal siap kini punya tekstur sendiri (`btn_danger`), terpisah dari warna pilihan.
+- Bercak batu pada percobaan pertama terlalu ramai, lalu dihaluskan.
+
+![[68_ui_latihan.png]]
+![[69_ui_rekor.png]]
+![[70_ui_arena.png]]
+![[71_ui_sentuh.png]]
+![[72_ui_pengaturan.png]]
+
+**Uji:** tes aturan 188, lobby 186, bahasa sekitar 4.100, kamera 68, skill 148, dan alur penuh 55, semuanya 0 gagal. Tes LAN tidak diulang karena aturan main tidak berubah.
+
+**FPS di PC uji** (layar penuh, Seimbang, diukur bergantian dengan versi lama):
+
+| Tampilan | Versi lama | Sekarang |
+|---|---|---|
+| Beranda | 43–44 | 42–43 |
+| Rekor | 60 | 59–60 |
+| Kamera atas, wave 12 | 44 | 44 |
+
+Belum dicoba di HP.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1629,7 +1671,7 @@ Dijalankan ulang 26 Desember di Godot 4.8 setelah senjata Undead dan token, kecu
 | Lobby LAN 3 dan 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
 | Beban 8 peserta, wave 30, 64 zombie | p50 2,3 ms, p95 7,8 ms (satu kali jalan) |
-| Build Windows (Godot 4.8) | dibuat ulang setelah senjata Undead; jalan 300 frame tanpa error, belum dimainkan |
+| Build Windows (Godot 4.8) | dibuat ulang setelah warna UI baru; jalan 300 frame tanpa error, belum dimainkan |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
 
@@ -1721,6 +1763,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Senjata fantasy yang bergerak belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Senjata Undead, token, dan hiasan lobby belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Beranda dan Senjata sedikit lebih berat setelah dihias (43–44 dan 52 FPS di PC uji)
+- [ ] Warna UI baru belum dicoba di HP; APK 0.3.0 belum memuatnya
 - [ ] Teks Inggris belum dibaca penutur asli
 - [ ] Suara senjata laut dan undead belum didengar dan dinilai manusia
 - [ ] Dari dekat, tekstur logam dan mutiara senjata masih terlihat agak bercak; Duri Karang paling sederhana bentuknya
@@ -1759,6 +1802,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **26 Des 2026** — Atas permintaan, warna ungu di seluruh UI diganti bahan bertema pemakaman: papan peti mati, batu, perunggu, dan kuningan, dengan sudut dipotong dan tanpa gradasi. FPS tetap. Belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, senjata jarak dekat dihapus, keluarga Arkana diganti empat senjata Undead dengan suara dan skill Kebangkitan Raja Kubur, dan token undead yang jatuh dari zombie menjadi alat belinya. Semua halaman lobby dihias ulang. `PROTOCOL` naik ke 11. FPS tempur hampir sama, Beranda dan Senjata sedikit turun. Belum dimainkan manusia dan belum dicoba di HP
 - **26 Des 2026** — Atas permintaan, seluruh tampilan game diganti menjadi kartun berwarna dengan garis tinta, dan iblis diganti menjadi zombie: model, teks, suara, dan efek. FPS lobby naik, kamera atas hampir sama, first person turun sekitar 4 FPS di PC uji. Belum dimainkan manusia dan belum dicoba di HP
 - **25 Des 2026** — Atas permintaan, senjata first person dikecilkan ke sudut kanan bawah, dan peluru 12 senjata, ledakan, serta tiga skill dibuat ulang di Blender. FPS setara versi sebelumnya. Belum dimainkan manusia

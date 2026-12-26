@@ -58,24 +58,24 @@ func _draw() -> void:
 	if show_crosshair or first_person:
 		# Kotak polos digabung dalam satu gambar; lingkaran halus mahal bila dibangun tiap frame.
 		for grow in [1.0, 0.0]:
-			var ink := Color("180b2e") if grow > 0.0 else Color("f3f5f7")
+			var ink := Color("120e0c") if grow > 0.0 else Color("f3f5f7")
 			for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 				var half := Vector2(3, 1) if d.x != 0.0 else Vector2(1, 3)
 				draw_rect(Rect2(aim + d * 11.0 - half, half * 2.0).grow(grow), ink)
-		draw_rect(Rect2(aim - Vector2(1.5, 1.5), Vector2(3, 3)), Color("ffd03a"))
+		draw_rect(Rect2(aim - Vector2(1.5, 1.5), Vector2(3, 3)), Color("f0b43c"))
 	if hit_time > 0.0:
-		var color := Color("ff3f64") if hit_kind == "kill" else (Color("ffd23a") if hit_kind == "head" else Color.WHITE)
+		var color := Color("ff3f64") if hit_kind == "kill" else (Color("f0b43c") if hit_kind == "head" else Color.WHITE)
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw_line(aim + d * 8, aim + d * 18, color, 3.0)
 	for angle in arrows:
 		var dir := Vector2.UP.rotated(angle)
 		var tip := c + dir * 150.0
 		var side := dir.orthogonal() * 16.0
-		draw_polyline(PackedVector2Array([tip + side, tip + dir * 16.0, tip - side]), Color("180b2e"), 11.0)
-		draw_polyline(PackedVector2Array([tip + side, tip + dir * 16.0, tip - side]), Color("ff4f64"), 5.0)
+		draw_polyline(PackedVector2Array([tip + side, tip + dir * 16.0, tip - side]), Color("120e0c"), 11.0)
+		draw_polyline(PackedVector2Array([tip + side, tip + dir * 16.0, tip - side]), Color("ec5a4a"), 5.0)
 	if progress >= 0.0:
 		draw_arc(c, 44.0, 0, TAU, 48, Color(0, 0, 0, 0.5), 8.0)
-		draw_arc(c, 44.0, -PI / 2, -PI / 2 + TAU * clampf(progress, 0.0, 1.0), 48, Color("6ff08a"), 8.0)
+		draw_arc(c, 44.0, -PI / 2, -PI / 2 + TAU * clampf(progress, 0.0, 1.0), 48, Color("9fd45a"), 8.0)
 
 
 ## Empat siku tipis di sekeliling zombie yang sedang dikejar peluru.
