@@ -98,15 +98,6 @@ static func _sky(root: Node3D) -> void:
 	root.add_child(node)
 
 
-## Batu lobby: merah gelap polos (tekstur arena berlumut tampak pucat di cahaya lobby).
-static func _rock() -> Material:
-	return Kit.mat(Color("47161c"), 0.9)
-
-
-static func _ash() -> Material:
-	return Kit.mat(Color("2a0f1a"), 0.9)
-
-
 ## Lempeng bundar setebal `deep` dari `at` ke arah `way` (Hell._limb terlalu panjang untuk lempeng).
 static func _disc(n: Node3D, at: Vector3, way: Vector3, bottom: float, top: float, deep: float, m: Material, sides := 20) -> void:
 	var c := CylinderMesh.new()
@@ -123,7 +114,7 @@ static func _disc(n: Node3D, at: Vector3, way: Vector3, bottom: float, top: floa
 
 
 static func _crystals(n: Node3D, at: Vector3, s: float, m: Material) -> void:
-	Hell._limb(n, at, at + Vector3(0, 0.18, 0) * s, 0.45 * s, 0.3 * s, _rock())
+	Hell._limb(n, at, at + Vector3(0, 0.18, 0) * s, 0.45 * s, 0.3 * s, Hell._rock())
 	for k in 5:
 		var a := TAU * k / 5.0 + 0.4
 		var lean := Vector3(cos(a), 0, sin(a)) * (0.28 if k > 0 else 0.0) * s
@@ -136,7 +127,7 @@ static func _crystals(n: Node3D, at: Vector3, s: float, m: Material) -> void:
 
 ## Obor roh: tulang punggung melingkar menjepit nyala kristal.
 static func _torch(root: Node3D, n: Node3D, p: Vector3, s := 1.0) -> void:
-	Hell._limb(n, p, p + Vector3(0, 0.14, 0) * s, 0.24 * s, 0.14 * s, _rock())
+	Hell._limb(n, p, p + Vector3(0, 0.14, 0) * s, 0.24 * s, 0.14 * s, Hell._rock())
 	var pts := []
 	for k in 7:
 		var a := k * 0.9
@@ -170,7 +161,7 @@ static func _spires(n: Node3D, x0: float, x1: float, z: float, low: float, high:
 	while x < x1:
 		var p := Vector3(x, FLOOR, z + rng.randf_range(-0.6, 0.6))
 		var tall := rng.randf_range(low, high)
-		Hell._limb(n, p, p + Vector3(rng.randf_range(-0.3, 0.3), tall, 0), rng.randf_range(0.6, 0.95), 0.05, _rock() if rng.randf() < 0.6 else _ash(), 5)
+		Hell._limb(n, p, p + Vector3(rng.randf_range(-0.3, 0.3), tall, 0), rng.randf_range(0.6, 0.95), 0.05, Hell._rock() if rng.randf() < 0.6 else Hell._ash(), 5)
 		x += rng.randf_range(0.9, 1.5)
 
 
@@ -178,7 +169,7 @@ static func _spires(n: Node3D, x0: float, x1: float, z: float, low: float, high:
 static func _fang_arch(n: Node3D, at: Vector3, s: float) -> void:
 	for side in [-1.0, 1.0]:
 		Hell._curve(n, [at + Vector3(side * 2.3, 0, 0) * s, at + Vector3(side * 2.45, 1.4, 0) * s, at + Vector3(side * 1.7, 2.6, 0) * s, at + Vector3(side * 0.22, 3.05, 0) * s], 0.42 * s, 0.05 * s, Hell._ivory(), 8)
-		Hell._limb(n, at + Vector3(side * 2.3, 0, 0.2) * s, at + Vector3(side * 2.8, 1.0, 0.1) * s, 0.4 * s, 0.03, _rock(), 5)
+		Hell._limb(n, at + Vector3(side * 2.3, 0, 0.2) * s, at + Vector3(side * 2.8, 1.0, 0.1) * s, 0.4 * s, 0.03, Hell._rock(), 5)
 		Hell._chain(n, at + Vector3(side * 2.1, 2.0, 0.1) * s, at + Vector3(side * 0.6, 0.9, -0.4) * s, 0.3, Hell._obsidian())
 	Hell._orb(n, at + Vector3(0, 3.1, 0) * s, 0.22 * s, Hell._ruby())
 
@@ -210,7 +201,7 @@ static func _home() -> Dictionary:
 	for data in [[-36.0, -36.0, 9.0], [-12.0, -40.0, 6.0], [20.0, -38.0, 11.0], [40.0, -30.0, 7.0]]:
 		var p := Vector3(data[0], FLOOR, data[1])
 		var h: float = data[2]
-		Hell._limb(n, p, p + Vector3(0, h, 0), h * 0.85, h * 0.2, _ash(), 9)
+		Hell._limb(n, p, p + Vector3(0, h, 0), h * 0.85, h * 0.2, Hell._ash(), 9)
 		Hell._orb(n, p + Vector3(0, h, 0), h * 0.19, Hell._fire(), Vector3(1.0, 0.35, 1.0))
 	_add(root, n)
 	var near := Node3D.new()
@@ -244,7 +235,7 @@ static func _weapons() -> Dictionary:
 	_spires(n, 3.0, 8.0, -3.0, 1.0, 2.2, 34)
 	for i in 15:
 		var x := -5.6 + i * 0.8
-		Hell._limb(n, Vector3(x, 4.3, -3.6), Vector3(x + 0.1, 3.3 - 0.35 * (i % 3), -3.5), 0.3, 0.0, _rock(), 5)
+		Hell._limb(n, Vector3(x, 4.3, -3.6), Vector3(x + 0.1, 3.3 - 0.35 * (i % 3), -3.5), 0.3, 0.0, Hell._rock(), 5)
 	for side in [-1.0, 1.0]:
 		# Pilar tulang belakang.
 		for k in 9:
@@ -280,7 +271,7 @@ static func _training() -> Dictionary:
 		while z > -21.0:
 			var p := Vector3(side * rng.randf_range(3.1, 3.7), FLOOR, z)
 			var tall := rng.randf_range(1.0, 2.8)
-			Hell._limb(n, p, p + Vector3(side * rng.randf_range(0.0, 0.6), tall, 0), rng.randf_range(0.6, 0.85), 0.05, _rock() if rng.randf() < 0.6 else _ash(), 5)
+			Hell._limb(n, p, p + Vector3(side * rng.randf_range(0.0, 0.6), tall, 0), rng.randf_range(0.6, 0.85), 0.05, Hell._rock() if rng.randf() < 0.6 else Hell._ash(), 5)
 			z -= rng.randf_range(0.9, 1.5)
 		for k in 4:
 			var z2 := -2.0 - k * 5.0
@@ -318,7 +309,7 @@ static func _records() -> Dictionary:
 	var n := Node3D.new()
 	# Undakan dan singgasana.
 	for k in 3:
-		_disc(n, Vector3(0, FLOOR + k * 0.18, -3.9), Vector3.UP, 2.3 - k * 0.5, 2.15 - k * 0.5, 0.18, _ash() if k % 2 else _rock(), 10)
+		_disc(n, Vector3(0, FLOOR + k * 0.18, -3.9), Vector3.UP, 2.3 - k * 0.5, 2.15 - k * 0.5, 0.18, Hell._ash() if k % 2 else Hell._rock(), 10)
 	var seat := Vector3(0, FLOOR + 0.54, -4.1)
 	Hell._limb(n, seat, seat + Vector3(0, 0.62, 0), 0.6, 0.72, Hell._obsidian(), 6)
 	Hell._limb(n, seat + Vector3(0, 0.5, -0.45), seat + Vector3(0, 2.9, -0.65), 0.62, 0.08, Hell._obsidian(), 6)
@@ -334,7 +325,7 @@ static func _records() -> Dictionary:
 		Hell._chain(n, Vector3(side * 4.6, 3.8, -4.2), Vector3(side * 1.3, 3.2, -4.6), 0.6, Hell._obsidian())
 		# Tumpuan piala: ruas tulang.
 		var base := Vector3(side * 0.95, FLOOR, 0)
-		Hell._limb(n, base, base + Vector3(0, 0.12, 0), 0.34, 0.26, _rock(), 8)
+		Hell._limb(n, base, base + Vector3(0, 0.12, 0), 0.34, 0.26, Hell._rock(), 8)
 		Hell._limb(n, base + Vector3(0, 0.1, 0), base + Vector3(0, 0.62, 0), 0.15, 0.13, Hell._bone(), 8)
 		for k in 3:
 			Hell._orb(n, base + Vector3(0, 0.22 + k * 0.16, 0), 0.19, Hell._ivory(), Vector3(1.1, 0.45, 1.1))

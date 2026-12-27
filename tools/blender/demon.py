@@ -1,5 +1,5 @@
-"""Senjata Iblis: relik tempaan neraka. Bilah obsidian, segel pentagram, gerbang portal,
-pecahan yang melayang, dan matahari gerhana. Sengaja tanpa tulang dan kepala makhluk (itu Undead)."""
+"""Senjata Iblis: makhluk neraka yang hidup dan lapar. Rahang bertaring, mata celah menyala, tanduk
+melingkar, sayap selaput, ekor berkait, dan rantai penjinak. Sengaja tanpa tulang dan tengkorak (itu Undead)."""
 import kit
 from beasts import *
 from kit import _add, _lerp_list
@@ -18,6 +18,9 @@ def palette():
         gold=Mat("e6a02c", 0.2, CLEAN, wear="ffe690"),
         hilt=Mat("3a1418", 0.6, wear="7a3028"),
         black=Mat("08040a", 0.95),
+        hide=Mat("6a0e18", 0.34, wear="d8404a", paint=grain("3c0610", "861622", 46)),   # kulit iblis
+        horn=Mat("1c1016", 0.22, CLEAN, wear="c07a50"),
+        fang=Mat("ecdcc0", 0.18, CLEAN, wear="fff4dc"),
         ecto=Mat("ff5a0e", 0.1, TINTED, 1.0),      # lava
         pale=Mat("ffd864", 0.1, TINTED, 1.0),      # inti api
         hex=Mat("ff1c34", 0.1, TINTED, 1.0),       # darah menyala
@@ -31,409 +34,399 @@ def forged(points, width, m, x=0.0, rim=None, edge=0.0026, bevel=0.0, mat="obsid
     plate(points, width, m[mat], bevel or width * 0.42, x, 1)
     if rim:
         loop = [Vector((x, y, z)) for z, y in points]
-        for i, (a, b) in enumerate(zip(loop, loop[1:] + loop[:1])):
+        for a, b in zip(loop, loop[1:] + loop[:1]):
             sweep([a, b], [edge, edge], m[rim], 0, 5, small=True)
 
 
-def vein(path, x, m, seed=1, thick=0.0030, mat="ecto"):
-    """Urat lava patah-patah di kedua sisi. `path` = [(z, y)]."""
+# --- Anatomi iblis -------------------------------------------------------------------------
+
+def horn(points, r, m, mat="horn", ridge=34, glow=True, steps=22):
+    """Tanduk beralur dari pangkal tebal ke ujung membara. `points` = jalur (x, y, z)."""
+    pts = [Vector(p) for p in points]
+    steps = 0 if kit.LOW else steps
+    sweep(pts, [r, r * 0.80, r * 0.48, 0.0004], m[mat], steps, 9, fn=None if kit.LOW else (lambda a, t: 1.0 + 0.13 * math.sin(t * ridge)))
+    if glow and not kit.LOW:
+        sweep([pts[-2].lerp(pts[-1], 0.45), pts[-1] * 1.012 - pts[-2] * 0.012], [r * 0.20, 0.0003], m["ecto"], 0, 5, small=True)
+
+
+def fang(a, b, r, m, bend=(0, 0, 0), mat="fang"):
+    spike(a, b, r, m[mat], 4 if kit.LOW else 6, bend=bend)
+
+
+def eye(at, r, look, m, iris="pale"):
+    """Mata iblis: bola menyala berpupil celah, kelopak daging, dan alis berduri. `look` = arah pandang."""
+    at, look = Vector(at), Vector(look).normalized()
+    up = Vector((0, 1, 0))
+    up = (up - look * up.dot(look)).normalized()
+    side = look.cross(up)
+    core(ball(tuple(at), r, m[iris], sub=2))
+    lens = at + look * r * 0.86
+    sweep([lens - up * r * 0.72, lens + look * r * 0.20, lens + up * r * 0.72], [r * 0.03, r * 0.19, r * 0.03], m["black"], 0 if kit.LOW else 8, 6)
+    rim = at + look * r * 0.45
+    for k in (1, -1):
+        sweep([rim - side * r * 1.15, rim + up * r * 0.86 * k + look * r * 0.28, rim + side * r * 1.15], [r * 0.14, r * (0.34 if k > 0 else 0.22), r * 0.14], m["hide"], 0 if kit.LOW else 10, 6)
+    if not kit.LOW:
+        for k, long in ((-0.6, 0.9), (0.1, 1.5), (0.8, 1.1)):
+            a = rim + up * r * 1.0 + side * r * k
+            spike(a, a + up * r * long + side * r * k * 0.6, r * 0.20, m["horn"], 5)
+
+
+def wing(root, tips, m, flap=0.16, axis=(0, 0, 1), phase=0.0, thick=0.0070):
+    """Sayap selaput: jari-jari obsidian berkuku, selaput merah darah bertepi melengkung, mengepak pelan."""
+    root = Vector(root)
+    was = mark()
+    ribs = []
+    for tip in tips:
+        tip = Vector(tip)
+        knee = root.lerp(tip, 0.52) + Vector((0, 0.030, -0.012))
+        ribs.append([root, knee, tip])
+    fan(ribs, m["blood"], 0.0020, 0.22, 4 if kit.LOW else 6)
+    for i, r in enumerate(ribs):
+        sweep(r, [thick, thick * 0.6, 0.0006], m["horn"], 0 if kit.LOW else 14, 6)
+        if not kit.LOW:
+            way = (r[2] - r[1]).normalized()
+            spike(r[1], r[1] + Vector((0, 0.038, -0.018)), thick * 0.7, m["fang"], 5)
+            spike(r[2], r[2] + way * 0.028 + Vector((0, -0.012, 0)), thick * 0.45, m["fang"], 4)
+    if flap:
+        tag(was, alive.hinge(tuple(root), axis, flap, phase))
+
+
+def tail(points, r, m, barb=0.030, sway=(0.012, 0.004, 0), phase=0.0):
+    """Ekor berkait bermata panah, mengibas."""
+    pts = [Vector(p) for p in points]
+    was = mark()
+    sweep(pts, [r, r * 0.80, r * 0.55, r * 0.30], m["hide"], 0 if kit.LOW else 30, 8)
+    end, way = pts[-1], (pts[-1] - pts[-2]).normalized()
+    side = way.orthogonal().normalized()
+    crystal(end - way * barb * 0.2, end + way * barb * 1.7, barb * 0.42, m["horn"], 4)
+    for k in (1, -1):
+        for axis in (side, way.cross(side)):
+            spike(end + way * barb * 0.25, end - way * barb * 0.55 + axis * k * barb * 0.95, barb * 0.24, m["lacquer"], 4)
+            if kit.LOW:
+                break
+    tag(was, alive.bend([tuple(p) for p in pts], sway, 0.05, 1.5, 3.0, phase, 3))
+
+
+def maw(z_back, z_tip, y, half, m, up=1.0, teeth=6, wide=0.030):
+    """Satu rahang: daging dari engsel ke moncong dengan deretan taring menghadap rahang lawan.
+    `up` = 1 rahang atas, -1 rahang bawah. `half` = tebal di pangkal."""
+    long = z_back - z_tip
+    pts = [(0, y, z_back), (0, y + up * half * 0.34, z_back - long * 0.35), (0, y + up * half * 0.22, z_back - long * 0.72), (0, y - up * half * 0.10, z_tip)]
+    sweep(pts, [half, half * 0.90, half * 0.60, half * 0.22], m["hide"], 0 if kit.LOW else 24, 12, (1.15, 0.78))
+    count = 3 if kit.LOW else teeth
+    for i in range(count):
+        t = (i + 0.6) / count
+        z = z_back - long * (0.30 + 0.68 * t)
+        size = 0.040 if i == count - 1 else 0.022 + 0.010 * (i % 2)
+        for s in (1, -1):
+            x = s * wide * (1.0 - 0.45 * t)
+            fang((x, y - up * half * 0.12, z), (x * 0.82, y - up * (half * 0.12 + size), z - 0.012), size * 0.19, m, (0, 0, 0.006))
+
+
+def spikes(points, count, size, m, lean=0.9, radius=0.0):
+    """Duri punggung condong ke belakang."""
+    if kit.LOW:
+        count = max(2, count // 2)
+    for at, way, side, over, t in along(points, count):
+        out = Vector((0, 1, 0))
+        base = at + out * radius * 0.8
+        k = size * (0.65 + 0.35 * math.sin(math.pi * min(1.0, t + 0.15)))
+        spike(base, base + out * k - way * k * lean, k * 0.24, m["horn"], 4 if kit.LOW else 5, bend=(0, k * 0.16, 0))
+
+
+def magma_crack(path, x, m, seed=1, thick=0.0026):
+    """Retakan lava patah-patah di kedua sisi badan. `path` = [(z, y)]."""
+    if kit.LOW:
+        return
     rng = random.Random(seed)
     pts = []
     for a, b in zip(path, path[1:]):
         for i in range(3):
             t = i / 3
-            pts.append((a[1] + (b[1] - a[1]) * t + rng.uniform(-0.009, 0.009), a[0] + (b[0] - a[0]) * t))
+            pts.append((a[1] + (b[1] - a[1]) * t + rng.uniform(-0.008, 0.008), a[0] + (b[0] - a[0]) * t))
     pts.append((path[-1][1], path[-1][0]))
     for s in (1, -1):
         main = [Vector((s * x, y, z)) for y, z in pts]
-        sweep(main, [thick * 0.3] + [thick] * (len(main) - 2) + [thick * 0.2], m[mat], 0, 4, small=True)
+        sweep(main, [thick * 0.3] + [thick] * (len(main) - 2) + [thick * 0.2], m["ecto"], 0, 4, small=True)
         for k in range(2, len(main) - 1, 3):
-            end = main[k] + Vector((0, rng.choice((-1, 1)) * 0.019, rng.uniform(-0.012, 0.016)))
-            sweep([main[k], end], [thick * 0.7, 0.0003], m[mat], 0, 4, small=True)
-
-
-def sigil(c, r, m, points=5, tilt=0.0, line=None, glow=None, teeth=12):
-    """Segel pemanggil tegak lurus laras: dua lingkar, bintang terbalik, aksara, dan taji."""
-    c = Vector(c)
-    line, glow = line or m["ecto"], glow or m["pale"]
-    lean = Matrix.Rotation(tilt, 3, "Y")
-    at = lambda a, k: c + lean @ Vector((math.cos(a) * r * k, math.sin(a) * r * k, 0))
-    for k, thick, mat in ((1.0, 0.060, line), (0.80, 0.030, glow)):
-        core(ring(r * k, r * thick, tuple(c), mat, sides=44, tube=6, rot=(0, tilt, 0)))
-    ring(r * 1.14, r * 0.035, tuple(c), m["gold"], sides=44, tube=5, rot=(0, tilt, 0))
-    step = 2 if points % 2 else 3
-    corners = [at(-math.pi / 2 + math.tau * i * step / points, 0.80) for i in range(points + 1)]
-    for a, b in zip(corners, corners[1:]):
-        core(sweep([a, b], [r * 0.030, r * 0.030], line, 0, 4))
-    for i in range(points):
-        ball(corners[i], r * 0.075, glow, sub=1, small=True)
-    for i in range(teeth):
-        a = math.tau * i / teeth
-        sweep([at(a - 0.09, 0.90), at(a + 0.05, 0.96), at(a - 0.02, 0.86)], [r * 0.020] * 3, glow, 0, 4, small=True)
-        spike(at(a, 1.15), at(a, 1.42 if i % 3 == 0 else 1.28), r * (0.070 if i % 3 == 0 else 0.045), m["gold"] if i % 3 else m["obsid"], 4)
-
-
-def gem(at, r, m, look=(1, 0, 0), mat="hex"):
-    """Permata belah ketupat dalam bingkai emas."""
-    at, look = Vector(at), Vector(look).normalized()
-    rot = tuple(look.to_track_quat("Z", "Y").to_euler())
-    ring(r * 1.05, r * 0.26, tuple(at), m["gold"], sides=4, tube=6, rot=rot)
-    crystal(at - look * r * 0.2, at + look * r * 0.95, r * 0.92, m[mat], 4)
-    for s in (1, -1):
-        up = look.orthogonal().normalized() * s
-        spike(at + up * r * 1.1, at + up * r * 2.0, r * 0.34, m["gold"], 4)
-
-
-def shard(a, b, r, m, mat="obsid", tip="ecto", sides=4):
-    """Pecahan melayang runcing di kedua ujung, ujungnya membara."""
-    a, b = Vector(a), Vector(b)
-    mid = a.lerp(b, 0.34)
-    crystal(mid, b, r, m[mat], sides)
-    crystal(mid, a, r, m[mat], sides)
-    sweep([a, a.lerp(mid, 0.45)], [0.0004, r * 0.34], m[tip], 0, 4, small=True)
-    ring(r * 0.92, r * 0.17, tuple(mid), m["gold"], sides=sides, tube=4, rot=tuple((b - a).to_track_quat("Z", "Y").to_euler()))
+            end = main[k] + Vector((0, rng.choice((-1, 1)) * 0.016, rng.uniform(-0.010, 0.014)))
+            sweep([main[k], end], [thick * 0.7, 0.0003], m["ecto"], 0, 4, small=True)
 
 
 def grip(points, r, m, wraps=8):
-    """Gagang belati: balutan kulit, cincin emas, dan paku pangkal berpermata."""
+    """Gagang: daging berlilit cincin besi, pangkalnya cakar mencengkeram bara."""
     path = [Vector(p) for p in points]
     sweep(path, [r * 1.10, r * 0.92, r, r * 0.86], m["hilt"], 26, 8, (0.85, 1.12))
-    for at, way, side, over, t in along(path, wraps):
+    for at, way, side, over, t in along(path, max(3, wraps // 2) if kit.LOW else wraps):
         ring(r * 1.02, r * 0.14, tuple(at), m["gold"] if round(t * wraps) % 3 == 0 else m["iron"], sides=14, tube=5, rot=tuple(way.to_track_quat("Z", "Y").to_euler()))
     end, way = path[-1], (path[-1] - path[-2]).normalized()
-    gem(end + way * r * 0.5, r * 0.9, m, way)
-    crystal(end + way * r * 0.9, end + way * r * 3.2, r * 0.62, m["obsid"], 4)
+    core(ball(tuple(end + way * r * 1.5), r * 0.66, m["ecto"], sub=1))
+    a = way.orthogonal().normalized()
+    for k in range(4):
+        o = a * math.cos(math.tau * k / 4) + way.cross(a) * math.sin(math.tau * k / 4)
+        sweep([end + o * r * 0.6, end + way * r * 1.5 + o * r * 1.35, end + way * r * 2.7 + o * r * 0.2], [r * 0.30, r * 0.22, 0.0003], m["horn"], 0 if kit.LOW else 10, 5)
 
 
 def trigger(z, y, m):
-    guard(z - 0.045, y, 0.100, 0.062, m["gold"])
-    spike((0, y - 0.002, z), (0, y - 0.052, z - 0.010), 0.0082, m["ecto"], 4, bend=(0, 0, -0.008))
+    guard(z - 0.045, y, 0.100, 0.062, m["horn"])
+    fang((0, y - 0.002, z), (0, y - 0.052, z - 0.012), 0.0085, m, (0, 0, -0.008), "ecto")
 
 
 def floaty(was, way, phase, rate=3):
     tag(was, alive.drift(way, phase, rate))
 
 
-# --- Pakta Darah: tanpa laras, hanya dua cakar obsidian dan inti yang melayang -------------------
+def sigil(c, r, m, points=5, teeth=12):
+    """Segel pemanggil menyala tegak lurus laras: dua lingkar dan bintang terbalik."""
+    c = Vector(c)
+    at = lambda a, k: c + Vector((math.cos(a) * r * k, math.sin(a) * r * k, 0))
+    core(ring(r, r * 0.060, tuple(c), m["ecto"], sides=44, tube=6))
+    ring(r * 0.80, r * 0.030, tuple(c), m["pale"], sides=44, tube=6)
+    step = 2 if points % 2 else 3
+    corners = [at(-math.pi / 2 + math.tau * i * step / points, 0.80) for i in range(points + 1)]
+    for a, b in zip(corners, corners[1:]):
+        core(sweep([a, b], [r * 0.030, r * 0.030], m["hex"], 0, 4))
+    if not kit.LOW:
+        for i in range(teeth):
+            a = math.tau * i / teeth
+            spike(at(a, 1.05), at(a, 1.42 if i % 3 == 0 else 1.24), r * 0.055, m["horn"], 4)
+
+
+# --- Pakta Darah: minimalis. Kepala obsidian ramping, mata celah, dua tanduk, dan mulut bertaring --
 
 def pistol():
     m = palette()
-    y = 0.062
-    # Rahang bilah: atas panjang dan melengkung, bawah pendek.
-    forged([(0.105, 0.048), (0.060, 0.128), (-0.050, 0.150), (-0.175, 0.146), (-0.318, 0.098), (-0.215, 0.116), (-0.160, 0.100), (-0.135, 0.118), (-0.100, 0.102), (0.000, 0.098), (0.040, 0.066)], 0.030, m, rim="ecto")
-    forged([(0.098, 0.040), (0.040, 0.050), (-0.020, 0.024), (-0.120, 0.028), (-0.145, 0.006), (-0.170, 0.024), (-0.288, 0.030), (-0.160, -0.022), (-0.040, -0.018), (0.070, -0.004)], 0.030, m, rim="ecto")
-    vein([(0.055, 0.110), (-0.050, 0.128), (-0.175, 0.128), (-0.260, 0.108)], 0.0158, m, 3, 0.0026)
-    vein([(0.060, 0.022), (-0.040, 0.004), (-0.150, -0.008), (-0.240, 0.014)], 0.0158, m, 8, 0.0024)
-    # Sirip punggung.
-    for z, h in ((0.040, 0.205), (-0.030, 0.196), (-0.100, 0.180)):
-        forged([(z + 0.030, 0.135), (z + 0.048, h), (z - 0.022, 0.140)], 0.012, m, rim="hex", edge=0.0018, mat="lacquer")
-    # Engsel belakang: cakram emas dan permata.
+    head = mark()
+    # Rahang atas dan bawah: dua bilah hitam yang menganga ke depan.
+    forged([(0.085, 0.040), (0.082, 0.092), (0.030, 0.108), (-0.110, 0.098), (-0.215, 0.066), (-0.196, 0.050), (-0.040, 0.040)], 0.058, m, rim="hex", edge=0.0022, bevel=0.016)
+    forged([(0.085, 0.040), (-0.040, 0.040), (-0.182, 0.002), (-0.160, -0.014), (0.030, -0.012), (0.085, 0.006)], 0.050, m, rim="hex", edge=0.0022, bevel=0.014)
+    # Taring: sepasang besar di depan, sisanya kecil.
     for s in (1, -1):
-        lathe([(0, 0), (0, 0.040), (0.010, 0.034), (0.010, 0)], m["lacquer"], (s * 0.012, 0.060, 0.060), "x", 8, rot=(0, -s * math.pi / 2, 0))
-        gem((s * 0.026, 0.060, 0.060), 0.019, m, (s, 0, 0))
-    # Inti lahar di antara rahang, dikurung dua gelang giroskop.
-    heart = (0, y, -0.105)
-    was = mark()
-    core(ball(heart, 0.024, m["pale"], sub=2))
-    for i in range(6):
-        a = math.tau * i / 6
-        d = Vector((math.cos(a) * 0.5, math.sin(a), math.cos(a) * 0.8)).normalized()
-        crystal(Vector(heart) + d * 0.014, Vector(heart) + d * 0.046, 0.0070, m["ecto"], 4)
-    tag(was, alive.spin(heart, (0.3, 1, 0.2), 2.6))
-    for i, (rot, axis, speed) in enumerate((((math.pi / 2, 0, 0), (1, 0, 0), 2.2), ((0, math.pi / 2, 0), (0, 0.4, 1), -1.7))):
-        was = mark()
-        ring(0.040 + 0.006 * i, 0.0036, heart, m["gold"], sides=30, tube=5, rot=rot)
-        tag(was, alive.spin(heart, axis, speed))
-    # Segel tembak di depan mulut.
-    was = mark()
-    sigil((0, y, -0.338), 0.050, m, 5, teeth=9)
-    tag(was, alive.spin((0, y, -0.338), (0, 0, 1), 1.8))
-    # Pecahan bilah yang mengorbit.
-    for i, (a, b) in enumerate((((0.052, 0.120, -0.150), (0.062, 0.134, -0.250)), ((-0.052, 0.120, -0.150), (-0.062, 0.134, -0.250)),
-                                ((0.055, 0.000, -0.120), (0.068, -0.020, -0.215)), ((-0.055, 0.000, -0.120), (-0.068, -0.020, -0.215)),
-                                ((0, 0.196, -0.170), (0, 0.222, -0.270)))):
-        was = mark()
-        shard(a, b, 0.012, m, "lacquer" if i == 4 else "obsid")
-        floaty(was, (0.004 if i % 2 else -0.004, 0.012, 0.006), i * 1.25)
-    grip([(0, -0.002, 0.062), (0, -0.070, 0.090), (0, -0.140, 0.116), (0, -0.196, 0.146)], 0.024, m, 9)
+        for z, top, long, r in ((-0.186, 0.058, 0.050, 0.0085), (-0.136, 0.053, 0.026, 0.0055), (-0.092, 0.048, 0.018, 0.0046)):
+            fang((s * 0.020, top, z), (s * 0.018, top - long, z - 0.008), r, m, (0, 0, 0.004))
+        for z, foot, long, r in ((-0.158, 0.006, 0.036, 0.0070), (-0.108, 0.020, 0.018, 0.0046)):
+            fang((s * 0.018, foot, z), (s * 0.016, foot + long, z - 0.006), r, m, (0, 0, 0.004))
+        # Mata celah menyala, miring galak.
+        x = s * 0.0300
+        plate([(-0.108, 0.070), (-0.072, 0.089), (-0.036, 0.085), (-0.070, 0.066)], 0.004, m["pale"], 0.0008, x, 1)
+        sweep([(s * 0.0328, 0.068, -0.076), (s * 0.0336, 0.078, -0.071), (s * 0.0328, 0.087, -0.066)], [0.0006, 0.0034, 0.0006], m["black"], 0, 5)
+        sweep([(s * 0.031, 0.079, -0.118), (s * 0.036, 0.096, -0.074), (s * 0.031, 0.096, -0.022)], [0.0012, 0.0070, 0.0014], m["horn"], 0 if kit.LOW else 10, 6)
+        # Sepasang tanduk pipih menyapu ke belakang.
+        horn([(s * 0.020, 0.098, 0.000), (s * 0.038, 0.132, 0.055), (s * 0.046, 0.138, 0.118), (s * 0.044, 0.152, 0.165)], 0.017, m)
+    # Bara di dalam mulut.
+    core(sweep([(0, 0.040, 0.020), (0, 0.036, -0.070), (0, 0.032, -0.150)], [0.014, 0.008, 0.001], m["ecto"], 0, 6))
+    floaty(head, (0, 0.0026, 0), 0.0, 3)
+    # Gagang polos: dua cincin besi dan taji pangkal.
+    sweep([(0, -0.002, 0.062), (0, -0.070, 0.090), (0, -0.140, 0.116), (0, -0.196, 0.146)], [0.0264, 0.022, 0.024, 0.0206], m["hilt"], 20, 8, (0.85, 1.12))
+    for y, z in ((-0.050, 0.082), (-0.160, 0.124)):
+        ring(0.025, 0.0042, (0, y, z), m["iron"], sides=12, tube=5, rot=(math.radians(68), 0, 0))
+    spike((0, -0.190, 0.142), (0, -0.250, 0.176), 0.020, m["horn"], 5, bend=(0, 0, 0.010))
     trigger(0.030, -0.006, m)
 
 
-# --- Gerbang Neraka: katedral hitam yang moncongnya adalah portal ---------------------------------
+# --- Gerbang Neraka: kepala raksasa bertanduk empat; mulutnya adalah portal -------------------------
 
 def shotgun():
     m = palette()
     y, z = 0.030, -0.640
-    # Portal: pusaran di dalam gerbang lancip.
+    # Portal: pusaran di dalam mulut.
     was = mark()
-    core(lathe([(0, 0), (0, 0.098), (0.004, 0.098), (0.004, 0)], m["blood"], (0, y, z + 0.004), sides=36))
+    core(lathe([(0, 0), (0, 0.092), (0.004, 0.092), (0.004, 0)], m["blood"], (0, y, z + 0.030), sides=28))
     for k in range(4):
         pts, rad = [], []
         for i in range(17):
             t = i / 16
             a = math.tau * k / 4 + t * 4.4
-            pts.append((math.cos(a) * 0.096 * (1 - t), y + math.sin(a) * 0.096 * (1 - t), z - 0.006 - 0.030 * t))
+            pts.append((math.cos(a) * 0.088 * (1 - t), y + math.sin(a) * 0.088 * (1 - t), z + 0.022 - 0.030 * t))
             rad.append(0.0016 + 0.0100 * math.sin(math.pi * min(0.92, t + 0.12)))
         core(sweep(pts, rad, m["ecto"] if k % 2 else m["hex"], 0, 6))
-    ball((0, y, z - 0.034), 0.024, m["pale"], sub=2)
+    ball((0, y, z - 0.008), 0.026, m["pale"], sub=2)
     tag(was, alive.spin((0, y, z), (0, 0, -1), 2.4))
-    # Kusen: dua menara dan lengkung lancip.
-    was = mark()
-    arch = [(0.118, -0.095), (0.118, 0.055), (0.085, 0.125), (0.0, 0.185), (-0.085, 0.125), (-0.118, 0.055), (-0.118, -0.095)]
-    for dz, r, mat in ((0.0, 0.020, "obsid"), (-0.022, 0.0065, "gold"), (0.024, 0.0075, "lacquer")):
-        core(sweep([(x, y + h, z + dz) for x, h in arch], [r] * len(arch), m[mat], 0, 8))
-    core(sweep([(-0.140, y - 0.100, z), (0.140, y - 0.100, z)], [0.024, 0.024], m["obsid"], 0, 6))
-    for s in (1, -1):
-        for x, tall, wide in ((s * 0.135, 0.175, 0.022), (s * 0.172, 0.095, 0.015)):
-            crystal((x, y - 0.115, z), (x, y + tall, z), wide, m["obsid"], 4)
-            crystal((x, y + tall * 0.72, z), (x + s * 0.010, y + tall + 0.075, z), wide * 0.55, m["iron"], 4)
-            gem((x, y + tall * 0.30, z - wide * 1.0), wide * 0.55, m, (0, 0, -1), "ecto")
-            crystal((x, y - 0.100, z), (x, y - 0.185, z), wide * 0.7, m["iron"], 4)
-    gem((0, y + 0.212, z), 0.024, m, (0, 0, -1))
-    for a in (0.55, 0.95, 2.19, 2.59):
-        d = Vector((math.cos(a), math.sin(a), 0))
-        spike(Vector((0, y + 0.050, z)) + d * 0.125, Vector((0, y + 0.050, z - 0.020)) + d * 0.205, 0.0115, m["gold"], 4)
-    # Seluruh gerbang melayang pelan, seperti ditahan tenaga portalnya.
-    floaty(was, (0, 0.0055, 0), 0.8, 2)
-    # Cakar arwah neraka meraih keluar dari portal.
-    for i, a in enumerate((0.5, 2.6, 3.9, 5.5)):
+    # Bibir daging dan dua lapis taring yang mengatup.
+    core(ring(0.106, 0.032, (0, y, z + 0.020), m["hide"], sides=28, tube=10))
+    ring(0.130, 0.012, (0, y, z + 0.055), m["iron"], sides=28, tube=6)
+    teeth = 8 if kit.LOW else 16
+    for i in range(teeth):
+        a = math.tau * i / teeth + 0.2
         o = Vector((math.cos(a), math.sin(a), 0))
-        side = Vector((-o.y, o.x, 0))
-        root = Vector((0, y, z - 0.008)) + o * 0.070
-        wrist = root + o * 0.030 + Vector((0, 0, -0.060))
+        long = 0.078 if i % 4 == 0 else (0.056 if i % 2 == 0 else 0.036)
+        root = Vector((0, y, z - 0.002)) + o * 0.104
         was = mark()
-        sweep([root, root.lerp(wrist, 0.5) + o * 0.016, wrist], [0.0160, 0.0125, 0.0105], m["blood"], 12, 8)
-        for k in (-1, 0, 1):
-            end = wrist + side * k * 0.030 + Vector((0, 0, -0.050 + 0.010 * abs(k))) - o * 0.014
-            sweep([wrist, wrist.lerp(end, 0.55) + o * 0.022 + side * k * 0.010, end], [0.0088, 0.0064, 0.0003], m["lacquer"], 10, 6)
-            spike(end, end + Vector((0, 0, -0.026)) - o * 0.018, 0.0042, m["pale"], 4)
-        tag(was, alive.hinge(tuple(root), tuple(side), 0.26, i * 1.6))
-    # Saluran lahar dari tungku ke gerbang.
-    rail([(-0.036, -0.030), (-0.046, 0.012), (-0.026, 0.044), (0.026, 0.044), (0.046, 0.012), (0.036, -0.030)], -0.625, -0.240, m["obsid"], 0.006, y - 0.004)
+        fang(root, root - o * long * 0.72 + Vector((0, 0, -long * 0.70)), long * 0.17, m, tuple(o * long * 0.12 + Vector((0, 0, -long * 0.20))))
+        tag(was, alive.hinge(tuple(root), (-o.y, o.x, 0), 0.11, 0.0))
+    # Leher dan tengkuk: daging beralur sampai ke badan.
+    sweep([(0, y, z + 0.055), (0, y + 0.012, -0.500), (0, y + 0.006, -0.360), (0, y - 0.008, -0.235)], [0.118, 0.078, 0.072, 0.084], m["hide"], 0 if kit.LOW else 36, 14, (0.92, 1.0),
+          fn=None if kit.LOW else (lambda a, t: 1.0 + 0.07 * math.sin(t * 44)))
     for s in (1, -1):
-        sweep([(s * 0.045, y + 0.004, -0.250), (s * 0.047, y + 0.004, -0.610)], [0.0082, 0.0082], m["ecto"], 0, 6)
-        for i in range(5):
-            zz = -0.285 - i * 0.072
-            ring(0.016, 0.0052, (s * 0.048, y + 0.004, zz), m["iron"], "x", 6, 5)
-        for dz in (-0.34, -0.48):
-            core(sweep([(s * 0.040, y + 0.030, dz + 0.090), (s * 0.085, y + 0.085, dz + 0.020), (s * 0.108, y + 0.092, dz - 0.050), (s * 0.116, y + 0.070, z + 0.020)], [0.0100, 0.0088, 0.0076, 0.0070], m["iron"], 16, 6))
-    # Tungku katedral: jendela lancip menyala.
+        eye((s * 0.070, y + 0.122, z + 0.040), 0.026, (s * 0.5, 0.30, -0.8), m)
+        eye((s * 0.106, y + 0.020, -0.505), 0.015, (s, 0.1, -0.3), m, "hex")
+        # Tanduk mahkota melengkung ke belakang lalu menusuk ke depan, dan gading bawah.
+        horn([(s * 0.082, y + 0.105, z + 0.075), (s * 0.130, y + 0.210, z + 0.110), (s * 0.168, y + 0.210, z + 0.010), (s * 0.146, y + 0.150, z - 0.095), (s * 0.108, y + 0.135, z - 0.165)], 0.044, m, ridge=46, steps=30)
+        horn([(s * 0.098, y - 0.072, z + 0.060), (s * 0.130, y - 0.118, z + 0.010), (s * 0.124, y - 0.075, z - 0.075), (s * 0.105, y - 0.035, z - 0.110)], 0.030, m)
+        horn([(s * 0.110, y + 0.030, z + 0.085), (s * 0.132, y + 0.055, z + 0.165), (s * 0.138, y + 0.040, z + 0.260)], 0.020, m, glow=False)
+        if not kit.LOW:
+            chain((s * 0.146, y + 0.150, z - 0.090), (s * 0.072, y - 0.010, -0.330), 17, m["iron"], 0.012)
+        wing((s * 0.062, y + 0.045, -0.090), [(s * 0.140, y + 0.215, 0.060), (s * 0.165, y + 0.110, 0.190), (s * 0.145, y - 0.010, 0.215), (s * 0.105, y - 0.060, 0.150)], m, 0.14 * s, phase=0.0, thick=0.0090)
+    horn([(0, y + 0.135, z + 0.050), (0, y + 0.235, z + 0.030), (0, y + 0.262, z - 0.070)], 0.026, m)
+    eye((0, y + 0.162, z + 0.018), 0.019, (0, 0.2, -1), m, "hex")
+    spikes([(0, y + 0.105, z + 0.090), (0, y + 0.086, -0.420), (0, y + 0.080, -0.250), (0, y + 0.092, -0.050)], 11, 0.078, m, radius=0.0)
+    magma_crack([(-0.560, y + 0.020), (-0.460, y + 0.000), (-0.350, y + 0.022), (-0.260, y)], 0.072, m, 17, 0.0042)
+    # Badan tungku: jendela menyala di balik jeruji taring.
     forged([(-0.245, -0.052), (-0.265, 0.060), (-0.200, 0.092), (0.110, 0.092), (0.190, 0.050), (0.170, -0.048), (0.040, -0.064)], 0.090, m, bevel=0.012)
     for s in (1, -1):
-        for i in range(4):
-            zz = -0.190 + i * 0.078
-            window = [(zz - 0.022, -0.034), (zz - 0.022, 0.030), (zz, 0.064), (zz + 0.022, 0.030), (zz + 0.022, -0.034)]
+        for i in range(3):
+            zz = -0.165 + i * 0.100
+            window = [(zz - 0.030, 0.000), (zz, 0.052), (zz + 0.030, 0.000), (zz, -0.036)]
             plate(window, 0.006, m["ecto"], 0.001, s * 0.047, 1)
-            for a, b in zip(window, window[1:] + window[:1]):
-                sweep([(s * 0.050, a[1], a[0]), (s * 0.050, b[1], b[0])], [0.0042, 0.0042], m["gold"], 0, 5)
-            sweep([(s * 0.052, -0.034, zz), (s * 0.052, 0.058, zz)], [0.0022, 0.0022], m["iron"], 0, 4, small=True)
-        for i in range(5):
-            zz = -0.229 + i * 0.078
-            crystal((s * 0.048, -0.060, zz), (s * 0.058, 0.108, zz), 0.0092, m["iron"], 4)
-            spike((s * 0.058, 0.100, zz), (s * 0.072, 0.142, zz + 0.014), 0.0062, m["gold"], 4)
-    # Pipa organ neraka menyemburkan api.
-    for i, (zz, tall) in enumerate(((-0.170, 0.075), (-0.105, 0.130), (-0.040, 0.170), (0.025, 0.125), (0.090, 0.085))):
-        cyl(0.0170, tall, (0, 0.085 + tall / 2, zz), m["iron"], "y", 10)
-        ring(0.0195, 0.0046, (0, 0.085 + tall, zz), m["gold"], "y", 14, 5)
-        ring(0.0185, 0.0040, (0, 0.100, zz), m["gold"], "y", 14, 5)
-        box((0.006, 0.024, 0.004), (0, 0.085 + tall - 0.030, zz - 0.017), m["pale"], 0.001, small=True)
-        flame((0, 0.085 + tall, zz), (0, 1, 0.35), 0.070 + 0.018 * (i % 2), 0.0125, m["ecto"] if i % 2 else m["pale"], 30 + i)
-    # Popor bilah berlubang.
-    forged([(0.175, 0.062), (0.300, 0.078), (0.440, 0.128), (0.520, 0.118), (0.462, 0.070), (0.448, 0.020), (0.400, 0.034), (0.300, 0.038), (0.175, 0.030)], 0.040, m, rim="ecto")
-    forged([(0.448, 0.020), (0.482, -0.030), (0.545, -0.150), (0.430, -0.092), (0.300, -0.050), (0.175, -0.030), (0.175, -0.008), (0.300, -0.018), (0.400, -0.028)], 0.034, m, rim="ecto")
-    gem((0.024, 0.040, 0.462), 0.024, m, (1, 0, 0))
-    gem((-0.024, 0.040, 0.462), 0.024, m, (-1, 0, 0))
-    # Pompa bergerigi.
-    lathe([(0, 0), (0, 0.022), (0.012, 0.031), (0.150, 0.031), (0.162, 0.022), (0.162, 0)], m["lacquer"], (0, -0.066, -0.200), sides=8)
-    for zz in (-0.214, -0.250, -0.286, -0.322, -0.350):
-        ring(0.0318, 0.0052, (0, -0.066, zz), m["iron"], sides=8, tube=6)
-    spike((0, -0.090, -0.350), (0, -0.142, -0.392), 0.016, m["obsid"], 4, bend=(0, -0.010, 0))
+            for k in (-1, 1):
+                fang((s * 0.052, 0.050, zz + k * 0.020), (s * 0.055, 0.004, zz + k * 0.006), 0.0075, m)
+                fang((s * 0.052, -0.038, zz + k * 0.014), (s * 0.055, -0.002, zz + k * 0.004), 0.0060, m)
+    for i, (zz, tall) in enumerate(((-0.130, 0.080), (-0.030, 0.105), (0.070, 0.075))):
+        flame((0, 0.092, zz), (0, 1, 0.55), tall, 0.0135, m["ecto"] if i % 2 else m["pale"], 30 + i)
+    # Popor: ekor iblis berkait.
+    sweep([(0, 0.030, 0.150), (0, 0.072, 0.290), (0, 0.040, 0.410), (0, 0.078, 0.485)], [0.046, 0.033, 0.024, 0.018], m["hide"], 0 if kit.LOW else 24, 10)
+    tail([(0, 0.078, 0.480), (0, 0.100, 0.520), (0, 0.072, 0.560), (0, 0.028, 0.556)], 0.017, m, 0.036, (0.010, 0.006, 0), 1.0)
+    forged([(0.175, -0.030), (0.300, -0.042), (0.430, -0.102), (0.520, -0.150), (0.470, -0.060), (0.400, -0.008), (0.280, 0.000), (0.175, 0.000)], 0.030, m, rim="ecto")
+    spikes([(0, 0.060, 0.180), (0, 0.092, 0.300), (0, 0.062, 0.420)], 5, 0.052, m, radius=0.020)
+    # Pompa: digenggam cakar.
+    lathe([(0, 0), (0, 0.022), (0.012, 0.031), (0.150, 0.031), (0.162, 0.022), (0.162, 0)], m["hide"], (0, -0.066, -0.200), sides=8)
+    for zz in (-0.222, -0.274, -0.326):
+        ring(0.0320, 0.0055, (0, -0.066, zz), m["iron"], sides=8, tube=6)
+        for s in (1, -1):
+            sweep([(s * 0.026, -0.050, zz), (s * 0.052, -0.084, zz - 0.006), (s * 0.018, -0.112, zz - 0.026)], [0.010, 0.007, 0.0003], m["horn"], 0 if kit.LOW else 10, 5)
     grip([(0, -0.040, 0.140), (0, -0.100, 0.172), (0, -0.165, 0.198), (0, -0.215, 0.228)], 0.029, m, 8)
     trigger(0.098, -0.048, m)
 
 
-# --- Trisula Belial: tiga mata tombak mengurung bola petir darah -----------------------------------
+# --- Trisula Belial: tombak bermata tiga berkait yang dijaga mata raksasa ---------------------------
 
 def rifle():
     m = palette()
     y = 0.020
-    # Mata atas dan bawah: bilah panjang berkait.
-    forged([(-0.120, 0.062), (-0.180, 0.104), (-0.330, 0.098), (-0.370, 0.150), (-0.400, 0.102), (-0.580, 0.098), (-0.640, 0.150), (-0.822, 0.108), (-0.700, 0.070), (-0.640, 0.086), (-0.560, 0.064), (-0.300, 0.060)], 0.026, m, rim="ecto")
-    forged([(-0.150, -0.022), (-0.300, -0.020), (-0.560, -0.024), (-0.640, -0.046), (-0.700, -0.030), (-0.812, -0.066), (-0.660, -0.108), (-0.590, -0.060), (-0.420, -0.062), (-0.390, -0.104), (-0.355, -0.058), (-0.180, -0.064)], 0.026, m, rim="ecto")
-    vein([(-0.160, 0.080), (-0.300, 0.080), (-0.450, 0.082), (-0.580, 0.080), (-0.720, 0.102)], 0.0138, m, 5, 0.0026)
-    vein([(-0.180, -0.042), (-0.330, -0.040), (-0.480, -0.044), (-0.600, -0.044), (-0.730, -0.068)], 0.0138, m, 12, 0.0026)
-    # Jarum tengah dan petir yang melompat antar mata.
-    core(sweep([(0, y, -0.180), (0, y, -0.420), (0, y, -0.560), (0, y, -0.650)], [0.020, 0.012, 0.009, 0.0006], m["pale"], 24, 8))
+    # Mata tengah: tombak bergerigi panjang dengan urat lava.
+    forged([(-0.420, y + 0.014), (-0.560, y + 0.022), (-0.610, y + 0.062), (-0.625, y + 0.022), (-0.720, y + 0.026), (-0.755, y + 0.058), (-0.885, y), (-0.755, y - 0.058), (-0.720, y - 0.026), (-0.625, y - 0.022), (-0.610, y - 0.062), (-0.560, y - 0.022), (-0.420, y - 0.014)], 0.028, m, rim="ecto", edge=0.0036)
+    core(sweep([(0, y, -0.420), (0, y, -0.660), (0, y, -0.800)], [0.014, 0.010, 0.001], m["pale"], 0, 6))
+    # Dua mata samping: tanduk raksasa yang membuka lalu menusuk ke depan, berkait.
+    for k in (1, -1):
+        path = [(0, y + k * 0.040, -0.385), (0, y + k * 0.122, -0.450), (0, y + k * 0.138, -0.590), (0, y + k * 0.108, -0.705), (0, y + k * 0.092, -0.815)]
+        horn(path, 0.033, m, ridge=40, steps=30)
+        fang((0, y + k * 0.132, -0.560), (0, y + k * 0.190, -0.485), 0.014, m, (0, k * 0.010, -0.006), "lacquer")
+        fang((0, y + k * 0.118, -0.670), (0, y + k * 0.052, -0.615), 0.011, m, mat="horn")
+        sweep([Vector(p) + Vector((0, k * 0.022, 0)) for p in path[1:4]], [0.0046, 0.0052, 0.0028], m["hex"], 0 if kit.LOW else 16, 5)
+    # Petir darah melompat antar mata trisula.
     rng = random.Random(9)
-    for i in range(7):
-        zz = -0.230 - i * 0.065
+    for i in range(3 if kit.LOW else 6):
+        zz = -0.455 - i * (0.110 if kit.LOW else 0.052)
         was = mark()
-        for end in (0.060, -0.022):
-            pts = [(0, y, zz), (rng.uniform(-0.012, 0.012), y + (end - y) * 0.35, zz - rng.uniform(0.004, 0.026)), (rng.uniform(-0.012, 0.012), y + (end - y) * 0.68, zz + rng.uniform(0.0, 0.020)), (0, end, zz - 0.014)]
-            sweep(pts, [0.0036, 0.0030, 0.0024, 0.0016], m["ecto"] if i % 2 else m["hex"], 0, 4, small=True)
-        tag(was, alive.crackle((0.006, 0.002, 0.003), 45 + i * 4, 14))
-    # Bingkai wajik melayang di sepanjang laras, berputar berselang-seling.
-    for i, zz in enumerate((-0.255, -0.385, -0.515)):
-        c = (0, y, zz)
-        r = 0.106 - 0.010 * i
-        was = mark()
-        core(ring(r, 0.0095, c, m["obsid"], sides=4, tube=6))
-        ring(r * 0.86, 0.0036, c, m["ecto"], sides=4, tube=5)
-        for k in range(4):
-            a = math.tau * k / 4
-            d = Vector((math.cos(a), math.sin(a), 0))
-            crystal(Vector(c) + d * r, Vector(c) + d * (r + 0.048), 0.0105, m["lacquer"] if k % 2 else m["gold"], 4)
-        tag(was, alive.spin(c, (0, 0, 1), 1.3 if i % 2 == 0 else -1.6))
-    # Bola darah di ujung.
-    orb = (0, y, -0.720)
+        for end in (0.105, -0.105):
+            pts = [(0, y, zz), (rng.uniform(-0.014, 0.014), y + end * 0.35, zz - rng.uniform(0.004, 0.028)), (rng.uniform(-0.014, 0.014), y + end * 0.68, zz + rng.uniform(0.0, 0.022)), (0, y + end, zz - 0.016)]
+            sweep(pts, [0.0036, 0.0030, 0.0024, 0.0012], m["ecto"] if i % 2 else m["hex"], 0, 4, small=True)
+        tag(was, alive.crackle((0.007, 0.002, 0.003), 45 + i * 4, 14))
+    # Sigil berputar di ujung.
     was = mark()
-    core(ball(orb, 0.028, m["hex"], sub=3))
-    for i in range(10):
-        d = Vector((math.cos(i * 2.4), math.sin(i * 2.4), math.cos(i * 1.7))).normalized()
-        spike(Vector(orb) + d * 0.022, Vector(orb) + d * (0.062 if i % 2 else 0.048), 0.0062, m["pale"] if i % 3 == 0 else m["hex"], 4)
-    tag(was, alive.spin(orb, (0.4, 0.3, 1), 3.2), alive.swell(orb, 0.0045, 0, 9))
-    was = mark()
-    sigil((0, y, -0.778), 0.036, m, 6, line=m["hex"], teeth=6)
-    tag(was, alive.spin((0, y, -0.778), (0, 0, -1), 2.0))
-    # Badan.
-    forged([(-0.190, -0.052), (-0.210, 0.070), (-0.100, 0.074), (-0.080, 0.050), (0.070, 0.050), (0.095, 0.080), (0.210, 0.062), (0.230, -0.012), (0.120, -0.050)], 0.062, m, bevel=0.010)
-    vein([(-0.180, 0.012), (-0.050, -0.012), (0.070, 0.018), (0.200, 0.010)], 0.0325, m, 21, 0.0038)
+    sigil((0, y, -0.905), 0.030, m, 5, 8)
+    tag(was, alive.spin((0, y, -0.905), (0, 0, -1), 2.2))
+    # Pangkal trisula: kepala iblis dengan mata besar di kedua sisi dan rahang menggigit mata tombak.
+    core(sweep([(0, y, -0.250), (0, y, -0.350), (0, y, -0.440)], [0.052, 0.070, 0.030], m["hide"], 0 if kit.LOW else 16, 12, (0.86, 1.0)))
     for s in (1, -1):
-        sigil_at = (s * 0.036, 0.008, 0.040)
-        ring(0.034, 0.0044, sigil_at, m["gold"], "x", 26, 5)
-        gem(sigil_at, 0.019, m, (s, 0, 0))
-    # Jam pasir darah di atas badan, berputar.
-    c = Vector((0, 0.140, -0.020))
-    was = mark()
+        eye((s * 0.056, y + 0.012, -0.350), 0.028, (s, 0.05, -0.25), m, "pale")
+        for k in (1, -1):
+            fang((s * 0.026, y + k * 0.050, -0.415), (s * 0.010, y + k * 0.010, -0.485), 0.011, m, (0, k * 0.014, 0))
+        horn([(s * 0.036, y + 0.052, -0.320), (s * 0.078, y + 0.118, -0.255), (s * 0.090, y + 0.104, -0.160), (s * 0.076, y + 0.064, -0.130)], 0.023, m)
+    # Gagang tombak: kulit iblis berlilit rantai.
+    sweep([(0, y, -0.262), (0, y - 0.004, -0.100), (0, y, 0.040)], [0.040, 0.034, 0.046], m["hide"], 0 if kit.LOW else 20, 10)
+    if not kit.LOW:
+        pts = [(math.cos(t * 0.9) * 0.046, y + math.sin(t * 0.9) * 0.046, -0.250 + t * 0.0118) for t in range(24)]
+        for a, b in zip(pts, pts[1:]):
+            chain(a, b, 2, m["iron"], 0.0095)
+    forged([(-0.040, -0.052), (-0.060, 0.062), (0.070, 0.052), (0.095, 0.082), (0.210, 0.062), (0.230, -0.012), (0.120, -0.050)], 0.060, m, bevel=0.010)
+    magma_crack([(-0.030, 0.010), (0.070, 0.018), (0.200, 0.010)], 0.031, m, 21, 0.0038)
     for s in (1, -1):
-        lathe([(0, 0.0035), (0.012, 0.012), (0.036, 0.028), (0.052, 0.024), (0.052, 0)], m["hex"], tuple(c), "y", 16, rot=None if s > 0 else (math.pi / 2, 0, 0))
-        core(ring(0.036, 0.0058, (0, c.y + s * 0.058, c.z), m["gold"], "y", 20, 6))
-    for i in range(3):
-        a = math.tau * i / 3
-        sweep([(math.cos(a) * 0.036, c.y - 0.058, c.z + math.sin(a) * 0.036), (math.cos(a) * 0.016, c.y, c.z + math.sin(a) * 0.016), (math.cos(a) * 0.036, c.y + 0.058, c.z + math.sin(a) * 0.036)], [0.0042, 0.0036, 0.0042], m["iron"], 10, 5)
-    tag(was, alive.spin(tuple(c), (0, 1, 0), 1.5))
-    crystal((0, 0.200, c.z), (0, 0.252, c.z), 0.012, m["obsid"], 4)
-    for dz in (-0.070, 0.050):
-        forged([(dz - 0.030, 0.048), (dz - 0.018, 0.078), (dz + 0.018, 0.078), (dz + 0.030, 0.048)], 0.018, m, mat="lacquer")
-    # Sayap pedang: bilah-bilah baja lepas yang melayang di kedua sisi popor.
-    for s in (1, -1):
-        for i in range(5):
-            t = i / 4
-            root = Vector((s * (0.060 + 0.012 * i), 0.078 - 0.012 * i, 0.070 + 0.042 * i))
-            d = Vector((s * (0.36 + 0.10 * t), 0.78 - 0.92 * t, 0.62 + 0.30 * t)).normalized()
-            long = 0.205 - 0.030 * abs(i - 1)
-            was = mark()
-            crystal(root + d * long * 0.20, root + d * long, 0.0165, m["obsid"] if i % 2 else m["lacquer"], 4)
-            crystal(root + d * long * 0.20, root, 0.0165, m["iron"], 4)
-            sweep([root + d * long * 0.62, root + d * long * 1.04], [0.0040, 0.0003], m["ecto"], 0, 4)
-            floaty(was, (s * 0.008, 0.010, 0), i * 0.9 + (0 if s > 0 else 2.0), 3)
-    # Popor: taji tunggal.
-    forged([(0.215, 0.050), (0.330, 0.040), (0.470, 0.072), (0.610, 0.030), (0.470, 0.012), (0.520, -0.060), (0.455, -0.100), (0.400, -0.030), (0.215, -0.008)], 0.034, m, rim="ecto")
+        eye((s * 0.028, 0.012, 0.062), 0.017, (s, 0, 0), m, "hex")
+        wing((s * 0.030, 0.052, 0.060), [(s * 0.130, 0.186, 0.200), (s * 0.160, 0.120, 0.360), (s * 0.135, 0.030, 0.400), (s * 0.085, -0.010, 0.300)], m, 0.17 * s, phase=0.8, thick=0.0075)
+    spikes([(0, 0.052, -0.270), (0, 0.046, -0.090), (0, 0.078, 0.110), (0, 0.064, 0.220)], 9, 0.052, m, radius=0.006)
+    # Popor: ekor berkait.
+    sweep([(0, 0.022, 0.190), (0, 0.048, 0.320), (0, 0.016, 0.430), (0, 0.046, 0.510)], [0.036, 0.028, 0.022, 0.017], m["hide"], 0 if kit.LOW else 24, 9)
+    tail([(0, 0.046, 0.505), (0, 0.064, 0.560), (0, 0.036, 0.605), (0, -0.008, 0.600)], 0.016, m, 0.032, (0.010, 0.006, 0), 2.0)
+    forged([(0.215, -0.008), (0.330, -0.026), (0.455, -0.100), (0.520, -0.062), (0.470, 0.006), (0.330, 0.018), (0.215, 0.018)], 0.028, m, rim="ecto")
     # Pegangan depan dan gagang.
     lathe([(0, 0), (0, 0.020), (0.010, 0.027), (0.130, 0.027), (0.140, 0.020), (0.140, 0)], m["lacquer"], (0, -0.066, -0.180), sides=8)
     for zz in (-0.194, -0.248, -0.304):
-        ring(0.029, 0.0048, (0, -0.066, zz), m["gold"], sides=8, tube=6)
+        ring(0.029, 0.0048, (0, -0.066, zz), m["iron"], sides=8, tube=6)
+        fang((0, -0.090, zz), (0, -0.126, zz - 0.028), 0.0090, m, mat="horn")
     grip([(0, -0.035, 0.120), (0, -0.092, 0.150), (0, -0.155, 0.176), (0, -0.205, 0.204)], 0.027, m, 8)
     trigger(0.080, -0.044, m)
 
 
-# --- Gerhana Abaddon: matahari hitam di atas enam tombak yang melayang mengelilingi segel -----------
+# --- Gerhana Abaddon: enam gading pemintal di dalam rahang raksasa, matahari hitam bermata ----------
 
 def minigun():
     m = palette()
-    # Enam tombak obsidian tidak tersambung ke apa pun, berputar sebagai laras.
+    # Enam laras gading hitam berkait, berputar.
     was = mark()
     for i in range(6):
         a = math.tau * i / 6 + math.pi / 2
         d = Vector((math.cos(a), math.sin(a), 0))
-        o = d * 0.082
+        o = d * 0.074
         P = lambda z, out=0.0: o + d * out + Vector((0, 0, z))
-        core(crystal(P(-0.235), P(-0.705), 0.0240, m["obsid"] if i % 2 else m["lacquer"], 4))
-        crystal(P(-0.235), P(-0.160), 0.0240, m["iron"], 4)
-        sweep([P(-0.270, 0.020), P(-0.600, 0.017)], [0.0052, 0.0036], m["ecto"] if i % 2 else m["pale"], 0, 5)
-        for z in (-0.285, -0.520):
-            ring(0.0250, 0.0060, tuple(P(z)), m["gold"], sides=4, tube=5, rot=(0, 0, a))
-        forged_at = [P(-0.560, 0.016), P(-0.610, 0.064), P(-0.650, 0.016)]
-        sweep(forged_at, [0.0080, 0.0050, 0.0003], m["iron"], 0, 4)
-        ball(P(-0.712), 0.0090, m["pale"], sub=1)
+        core(sweep([P(-0.160), P(-0.420, 0.006), P(-0.640, 0.004), P(-0.740, -0.014)], [0.027, 0.022, 0.016, 0.0006], m["horn"] if i % 2 else m["lacquer"], 0 if kit.LOW else 18, 8,
+                   fn=None if kit.LOW else (lambda q, t: 1.0 + 0.11 * math.sin(t * 52))))
+        sweep([P(-0.260, 0.022), P(-0.600, 0.016)], [0.0050, 0.0036], m["ecto"] if i % 2 else m["pale"], 0, 5)
+        fang(P(-0.470, 0.014), P(-0.560, 0.062), 0.013, m, mat="iron")
+        ball(P(-0.700, -0.010), 0.0095, m["pale"], sub=1)
+    for zz in (-0.300, -0.520):
+        ring(0.094, 0.011, (0, 0, zz), m["iron"], sides=6, tube=6)
     tag(was, alive.spin((0, 0, 0), (0, 0, 1), 1.0))
-    # Poros lahar di tengah.
-    core(lathe([(0, 0), (0, 0.030), (0.30, 0.020), (0.52, 0.010), (0.56, 0)], m["ecto"], (0, 0, -0.130), sides=10))
+    core(lathe([(0, 0), (0, 0.030), (0.30, 0.020), (0.52, 0.010), (0.56, 0)], m["ecto"], (0, 0, -0.130), sides=8))
     was = mark()
-    for i in range(3):
-        c = (0, 0, -0.250 - i * 0.135)
-        ring(0.040 - 0.004 * i, 0.0058, c, m["gold"], sides=6, tube=5)
-        ring(0.040 - 0.004 * i + 0.010, 0.0024, c, m["hex"], sides=6, tube=4)
-    tag(was, alive.spin((0, 0, 0), (0, 0, -1), 2.2))
-    # Segel pemanggil raksasa di moncong.
-    was = mark()
-    sigil((0, 0, -0.758), 0.096, m, 7, teeth=14)
-    tag(was, alive.spin((0, 0, -0.758), (0, 0, -1), 1.1))
-    # Reaktor bersegi delapan.
-    case = [(-0.052, -0.076), (-0.098, -0.030), (-0.098, 0.040), (-0.052, 0.090), (0.052, 0.090), (0.098, 0.040), (0.098, -0.030), (0.052, -0.076)]
-    rail(case, -0.115, 0.315, m["obsid"], 0.012)
-    big = [(x * 1.14, y * 1.14 - 0.001) for x, y in case]
-    for z in (-0.105, 0.095, 0.300):
-        rail(big, z - 0.014, z + 0.014, m["lacquer"], 0.005)
-        for x, yy in big:
-            spike((x, yy, z), (x * 1.34, yy * 1.34, z + 0.026), 0.0095, m["gold"], 4)
+    sigil((0, 0, -0.775), 0.072, m, 7, 14)
+    tag(was, alive.spin((0, 0, -0.775), (0, 0, -1), 1.1))
+    # Rahang raksasa mengelilingi pangkal laras: taring atas dan bawah mengatup pelan.
+    core(ring(0.112, 0.030, (0, 0, -0.118), m["hide"], sides=26, tube=9))
+    count = 8 if kit.LOW else 14
+    for i in range(count):
+        a = math.tau * i / count + math.pi / 2
+        o = Vector((math.cos(a), math.sin(a), 0))
+        long = 0.150 if i % (count // 2) == 0 else (0.100 if i % 2 == 0 else 0.062)
+        root = o * 0.122 + Vector((0, 0, -0.130))
+        was = mark()
+        fang(root, root + o * long * 0.16 + Vector((0, 0, -long)), 0.011 + long * 0.075, m, tuple(o * long * 0.28))
+        tag(was, alive.hinge(tuple(root), (-o.y, o.x, 0), -0.10, 0.6))
+    # Reaktor berdaging dengan jendela lahar.
+    sweep([(0, 0, -0.105), (0, 0.004, 0.040), (0, 0.010, 0.190), (0, 0, 0.318)], [0.112, 0.098, 0.096, 0.062], m["hide"], 0 if kit.LOW else 30, 14, (1.0, 0.94),
+          fn=None if kit.LOW else (lambda a, t: 1.0 + 0.06 * math.sin(t * 36)))
     for s in (1, -1):
-        for zz in (-0.005, 0.195):
-            window = [(zz - 0.062, 0.004), (zz, 0.046), (zz + 0.062, 0.004), (zz, -0.038)]
-            plate(window, 0.008, m["ecto"], 0.001, s * 0.100, 1)
-            for a, b in zip(window, window[1:] + window[:1]):
-                sweep([(s * 0.104, a[1], a[0]), (s * 0.104, b[1], b[0])], [0.0060, 0.0060], m["gold"], 0, 5)
-            crystal((s * 0.100, 0.004, zz), (s * 0.128, 0.004, zz), 0.020, m["hex"], 4)
-    # Matahari hitam bermahkota korona, di atas reaktor.
-    sun = Vector((0, 0.222, 0.180))
-    core(ball(tuple(sun), 0.062, m["black"], sub=3))
+        for zz in (-0.010, 0.170):
+            window = [(zz - 0.056, 0.000), (zz, 0.042), (zz + 0.056, 0.000), (zz, -0.036)]
+            plate(window, 0.012, m["ecto"], 0.001, s * 0.096, 1)
+            for k in (-1, 1):
+                fang((s * 0.104, 0.044, zz + k * 0.030), (s * 0.112, 0.000, zz + k * 0.010), 0.011, m)
+                fang((s * 0.104, -0.040, zz + k * 0.022), (s * 0.112, -0.002, zz + k * 0.008), 0.009, m)
+    spikes([(0, 0.098, -0.090), (0, 0.108, 0.020), (0, 0.098, 0.080)], 4, 0.060, m, radius=0.0)
+    # Matahari hitam: satu mata raksasa yang menatap ke depan dan samping, bermahkota api dan tanduk.
+    sun = Vector((0, 0.208, 0.160))
+    core(ball(tuple(sun), 0.060, m["black"], sub=3))
+    eye(sun + Vector((0, 0, -0.038)), 0.034, (0, 0.06, -1), m)
+    for s in (1, -1):
+        eye(sun + Vector((s * 0.040, 0, 0)), 0.030, (s, 0.05, -0.2), m)
+        horn([(s * 0.040, 0.128, 0.215), (s * 0.135, 0.205, 0.240), (s * 0.158, 0.315, 0.175), (s * 0.112, 0.362, 0.085), (s * 0.058, 0.345, 0.030)], 0.040, m, ridge=44, steps=30)
     was = mark()
-    core(ring(0.066, 0.0070, tuple(sun), m["pale"], sides=44, tube=6))
-    for i in range(16):
-        a = math.tau * i / 16
+    core(ring(0.068, 0.0075, tuple(sun), m["pale"], sides=36, tube=6))
+    rays = 8 if kit.LOW else 16
+    for i in range(rays):
+        a = math.tau * i / rays
         d = Vector((math.cos(a), math.sin(a), 0))
-        flame(sun + d * 0.062, tuple(d + Vector((0, 0, 0.35))), 0.085 if i % 2 else 0.052, 0.0105, m["ecto"] if i % 2 else m["pale"], 50 + i)
+        flame(sun + d * 0.064, tuple(d + Vector((0, 0, 0.55))), 0.090 if i % 2 else 0.056, 0.0110, m["ecto"] if i % 2 else m["pale"], 50 + i)
     tag(was, alive.spin(tuple(sun), (0, 0, 1), 0.9))
-    for i, (rot, axis, speed, r) in enumerate((((math.pi / 2 - 0.45, 0, 0), (0, 1, 0.45), 1.4, 0.094), ((0, math.pi / 2 - 0.55, 0), (1, 0, 0.55), -1.1, 0.108))):
-        was = mark()
-        core(ring(r, 0.0060, tuple(sun), m["gold"] if i == 0 else m["iron"], sides=48, tube=6, rot=rot))
-        e = Euler(rot).to_matrix()
-        for k in range(6):
-            a = math.tau * k / 6
-            p = sun + e @ Vector((math.cos(a) * r, math.sin(a) * r, 0))
-            crystal(p, p + (p - sun).normalized() * 0.034, 0.0085, m["hex"] if k % 2 else m["obsid"], 4)
-        tag(was, alive.spin(tuple(sun), axis, speed))
     for s in (1, -1):
-        forged([(0.100, 0.080), (0.130, 0.170), (0.168, 0.128), (0.190, 0.080)], 0.018, m, x=s * 0.058, mat="lacquer")
-    # Dua golok raksasa melayang di sisi.
-    for s in (1, -1):
-        was = mark()
-        forged([(-0.030, 0.030), (0.090, 0.088), (0.250, 0.110), (0.430, 0.225), (0.395, 0.105), (0.500, 0.090), (0.380, 0.030), (0.430, -0.050), (0.250, -0.010), (0.070, -0.004)], 0.016, m, x=s * 0.186, rim="ecto", edge=0.0046)
-        for k, zz in enumerate((0.090, 0.190, 0.290)):
-            gem((s * 0.198, 0.044 + 0.006 * k, zz), 0.017 - 0.002 * k, m, (s, 0, 0))
-        floaty(was, (s * 0.008, 0.012, 0), 0.0 if s > 0 else 3.1, 2)
-        for i in range(3):
-            was = mark()
-            zz = 0.015 + i * 0.090
-            shard((s * 0.150, -0.070 - 0.012 * i, zz - 0.020), (s * 0.176, -0.104 - 0.016 * i, zz + 0.050), 0.014, m, "lacquer")
-            floaty(was, (s * 0.004, 0.014, 0.004), i * 1.7 + s, 3)
-    # Gugus kubus darah di bawah perut.
-    c = Vector((0, -0.150, 0.055))
-    for i, (size, rot, axis, speed) in enumerate(((0.062, (0.6, 0.8, 0.0), (0, 1, 0), 1.6), (0.040, (0.2, 0.3, 0.7), (1, 0, 1), -2.3))):
-        was = mark()
-        e = Euler(rot).to_matrix()
-        if i:
-            core(box((size, size, size), tuple(c), m["hex"], 0.006, rot))
-        else:
-            h = size / 2
-            for u in (-h, h):
-                for v in (-h, h):
-                    for q in (Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))):
-                        o = Vector((u, v, v)) if q.x else (Vector((u, u, v)) if q.y else Vector((u, v, u)))
-                        o = Vector((0 if q.x else u, v if q.x else (0 if q.y else v), v if (q.x or q.y) else 0))
-                        o = Vector((0, u, v)) if q.x else (Vector((u, 0, v)) if q.y else Vector((u, v, 0)))
-                        core(sweep([c + e @ (o - q * h), c + e @ (o + q * h)], [0.0050, 0.0050], m["gold"], 0, 4))
-        tag(was, alive.spin(tuple(c), axis, speed))
+        # Sayap terkembang.
+        wing((s * 0.088, 0.052, 0.120), [(s * 0.230, 0.300, 0.200), (s * 0.315, 0.205, 0.350), (s * 0.300, 0.075, 0.420), (s * 0.230, -0.025, 0.375), (s * 0.140, -0.045, 0.270)], m, 0.19 * s, phase=0.0, thick=0.0125)
+        # Rantai penjinak dari rahang ke reaktor.
+        if not kit.LOW:
+            chain((s * 0.132, -0.040, -0.120), (s * 0.095, -0.090, 0.220), 15, m["iron"], 0.014)
+    magma_crack([(-0.070, -0.040), (0.060, -0.056), (0.180, -0.038), (0.270, -0.030)], 0.090, m, 33, 0.0045)
+    # Ekor melingkar di bawah perut.
+    tail([(0, -0.080, 0.240), (0, -0.180, 0.160), (0, -0.190, 0.030), (0, -0.135, -0.040)], 0.030, m, 0.044, (0.016, 0.006, 0), 0.5)
     # Pegangan atas dan gagang.
     forged([(-0.062, 0.088), (-0.085, 0.190), (-0.030, 0.212), (0.072, 0.190), (0.058, 0.088), (0.040, 0.092), (0.048, 0.166), (-0.030, 0.184), (-0.058, 0.170), (-0.040, 0.090)], 0.030, m, rim="ecto", edge=0.0022)
     grip([(0, -0.060, 0.255), (0, -0.125, 0.284), (0, -0.185, 0.308), (0, -0.232, 0.338)], 0.031, m, 8)

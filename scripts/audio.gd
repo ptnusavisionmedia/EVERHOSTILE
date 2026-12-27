@@ -30,7 +30,7 @@ const RULES := {
 	"cash": [-9.0, 70, 2, 0.08], "heal": [0.0, 200, 1, 0.02], "deny": [-1.0, 100, 1, 0.02], "tick": [-4.0, 20, 2, 0.03],
 	"down": [0.0, 200, 2, 0.04], "revive": [0.0, 200, 1, 0.02], "heart": [0.0, 300, 1, 0.0],
 	"step_grass": [-10.0, 60, 4, 0.08], "step_stone": [-11.0, 60, 4, 0.08],
-	"crow": [-6.0, 0, 1, 0.06], "creak": [-8.0, 0, 1, 0.06], "howl": [-6.0, 0, 1, 0.05],
+	"crow": [-6.0, 0, 1, 0.06], "creak": [-8.0, 0, 1, 0.06], "howl": [-6.0, 0, 1, 0.05], "hell_call": [-6.0, 0, 1, 0.06], "hell_rumble": [-4.0, 0, 1, 0.08], "hell_chain": [-7.0, 0, 1, 0.08],
 	# Skill senjata tahap 4.
 	"pod": [-2.0, 200, 2, 0.03], "rocket": [-5.0, 60, 4, 0.06], "rocket_boom": [1.0, 70, 4, 0.06],
 	"kraken_rise": [2.0, 300, 2, 0.03], "kraken_churn": [-1.0, 300, 2, 0.02], "kraken_slam": [3.0, 200, 2, 0.04],
@@ -140,7 +140,7 @@ func _ready() -> void:
 		p.panning_strength = 0.8
 		add_child(p)
 		_world.add(p)
-	for pair in [["lobby", "Music"], ["battle", "Music"], ["night", "Ambience"]]:
+	for pair in [["lobby", "Music"], ["battle", "Music"], ["night", "Ambience"], ["hell", "Ambience"]]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/music/%s.ogg" % pair[0])
 		p.stream.loop = true
@@ -242,7 +242,9 @@ func equip(weapon: String) -> void:
 
 func _process(delta: float) -> void:
 	_fade("lobby", not in_arena, 0.0, delta)
-	_fade("night", true, -3.0 if in_arena else -8.0, delta)
+	# Jangkrik malam hanya milik pemakaman; Neraka punya gelegak laharnya sendiri.
+	_fade("night", not Txt.hell, -3.0 if in_arena else -8.0, delta)
+	_fade("hell", Txt.hell, -2.0 if in_arena else -9.0, delta)
 	_fade("battle", in_arena, 0.0 if in_wave else -9.0, delta)
 	if _paused:
 		return
@@ -262,12 +264,12 @@ func _process(delta: float) -> void:
 	if health > 0.0 and health <= 0.3 and _heart <= 0.0:
 		_heart = lerpf(0.75, 1.1, health / 0.3)
 		play("heart")
-	# Bunyi jauh sesekali: gagak, dahan, lolongan.
+	# Bunyi jauh sesekali: gagak, dahan, lolongan; di Neraka seruan iblis, gemuruh, dan rantai.
 	_far -= delta
 	if _far <= 0.0:
 		_far = randf_range(14.0, 30.0)
 		var angle := randf() * TAU
-		play_at(["crow", "creak", "crow", "howl"].pick_random(), listener.global_position + Vector3(cos(angle), 0.1, sin(angle)) * 14.0, "Ambience")
+		play_at((["hell_call", "hell_rumble", "hell_chain", "hell_rumble"] if Txt.hell else ["crow", "creak", "crow", "howl"]).pick_random(), listener.global_position + Vector3(cos(angle), 0.1, sin(angle)) * 14.0, "Ambience")
 
 
 func _fade(bed: String, on: bool, volume_db: float, delta: float) -> void:

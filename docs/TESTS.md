@@ -9,7 +9,7 @@ Tanggal 2026-12-27 • Windows 11 • Godot 4.8 • Intel HD 4600. Pengecualian:
 | tests/language_test.gd | 2.897 pemeriksaan, 0 gagal: kamus lengkap, ganti bahasa di semua layar, teks muat di 1280×720 dan 960×540 dengan UI 125% |
 | tests/view_test.gd | 109 pemeriksaan, 0 gagal: ke-16 senjata di kanan bawah, terlihat jelas, dan bagian tertingginya di bawah titik bidik (biasa dan membidik), setelan FOV tidak menggeser senjata, model peluru tiap senjata keluar dan hilang, ganti kamera, tembakan ditahan, peluru mengejar tanpa memutar pemain, tangan di semua jenis senjata, kaki tidak meluncur, sentuh, kursor |
 | tests/pierce_test.gd | 39 pemeriksaan, 0 gagal: posisi dan arah acak di seluruh peta, zombie di belakang atau terhalang tidak dikejar, zombie yang sedang bangkit kebal, peluru menembus enam zombie, berhenti di tembok |
-| tests/skill_test.gd | 178 pemeriksaan, 0 gagal: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, pesan rusak ditolak, semua berkas suara ada |
+| tests/skill_test.gd | 181 pemeriksaan, 0 gagal: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, pesan rusak ditolak, semua berkas suara ada |
 | tests/fit_test.gd | 3.220 pemeriksaan, 0 gagal: UI di 12 ukuran layar (HP, tablet, lipat, PC, ultrawide), tangan kanan dan kidal: semua tombol di dalam layar, tidak bertumpuk, cukup besar, tengah layar kosong; kedua tangan menempel di 16 senjata saat diam, lari, dan membidik |
 | tests/lobby_test.gd | 254 pemeriksaan, 0 gagal; termasuk senjata diputar lebih dari satu putaran dengan geseran, tombol utama tetap di dalam layar saat tim berisi delapan orang, gerak senjata fantasy: data lengkap, gagang diam, senjata klasik tidak bergerak |
 | tests/lan_lobby_test.gd (3 dan 4 proses) | semua proses 0 gagal |

@@ -79,12 +79,13 @@ static func _obsidian() -> Material:
 	return Kit.mat(Color("3a2234"), 0.35, 0.4)
 
 
-static func _stone() -> Material:
-	return Cemetery.surface("stone_dark")
+## Batu hangus polos: tekstur batu pemakaman berlumut hijau, tidak cocok untuk Neraka.
+static func _rock() -> Material:
+	return Kit.mat(Color("4a1d20"), 0.9)
 
 
-static func _slate() -> Material:
-	return Cemetery.surface("slate")
+static func _ash() -> Material:
+	return Kit.mat(Color("2b121d"), 0.9)
 
 
 static func _blood() -> Material:
@@ -234,7 +235,7 @@ func _ground() -> void:
 	Look.hell_ground().render_priority = 1
 
 
-## Tebing obsidian tak beraturan dengan air terjun lahar, sebagai pengganti tembok.
+## Tebing batu hangus bergerigi: bongkah berpuncak patah, bukan kerucut seragam.
 func _cliffs() -> void:
 	_collider(Vector3(61.2, 5.0, 0.6), Vector3(0, 2.5, -24.3))
 	_collider(Vector3(61.2, 5.0, 0.6), Vector3(0, 2.5, 24.3))
@@ -245,49 +246,48 @@ func _cliffs() -> void:
 	for side in 4:
 		var n := Node3D.new()
 		var half := 30.6 if side < 2 else 24.0
-		var edge := 24.7 if side < 2 else 30.7
+		var edge := 24.8 if side < 2 else 30.8
 		var u := -half
-		var next_fall := -half + rng.randf_range(5.0, 9.0)
 		while u < half:
-			var out := edge + rng.randf_range(-0.2, 0.7)
+			var out := edge + rng.randf_range(-0.1, 0.5)
 			var p := Vector3(u, 0, -out if side == 0 else out)
 			if side > 1:
 				p = Vector3(out if side == 2 else -out, 0, u)
 			var gap := false
 			for a in ARCHES:
 				gap = gap or Vector2(p.x, p.z).distance_to(Vector2(a[0], a[1])) < 3.9
-			u += rng.randf_range(0.95, 1.6)
+			u += rng.randf_range(1.3, 1.9)
 			if gap:
 				continue
 			# Sisi selatan (depan kamera atas) lebih rendah agar tidak menutupi pandangan.
-			var tall := rng.randf_range(0.7, 1.4) if side == 1 else rng.randf_range(1.2, 3.2)
-			var lean := Vector3(rng.randf_range(-0.35, 0.35), tall, rng.randf_range(-0.35, 0.35))
-			_limb(n, p, p + lean, rng.randf_range(0.65, 0.95), 0.06, _stone() if rng.randf() < 0.55 else _slate(), 5)
-			if rng.randf() < 0.4:
-				_limb(n, p + Vector3(0.5, 0, 0.2), p + Vector3(0.75, tall * 0.5, 0.35), 0.4, 0.02, _obsidian(), 4)
-			if u > next_fall and side != 1:
-				next_fall = u + rng.randf_range(9.0, 14.0)
-				var inward := Vector3(0, 0, 1) if side == 0 else Vector3(-1 if side == 2 else 1, 0, 0)
-				var fall := QuadMesh.new()
-				fall.size = Vector2(0.9, tall * 0.85)
-				fall.material = Look.lava()
-				var yaw: float = [0.0, PI, -PI / 2, PI / 2][side]
-				_place(fall, p + inward * 0.62 + Vector3(0, tall * 0.42, 0), yaw)
-				_place(_disc(0.75), p + inward * 1.1 + Vector3(0, 0.03, 0))
+			var tall := rng.randf_range(0.6, 1.2) if side == 1 else rng.randf_range(1.0, 2.7)
+			var r := rng.randf_range(0.9, 1.25)
+			var lean := Vector3(rng.randf_range(-0.3, 0.3), tall * 0.7, rng.randf_range(-0.3, 0.3))
+			var rock: Material = _rock() if rng.randf() < 0.55 else _ash()
+			_limb(n, p, p + lean, r, r * 0.55, rock, 5)
+			# Puncak patah: dua taji miring berbeda tinggi.
+			for k in 2:
+				var from := p + lean + Vector3(rng.randf_range(-0.3, 0.3), -0.1, rng.randf_range(-0.3, 0.3))
+				_limb(n, from, from + Vector3(rng.randf_range(-0.5, 0.5), tall * rng.randf_range(0.2, 0.55), rng.randf_range(-0.5, 0.5)), r * 0.42, 0.04, rock, 4)
+			# Retakan menyala di kaki tebing.
+			if rng.randf() < 0.3:
+				var inward := Vector3(0, 0, 1) if side == 0 else Vector3(0, 0, -1) if side == 1 else Vector3(-1 if side == 2 else 1, 0, 0)
+				var foot := p + inward * r * 0.93
+				_limb(n, foot + Vector3(-0.15, 0.05, 0), foot + Vector3(0.12, tall * 0.45, 0), 0.07, 0.01, _ember(), 4)
 		_place(Cemetery.finish(n))
 
 
 # --- Landmark ----------------------------------------------------------------
 
-## Tengah arena: Jantung Neraka melayang di atas sumur lahar, dirantai ke empat cakar rusuk.
+## Tengah arena: Mata Neraka, bola mata raksasa dirantai ke empat cakar di atas sumur lahar.
 func _heart() -> void:
 	var at := Vector2(0, -1)
 	_round_solid(at.x, at.y, 3.2, 5.5)
 	var n := Node3D.new()
-	for i in 16:
-		var a := TAU * i / 16.0
+	for i in 14:
+		var a := TAU * i / 14.0
 		var out := Vector3(cos(a), 0, sin(a))
-		_limb(n, out * 2.75, out * 2.9 + Vector3(0, 0.95, 0), 0.62, 0.3, _stone() if i % 2 else _slate(), 5)
+		_limb(n, out * 2.8, out * 2.95 + Vector3(0, 0.85 + 0.25 * (i % 3), 0), 0.72, 0.34, _rock() if i % 2 else _ash(), 5)
 		if i % 2:
 			_limb(n, out * 2.6 + Vector3(0, 0.7, 0), out * 2.0 + Vector3(0, 1.35, 0), 0.17, 0.0, _bone(), 5)
 	var mid := Vector3(0, 3.5, 0)
@@ -296,16 +296,25 @@ func _heart() -> void:
 		var out := Vector3(cos(a), 0, sin(a))
 		_curve(n, [out * 2.8 + Vector3(0, 0.5, 0), out * 3.35 + Vector3(0, 2.4, 0), out * 2.9 + Vector3(0, 4.3, 0), out * 1.7 + Vector3(0, 5.3, 0)], 0.42, 0.09, _obsidian(), 7)
 		_limb(n, out * 2.9 + Vector3(0, 4.3, 0), out * 3.5 + Vector3(0, 5.0, 0), 0.14, 0.0, _blood(), 5)
-		_chain(n, out * 2.8 + Vector3(0, 4.25, 0), mid + out * 0.9 + Vector3(0, 0.2, 0), 0.5, _ivory())
-	# Jantung: dua bilik, ujung bawah lancip, pembuluh, dan retakan pijar.
-	_orb(n, mid + Vector3(-0.48, 0.3, 0), 0.82, _ruby(), Vector3(1.0, 1.05, 0.95), 12, 7)
-	_orb(n, mid + Vector3(0.5, 0.18, 0), 0.72, _ruby(), Vector3(1.0, 1.1, 0.95), 12, 7)
-	_limb(n, mid + Vector3(0, 0.05, 0), mid + Vector3(0.12, -1.65, 0), 1.05, 0.02, _ruby(), 9)
-	_curve(n, [mid + Vector3(-0.3, 0.9, 0), mid + Vector3(-0.5, 1.6, 0.1), mid + Vector3(-1.1, 1.8, 0.1)], 0.26, 0.13, _blood())
-	_curve(n, [mid + Vector3(0.25, 0.8, 0), mid + Vector3(0.3, 1.55, -0.1), mid + Vector3(0.85, 1.95, -0.1)], 0.22, 0.11, _blood())
+		_chain(n, out * 2.8 + Vector3(0, 4.25, 0), mid + out * 1.15 + Vector3(0, 0.25, 0), 0.45, _ivory())
+	# Bola mata: daging merah gelap, iris menyala di depan dan belakang, pupil celah, kelopak berduri.
+	_orb(n, mid, 1.25, _bone(), Vector3.ONE, 18, 11)
 	for face in [-1.0, 1.0]:
-		_curve(n, [mid + Vector3(-0.8, 0.65, face * 0.72), mid + Vector3(-0.25, 0.3, face * 0.95), mid + Vector3(-0.4, -0.2, face * 0.9), mid + Vector3(0.05, -0.8, face * 0.62)], 0.07, 0.03, _gold(), 4)
-		_curve(n, [mid + Vector3(-0.25, 0.3, face * 0.95), mid + Vector3(0.4, 0.55, face * 0.9), mid + Vector3(0.9, 0.35, face * 0.66)], 0.06, 0.02, _gold(), 4)
+		_orb(n, mid + Vector3(0, 0, face * 0.98), 0.62, _ember(), Vector3(1.0, 1.0, 0.55), 14, 8)
+		_orb(n, mid + Vector3(0, 0, face * 1.22), 0.42, _gold(), Vector3(1.0, 1.0, 0.45), 12, 7)
+		_orb(n, mid + Vector3(0, 0, face * 1.38), 0.34, _wood(), Vector3(0.28, 1.0, 0.35), 10, 6)
+		for lid in [-1.0, 1.0]:
+			var rim := [mid + Vector3(-1.2, lid * 0.1, face * 0.45), mid + Vector3(-0.65, lid * 0.82, face * 1.05), mid + Vector3(0, lid * 0.98, face * 1.12), mid + Vector3(0.65, lid * 0.82, face * 1.05), mid + Vector3(1.2, lid * 0.1, face * 0.45)]
+			_curve(n, rim, 0.2, 0.2, _blood(), 7)
+			for k in 3:
+				var from: Vector3 = rim[k + 1]
+				_limb(n, from, from + Vector3((k - 1) * 0.22, lid * 0.5, face * 0.12), 0.09, 0.0, _obsidian(), 4)
+		for side in [-1.0, 1.0]:
+			_curve(n, [mid + Vector3(side * 1.18, 0.15, face * 0.5), mid + Vector3(side * 0.95, 0.3, face * 0.86), mid + Vector3(side * 0.68, 0.14, face * 1.06)], 0.035, 0.012, _blood(), 4)
+	# Urat menjuntai ke sumur.
+	for i in 3:
+		var x := (i - 1) * 0.45
+		_curve(n, [mid + Vector3(x, -1.1, 0), mid + Vector3(x * 1.8, -1.9, 0.25 - 0.25 * i), Vector3(x * 2.2, 0.6, 0.1)], 0.19, 0.07, _blood())
 	_building(Cemetery.finish(n), at, 7.0, 7.0, 5.0)
 	_place(_disc(2.65), Vector3(at.x, 0.45, at.y))
 
@@ -336,26 +345,33 @@ func _titan_skull() -> void:
 	_building(Cemetery.finish(n), at, 7.6, 6.4, 5.0)
 
 
-## Timur laut: kerangka naga melingkar; tengkoraknya dan lengkung rusuknya menjadi penghalang.
+## Timur laut: kerangka naga menyembul dari tanah; lengkung rusuk tebalnya menjadi penghalang.
 func _wyrm() -> void:
 	var spine := [Vector3(8.5, 0, -18.0), Vector3(11.5, 0, -16.2), Vector3(14.5, 0, -14.2), Vector3(17.5, 0, -12.2)]
 	var ribs := Node3D.new()
-	var high := [0.9, 1.7, 2.3, 2.7]
+	var high := [1.3, 2.1, 2.7, 2.9]
+	var along := Vector3(3.0, 0, 2.0).normalized()
+	var across := Vector3(-along.z, 0, along.x)
+	var crest: Array = [Vector3(6.4, -0.1, -19.4)]
 	for i in spine.size():
 		var c: Vector3 = spine[i]
-		var along := Vector3(3.0, 0, 2.0).normalized()
-		var across := Vector3(-along.z, 0, along.x)
 		var h: float = high[i]
 		_round_solid(c.x, c.z, 0.75, 1.2)
-		for k in 3:
-			_orb(ribs, c + along * (k - 1) * 0.95 + Vector3(0, h, 0), 0.34, _bone(), Vector3(1.0, 0.85, 1.0))
-			_limb(ribs, c + along * (k - 1) * 0.95 + Vector3(0, h + 0.2, 0), c + along * ((k - 1) * 0.95 - 0.35) + Vector3(0, h + 0.85, 0), 0.14, 0.0, _ivory(), 5)
+		crest.append(c + Vector3(0, h, 0))
+		# Sepasang rusuk melengkung tebal mengurung bongkah batu di tengahnya.
 		for side in [-1.0, 1.0]:
-			_curve(ribs, [c + Vector3(0, h, 0), c + across * side * 1.0 + Vector3(0, h * 0.95, 0), c + across * side * 1.45 + Vector3(0, h * 0.45, 0), c + across * side * 1.0 + Vector3(0, 0.05, 0)], 0.2, 0.07, _bone())
-		# Batu tempat tulang punggung bertumpu (sekaligus penanda penghalang).
-		_limb(ribs, c, c + Vector3(0.2, h * 0.55, -0.15), 0.72, 0.18, _stone(), 5)
-	_curve(ribs, [Vector3(8.5, 0.9, -18.0), Vector3(11.5, 1.7, -16.2), Vector3(14.5, 2.3, -14.2), Vector3(17.5, 2.7, -12.2), Vector3(19.4, 2.2, -11.0), Vector3(21.0, 1.8, -10.6)], 0.3, 0.45, _bone(), 7)
-	_curve(ribs, [Vector3(8.5, 0.9, -18.0), Vector3(6.6, 0.45, -19.6), Vector3(4.0, 0.2, -18.2), Vector3(3.0, 0.1, -16.6)], 0.3, 0.02, _bone())
+			_curve(ribs, [c + Vector3(0, h, 0), c + across * side * 0.95 + Vector3(0, h * 1.05, 0), c + across * side * 1.6 + Vector3(0, h * 0.62, 0), c + across * side * 1.45 + Vector3(0, h * 0.2, 0), c + across * side * 0.85 + Vector3(0, -0.05, 0)], 0.34, 0.09, _bone(), 7)
+		_limb(ribs, c, c + Vector3(0, h * 0.8, 0), 0.75, 0.2, _ash(), 5)
+	crest.append(Vector3(19.6, 2.3, -10.9))
+	crest.append(Vector3(21.0, 1.9, -10.6))
+	_curve(ribs, crest, 0.2, 0.5, _ivory(), 8)
+	# Ruas tulang punggung berduri di sepanjang lengkungnya.
+	for i in crest.size() - 1:
+		for k in 3:
+			var p: Vector3 = (crest[i] as Vector3).lerp(crest[i + 1], (k + 0.5) / 3.0)
+			var r := 0.26 + 0.035 * i
+			_orb(ribs, p, r, _bone(), Vector3(1.15, 0.9, 1.15))
+			_limb(ribs, p + Vector3(0, r * 0.6, 0), p - along * 0.35 + Vector3(0, r + 0.5, 0), r * 0.5, 0.0, _blood(), 5)
 	_place(Cemetery.finish(ribs))
 	var at := Vector2(21.0, -10.0)
 	_round_solid(at.x, at.y, 2.2, 3.2)
@@ -469,7 +485,7 @@ func _crystals() -> void:
 	for i in CRYSTALS.size():
 		var p := Vector3(CRYSTALS[i][0], 0, CRYSTALS[i][1])
 		var tint: Material = [_ruby(), _violet(), _fire()][i % 3]
-		_limb(n, p, p + Vector3(0, 0.25, 0), 0.62, 0.42, _stone(), 6)
+		_limb(n, p, p + Vector3(0, 0.25, 0), 0.62, 0.42, _rock(), 6)
 		for k in 5:
 			var a := TAU * k / 5.0 + rng.randf()
 			var lean := Vector3(cos(a) * 0.42, 0, sin(a) * 0.42) if k > 0 else Vector3.ZERO
@@ -489,7 +505,7 @@ func _torches() -> void:
 	var n := Node3D.new()
 	for data in TORCHES:
 		var p := Vector3(data[0], 0, data[1])
-		_limb(n, p, p + Vector3(0, 0.22, 0), 0.34, 0.2, _stone(), 6)
+		_limb(n, p, p + Vector3(0, 0.22, 0), 0.34, 0.2, _rock(), 6)
 		var pts := []
 		for k in 7:
 			var a := k * 0.9
@@ -539,14 +555,20 @@ func _arches() -> void:
 		n.add_child(gate)
 		for side in [-1.0, 1.0]:
 			_curve(gate, [Vector3(side * 3.4, 0, 0), Vector3(side * 3.6, 2.0, 0), Vector3(side * 2.5, 3.8, 0), Vector3(side * 0.35, 4.55, 0)], 0.85, 0.08, _ivory(), 8)
-			_limb(gate, Vector3(side * 3.4, 0, 0.3), Vector3(side * 4.1, 1.5, 0.1), 0.6, 0.05, _stone(), 5)
+			_limb(gate, Vector3(side * 3.4, 0, 0.3), Vector3(side * 4.1, 1.5, 0.1), 0.6, 0.05, _rock(), 5)
 			_chain(gate, Vector3(side * 3.2, 2.6, 0.15), Vector3(-side * 2.6, 0.4, 0.15), 0.35, _obsidian())
+			for k in 4:
+				var from := Vector3(side * [3.55, 3.3, 2.5, 1.4][k], [1.4, 2.7, 3.8, 4.35][k], 0)
+				_limb(gate, from, from + Vector3(side * [0.9, 0.8, 0.55, 0.2][k], [0.35, 0.65, 0.85, 0.9][k], 0), 0.24, 0.0, _obsidian(), 4)
 		var seal := Vector3(0, 1.9, 0.25)
+		for side in [-1.0, 1.0]:
+			_chain(gate, seal + Vector3(side * 0.75, 0.7, 0), Vector3(side * 1.9, 4.0, 0.1), 0.05, _ivory())
+			_chain(gate, seal + Vector3(side * 0.95, -0.3, 0), Vector3(side * 3.45, 0.9, 0.3), 0.15, _ivory())
 		for i in 14:
 			var a := TAU * i / 14.0
 			var b := TAU * (i + 1) / 14.0
 			_limb(gate, seal + Vector3(cos(a), sin(a), 0), seal + Vector3(cos(b), sin(b), 0), 0.11, 0.11, _fire(), 5)
-		_gem(gate, seal, 0.42, 1.35, _violet(), 6)
+		_gem(gate, seal, 0.55, 1.7, _violet(), 6)
 		_orb(gate, Vector3(0, 4.55, 0), 0.34, _ruby())
 		_place(Cemetery.finish(n))
 
@@ -567,7 +589,7 @@ func _bones() -> void:
 					_curve(n, [base, base + Vector3(-out.z * 0.14, 0.26, out.x * 0.14), base + Vector3(-out.z * 0.42, 0.3, out.x * 0.42)], 0.05, 0.01, _bone(), 4)
 			1:    # batu runcing
 				_limb(n, p, p + out * 0.16 + Vector3(0, rng.randf_range(0.25, 0.55), 0), 0.2, 0.0, _obsidian(), 4)
-				_limb(n, p + out * 0.26, p + out * 0.4 + Vector3(0, 0.18, 0), 0.12, 0.0, _slate(), 4)
+				_limb(n, p + out * 0.26, p + out * 0.4 + Vector3(0, 0.18, 0), 0.12, 0.0, _ash(), 4)
 			2:    # tulang panjang
 				_limb(n, p + Vector3(0, 0.05, 0) - out * 0.3, p + Vector3(0, 0.05, 0) + out * 0.3, 0.045, 0.045, _bone(), 5)
 				_orb(n, p + Vector3(0, 0.05, 0) + out * 0.33, 0.09, _bone(), Vector3.ONE, 6, 2)
@@ -582,12 +604,14 @@ func _abyss() -> void:
 		var n := Node3D.new()
 		var p := Vector3(data[0], 0, data[1])
 		var h: float = data[2]
-		_limb(n, p, p + Vector3(0, h, 0), h * 0.85, h * 0.2, _stone(), 9)
+		_limb(n, p, p + Vector3(0, h, 0), h * 0.85, h * 0.2, _rock(), 9)
 		_orb(n, p + Vector3(0, h, 0), h * 0.19, _fire(), Vector3(1.0, 0.35, 1.0), 9, 4)
-		for i in 3:
-			var a := rng.randf() * TAU
+		# Lelehan tebal dan pendek dari bibir kawah, menempel di lereng.
+		for i in 7:
+			var a := TAU * i / 7.0 + rng.randf_range(-0.2, 0.2)
 			var out := Vector3(cos(a), 0, sin(a))
-			_curve(n, [p + out * h * 0.21 + Vector3(0, h, 0), p + out * h * 0.46 + Vector3(0, h * 0.62, 0), p + out * h * 0.74 + Vector3(0, h * 0.2, 0)], 0.3, 0.1, _fire(), 4)
+			var drop := rng.randf_range(0.12, 0.34)
+			_limb(n, p + out * h * 0.19 + Vector3(0, h * 1.0, 0), p + out * h * (0.2 + 0.65 * drop) + Vector3(0, h * (1.0 - drop), 0), h * 0.055, h * 0.008, _ember(), 5)
 		_place(Cemetery.finish(n, false))
 	for data in [[-35.0, -14.0, 0.6], [35.5, -6.0, -0.5], [-34.0, 17.0, -0.3], [20.0, -30.0, 0.2]]:
 		var n := Node3D.new()
@@ -608,8 +632,8 @@ func _abyss() -> void:
 		if side > 0:
 			p = Vector3(rng.randf_range(33, 40) * (1 if side == 1 else -1), p.y, rng.randf_range(-22, 22))
 		var s := rng.randf_range(0.7, 1.7)
-		_limb(n, p, p - Vector3(0, s * 1.8, 0), s, 0.05, _slate(), 6)
-		_limb(n, p, p + Vector3(0, s * 0.35, 0), s, s * 0.6, _stone(), 6)
+		_limb(n, p, p - Vector3(0, s * 1.8, 0), s, 0.05, _ash(), 6)
+		_limb(n, p, p + Vector3(0, s * 0.35, 0), s, s * 0.6, _rock(), 6)
 		_gem(n, p + Vector3(0, s * 0.9, 0), s * 0.25, s * 1.2, _violet() if i % 2 else _ruby())
 		_place(Cemetery.finish(n, false))
 

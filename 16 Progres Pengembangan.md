@@ -1997,6 +1997,17 @@ Harga sengaja di atas Undead. Upgrade di dalam pertandingan sama seperti keluarg
 
 ![[99_kraken_baru.jpg]]
 
+### Senjata Iblis baru, perbaikan Neraka, suara (27 Des 2026)
+
+- Empat senjata Iblis dirancang ulang menjadi makhluk neraka: rahang bertaring, mata celah, tanduk, sayap selaput, ekor berkait, rantai. Tanpa tulang dan tengkorak (itu tema Undead). Nama, damage, laju tembak, harga, dan skill tetap.
+- Pakta Darah (tahap 1) sengaja minimalis setelah dua kali revisi: kepala obsidian ramping, mata celah, dua tanduk, mulut bertaring. Pelajaran: senjata tahap 1 harus sederhana; kerumitan naik bersama tahap.
+- Segitiga (lobby / arena): pistol 3.436 / 656, shotgun 28.278 / 1.542, rifle 24.112 / 1.518, minigun 28.966 / 1.550.
+- Suara tembakan Iblis ditambah geraman makhluk.
+- Bagian peta Neraka yang aneh diperbaiki dan Neraka mendapat suara latar sendiri: lihat [[19 Peta Neraka]].
+- Pemasangan di HP ditunda atas permintaan.
+
+![[106_senjata_iblis.jpg]]
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -2004,6 +2015,8 @@ Harga sengaja di atas Undead. Upgrade di dalam pertandingan sama seperti keluarg
 - [x] Cek versi, sesi penuh, host keluar → kembali ke solo
 
 ## 3. Hasil pengujian terakhir (27 Des 2026)
+
+Setelah senjata Iblis baru dan perbaikan Neraka: aturan 231, lobby 254, skill 181, kamera 109, peluru 39, alur penuh 61, dua bahasa 2.897, UI adaptif 3.220, dan LAN 2 proses, semuanya 0 gagal. Build Windows berjalan tanpa error. Lobby LAN, beban 8 peserta, dan uji tahan tidak diulang. Suara baru belum didengar langsung; APK belum dipasang di HP.
 
 Setelah senjata Iblis: aturan 215, lobby 251, skill 178, kamera 109, peluru 39, alur penuh 61, dua bahasa 2.626, UI adaptif 3.220, dan LAN 2 proses, semuanya 0 gagal. Lobby LAN, beban 8 peserta, dan uji tahan tidak diulang.
 

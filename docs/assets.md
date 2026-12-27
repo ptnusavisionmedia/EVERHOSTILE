@@ -76,6 +76,18 @@ Semuanya CC0 menurut halaman sumbernya, diperiksa saat diunduh, 23 dan 24 Desemb
 | Musik lobby | [Kokopelli's Graveyard Theme (Cleyton Kauffman)](https://opengameart.org/content/kokopellis-graveyard-theme) |
 | Musik wave | [Dark Cavern Ambient (Paul Wortmann)](https://opengameart.org/content/dark-cavern-ambient) |
 
+## Suara Neraka (27 Desember 2026)
+
+Dari paket CC0 yang sudah ada di daftar di atas, tanpa unduhan baru.
+
+| Suara | Sumber |
+|---|---|
+| Latar `assets/music/hell.ogg` | 40 CC0 Water, Splash, Slime SFX (gelembung), 80 CC0 RPG SFX (api), Dark Cavern Ambient |
+| `hell_call` | Monster or Beast Sounds |
+| `hell_rumble` | 100 CC0 SFX (ledakan), 80 CC0 RPG SFX (api) |
+| `hell_chain` | 80 CC0 RPG SFX (rantai) |
+| Geraman pada tembakan Iblis | Monster or Beast Sounds |
+
 ## Peta Neraka (27 Desember 2026)
 
 Semua dibuat sendiri, tanpa aset luar: `scripts/hell.gd`, `shaders/hell_ground.gdshader`, `shaders/lava.gdshader`, model iblis `tools/blender/demons.py`, token `token_demon` (`tools/blender/vfx.py` dan `brand.py`), serta hasil panggang `assets/hell_light.png` dan `assets/hell_mask.png`.

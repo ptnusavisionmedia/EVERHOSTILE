@@ -246,7 +246,7 @@ func _run() -> void:
 		check(audio.played.has(key), "suara %s berbunyi" % key)
 	for i in 400:
 		audio.play("minigun")
-	check(audio.active_count() <= audio.FLAT_VOICES + audio.WORLD_VOICES and audio.get_child_count() == audio.FLAT_VOICES + audio.WORLD_VOICES + 3, "pemutar suara tidak bertambah")
+	check(audio.active_count() <= audio.FLAT_VOICES + audio.WORLD_VOICES and audio.get_child_count() == audio.FLAT_VOICES + audio.WORLD_VOICES + 4, "pemutar suara tidak bertambah")
 	audio.play("tidak_ada")
 	check(not audio.played.has("tidak_ada"), "kunci suara asing diabaikan")
 
