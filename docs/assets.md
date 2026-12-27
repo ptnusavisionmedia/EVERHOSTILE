@@ -7,7 +7,7 @@
 | Ruang lobby `assets/rooms` | dibuat `tools/bake_rooms.gd` dari `scripts/ui/rooms.gd` | buatan sendiri |
 | Cahaya arena `assets/arena_*.png` | dihitung `tools/bake_arena.gd` | buatan sendiri |
 | Animasi | prosedural di script | buatan sendiri |
-| Suara `assets/sfx` dan musik `assets/music` | rekaman CC0, diolah `tools/make_sounds.py` lalu `tools/make_fantasy_sounds.py` | lihat tabel di bawah |
+| Suara `assets/sfx` dan musik `assets/music` | rekaman CC0, diolah `tools/make_sounds.py` lalu `tools/make_fantasy_sounds.py` dan `tools/make_demon_sounds.py` | lihat tabel di bawah |
 | Panel, tombol, ikon `assets/ui` | dimodelkan dan dirender `tools/blender/ui.py`, disiapkan `tools/make_ui.py` | buatan sendiri |
 | Perabot lobby `assets/props` | `tools/blender/props.py`, `tools/import_props.gd` | buatan sendiri |
 | Model zombie `assets/zombies` | `tools/blender/zombies.py`, `tools/import_zombies.gd` | buatan sendiri |
@@ -56,7 +56,9 @@ Semuanya CC0 menurut halaman sumbernya, diperiksa saat diunduh, 23 dan 24 Desemb
 | Ledakan roket | The Free Firearm Sound Library, Muffled Distant Explosion, Tiny Naval Battle Sounds |
 | Amukan Kraken | Tiny Naval Battle Sounds, 40 CC0 Water/Splash/Slime SFX, Big Scary Troll Sounds, [Skippy Fish Water Sound Collection](https://opengameart.org/content/skippy-fish-water-sound-collection) |
 | Kebangkitan Raja Kubur | Deep Bone Crack/Break SFX, CC0 Deep Monster Roar, Big Scary Troll Sounds, Monster or Beast Sounds, Swishes Sound Pack, 80 CC0 RPG SFX, Battle at Sea, Bienenkorbglocke |
-| Token undead | 80 CC0 RPG SFX, Deep Bone Crack/Break SFX, Bienenkorbglocke, Monster or Beast Sounds |
+| Senjata Iblis (tembakan, ekor, ganti senjata, peluru kena tembok) | Silencers, Tinysized Fantasy SFX, 80 CC0 RPG SFX, 100 CC0 SFX, 100 CC0 Metal and Wood SFX, Monster or Beast Sounds, Battle at Sea (lihat di daftar ini) |
+| Tatapan Gerhana (skill Iblis) | 100 CC0 SFX (gong, ledakan), 80 CC0 RPG SFX, Monster or Beast Sounds, Tinysized Fantasy SFX, Battle at Sea |
+| Token zombie | 80 CC0 RPG SFX, Deep Bone Crack/Break SFX, Bienenkorbglocke, Monster or Beast Sounds |
 | Lonceng naik tahap, rekor, hasil akhir | Bienenkorbglocke (Membeth) |
 | Koin, batu, tombol ditolak | [80 CC0 RPG SFX (rubberduck)](https://opengameart.org/content/80-cc0-rpg-sfx) |
 | Logam, klik, hantaman | [100 CC0 SFX 1 dan 2, 100 CC0 Metal and Wood SFX (rubberduck)](https://opengameart.org/content/100-cc0-sfx) |

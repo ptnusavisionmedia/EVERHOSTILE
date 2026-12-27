@@ -20,6 +20,10 @@ const STYLE := {
 	"undead_shotgun": [1.75, Color(0.72, 1.0, 0.30), 0, "bone"],
 	"undead_rifle": [1.05, Color(0.62, 0.28, 1.0), 0, "raven"],
 	"undead_minigun": [1.3, Color(0.40, 0.95, 0.16), 0, "soul"],
+	"demon_pistol": [1.0, Color(1.0, 0.42, 0.08), 0, "hell"],
+	"demon_shotgun": [1.75, Color(1.0, 0.22, 0.14), 0, "hell"],
+	"demon_rifle": [1.05, Color(1.0, 0.12, 0.26), 0, "hell"],
+	"demon_minigun": [1.3, Color(1.0, 0.55, 0.12), 0, "hell"],
 }
 const FOAM := Color(0.86, 0.97, 1.0)
 
@@ -325,7 +329,7 @@ func _ready() -> void:
 		_bolts[weapon] = bolts
 	var bloom := ShaderMaterial.new()
 	bloom.shader = preload("res://shaders/vfx_burst.gdshader")
-	for element in ["water", "lead", "fire", "ecto", "bone", "raven", "soul"]:
+	for element in ["water", "lead", "fire", "ecto", "bone", "raven", "soul", "hell"]:
 		var layer := Layer.new()
 		layer.modelled = true
 		layer.align = true
@@ -651,6 +655,11 @@ func _burst(element: String, at: Vector3, push: Vector3, count: int, color: Colo
 				var s := _rng.randf_range(0.05, 0.08) * near
 				_chips.emit(at, push * _rng.randf_range(0.4, 2.2) + _scatter(1.6) + Vector3(0, 1.0, 0), Vector3(s, 0.008, s * 3.2),
 					Color(0.62, 0.36, 1.0, 1.0) if i % 3 == 0 else Color(0.24, 0.15, 0.50, 1.0), _rng.randf_range(0.5, 0.9))
+		"hell":
+			# Bara neraka meloncat ke atas.
+			for i in count:
+				_sparks.emit(at, push * _rng.randf_range(0.6, 3.2) + _scatter(1.4) + Vector3(0, 2.0, 0), Vector3(0.035, 0.035, 0.18) * near,
+					Color(1.0, 0.16, 0.10) if i % 3 == 2 else Color(1.0, _rng.randf_range(0.42, 0.78), 0.08), _rng.randf_range(0.2, 0.5))
 		"ecto", "soul":
 			for i in count:
 				_glows.emit(at + _scatter(0.12), push * _rng.randf_range(0.3, 1.6) + _scatter(0.7) + Vector3(0, 0.8, 0), Vector3.ONE * _rng.randf_range(0.14, 0.26) * near,
@@ -699,7 +708,7 @@ func fire(weapon: String, muzzle: Vector3, dir: Vector3) -> void:
 	if near < 1.0:
 		return                # tembakan sendiri di first person: tanpa asap di depan mata
 	var puff: Color = {"water": Color(0.66, 0.86, 0.95, 0.24), "lead": Color(0.7, 0.7, 0.72, 0.22), "ecto": Color(0.35, 0.62, 0.18, 0.28),
-		"bone": Color(0.86, 0.80, 0.66, 0.36), "raven": Color(0.30, 0.16, 0.55, 0.32), "soul": Color(0.30, 0.55, 0.16, 0.3)}[element]
+		"bone": Color(0.86, 0.80, 0.66, 0.36), "raven": Color(0.30, 0.16, 0.55, 0.32), "soul": Color(0.30, 0.55, 0.16, 0.3), "hell": Color(0.30, 0.07, 0.05, 0.34)}[element]
 	for i in (3 if spray else 1):
 		_smoke.emit(muzzle + dir * 0.15, dir * _rng.randf_range(0.8, 2.2) + Vector3(_rng.randf_range(-0.4, 0.4), 0.35, _rng.randf_range(-0.4, 0.4)),
 			Vector3.ONE * 0.15 * power, puff, _rng.randf_range(0.3, 0.5))
@@ -777,7 +786,7 @@ func tracer(weapon: String, from: Vector3, to: Vector3, bend := Vector3.ZERO, go
 		return
 	for i in int(STYLE[weapon][2]):
 		_bubble(from + dir * _rng.randf_range(0.6, minf(distance, 9.0)), 0.1)
-	if element in ["ecto", "raven", "soul"] and _rng.randf() < 0.6:
+	if element in ["ecto", "raven", "soul", "hell"] and _rng.randf() < 0.6:
 		var at := from + dir * _rng.randf_range(0.8, minf(distance, 8.0))
 		_glows.emit(at, Vector3(0, 0.5, 0), Vector3.ONE * _rng.randf_range(0.16, 0.3), Color(color, 0.5), 0.3)
 
@@ -838,7 +847,7 @@ func impact(at: Vector3, incoming: Vector3, weapon := "pistol", wait := 0.0) -> 
 	if lean:
 		return
 	_smoke.emit(at + back * 0.1, back * 1.0 + Vector3(0, 0.6, 0), Vector3.ONE * 0.2,
-		{"water": Color(0.7, 0.88, 0.96, 0.34), "bone": Color(0.84, 0.78, 0.64, 0.4), "raven": Color(0.35, 0.15, 0.5, 0.34), "ecto": Color(0.35, 0.6, 0.2, 0.34), "soul": Color(0.35, 0.6, 0.2, 0.34)}.get(element, Color(0.5, 0.47, 0.44, 0.34)), 0.42)
+		{"water": Color(0.7, 0.88, 0.96, 0.34), "bone": Color(0.84, 0.78, 0.64, 0.4), "raven": Color(0.35, 0.15, 0.5, 0.34), "ecto": Color(0.35, 0.6, 0.2, 0.34), "soul": Color(0.35, 0.6, 0.2, 0.34), "hell": Color(0.34, 0.09, 0.06, 0.4)}.get(element, Color(0.5, 0.47, 0.44, 0.34)), 0.42)
 	if _rng.randf() < 0.3:
 		if element == "water":
 			_bubble(at + back * 0.15)
@@ -946,6 +955,35 @@ func explode(at: Vector3, radius: float) -> void:
 		_smoke.emit(at + Vector3(cos(a) * 0.5, 0.5, sin(a) * 0.5), Vector3(cos(a), 0.9, sin(a)) * _rng.randf_range(0.8, 1.8), Vector3.ONE * _rng.randf_range(0.4, 0.6), Color(0.13, 0.11, 0.1, 0.6), _rng.randf_range(0.6, 1.0))
 	_rings.emit(at + Vector3(0, 0.09, 0), Vector3.ZERO, Vector3(radius * 0.55, 1, radius * 0.55), Color(1.0, 0.72, 0.42, 0.8), 0.3)
 	_stain(at, radius * 0.85, Color(0.02, 0.015, 0.012, 0.8), 8.0)
+
+
+## Tanah hangus di titik jatuh sinar neraka.
+func scorch(at: Vector3, size: float) -> void:
+	_element = "fire"
+	for i in (2 if low else 5):
+		var a := _rng.randf() * TAU
+		_sparks.emit(at + Vector3(0, 0.1, 0), Vector3(cos(a), 0, sin(a)) * _rng.randf_range(0.8, 3.4) + Vector3(0, _rng.randf_range(2.0, 6.0), 0),
+			Vector3(0.04, 0.04, 0.2), Color(1.0, _rng.randf_range(0.3, 0.75), 0.06), _rng.randf_range(0.2, 0.55))
+	_glows.emit(at + Vector3(0, 0.25, 0), Vector3(0, 1.2, 0), Vector3.ONE * size * _rng.randf_range(1.0, 1.6), Color(1.0, 0.34, 0.04, 0.55), 0.18)
+	if _rng.randf() < 0.3:
+		_stain(at, size * _rng.randf_range(1.0, 1.5), Color(0.05, 0.01, 0.005, 0.7), 4.0)
+		if not low:
+			_smoke.emit(at + Vector3(0, 0.3, 0), Vector3(0, 1.1, 0), Vector3.ONE * 0.35, Color(0.18, 0.06, 0.05, 0.45), 0.7)
+
+
+## Matahari hitam meledak: segel api terbuka, bola cahaya, dan dua gelombang kejut.
+func nova(at: Vector3, radius: float) -> void:
+	explode(at, radius)
+	_element = "hell"
+	_bloom("hell", at + Vector3(0, 0.2, 0), Vector3.UP, radius * 0.9, 0.6)
+	if not reduce_flashes:
+		_glows.emit(at + Vector3(0, 1.2, 0), Vector3.ZERO, Vector3.ONE * radius * 2.0, Color(1.0, 0.24, 0.06, 0.6), 0.22)
+	for i in (10 if low else 28):
+		var a := TAU * i / 28.0
+		_sparks.emit(at + Vector3(0, 0.6, 0), Vector3(cos(a), 0, sin(a)) * _rng.randf_range(7.0, 12.0) + Vector3(0, _rng.randf_range(1.0, 5.0), 0),
+			Vector3(0.05, 0.05, 0.35), Color(1.0, 0.14, 0.1) if i % 3 == 0 else Color(1.0, 0.68, 0.14), _rng.randf_range(0.3, 0.6))
+	for grow in [0.35, 0.62]:
+		_rings.emit(at + Vector3(0, 0.12, 0), Vector3.ZERO, Vector3(radius * grow, 1, radius * grow), Color(1.0, 0.34, 0.1, 0.85), 0.55)
 
 
 ## Semburan air melingkar saat kraken muncul dan saat tentakel menghantam.

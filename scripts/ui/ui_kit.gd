@@ -12,7 +12,7 @@ const INK := Color("120e0c")
 const COAL := Color("2b2420")
 const GOLD := Color("d9a441")
 ## Warna kelangkaan tiap keluarga senjata.
-const FAMILY := {"classic": Color("b4bcc2"), "sea": Color("2fc4c0"), "undead": Color("9be03a")}
+const FAMILY := {"classic": Color("b4bcc2"), "sea": Color("2fc4c0"), "undead": Color("9be03a"), "demon": Color("ff5238")}
 
 const REGULAR := preload("res://assets/fonts/BarlowSemiCondensed-Medium.ttf")
 const BOLD := preload("res://assets/fonts/BarlowSemiCondensed-Bold.ttf")

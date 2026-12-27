@@ -101,10 +101,11 @@ class Home extends Control:
 		var saved: int = profile.data["tokens"]
 		_tokens.text = str(saved)
 		var next := ""
-		for slot in Cfg.TIERS:
-			var id := Cfg.weapon_id("undead", slot)
-			if next == "" and not profile.owns(id):
-				next = id
+		for family in ["undead", "demon"]:
+			for slot in Cfg.TIERS:
+				var id := Cfg.weapon_id(family, slot)
+				if next == "" and not profile.owns(id):
+					next = id
 		_goal.text = Txt.t("weapons.tokens") if next == "" else Txt.t("home.can", [Txt.weapon(next)]) if saved >= Cfg.cost(next) else Txt.t("home.goal", [Txt.weapon(next), mini(saved, Cfg.cost(next)), Cfg.cost(next)])
 		for slot in _slots:
 			_slots[slot].tooltip_text = Txt.weapon(profile.data["settings"]["arsenal"][slot])

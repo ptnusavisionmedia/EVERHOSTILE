@@ -242,9 +242,9 @@ func test_arsenal() -> void:
 		for slot in Cfg.TIERS:
 			var id := Cfg.weapon_id(family, slot)
 			check(Cfg.WEAPONS.has(id) and Cfg.kind(id) == slot and Cfg.family(id) == family, "id " + id)
-			check((Cfg.cost(id) > 0) == (family == "undead"), "harga " + id)
+			check((Cfg.cost(id) > 0) == (family in ["undead", "demon"]), "harga " + id)
 			eq(Cfg.WEAPONS[id]["price"], Cfg.WEAPONS[slot]["price"], "harga tahap " + id)
-			if family == "undead":
+			if family in ["undead", "demon"]:
 				var w: Dictionary = Cfg.WEAPONS[id]
 				var base: Dictionary = Cfg.WEAPONS[slot]
 				var gain: float = (w["damage"] * w["pellets"] / w["cooldown"]) / (base["damage"] * base["pellets"] / base["cooldown"])

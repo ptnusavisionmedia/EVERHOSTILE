@@ -2,7 +2,7 @@ class_name Cfg
 extends RefCounted
 ## Satu sumber konfigurasi: senjata, musuh, harga dan rumus wave.
 
-const PROTOCOL := 13
+const PROTOCOL := 14
 const BUILD := "0.2.0"
 const PORT := 24580
 const MAX_PLAYERS := 8
@@ -27,7 +27,7 @@ const CRAWL_SPEED := 0.9
 const ACCEL := 24.0
 const DECEL := 30.0
 
-## Tiga keluarga senjata dengan empat tahap yang sama. Id = keluarga + "_" + kelas; senjata
+## Empat keluarga senjata dengan empat tahap yang sama. Id = keluarga + "_" + kelas; senjata
 ## laut memakai nama kelasnya saja. "cost" = harga di lobby memakai token undead.
 const WEAPONS := {
 	"pistol": {"damage": 34, "pellets": 1, "range": 75.0, "cooldown": 0.115, "auto": true, "price": 0, "head": 2.0, "ads_fov": 62.0},
@@ -42,8 +42,12 @@ const WEAPONS := {
 	"undead_shotgun": {"damage": 18, "pellets": 9, "range": 20.0, "cooldown": 0.33, "auto": true, "price": 400, "head": 1.5, "ads_fov": 65.0, "cost": 450},
 	"undead_rifle": {"damage": 34, "pellets": 1, "range": 75.0, "cooldown": 0.065, "auto": true, "price": 1200, "head": 2.0, "ads_fov": 55.0, "cost": 800},
 	"undead_minigun": {"damage": 40, "pellets": 1, "range": 75.0, "cooldown": 0.045, "auto": true, "price": 3000, "head": 1.5, "ads_fov": 60.0, "cost": 1500},
+	"demon_pistol": {"damage": 48, "pellets": 1, "range": 75.0, "cooldown": 0.115, "auto": true, "price": 0, "head": 2.0, "ads_fov": 62.0, "cost": 350},
+	"demon_shotgun": {"damage": 20, "pellets": 9, "range": 21.0, "cooldown": 0.33, "auto": true, "price": 400, "head": 1.5, "ads_fov": 65.0, "cost": 700},
+	"demon_rifle": {"damage": 38, "pellets": 1, "range": 75.0, "cooldown": 0.065, "auto": true, "price": 1200, "head": 2.0, "ads_fov": 55.0, "cost": 1200},
+	"demon_minigun": {"damage": 45, "pellets": 1, "range": 75.0, "cooldown": 0.045, "auto": true, "price": 3000, "head": 1.5, "ads_fov": 60.0, "cost": 2200},
 }
-const FAMILIES := ["classic", "sea", "undead"]
+const FAMILIES := ["classic", "sea", "undead", "demon"]
 
 ## "token" = peluang menjatuhkan token undead, "tokens" = jumlahnya. Sampai wave 8 rata-rata sekitar
 ## 115 token, sampai wave 10 sekitar 200 (termasuk Raja Zombie).
@@ -62,6 +66,7 @@ const SKILLS := {
 	"classic_minigun": {"key": "rockets", "by": "shots", "need": 150, "count": 6, "damage": 110, "radius": 2.6},
 	"minigun": {"key": "kraken", "by": "kills", "need": 18, "count": 6, "damage": 28, "slam": 130, "radius": 4.5},
 	"undead_minigun": {"key": "grave", "by": "kills", "need": 16, "count": 8, "damage": 24, "slam": 110, "radius": 4.6},
+	"demon_minigun": {"key": "eclipse", "by": "kills", "need": 18, "count": 2, "damage": 30, "slam": 170, "radius": 4.8},
 }
 const SKILL_RANGE := 17.0
 const SKILL_CONE := 0.80        # cos sudut ke arah tembak: sekitar 37 derajat ke tiap sisi

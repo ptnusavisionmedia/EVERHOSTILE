@@ -9,7 +9,7 @@ const RED := UI.RED
 const SOFT := UI.SOFT
 const WHITE := UI.WHITE
 ## Warna tiap skill, sama dengan cahaya senjatanya.
-const SKILL_TINT := {"rockets": Color("ff9a3c"), "kraken": Color("3cd8ff"), "grave": Color("9dff4f")}
+const SKILL_TINT := {"rockets": Color("ff9a3c"), "kraken": Color("3cd8ff"), "grave": Color("9dff4f"), "eclipse": Color("ff5a2a")}
 const CALL_TIME := 1.2
 const ARM := Vector2(232, 66)        # kartu senjata di PC
 const SKILL_WIDE := 66.0             # tempat pengisi skill di panel HP layar sentuh

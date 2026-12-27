@@ -16,10 +16,10 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Platform | Windows bisa dimainkan; APK Android jadi dan jalan di Galaxy A53 5G |
 | Mode | Solo (offline) dan co-op LAN 2–8 pemain |
 | Peta | 1 peta: pemakaman malam ([[17 Peta Pemakaman]]) |
-| Senjata | 12 senjata tembak: Klasik, Laut, dan Undead, masing-masing 4 tahap; tidak ada senjata jarak dekat |
+| Senjata | 16 senjata tembak: Klasik, Laut, Undead, dan Iblis, masing-masing 4 tahap; tidak ada senjata jarak dekat |
 | Musuh | 4 jenis zombie: Zombie Warga, Zombie Pelari, Zombie Ksatria, Raja Zombie |
-| Skill | tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, Kebangkitan Raja Kubur |
-| Mata uang | koin untuk upgrade di dalam pertandingan; token undead dari zombie untuk membeli senjata Undead |
+| Skill | tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, Kebangkitan Raja Kubur, Tatapan Gerhana |
+| Mata uang | koin untuk upgrade di dalam pertandingan; token zombie dari zombie untuk membeli senjata Undead dan Iblis |
 | Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
 | Peluru | model Blender sendiri untuk tiap senjata tembak; mengejar zombie di depan pemain, menembus zombie, berhenti di tembok |
 | Karakter | prajurit berkostum TNI, dibuat di Blender |
@@ -1954,6 +1954,34 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 
 **Uji:** aturan 199, lobby 195, skill 147, kamera 97, peluru 39, UI adaptif 3.191, dua bahasa 2.569, alur penuh 61, dan LAN 2 proses, semuanya 0 gagal. Build Windows dibuat ulang; APK belum. Belum dimainkan manusia.
 
+### Senjata Iblis dan Tatapan Gerhana (27 Des 2026)
+
+![[91_senjata_iblis.jpg]]
+![[92_tatapan_gerhana.jpg]]
+![[93_toko_iblis.jpg]]
+
+**Permintaan:** senjata baru bertema iblis, detail dan fantasy liar, ultimate tahap 4 yang berbeda, suara bebas hak cipta, VFX yang cocok, gaya sama. Rancangan pertama (kepala iblis dan naga) ditolak karena konsepnya sama dengan Undead; yang dipakai rancangan kedua: relik tempaan neraka (bilah obsidian, segel pentagram, gerbang portal, pecahan melayang, matahari gerhana), tanpa tulang, tengkorak, atau kepala makhluk.
+
+| Tahap | Senjata | Harga (token zombie) | Wujud |
+|---|---|---|---|
+| 1 | Pakta Darah | 350 | dua bilah cakar mengapit inti lahar yang melayang di gelang giroskop |
+| 2 | Gerbang Neraka | 700 | gerbang gotik berpusaran portal, cakar arwah, pipa organ bernyala |
+| 3 | Trisula Belial | 1.200 | bilah panjang atas-bawah, petir merah, bola darah, jam pasir, sayap bilah |
+| 4 | Gerhana Abaddon | 2.200 | enam tombak melayang berputar, segel raksasa, matahari hitam |
+
+Harga sengaja di atas Undead. Upgrade di dalam pertandingan sama seperti keluarga lain (400, 1.200, 3.000 koin).
+
+**Tatapan Gerhana** (tiap 18 kill): segel pentagram terbuka di kerumunan ke arah tembakan, matahari hitam terbit di atasnya, dua sinar neraka menyapu berputar dari tepi ke tengah (30 damage tiap 0,14 detik di titik jatuhnya) sambil menyeret zombie pelan, lalu matahari jatuh dan meledak (170 damage, radius 4,8 m).
+
+- Model di `tools/blender/demon.py`; peluru, semburan, dan matahari hitam di `tools/blender/vfx.py`; segel dan sinar di `shaders/eclipse_seal.gdshader` dan `shaders/hell_beam.gdshader`.
+- Suara dibuat `tools/make_demon_sounds.py` hanya dari rekaman CC0 yang sudah dipakai proyek; tidak ada unduhan baru.
+- Teks "token undead" menjadi "token zombie" karena sekarang membeli dua keluarga.
+- Protokol LAN 13 → 14: semua pemain harus memakai build baru.
+- Di Intel HD 4600, mengubah `VERTEX` di shader sinar membuat sinarnya tidak tergambar tanpa pesan galat; bentuk melebarnya ditanam di model.
+- FPS di PC uji setara Undead: menembak 45–47, saat skill 44–45.
+
+**Uji:** aturan 215, lobby 251, skill 178, kamera 109, peluru 39, UI adaptif 3.220, dua bahasa 2.626, alur penuh 61, dan LAN 2 proses, semuanya 0 gagal. Build Windows dibuat ulang; APK belum. Belum dimainkan manusia, dan bunyinya belum didengar manusia.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1961,6 +1989,8 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 - [x] Cek versi, sesi penuh, host keluar → kembali ke solo
 
 ## 3. Hasil pengujian terakhir (27 Des 2026)
+
+Setelah senjata Iblis: aturan 215, lobby 251, skill 178, kamera 109, peluru 39, alur penuh 61, dua bahasa 2.626, UI adaptif 3.220, dan LAN 2 proses, semuanya 0 gagal. Lobby LAN, beban 8 peserta, dan uji tahan tidak diulang.
 
 Setelah zombie bangkit dari kubur: aturan 199, lobby 195, skill 147, kamera 97, peluru 39, alur penuh 61, dua bahasa 2.569, UI adaptif 3.191, dan LAN 2 proses, semuanya 0 gagal. Lobby LAN, beban 8 peserta, dan uji tahan tidak diulang.
 

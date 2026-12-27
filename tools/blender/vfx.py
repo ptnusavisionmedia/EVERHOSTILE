@@ -316,6 +316,124 @@ def bolt_undead_minigun():
     swirl(glow("8cff3c"), 0.12, 1.5, 0.08, 0.14, 1.3, 3, 0.030)
 
 
+# --- Peluru iblis ----------------------------------------------------------------
+
+def star(r, z, thick, mat, points=5, phase=-math.pi / 2):
+    """Segel: lingkar dan bintang, tegak lurus arah terbang."""
+    ring(r, thick, (0, 0, z), mat, sides=28, tube=5)
+    step = 2 if points % 2 else 3
+    tips = [turn(r, 0, phase + math.tau * i * step / points) + BACK * z for i in range(points + 1)]
+    for a, b in zip(tips, tips[1:]):
+        sweep([a, b], [thick * 0.75, thick * 0.75], mat, 0, 4)
+
+
+def _hell_tail(count, size, z):
+    """Ekor api neraka: jingga dengan lidah merah darah."""
+    fire = heat("fff0b0", "ff6a0a", "b01004", z, z + size, True)
+    blood = heat("ffd0c0", "ff1a30", "50040c", z, z + size, True)
+    for k in range(count * 2):
+        o = turn(1, 0, k * 2.4)
+        flame(o * (0.04 + 0.04 * (k % 2)) * size + BACK * z, BACK + o * (0.04 + 0.08 * (k % 3)), o * 0.2 + turn(0, 0.3, k * 2.4), size * (0.6 + 0.18 * (k % 4)), blood if k % 3 == 2 else fire, 0.3, 5)
+
+
+def _obsidian():
+    return Mat("2a101c", 0.14, CLEAN)
+
+
+def bolt_demon_pistol():
+    """Pakta Darah: inti lahar di dalam segel, diapit dua pecahan obsidian."""
+    dark, gold = _obsidian(), Mat("e6a02c", 0.2, CLEAN)
+    ball((0, 0, -0.06), 0.075, glow("ffd864"), sub=2)
+    crystal((0, 0, -0.04), (0, 0, -0.34), 0.052, glow("ff6a14"), 5)
+    crystal((0, 0, -0.04), (0, 0, 0.20), 0.052, dark, 5)
+    star(0.140, -0.04, 0.012, glow("ff5a0e"))
+    ring(0.160, 0.007, (0, 0, -0.04), gold, sides=28, tube=4)
+    for s in (1, -1):
+        crystal((s * 0.12, 0, 0.08), (s * 0.10, 0, -0.20), 0.030, dark, 4)
+        crystal((s * 0.12, 0, 0.08), (s * 0.15, 0, 0.30), 0.030, glow("ff2436"), 4)
+    _hell_tail(4, 0.80, 0.10)
+
+
+def bolt_demon_shotgun():
+    """Gerbang Neraka: sobekan portal dengan taji emas, menyeret pecahan gerbang."""
+    dark, gold = _obsidian(), Mat("e6a02c", 0.2, CLEAN)
+    ball((0, 0, -0.02), 0.085, glow("ff1c34"), (1, 1, 0.7), sub=2)
+    ball((0, 0, -0.08), 0.045, glow("ffd864"), sub=2)
+    for k in range(3):
+        path = [turn(0.20 * (1 - t) + 0.02, 0, math.tau * k / 3 + t * 3.6) + BACK * (0.02 - 0.12 * t) for t in (i / 12 for i in range(13))]
+        sweep(path, [0.004, 0.030, 0.008], glow("ff6a14") if k % 2 else glow("ff1c34"), 0, 5)
+    ring(0.215, 0.022, (0, 0, 0.02), dark, sides=24, tube=5)
+    for k in range(6):
+        o = turn(1, 0, math.tau * k / 6)
+        crystal(o * 0.21 + BACK * 0.02, o * 0.33 + BACK * -0.06, 0.026, gold if k % 2 else dark, 4)
+        crystal(o * 0.14 + BACK * (0.16 + 0.05 * (k % 3)), o * 0.17 + BACK * (0.36 + 0.07 * (k % 3)), 0.028, dark, 4)
+    _hell_tail(4, 0.70, 0.10)
+
+
+def bolt_demon_rifle():
+    """Trisula Belial: mata tombak bercabang tiga dililit petir darah."""
+    dark, gold, red = _obsidian(), Mat("e6a02c", 0.2, CLEAN), glow("ff1c34")
+    crystal((0, 0, -0.10), (0, 0, -0.56), 0.055, glow("ffd864"), 4)
+    crystal((0, 0, -0.10), (0, 0, 0.34), 0.040, red, 4)
+    for s in (1, -1):
+        sweep([(0, 0, -0.06), (s * 0.11, 0, -0.12), (s * 0.12, 0, -0.30), (s * 0.085, 0, -0.44)], [0.030, 0.034, 0.022, 0.0006], dark, 8, 5, (1.0, 0.6))
+        sweep([(s * 0.11, 0, -0.10), (s * 0.20, 0, 0.14)], [0.022, 0.0006], dark, 0, 4)
+    for z in (-0.08, 0.14):
+        ring(0.070, 0.012, (0, 0, z), gold, sides=4, tube=5)
+    rng = random.Random(5)
+    for k in range(3):
+        o = turn(1, 0, math.tau * k / 3)
+        zigzag(o * 0.05 + BACK * -0.2, o * 0.09 + BACK * 0.9, 0.014, red, rng, 7, 0.05)
+    swirl(glow("ff6a14"), 0.20, 1.6, 0.04, 0.09, 1.8, 2, 0.016, 0, 20)
+
+
+def bolt_demon_minigun():
+    """Gerhana Abaddon: matahari hitam berkorona di dalam segel."""
+    ball((0, 0, -0.03), 0.100, Mat("0a0408", 0.9), sub=3)
+    fire, pale = glow("ff6a14"), glow("ffd864")
+    ring(0.112, 0.014, (0, 0, -0.03), pale, sides=28, tube=5)
+    for k in range(12):
+        o = turn(1, 0, math.tau * k / 12)
+        flame(o * 0.11 + BACK * -0.03, o + BACK * 0.55, o * 0.1, 0.17 if k % 2 else 0.11, fire if k % 2 else pale, 0.35, 5)
+    star(0.190, 0.10, 0.009, glow("ff1c34"), 7)
+    _hell_tail(6, 0.80, 0.08)
+
+
+def burst_hell():
+    """Segel terbuka dengan lidah api dan pecahan obsidian terlempar."""
+    fire, pale, dark = heat("fff2b0", "ff6a0a", "b01004", 0.2, 1.0), glow("ffd864"), _obsidian()
+    star(0.56, 0.20, 0.022, glow("ff3010"))
+    ring(0.68, 0.014, (0, 0, 0.20), pale, sides=32, tube=4)
+    rng = random.Random(8)
+    for k in range(10):
+        o = turn(1, 0, math.tau * k / 10 + rng.uniform(-0.1, 0.1))
+        flame(o * 0.22, o * 0.75 + BACK * rng.uniform(0.35, 0.8), turn(o.x, o.y, 1.2) * 0.3, rng.uniform(0.6, 1.0), fire, 0.45, 5)
+    for k in range(7):
+        o = turn(1, 0, k * 2.4)
+        crystal(o * 0.55 + BACK * 0.3, o * (0.85 + 0.2 * (k % 2)) + BACK * (0.45 + 0.1 * (k % 3)), 0.050, dark, 4)
+    crystal((0, 0, 0.05), (0, 0, 1.05), 0.14, pale, 5)
+    ball((0, 0, 0.12), 0.22, glow("ff8a20"), (1, 1, 0.7), sub=2)
+
+
+def black_sun():
+    """Matahari hitam skill Tatapan Gerhana, jari-jari 1: korona, dua gelang giroskop, dan taji."""
+    dark, gold = _obsidian(), Mat("e6a02c", 0.2, CLEAN)
+    fire, pale, red = glow("ff6a14"), glow("ffd864"), glow("ff1c34")
+    ball((0, 0, 0), 1.0, Mat("06020a", 0.95), sub=4)
+    ring(1.08, 0.085, (0, 0, 0), pale, sides=56, tube=6)
+    ring(1.20, 0.030, (0, 0, 0), red, sides=56, tube=5)
+    for k in range(22):
+        o = turn(1, 0, math.tau * k / 22)
+        flame(o * 1.10, o, turn(o.x, o.y, math.pi / 2) * 0.35, 0.90 if k % 2 == 0 else 0.55, fire if k % 2 else pale, 0.55, 5)
+    for tilt, r in ((0.55, 1.95), (-0.75, 2.30)):
+        start = len(kit.PARTS)
+        ring(r, 0.055, (0, 0, 0), gold, sides=64, tube=6)
+        for k in range(10):
+            o = turn(1, 0, math.tau * k / 10)
+            crystal(o * r, o * (r + 0.42), 0.085, dark if k % 2 else red, 4)
+        moved(start, rot=(math.pi / 2 - tilt, tilt * 0.6, 0))
+
+
 # --- Semburan dan hantaman (terbuka ke +Z) ------------------------------------------
 
 def burst_water():
@@ -762,6 +880,8 @@ LIST = {
     "bolt_pistol": (bolt_pistol, 800), "bolt_shotgun": (bolt_shotgun, 750), "bolt_rifle": (bolt_rifle, 850), "bolt_minigun": (bolt_minigun, 850),
     "bolt_classic_pistol": (bolt_classic_pistol, 450), "bolt_classic_shotgun": (bolt_classic_shotgun, 400), "bolt_classic_rifle": (bolt_classic_rifle, 550), "bolt_classic_minigun": (bolt_classic_minigun, 500),
     "bolt_undead_pistol": (bolt_undead_pistol, 900), "bolt_undead_shotgun": (bolt_undead_shotgun, 1300), "bolt_undead_rifle": (bolt_undead_rifle, 1000), "bolt_undead_minigun": (bolt_undead_minigun, 1300),
+    "bolt_demon_pistol": (bolt_demon_pistol, 900), "bolt_demon_shotgun": (bolt_demon_shotgun, 1100), "bolt_demon_rifle": (bolt_demon_rifle, 900), "bolt_demon_minigun": (bolt_demon_minigun, 1200),
+    "burst_hell": (burst_hell, 800), "black_sun": (black_sun, 3600),
     "burst_water": (burst_water, 600), "burst_fire": (burst_fire, 900), "burst_lead": (burst_lead, 350), "burst_ecto": (burst_ecto, 900), "burst_bone": (burst_bone, 550), "burst_raven": (burst_raven, 650), "burst_soul": (burst_soul, 1100),
     "rocket": (rocket, 1600), "pod": (pod, 3000), "tentacle": (tentacle, 3200), "maw": (maw, 3200),
     "hand": (grave_hand, 2000), "king": (grave_king, 9000), "token": (token, 2400),

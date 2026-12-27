@@ -1,5 +1,5 @@
 extends Node3D
-## Skill senjata tahap 4: Hujan Roket, Amukan Kraken, Kebangkitan Raja Kubur.
+## Skill senjata tahap 4: Hujan Roket, Amukan Kraken, Kebangkitan Raja Kubur, Tatapan Gerhana.
 ## Host memilih sasaran dan memberi damage. Semua pemain memutar kejadian yang sama
 ## dari satu pesan: jadwalnya tetap, jadi ledakan di client jatuh bersamaan dengan di host.
 
@@ -20,6 +20,14 @@ const GRAVE_KING := 0.85
 const GRAVE_REAP := [1.9, 2.6]
 const GRAVE_END := 3.7
 const HAND_PALM := 1.05        # sama dengan PALM di shaders/grave.gdshader
+const ECLIPSE_BEAM := [0.75, 2.9]   # sinar menyapu dari tepi segel ke tengah
+const ECLIPSE_TICK := 0.14
+const ECLIPSE_FALL := 3.0           # matahari jatuh
+const ECLIPSE_NOVA := 3.35
+const ECLIPSE_END := 3.9
+const BEAM_REACH := 1.35            # jarak kena dari titik jatuh sinar
+const SUN_HIGH := 3.1
+const SUN_SIZE := 0.62
 const RING := 0.78             # letak tentakel dibanding radius
 
 var game
@@ -56,6 +64,22 @@ func _ready() -> void:
 	var rift := ShaderMaterial.new()
 	rift.shader = preload("res://shaders/grave_rift.gdshader")
 	_add("rift", disc, rift, 8, true)
+	var seal := ShaderMaterial.new()
+	seal.shader = preload("res://shaders/eclipse_seal.gdshader")
+	_add("seal", disc, seal, 8, true)
+	_add("sun", load("res://assets/vfx/black_sun.res"), relic, 8, false)
+	var tube := CylinderMesh.new()
+	# Sempit di matahari, melebar di tanah.
+	tube.top_radius = 0.55
+	tube.bottom_radius = 1.3
+	tube.height = 1.0
+	tube.radial_segments = 10
+	tube.rings = 6
+	tube.cap_top = false
+	tube.cap_bottom = false
+	var beam := ShaderMaterial.new()
+	beam.shader = preload("res://shaders/hell_beam.gdshader")
+	_add("beam", tube, beam, 40, true)
 
 
 func _add(key: String, mesh: Mesh, material: Material, capacity: int, custom: bool) -> void:
@@ -123,7 +147,7 @@ func _host_step(delta: float) -> void:
 		game.sim.spend_skill(id)
 		var skill: Dictionary = SkillRules[weapon]
 		var data := {"weapon": weapon, "id": id, "dir": dir, "seed": randi() % 100000, "level": game.sim.players[id]["upgrade"]}
-		if skill["key"] in ["kraken", "grave"]:
+		if skill["key"] in ["kraken", "grave", "eclipse"]:
 			var at := _ahead(game.players[id].global_position, dir, _crowd_center(near, game.players[id].global_position))
 			data["at"] = at
 			# Tangan kubur muncul tepat di bawah zombie; sisanya melingkar di tepi retakan.
@@ -225,6 +249,12 @@ func start(data: Dictionary) -> void:
 		game.audio.play_at("kraken_rise", cast["at"], "Skills")
 		game.audio.play_at("kraken_churn", cast["at"], "Skills")
 		game.fx.plunge(cast["at"], skill["radius"] * 0.7)
+	elif key == "eclipse":
+		# Tepat di atas segel dan tidak terlalu tinggi, supaya tetap di layar kamera atas ke arah mana pun.
+		cast["sun"] = cast["at"] + Vector3(0, SUN_HIGH, 0)
+		cast["turn"] = atan2(cast["dir"].z, cast["dir"].x) + PI * 0.5
+		game.audio.play_at("eclipse_rise", cast["at"], "Skills")
+		game.fx.scorch(cast["at"], skill["radius"] * 0.5)
 	elif key == "grave":
 		_plan_grave(cast, rng, data["targets"])
 		game.audio.play_at("grave_open", cast["at"], "Skills")
@@ -289,6 +319,8 @@ func step(delta: float) -> void:
 				_step_kraken(cast)
 			"grave":
 				_step_grave(cast)
+			"eclipse":
+				_step_eclipse(cast)
 	_casts = _casts.filter(func(c): return not c.get("done", false))
 	for w in _wisps:
 		w[1] += delta
@@ -425,12 +457,54 @@ func _step_kraken(cast: Dictionary) -> void:
 		cast["done"] = true
 
 
+## Titik jatuh sinar ke-`i` pada detik `t`: dua sinar berseberangan berputar menuju tengah.
+func _beam_foot(cast: Dictionary, i: int, t: float) -> Vector3:
+	var u := clampf((t - ECLIPSE_BEAM[0]) / (ECLIPSE_BEAM[1] - ECLIPSE_BEAM[0]), 0.0, 1.0)
+	var a: float = cast["turn"] + TAU * i / cast["skill"]["count"] + u * TAU * 1.4
+	var far: float = cast["skill"]["radius"] * lerpf(1.0, 0.12, u * u)
+	return cast["at"] + Vector3(cos(a) * far, 0, sin(a) * far)
+
+
+func _step_eclipse(cast: Dictionary) -> void:
+	var t: float = cast["t"]
+	var skill: Dictionary = cast["skill"]
+	var at: Vector3 = cast["at"]
+	if t >= ECLIPSE_BEAM[0] and t < ECLIPSE_BEAM[1]:
+		if not cast.get("lit", false):
+			cast["lit"] = true
+			game.audio.play_at("eclipse_beam", at, "Skills")
+		for i in skill["count"]:
+			if _clock % 3 == 0:
+				game.fx.scorch(_beam_foot(cast, i, t), BEAM_REACH * 0.6)
+		if t >= ECLIPSE_BEAM[0] + cast["tick"] * ECLIPSE_TICK:
+			cast["tick"] += 1
+			_shake_near(at, 0.25)
+			for i in skill["count"]:
+				var foot := _beam_foot(cast, i, t)
+				if cast["tick"] % 3 == 1:
+					game.audio.play_at("eclipse_scorch", foot, "Skills")
+				_blast(cast, foot, BEAM_REACH, skill["damage"])
+				if game.sim != null and game.sim.phase != "WAVE":
+					break
+	if not cast["slam"] and t >= ECLIPSE_NOVA:
+		cast["slam"] = true
+		game.fx.nova(at, skill["radius"])
+		game.audio.play_at("eclipse_nova", at, "Skills")
+		_shake_near(at, 2.4)
+		_blast(cast, at, skill["radius"], skill["slam"])
+	if t >= ECLIPSE_END:
+		cast["done"] = true
+
+
 ## Tarikan pusaran atau tangan kubur untuk satu zombie (m/dtk); nol bila di luar skill.
 func grip(e) -> Vector3:
 	var out := Vector3.ZERO
 	for cast in _casts:
 		if cast["key"] == "grave":
 			out += _hold(cast, e)
+			continue
+		if cast["key"] == "eclipse":
+			out += _gravity(cast, e)
 			continue
 		if cast["key"] != "kraken" or cast["t"] < KRAKEN_GRIP[0] or cast["t"] > KRAKEN_SLAM or e.rising():
 			continue
@@ -443,6 +517,18 @@ func grip(e) -> Vector3:
 		var hold := 0.25 if e.type == "crusher" else 1.0
 		out += (inward * (3.4 if d > 1.3 else 0.4) + inward.cross(Vector3.UP) * 2.6) * hold
 	return out
+
+
+## Gravitasi matahari hitam: zombie di atas segel terseret pelan ke tengah.
+func _gravity(cast: Dictionary, e) -> Vector3:
+	if cast["t"] < 0.3 or cast["t"] > ECLIPSE_NOVA or e.rising():
+		return Vector3.ZERO
+	var to: Vector3 = cast["at"] - e.global_position
+	to.y = 0.0
+	var d := to.length()
+	if d > cast["skill"]["radius"] + 0.4 or d < 0.8:
+		return Vector3.ZERO
+	return to / d * (0.4 if e.type == "crusher" else 1.7)
 
 
 ## Zombie di atas retakan diseret ke tangan terdekat lalu tertahan di sana.
@@ -538,6 +624,8 @@ func _process(_delta: float) -> void:
 				_draw_grave(cast, t)
 			"kraken":
 				_draw_kraken(cast, t)
+			"eclipse":
+				_draw_eclipse(cast, t)
 	if warm > 0:
 		warm -= 1
 		var hidden := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.1), game._focus + Vector3(0, -2.5, 0))
@@ -616,3 +704,34 @@ func _draw_grave(cast: Dictionary, t: float) -> void:
 	var up := smoothstep(GRAVE_KING, GRAVE_KING + 0.5, t) * (1.0 - gone)
 	if up > 0.0:
 		_put("king", Transform3D(Basis.looking_at(-cast["dir"], Vector3.UP), cast["king"]), Color(up, _swing(t), 0, 0))
+
+
+func _draw_eclipse(cast: Dictionary, t: float) -> void:
+	var at: Vector3 = cast["at"]
+	var gone := smoothstep(ECLIPSE_NOVA, ECLIPSE_END, t)
+	var wide: float = cast["skill"]["radius"] * 1.12 * lerpf(0.45, 1.0, smoothstep(0.0, 0.45, t))
+	_put("seal", Transform3D(Basis.from_scale(Vector3(wide, 1, wide)), at + Vector3(0, 0.08, 0)), Color(smoothstep(0.0, 0.3, t) * (1.0 - gone), t, 0, 0))
+	if t >= ECLIPSE_NOVA:
+		return
+	# Matahari terbit, berdenyut, lalu jatuh ke tengah segel.
+	var rise := smoothstep(0.05, 0.7, t)
+	var fall := smoothstep(ECLIPSE_FALL, ECLIPSE_NOVA, t)
+	var sun: Vector3 = cast["sun"]
+	var here: Vector3 = sun.lerp(at + Vector3(0, 0.6, 0), fall * fall) - Vector3(0, (1.0 - rise) * 2.0, 0)
+	var size := SUN_SIZE * rise * (1.0 + 0.05 * sin(t * 13.0)) * lerpf(1.0, 0.45, fall)
+	var eye := get_viewport().get_camera_3d()
+	if eye != null:
+		size *= clampf(eye.global_position.distance_to(here) / 6.0, 0.15, 1.0)
+	_put("sun", Transform3D(Basis.looking_at(cast["dir"], Vector3.UP) * Basis(Vector3.BACK, t * 0.8), here).scaled_local(Vector3.ONE * maxf(size, 0.001)))
+	var power := smoothstep(ECLIPSE_BEAM[0], ECLIPSE_BEAM[0] + 0.15, t) * (1.0 - smoothstep(ECLIPSE_BEAM[1] - 0.15, ECLIPSE_BEAM[1], t))
+	if power <= 0.0:
+		return
+	for i in cast["skill"]["count"]:
+		var foot := _beam_foot(cast, i, t)
+		var line := here - foot
+		var up := line.normalized()
+		var side := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.BACK).normalized()
+		for shell in 2:
+			var thick := (0.62 if shell == 0 else 0.20) * lerpf(0.4, 1.0, power)
+			_put("beam", Transform3D(Basis(side * thick, line, side.cross(up) * thick), foot + line * 0.5), Color(power, t, 1 - shell, 0))
+

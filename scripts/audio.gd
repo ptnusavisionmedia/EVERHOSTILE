@@ -19,6 +19,8 @@ const RULES := {
 	"classic_shell": [-12.0, 90, 3, 0.15],
 	"undead_pistol": [-7.0, 0, 5, 0.05], "undead_shotgun": [-4.0, 0, 5, 0.03], "undead_rifle": [-9.0, 0, 6, 0.04], "undead_minigun": [-10.5, 0, 7, 0.04],
 	"undead_pistol_tail": [-4.0, 0, 2, 0.03], "undead_shotgun_tail": [-2.0, 0, 2, 0.02], "undead_rifle_tail": [-3.0, 0, 2, 0.03], "undead_minigun_tail": [-1.0, 0, 2, 0.03],
+	"demon_pistol": [-7.0, 0, 5, 0.04], "demon_shotgun": [-4.0, 0, 5, 0.03], "demon_rifle": [-9.0, 0, 6, 0.04], "demon_minigun": [-10.5, 0, 7, 0.04],
+	"demon_pistol_tail": [-4.0, 0, 2, 0.03], "demon_shotgun_tail": [-2.0, 0, 2, 0.02], "demon_rifle_tail": [-3.0, 0, 2, 0.03], "demon_minigun_tail": [-1.0, 0, 2, 0.03],
 	"hit": [-12.0, 45, 3, 0.12], "head": [-5.0, 60, 2, 0.08], "kill": [-6.0, 70, 3, 0.1], "hurt": [-2.0, 260, 2, 0.05],
 	"growl_walker": [-1.0, 120, 3, 0.12], "growl_runner": [0.0, 120, 2, 0.1], "growl_armored": [2.0, 200, 2, 0.08], "growl_crusher": [6.0, 900, 1, 0.05],
 	"attack_walker": [1.0, 110, 2, 0.1], "attack_runner": [0.0, 110, 2, 0.1], "attack_armored": [3.0, 160, 2, 0.08],
@@ -34,7 +36,9 @@ const RULES := {
 	"kraken_rise": [2.0, 300, 2, 0.03], "kraken_churn": [-1.0, 300, 2, 0.02], "kraken_slam": [3.0, 200, 2, 0.04],
 	"grave_open": [1.0, 300, 2, 0.03], "grave_hand": [-3.0, 50, 4, 0.08], "grave_king": [3.0, 300, 2, 0.02], "grave_reap": [2.0, 200, 2, 0.03], "soul_catch": [-9.0, 110, 2, 0.1],
 	"token": [-5.0, 60, 3, 0.06], "token_drop": [-8.0, 60, 2, 0.08],
-	"classic_minigun_spin": [-3.0, 250, 1, 0.03], "minigun_spin": [-3.0, 250, 1, 0.03], "undead_minigun_spin": [-3.0, 250, 1, 0.03],
+	"classic_minigun_spin": [-3.0, 250, 1, 0.03], "minigun_spin": [-3.0, 250, 1, 0.03], "undead_minigun_spin": [-3.0, 250, 1, 0.03], "demon_minigun_spin": [-3.0, 250, 1, 0.03],
+	"demon_equip": [-3.0, 80, 1, 0.03], "sizzle": [-11.0, 70, 3, 0.12],
+	"eclipse_rise": [3.0, 300, 2, 0.02], "eclipse_beam": [0.0, 250, 2, 0.03], "eclipse_scorch": [-6.0, 90, 3, 0.1], "eclipse_nova": [4.0, 200, 2, 0.03],
 	# Pelengkap: benturan peluru, tubuh, menu.
 	"classic_equip": [-3.0, 80, 1, 0.03], "undead_equip": [-3.0, 80, 1, 0.03], "undead_shell": [-12.0, 90, 3, 0.15],
 	"ricochet": [-9.0, 70, 3, 0.12], "ember": [-10.0, 70, 3, 0.1], "crunch": [-9.0, 70, 3, 0.12], "caw": [-11.0, 110, 2, 0.12], "haunt": [-11.0, 70, 3, 0.12],
@@ -222,7 +226,7 @@ func shot(id: int, weapon: String, at: Vector3, own: bool) -> void:
 
 
 ## Peluru kena tembok, sesuai unsurnya.
-const WALL := {"sea": "splash", "classic": "ricochet", "undead_pistol": "ember", "undead_shotgun": "crunch", "undead_rifle": "caw", "undead_minigun": "haunt"}
+const WALL := {"sea": "splash", "classic": "ricochet", "undead_pistol": "ember", "undead_shotgun": "crunch", "undead_rifle": "caw", "undead_minigun": "haunt", "demon": "sizzle"}
 
 
 func impact(weapon: String, at: Vector3) -> void:
@@ -233,7 +237,7 @@ func impact(weapon: String, at: Vector3) -> void:
 
 ## Bunyi mengganti senjata mengikuti keluarganya.
 func equip(weapon: String) -> void:
-	play({"classic": "classic_equip", "undead": "undead_equip"}.get(Cfg.family(weapon), "equip"))
+	play({"classic": "classic_equip", "undead": "undead_equip", "demon": "demon_equip"}.get(Cfg.family(weapon), "equip"))
 
 
 func _process(delta: float) -> void:
