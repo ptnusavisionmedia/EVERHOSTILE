@@ -182,26 +182,18 @@ func _ready() -> void:
 	var countdown := _label(_side, "countdown", "", 22, AMBER)
 	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	countdown.add_theme_font_override("font", UI.font(false, 1))
+	# Mode dan tombol utama satu baris di pojok kanan bawah.
 	var modes := HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 6)
 	_side.add_child(modes)
 	for id in ["solo", "lan"]:
 		var mode := _button(modes, id, "")
-		mode.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UI.iconize(mode, "icons/" + id, 28)
+		UI.iconize(mode, "icons/" + id, 24)
 		Txt.bind(mode, id, "tooltip_text")
-	primary = _button(_side, "primary", "")
-	primary.add_theme_font_size_override("font_size", 25)
+	primary = _button(modes, "primary", "")
+	primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	primary.add_theme_font_size_override("font_size", 20)
 	primary.add_theme_font_override("font", UI.font(true, 2))
-	primary.draw.connect(func():
-		# Tengkorak mengapit tulisan tombol utama.
-		var tint := Color("6b4210") if _primary_style == "go" and not primary.disabled else WHITE
-		var wide := primary.get_theme_font("font").get_string_size(primary.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
-		if wide > primary.size.x * 0.55:
-			return
-		for side in [-1.0, 1.0]:
-			var c := Vector2(primary.size.x * (0.5 + side * 0.40), primary.size.y * 0.47)
-			UI.skull(primary, c, 9.0, tint, Color(1, 1, 1, 0.85) if tint != WHITE else UI.INK))
 
 	var home = Pages.Home.new()
 	home.game = game
@@ -394,19 +386,19 @@ func bleed(left: float, top: float, right: float, bottom: float) -> void:
 
 func _relayout() -> void:
 	var compact := size.y < 640.0 or size.x < 1100.0
-	var side := 16 if compact else 36
-	var vertical := 10 if compact else 22
+	var side := 12 if compact else 28
+	var vertical := 8 if compact else 18
 	var extra := int(maxf(0.0, (size.x - 1700.0) * 0.5))
 	_margin.add_theme_constant_override("margin_left", side + extra)
 	_margin.add_theme_constant_override("margin_right", side + extra)
 	_margin.add_theme_constant_override("margin_top", vertical)
 	_margin.add_theme_constant_override("margin_bottom", vertical)
-	_root.add_theme_constant_override("separation", 12 if compact else 20)
-	_side.custom_minimum_size.x = clampf(size.x * 0.22, 250.0, 300.0)
-	_nav.add_theme_constant_override("separation", 8 if compact else 20)
-	primary.custom_minimum_size.y = maxf(min_touch, 54.0 if compact else 62.0)
-	labels["logo"].add_theme_font_size_override("font_size", 20 if compact else 26)
-	buttons["profile"].custom_minimum_size = Vector2(130 if compact else 180, maxf(min_touch, 52.0))
+	_root.add_theme_constant_override("separation", 8 if compact else 16)
+	_side.custom_minimum_size.x = clampf(size.x * 0.26, 250.0, 290.0)
+	_nav.add_theme_constant_override("separation", 4 if compact else 14)
+	primary.custom_minimum_size.y = maxf(min_touch, 48.0)
+	labels["logo"].add_theme_font_size_override("font_size", 17 if compact else 24)
+	buttons["profile"].custom_minimum_size = Vector2(130 if compact else 176, maxf(min_touch, 48.0))
 	for id in ["language", "settings"]:
 		buttons[id].custom_minimum_size.x = maxf(min_touch, 48.0)
 	for id in buttons:
@@ -416,6 +408,8 @@ func _relayout() -> void:
 				buttons[id].add_theme_stylebox_override(state, _tab_box(state == "normal", false))
 		elif not id in ["primary", "profile"]:
 			buttons[id].custom_minimum_size.y = min_touch
+			if id in ["solo", "lan"]:
+				buttons[id].custom_minimum_size.x = maxf(min_touch, 48.0)
 
 
 func set_locked(locked: bool) -> void:

@@ -25,6 +25,7 @@ Lobby → Siap → Hitung mundur → Persiapan arena 10 detik
 
 | Catatan | Hal yang dibahas |
 |---|---|
+| [[00 Panduan Serah Terima AI]] | **Mulai di sini** untuk melanjutkan proyek: keadaan terkini, aturan desain, peta kode, tes |
 | [[06 Prompt Claude - Godot]] | Spesifikasi mandiri, angka dasar, kontrol dan hasil yang diminta |
 | [[07 Produksi Godot]] | Ruang lingkup, pengalaman awal dan tahapan M0–M6 |
 | [[08 Arsitektur Godot]] | Struktur scene, InputMap, collision, data dan urutan simulasi |

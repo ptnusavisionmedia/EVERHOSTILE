@@ -2019,6 +2019,17 @@ Harga sengaja di atas Undead. Upgrade di dalam pertandingan sama seperti keluarg
 - Saldo token zombie dan iblis di profil PC direset ke 0 (cadangan `profile.json.sebelum-reset-token`).
 - Tes: aturan 232, lobby 255, skill 181, kamera 109, peluru 39, alur penuh 61, dua bahasa 2.910, UI adaptif 3.220, LAN 2 proses; semua 0 gagal.
 
+### Lobby minimalis (27 Des 2026)
+
+- Atas permintaan: semua elemen lobby dipindah ke tepi, tengah layar kosong. HUD tempur tidak diubah.
+- Token jadi chip kecil di kiri atas; mode dan tombol Siap satu baris di kanan bawah; slogan dan tulisan target tabungan di Beranda dibuang.
+- Senjata: kelas jadi tombol ikon, statistik jadi panel tipis, empat kartu keluarga sejajar. Tombol Pakai tidak lagi tertimpa (lebar kartu dulu dihitung untuk tiga keluarga).
+- Latihan: pilihan senjata dan angka hasil jadi baris ringkas; tombol Coming Soon disembunyikan.
+- Dicek di ukuran 760×390, 948×427, dan 1280×720: tidak ada tombol atau panel yang bertumpuk. Tes: aturan 232, lobby 255, alur penuh 61, dua bahasa 2.688, UI adaptif 3.220; semua 0 gagal.
+- Belum dipasang di HP, atas permintaan.
+- `tests/ui_overlap.gd` memotret keempat halaman seukuran HP dan melaporkan tombol yang bertumpuk.
+- Panduan untuk melanjutkan proyek: [[00 Panduan Serah Terima AI]].
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -2186,6 +2197,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **27 Des 2026** — Atas permintaan, lobby dibuat minimalis (elemen di tepi, tidak bertumpuk) dan ditambah panduan serah terima [[00 Panduan Serah Terima AI]]. Belum dipasang di HP
 - **27 Des 2026** — Atas permintaan, zombie bangkit dari kubur, peta diberi detail tambahan, dan jeda antar wave menjadi 5 detik. Build Windows dibuat ulang; APK belum
 - **27 Des 2026** — Atas permintaan, senjata dipaskan di dalam kotaknya di lobby, Beranda, Latihan, dan saat bermain. Build Windows dibuat ulang; APK belum
 - **27 Des 2026** — Atas permintaan, semua garis warna hiasan di UI dihapus, termasuk garis di bawah kartu senjata. Build Windows dibuat ulang; APK belum

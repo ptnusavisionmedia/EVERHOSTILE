@@ -10,14 +10,13 @@ const SOFT := UI.SOFT
 const AMBER := UI.AMBER
 
 
-## Beranda: tabungan token di kiri atas, nama peta dan senjata bawaan di kiri bawah.
-## Bagian tengah kosong supaya karakternya terlihat utuh.
+## Beranda: tabungan token di kiri atas; nama peta, pilihan peta, dan senjata bawaan di
+## tepi bawah. Bagian tengah kosong supaya karakternya terlihat utuh.
 class Home extends Control:
 	var game
 	var open := Callable()       # dipanggil dengan nama halaman
 	var _purse: PanelContainer
 	var _tokens: Label
-	var _goal: Label
 	var _slots := {}             # kelas -> tombol
 	var _titles: VBoxContainer
 	var _map: Label
@@ -28,77 +27,63 @@ class Home extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_purse = PanelContainer.new()
 		_purse.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_purse.add_theme_stylebox_override("panel", UI.box("glass", 12))
+		_purse.add_theme_stylebox_override("panel", UI.box("glass", 6))
 		add_child(_purse)
 		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 10)
+		line.add_theme_constant_override("separation", 8)
 		_purse.add_child(line)
 		var icon := Control.new()
-		icon.custom_minimum_size = Vector2(30, 30)
+		icon.custom_minimum_size = Vector2(22, 22)
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		icon.draw.connect(func(): UI.token(icon, Vector2(15, 15), 13.0))
+		icon.draw.connect(func(): UI.token(icon, Vector2(11, 11), 10.0))
 		line.add_child(icon)
-		_tokens = UI.text(line, "0", 22, WHITE, true)
+		_tokens = UI.text(line, "0", 16, WHITE, true)
 		var mark := Control.new()
-		mark.custom_minimum_size = Vector2(30, 30)
+		mark.custom_minimum_size = Vector2(22, 22)
 		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mark.draw.connect(func(): UI.token(mark, Vector2(15, 15), 13.0, true))
+		mark.draw.connect(func(): UI.token(mark, Vector2(11, 11), 10.0, true))
 		line.add_child(mark)
-		_demon_tokens = UI.text(line, "0", 22, WHITE, true)
-		var words := VBoxContainer.new()
-		words.add_theme_constant_override("separation", 3)
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		line.add_child(words)
-		_goal = UI.text(words, "", 12, SOFT)
-		_goal.clip_text = true
-		_goal.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_demon_tokens = UI.text(line, "0", 16, WHITE, true)
 
 		_titles = VBoxContainer.new()
 		_titles.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_titles.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+		_titles.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		_titles.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		_titles.add_theme_constant_override("separation", 0)
+		_titles.add_theme_constant_override("separation", 4)
 		add_child(_titles)
-		for data in [["home.mode", 13, AMBER, true], ["map.graveyard", 36, WHITE, true], ["home.tag", 13, WHITE, false]]:
-			var l := UI.text(_titles, "", data[1], data[2], data[3])
-			Txt.bind(l, data[0])
-			l.add_theme_color_override("font_shadow_color", Color(UI.INK, 0.8))
-			l.add_theme_constant_override("shadow_offset_y", 2)
-			l.add_theme_color_override("font_outline_color", Color(UI.INK, 0.85))
-			l.add_theme_constant_override("outline_size", 6)
-			if data[0] == "map.graveyard":
-				_map = l
-				l.add_theme_font_override("font", UI.title_font())
-		var space := Control.new()
-		space.custom_minimum_size.y = 12
-		space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_titles.add_child(space)
+		_map = UI.text(_titles, "", 22, WHITE, true)
+		_map.add_theme_font_override("font", UI.title_font())
+		_map.add_theme_color_override("font_outline_color", Color(UI.INK, 0.85))
+		_map.add_theme_constant_override("outline_size", 6)
+		Txt.bind(_map, "map.graveyard")
+		# Satu baris; di layar sempit senjata turun ke baris kedua.
+		var bar := HFlowContainer.new()
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.add_theme_constant_override("h_separation", 16)
+		bar.add_theme_constant_override("v_separation", 6)
+		_titles.add_child(bar)
 		var choice := HBoxContainer.new()
 		choice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		choice.add_theme_constant_override("separation", 6)
-		_titles.add_child(choice)
+		bar.add_child(choice)
 		for id in Look.MAPS:
 			var b := Button.new()
-			b.custom_minimum_size = Vector2(118, 40)
+			b.custom_minimum_size = Vector2(104, 48)
 			b.add_theme_font_override("font", UI.font(true, 1))
-			b.add_theme_font_size_override("font_size", 14)
+			b.add_theme_font_size_override("font_size", 13)
 			Txt.bind(b, "map.pick_" + id)
 			b.pressed.connect(func():
 				game.pick_map(id)
 				retranslate())
 			choice.add_child(b)
 			_maps[id] = b
-		var gap := Control.new()
-		gap.custom_minimum_size.y = 6
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_titles.add_child(gap)
 		var rack := HBoxContainer.new()
 		rack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rack.add_theme_constant_override("separation", 6)
-		_titles.add_child(rack)
+		rack.add_theme_constant_override("separation", 4)
+		bar.add_child(rack)
 		for slot in Cfg.TIERS:
 			var b := Button.new()
+			b.custom_minimum_size = Vector2(56, 48)
 			UI.paint(b, "slim")
 			b.pressed.connect(func(): open.call("weapons"))
 			b.draw.connect(_draw_slot.bind(b, slot))
@@ -113,36 +98,23 @@ class Home extends Control:
 		retranslate()
 
 	func _fit() -> void:
-		_purse.custom_minimum_size.x = clampf(size.x * 0.4, 280.0, 340.0)
-		_purse.reset_size.call_deferred()
-		_map.add_theme_font_size_override("font_size", 27 if size.y < 480.0 else 38)
-		for b in _slots.values():
-			b.custom_minimum_size = Vector2(clampf(size.x * 0.1, 56.0, 82.0), 48)
+		_map.add_theme_font_size_override("font_size", 18 if size.y < 480.0 else 30)
 
 	func _draw_slot(b: Button, slot: String) -> void:
 		var weapon: String = game.profile.data["settings"]["arsenal"][slot]
-		UI.gun_in(b, Rect2(Vector2(7, 7), b.size - Vector2(14, 14)), weapon, WHITE)
+		UI.gun_in(b, Rect2(Vector2(6, 6), b.size - Vector2(12, 12)), weapon, WHITE)
 
 	func retranslate() -> void:
 		var profile = game.profile
-		var saved: int = profile.data["tokens"]
-		_tokens.text = str(saved)
+		_tokens.text = str(profile.data["tokens"])
 		_demon_tokens.text = str(profile.data["demon_tokens"])
+		_purse.tooltip_text = Txt.t("weapons.tokens") + " • " + Txt.t("weapons.demon_tokens")
 		Txt.bind(_map, "map." + game.map_id)
 		var locked: bool = game.mode == "client"
 		for id in _maps:
 			UI.paint(_maps[id], "pick" if id == game.map_id else "slim")
 			_maps[id].disabled = locked and id != game.map_id
 			_maps[id].tooltip_text = Txt.t("map.host") if locked else ""
-		var next := ""
-		for family in ["undead", "demon"]:
-			for slot in Cfg.TIERS:
-				var id := Cfg.weapon_id(family, slot)
-				if next == "" and not profile.owns(id):
-					next = id
-		# Target berikutnya memakai tabungan yang sesuai dengan senjatanya.
-		var have: int = 0 if next == "" else profile.data[Cfg.currency(next)]
-		_goal.text = Txt.t("weapons.tokens") if next == "" else Txt.t("home.can", [Txt.weapon(next)]) if have >= Cfg.cost(next) else Txt.t("home.goal", [Txt.weapon(next), mini(have, Cfg.cost(next)), Cfg.cost(next)])
 		for slot in _slots:
 			_slots[slot].tooltip_text = Txt.weapon(profile.data["settings"]["arsenal"][slot])
 			_slots[slot].queue_redraw()
@@ -168,7 +140,6 @@ class Weapons extends Control:
 	var _info: PanelContainer
 	var _hint: HBoxContainer        # ajakan memutar senjata; hilang setelah dicoba
 	var _rows := {}
-	var _used := {}            # kelas -> label nama senjata yang dipakai
 	var _badges := {}
 	var _plates := {}
 	var _tokens: Label
@@ -229,46 +200,36 @@ class Weapons extends Control:
 		add_child(_left)
 		var purse := PanelContainer.new()
 		purse.add_theme_stylebox_override("panel", UI.box("glass", 6.0))
+		purse.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_left.add_child(purse)
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 10)
 		purse.add_child(line)
 		var icon := Control.new()
-		icon.custom_minimum_size = Vector2(30, 28)
+		icon.custom_minimum_size = Vector2(22, 22)
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		icon.draw.connect(func(): UI.token(icon, Vector2(15, 14), 12.0))
+		icon.draw.connect(func(): UI.token(icon, Vector2(11, 11), 10.0))
 		line.add_child(icon)
-		_tokens = UI.text(line, "0", 20, WHITE, true)
+		_tokens = UI.text(line, "0", 16, WHITE, true)
 		var mark := Control.new()
-		mark.custom_minimum_size = Vector2(30, 28)
+		mark.custom_minimum_size = Vector2(22, 22)
 		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mark.draw.connect(func(): UI.token(mark, Vector2(15, 14), 12.0, true))
+		mark.draw.connect(func(): UI.token(mark, Vector2(11, 11), 10.0, true))
 		line.add_child(mark)
-		_demon_tokens = UI.text(line, "0", 20, WHITE, true)
+		_demon_tokens = UI.text(line, "0", 16, WHITE, true)
 		purse.tooltip_text = Txt.t("weapons.tokens") + " • " + Txt.t("weapons.demon_tokens")
 		for slot in Cfg.TIERS:
 			var b := Button.new()
-			b.custom_minimum_size.y = 52
+			b.custom_minimum_size = Vector2(66, 48)
+			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			b.pressed.connect(func(): choose(_arsenal()[slot]))
 			b.draw.connect(_draw_tab.bind(b, slot))
 			_left.add_child(b)
 			tabs[slot] = b
-			var names := VBoxContainer.new()
-			names.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			names.add_theme_constant_override("separation", -3)
-			names.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			names.offset_left = 40
-			names.offset_bottom = -6       # bibir bawah tombol
-			names.offset_right = -8
-			names.alignment = BoxContainer.ALIGNMENT_CENTER
-			b.add_child(names)
-			Txt.bind(UI.text(names, "", 15, WHITE, true), "class." + slot)
-			var used := UI.text(names, "", 12, SOFT)
-			used.clip_text = true
-			_used[slot] = used
 
 	func _draw_tab(b: Button, slot: String) -> void:
-		UI.numeral(b, Vector2(21, b.size.y * 0.5), Cfg.TIERS.find(slot) + 1, UI.FAMILY[Cfg.family(_arsenal()[slot])])
+		var weapon: String = _arsenal()[slot]
+		UI.gun_in(b, Rect2(Vector2(8, 6), b.size - Vector2(16, 14)), weapon, UI.FAMILY[Cfg.family(weapon)])
 
 	func _build_info() -> void:
 		_right = VBoxContainer.new()
@@ -277,7 +238,7 @@ class Weapons extends Control:
 		_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		add_child(_right)
 		_info = PanelContainer.new()
-		_info.add_theme_stylebox_override("panel", UI.box("glass", 16))
+		_info.add_theme_stylebox_override("panel", UI.box("glass", 8))
 		_info.mouse_filter = Control.MOUSE_FILTER_PASS
 		# Statistik bisa digeser; tombol beli/pakai di bawahnya selalu kelihatan.
 		var scroll := ScrollContainer.new()
@@ -288,18 +249,18 @@ class Weapons extends Control:
 		_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(_info)
 		var info := VBoxContainer.new()
-		info.add_theme_constant_override("separation", 3)
+		info.add_theme_constant_override("separation", 1)
 		_info.add_child(info)
 		var crest := HBoxContainer.new()
 		info.add_child(crest)
-		_family = UI.text(crest, "", 13, WHITE, true)
+		_family = UI.text(crest, "", 12, WHITE, true)
 		_family.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_pips = Control.new()
 		_pips.custom_minimum_size = Vector2(76, 16)
 		_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_pips.draw.connect(_draw_pips)
 		crest.add_child(_pips)
-		_name = UI.text(info, "", 32, WHITE, true)
+		_name = UI.text(info, "", 24, WHITE, true)
 		_name.add_theme_font_override("font", UI.title_font(0))
 		_name.clip_text = true
 		_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -314,17 +275,18 @@ class Weapons extends Control:
 			mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			mark.draw.connect(func(): UI.icon(mark, STAT_ICON[key], Vector2(8, 8), 7.5, UI.GOLD))
 			row.add_child(mark)
-			var caption := UI.text(row, "", 13, SOFT)
+			var caption := UI.text(row, "", 11, SOFT)
 			caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			caption.clip_text = true
 			Txt.bind(caption, "stat." + key)
-			_deltas[key] = UI.text(row, "", 13, UI.GREEN, true)
-			_values[key] = UI.text(row, "", 15, WHITE, true)
+			_deltas[key] = UI.text(row, "", 11, UI.GREEN, true)
+			_values[key] = UI.text(row, "", 13, WHITE, true)
 		# Skill senjata tahap 4.
 		_skill = VBoxContainer.new()
 		_skill.add_theme_constant_override("separation", -2)
 		info.add_child(_skill)
-		_skill_name = UI.text(_skill, "", 15, WHITE, true)
+		_skill_name = UI.text(_skill, "", 12, WHITE, true)
+		_skill_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_skill_info = UI.text(_skill, "", 12, SOFT)
 		_skill_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_saving = VBoxContainer.new()
@@ -340,6 +302,8 @@ class Weapons extends Control:
 		purse.add_child(coin)
 		_saving_text = UI.text(purse, "", 15, WHITE, true)
 		equip = Button.new()
+		# Tulisan panjang turun ke baris kedua, tidak melebarkan kolom.
+		equip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		equip.add_theme_font_override("font", UI.font(true, 1))
 		equip.pressed.connect(_equip)
 		_right.add_child(equip)
@@ -403,7 +367,7 @@ class Weapons extends Control:
 			thumb.resized.connect(_frame.bind(thumb, body))
 			_frame(thumb, body)
 			thumb.freeze()
-			var tag := UI.text(box, "", 13, WHITE, true)
+			var tag := UI.text(box, "", 11, WHITE, true)
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			tag.clip_text = true
 			if Cfg.soon(weapon):
@@ -456,18 +420,22 @@ class Weapons extends Control:
 	## Lebar kolom dan tinggi tombol mengikuti ukuran layar.
 	func _fit() -> void:
 		var small := size.y < 520.0 or size.x < 960.0
-		var left := clampf(size.x * 0.15, 164.0, 190.0)
-		var right := clampf(size.x * 0.23, 214.0, 270.0)
+		var left := 66.0
+		var right := clampf(size.x * 0.21, 184.0, 230.0)
 		_left.offset_right = left
 		_right.custom_minimum_size.x = right
 		_right.offset_left = -right
 		_fit_name()
-		equip.custom_minimum_size.y = 48 if small else 56
-		equip.add_theme_font_size_override("font_size", 18 if small else 21)
+		equip.custom_minimum_size.y = 48
+		equip.add_theme_font_size_override("font_size", 15 if small else 19)
+		# Uraian skill hanya di layar yang cukup tinggi.
+		_skill_info.visible = not small
 		for row in _rows.values() + [_hint]:
 			row.offset_left = left + 14
 			row.offset_right = -right - 14
-		var card := Vector2(clampf((size.x - left - right - 48.0) / 3.0, 90.0, 164.0), 92.0 if small else 112.0)
+		# Lebar kartu dibagi jumlah keluarga, supaya deretan tidak pernah menimpa kolom kanan.
+		var count := float(Cfg.FAMILIES.size())
+		var card := Vector2(clampf((size.x - left - right - 28.0 - 10.0 * (count - 1.0)) / count, 80.0, 124.0), 76.0 if small else 108.0)
 		for b in cards.values():
 			b.custom_minimum_size = card
 		_hint.offset_bottom = -card.y - 12.0
@@ -518,12 +486,13 @@ class Weapons extends Control:
 		_describe()
 		if problem != "":
 			_price.text = problem
+			_price.visible = true
 
 	## Nama panjang dikecilkan sampai muat, bukan dipotong.
 	func _fit_name() -> void:
-		var px := 20 if size.y < 520.0 or size.x < 960.0 else 26
+		var px := 17 if size.y < 520.0 or size.x < 960.0 else 24
 		var font := _name.get_theme_font("font")
-		var room := _right.custom_minimum_size.x - 40.0
+		var room := _right.custom_minimum_size.x - 24.0
 		while px > 14 and font.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
 			px -= 1
 		_name.add_theme_font_size_override("font_size", px)
@@ -536,7 +505,7 @@ class Weapons extends Control:
 		_demon_tokens.text = str(profile.data["demon_tokens"])
 		_coin.queue_redraw()
 		for slot in tabs:
-			_used[slot].text = Txt.weapon(arsenal[slot])
+			tabs[slot].tooltip_text = Txt.t("class." + slot) + " • " + Txt.weapon(arsenal[slot])
 			tabs[slot].queue_redraw()
 		for id in _badges:
 			var text := ""
@@ -565,6 +534,7 @@ class Weapons extends Control:
 		_family.text = "◆ " + Txt.t("family." + Cfg.family(selected))
 		_family.add_theme_color_override("font_color", tint)
 		_price.text = Txt.t("weapons.first") if Cfg.WEAPONS[selected]["price"] == 0 else Txt.t("weapons.tier", [Cfg.TIERS.find(slot) + 1, Cfg.WEAPONS[selected]["price"]])
+		_price.visible = size.y >= 520.0
 		_pips.queue_redraw()
 		_info.set_meta("tint", tint)
 		_info.queue_redraw()
@@ -620,7 +590,7 @@ class Records extends Control:
 		top.add_theme_constant_override("separation", 4)
 		top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 		add_child(top)
-		_title = UI.text(top, "", 28, WHITE, true)
+		_title = UI.text(top, "", 20, WHITE, true)
 		_title.add_theme_font_override("font", UI.title_font())
 		_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		Txt.bind(_title, "records.title")
@@ -646,14 +616,14 @@ class Records extends Control:
 			half.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(half)
 			var panel := PanelContainer.new()
-			panel.custom_minimum_size.x = 226
-			panel.add_theme_stylebox_override("panel", UI.box("glass", 12))
+			panel.custom_minimum_size.x = 180
+			panel.add_theme_stylebox_override("panel", UI.box("glass", 6))
 			half.add_child(panel)
 			var box := VBoxContainer.new()
 			box.add_theme_constant_override("separation", 1)
 			panel.add_child(box)
 			var lines: Array = []
-			for data in [[14, pair[2], true], [30, WHITE, true], [13, SOFT, false], [12, AMBER, false]]:
+			for data in [[12, pair[2], true], [22, WHITE, true], [11, SOFT, false], [11, AMBER, false]]:
 				var l := UI.text(box, "", data[0], data[1], data[2])
 				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				l.clip_text = true
