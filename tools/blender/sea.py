@@ -469,166 +469,235 @@ def rifle():
         sweep([(0, axis - 0.010, z), (0, -0.055, z)], [0.0125, 0.0125], m["gold"], 0, 10)
 
 
-# --- Pusaran Kraken: kraken bermahkota memeluk enam meriam kapal karam ------------------------------
+# --- Pusaran Kraken: kraken palung berparuh raksasa yang memuntahkan enam laras -----------------
+# Semua hiasannya dari laut: karang, sirip, pengisap, kerang, mutiara, bulu babi, jangkar.
 
-def cannon(at, long, m):
-    """Laras meriam kapal: bergelang, moncong mekar, lubang menyala."""
+def maw_barrel(at, m, long=0.80):
+    """Laras palung: baja laut bercincin karang, moncongnya mulut bertaring kaca."""
+    x, y, z = at
     k = long / 0.80
-    lathe([(0, 0), (0, 0.020), (0.012 * k, 0.0285), (0.040 * k, 0.0285), (0.050 * k, 0.0250), (0.20 * k, 0.0240), (0.205 * k, 0.0275), (0.225 * k, 0.0275), (0.230 * k, 0.0235), (0.50 * k, 0.0215), (0.505 * k, 0.0250), (0.520 * k, 0.0250), (0.525 * k, 0.0210), (0.720 * k, 0.0195), (0.752 * k, 0.0270), (0.775 * k, 0.0300), (0.795 * k, 0.0285), (0.80 * k, 0.0240), (0.80 * k, 0.0165), (0.765 * k, 0.0150), (0.765 * k, 0)], m["bronze"], at, sides=22)
-    cyl(0.0150, 0.004, (at[0], at[1], at[2] - 0.768 * k), m["water"], sides=16)
+    lathe([(0, 0), (0, 0.022), (0.03 * k, 0.029), (0.06 * k, 0.022), (0.66 * k, 0.019), (0.70 * k, 0.026), (0.775 * k, 0.033), (0.80 * k, 0.027), (0.80 * k, 0.018), (0.74 * k, 0.012), (0.74 * k, 0)], m["iron"], at, sides=16)
+    for d in (() if kit.LOW else (0.17, 0.36, 0.55)):
+        ring(0.0225, 0.0046, (x, y, z - d * k), m["coral"], sides=16, tube=5)
+    cyl(0.0135, 0.004, (x, y, z - 0.748 * k), m["glow"], sides=10)
+    tip = z - 0.79 * k
+    for i in range(0, 6, 2 if kit.LOW else 1):
+        a = math.tau * i / 6
+        o = Vector((math.cos(a), math.sin(a), 0))
+        root = Vector((x, y, tip)) + o * 0.027
+        crystal(root, root + o * 0.004 - Vector((0, 0, 0.052)) - o * 0.016, 0.0072, m["ice"], 4)
 
 
-def chest(at, m, size=1.0, turn=0.0):
-    """Peti harta karun terbuka, isinya emas dan permata: kotak amunisi."""
-    with moved(at, (0, turn, 0), size):
-        box((0.092, 0.062, 0.130), (0, -0.031, 0), m["wood"], 0.007)
-        lid = [(math.cos(a) * 0.046, math.sin(a) * 0.036) for a in [math.pi * i / 8 for i in range(9)]]
-        with moved((-0.046, 0.004, 0), (0, 0, 0.62), 1.0):
-            rail([(x + 0.046, y) for x, y in lid], 0.065, -0.065, m["wood"], 0.004)
-            for z in (0.044, -0.044):
-                rail([(x * 1.08 + 0.046, y * 1.10) for x, y in lid], z + 0.007, z - 0.007, m["gold"], 0.002)
-        for z in (0.044, -0.044):
-            box((0.098, 0.066, 0.014), (0, -0.031, z), m["gold"], 0.003)
-        box((0.098, 0.012, 0.136), (0, -0.003, 0), m["gold"], 0.003)
-        box((0.010, 0.026, 0.026), (0.050, -0.014, 0), m["gold"], 0.003)
-        ball((0.056, -0.014, 0), 0.006, m["ruby"], sub=2, small=True)
-        rng = random.Random(8)
-        ball((0, 0.002, 0), 0.040, m["gold"], (0.95, 0.55, 1.42))
-        for i in range(26):
-            a = rng.uniform(0, math.tau)
-            r = rng.uniform(0, 1) ** 0.6
-            cyl(0.0098, 0.0030, (math.cos(a) * r * 0.034, 0.022 - r * 0.012, math.sin(a) * r * 0.052), m["gold"], sides=12, rot=(rng.uniform(0.9, 2.2), rng.uniform(-0.6, 0.6), 0))
-        for i, (x, z) in enumerate(((0.012, 0.022), (-0.010, -0.020), (0.018, -0.034))):
-            crystal((x, 0.012, z), (x * 1.3, 0.036, z * 1.1), 0.0088, (m["ruby"], m["water"], m["sun"])[i], 6)
+def urchin(at, r, m, rng, spines=11):
+    """Bulu babi: bola gelap berduri dengan ujung menyala."""
+    at = Vector(at)
+    ball(at, r, m["shell"], sub=2)
+    spines = 6 if kit.LOW else spines
+    for i in range(spines):
+        y = 1 - 2 * (i + 0.5) / spines
+        q = math.sqrt(1 - y * y)
+        o = Vector((math.cos(i * 2.4) * q, y, math.sin(i * 2.4) * q))
+        spike(at + o * r * 0.7, at + o * r * rng.uniform(2.0, 2.6), r * 0.26, m["coral"], 4)
+
+
+def clam(at, r, m, side):
+    """Kerang raksasa terbuka ke samping, memeluk mutiara bercahaya."""
+    at = Vector(at)
+    for up, lift in ((1, 0.95), (-1, -0.55)):
+        ribs = []
+        for i in range(0, 9, 2 if kit.LOW else 1):
+            a = -1.25 + 2.5 * i / 8
+            d = Vector((side * math.cos(a) * math.cos(lift), math.sin(lift), math.sin(a) * math.cos(lift))).normalized()
+            root = at + Vector((-side * r * 0.35, up * r * 0.08, 0))
+            ribs.append([root, root + d * r * 0.85 + Vector((side * r * 0.12, up * r * 0.16, 0)), root + d * r * 1.55])
+        web(ribs, m["shellskin"], m["coral"], 0.006, 0.008, 0.16)
+    core(ball(at + Vector((side * r * 0.25, 0, 0)), r * 0.62, m["glow"], sub=1 if kit.LOW else 3))
+    ball(at + Vector((side * r * 0.72, r * 0.16, -r * 0.2)), r * 0.2, m["pearl"], sub=2)
+
+
+def nautilus(at, r, m):
+    """Cangkang nautilus berpilin."""
+    at = Vector(at)
+    pts, rad = [], []
+    for i in range(30):
+        t = i / 29
+        a = t * 11.0
+        q = r * (1 - t * 0.9)
+        pts.append(at + Vector((0, math.sin(a) * q, math.cos(a) * q)))
+        rad.append(r * 0.55 * (1 - t * 0.85))
+    sweep(pts, rad, m["shellskin"], 0, 10, fn=lambda a, t: 1.0 + 0.10 * math.sin(t * 120))
 
 
 def minigun():
     m = palette()
-    rng = random.Random(2)
-    skin = Mat("8a3fd0", 0.18, TINTED, paint=biolume("ff9ac0", "6a2fc8", "Y", 0.05, 0.75, "5dfff0", 0.030, 0.20, 0.16, 26))
-    tent = Mat("9a46d8", 0.2, paint=shade("ff9ab8", "7a36d6", "Y", 0.1, 0.8, 0.22, 36))
-    pad = Mat("ffd0dc", 0.3)
-    fin = Mat("ff6aa8", 0.22, paint=shade("6a2fc8", "ff8ab8", "y", 0.06, 0.24, 0.15))
-    # Enam meriam berputar mengelilingi pusaran air.
+    rng = random.Random(13)
+    m["iron"] = Mat("1f5070", 0.22, METAL, wear="8fd8ee")
+    m["glow"] = Mat("3dffd0", 0.1, TINTED, 1.0)
+    m["eye"] = Mat("ffd21f", 0.1, TINTED, 1.0)
+    m["shell"] = Mat("241040", 0.25, CLEAN, wear="7a4ab0")
+    m["shellskin"] = Mat("2a7a8a", 0.25, paint=shade("12405a", "7ae0d0", "Y", -0.20, 0.05, 0.3, 34))
+    m["beak"] = Mat("2a0a24", 0.14, CLEAN, wear="c04a80", paint=shade("0c0414", "8a1a4a", "Z", -0.34, -0.02, 0.12, 46))
+    hide = Mat("2a3a9a", 0.24, TINTED, paint=biolume("5a3ac0", "14225a", "Y", -0.05, 0.22, "3dffd0", 0.028, 0.19, 0.30, 30))
+    limb = Mat("5a2a9a", 0.22, paint=shade("e0508a", "3a1a8a", "Y", -0.12, 0.10, 0.3, 30))
+    pad = Mat("ffc0d8", 0.3)
+    gum = Mat("e0305a", 0.3, paint=shade("6a0a3a", "ff5a7a", "Y", -0.08, 0.08, 0.2, 50))
+    fin = Mat("1aa8c0", 0.2, paint=shade("14306a", "46e8d8", "y", 0.08, 0.28, 0.2))
+
+    # Enam laras dan dua cincin bulu babi yang berputar.
     was = mark()
     for i in range(6):
         a = math.tau * i / 6 + math.pi / 6
-        cannon((math.cos(a) * 0.0600, math.sin(a) * 0.0600, -0.020), 0.82, m)
-    for z in (-0.300, -0.610):
-        lathe([(0, 0.030), (0, 0.088), (0.004, 0.093), (0.018, 0.093), (0.022, 0.088), (0.022, 0.030)], m["gold"], (0, 0, z), sides=44)
-        for i in range(12):
+        maw_barrel((math.cos(a) * 0.060, math.sin(a) * 0.060, -0.020), m)
+    for z, r in ((-0.420, 0.084), (-0.650, 0.082)):
+        lathe([(0, 0.030), (0, r), (0.010, r + 0.006), (0.024, r), (0.024, 0.030)], m["iron"], (0, 0, z), sides=30)
+        for i in range(0, 12, 2 if kit.LOW else 1):
             a = math.tau * i / 12
-            ball((math.cos(a) * 0.093, math.sin(a) * 0.093, z - 0.011), 0.0062, m["ruby"] if i % 3 == 0 else m["gold"], sub=2, small=True)
-    # Roda kemudi kapal: jari-jarinya menonjol keluar.
-    ring(0.112, 0.0092, (0, 0, -0.455), m["wood"], sides=48, tube=9)
-    for i in range(8):
-        a = math.tau * i / 8
-        d = Vector((math.cos(a), math.sin(a), 0))
-        c = Vector((0, 0, -0.455))
-        sweep([c + d * 0.082, c + d * 0.112], [0.0066, 0.0070], m["wood"], 0, 9)
-        lathe([(0, 0), (0, 0.0062), (0.010, 0.0096), (0.022, 0.0060), (0.034, 0.0098), (0.043, 0.0070), (0.046, 0)], m["wood"], tuple(c + d * 0.114), sides=12, rot=FRONT(d))
-        cyl(0.0110, 0.0230, tuple(c + d * 0.112), m["gold"], sides=14)
-    tag(was, alive.spin((0, 0, 0), (0, 0, 1), 2.2))
+            o = Vector((math.cos(a), math.sin(a), 0))
+            root = o * r + Vector((0, 0, z - 0.012))
+            spike(root, root + o * (0.040 if i % 2 else 0.024) - Vector((0, 0, 0.014)), 0.0095, m["coral"], 5)
+            ball(root + o * 0.002 + Vector((0, 0, -0.015)), 0.0060, m["glow"], sub=1, small=True)
+    tag(was, alive.spin((0, 0, 0), (0, 0, 1), 2.6))
     was = mark()
-    cyl(0.0290, 0.80, (0, 0, -0.42), m["water"], sides=20)
-    for q in range(3):
-        pts = [(math.cos(q * 2.094 + t * 13) * 0.033, math.sin(q * 2.094 + t * 13) * 0.033, -0.04 - t * 0.785) for t in [k / 36 for k in range(37)]]
-        sweep(pts, [0.0050, 0.0062, 0.0062, 0.0010], m["ice"], 0, 6)
-    tag(was, alive.spin((0, 0, 0), (0, 0, 1), 5.0))
-    # Kepala kraken: alis berat, pipi, mantel lancip yang bernapas.
+    cyl(0.0280, 0.78, (0, 0, -0.41), m["water"], sides=14)
+    for q in range(2):
+        pts = [(math.cos(q * math.pi + t * 16) * 0.035, math.sin(q * math.pi + t * 16) * 0.035, -0.04 - t * 0.76) for t in [k / 40 for k in range(41)]]
+        sweep(pts, [0.004, 0.006, 0.006, 0.001], m["ice"], 0, 5)
+    tag(was, alive.spin((0, 0, 0), (0, 0, 1), 7.0))
+
+    # Kepala kraken: rendah, lebar, mantel terbelah dua ekor.
     was = mark()
-    breath = alive.swell((0, 0.09, 0.2), 0.008, 0, 3, lambda p: alive.smooth(p[:, 2], 0.14, 0.28) * alive.smooth(p[:, 1], -0.03, 0.08))
-    parts = [ball((0, 0.004, 0.090), 0.106, skin, (1.04, 0.96, 1.05)), ball((0, 0.050, 0.205), 0.108, skin, (0.96, 0.96, 1.08)),
-             sweep([(0, 0.075, 0.230), (0, 0.125, 0.330), (0, 0.185, 0.405), (0, 0.262, 0.432), (0, 0.316, 0.404)], [0.104, 0.092, 0.060, 0.026, 0.003], skin, 26, 20)]
+    breath = alive.swell((0, 0.07, 0.2), 0.007, 0, 3, lambda p: alive.smooth(p[:, 2], 0.12, 0.26) * alive.smooth(p[:, 1], -0.03, 0.08))
+    parts = [ball((0, 0.008, 0.085), 0.108, hide, (1.12, 0.98, 1.0)), ball((0, 0.040, 0.180), 0.100, hide, (1.02, 0.92, 1.15))]
     for s in (1, -1):
-        parts += [ball((s * 0.088, 0.018, 0.080), 0.058, skin, (0.72, 1, 1)),
-                  sweep([(s * 0.058, 0.098, 0.165), (s * 0.126, 0.094, 0.090), (s * 0.122, 0.050, 0.006)], [0.014, 0.027, 0.011], skin, 16, 10),
-                  sweep([(s * 0.070, -0.055, 0.150), (s * 0.128, -0.052, 0.085), (s * 0.106, -0.035, 0.012)], [0.009, 0.016, 0.007], skin, 12, 9)]
-        for i in range(3):
-            parts.append(sweep([(s * (0.050 + 0.020 * i), 0.128 - 0.028 * i, 0.150), (s * (0.052 + 0.022 * i), 0.152 - 0.030 * i, 0.250), (s * 0.020, 0.205 - 0.012 * i, 0.385)], [0.006, 0.0110, 0.0030], skin, 16, 8))
-    fuse(parts, 0.0052, 3, skin, 12500, lambda p, n: noise.noise(p * 80) * 0.0016 + max(0, noise.noise(p * 38) - 0.22) * 0.007)
+        parts += [sweep([(s * 0.040, 0.075, 0.210), (s * 0.085, 0.130, 0.320), (s * 0.135, 0.165, 0.430)], [0.062, 0.036, 0.003], hide, 18, 12),
+                  sweep([(s * 0.020, 0.112, 0.060), (s * 0.085, 0.108, 0.020), (s * 0.130, 0.066, -0.028)], [0.020, 0.030, 0.006], hide, 14, 10),
+                  ball((s * 0.090, -0.020, 0.075), 0.055, hide, (0.8, 0.9, 1.2))]
+    fuse(parts, 0.0052, 2, hide, 5000 if kit.LOW else 12000, lambda p, n: noise.noise(p * 60) * 0.0022 + max(0, noise.noise(p * 30) - 0.2) * 0.012)
+    for s in (1, -1):
+        for at, r in (((s * 0.118, 0.030, 0.040), 0.037), ((s * 0.122, 0.054, 0.114), 0.024), ((s * 0.108, 0.066, 0.172), 0.016)):
+            ball(at, r, m["eye"], (0.62, 1, 1), sub=3)
+            ball((at[0] + s * r * 0.56, at[1], at[2]), r * 0.62, m["black"], (0.3, 1.45, 0.3), sub=2)
+            sweep([(at[0], at[1] + r * 1.15, at[2] - r * 1.3), (at[0] + s * 0.008, at[1] + r * 1.12, at[2]), (at[0] - s * 0.006, at[1] + r * 0.75, at[2] + r * 1.4)], [0.004, 0.011, 0.004], limb, 8, 7)
+    # Sirip layar di punggung: jari-jari karang berselaput.
+    was2 = mark()
+    ribs = []
+    for i in range(0, 7, 2 if kit.LOW else 1):
+        t = i / 6
+        root = Vector((0, 0.100 + min(t, 0.7) * 0.050, 0.045 + 0.290 * t))
+        tall = (0.070, 0.105, 0.130, 0.122, 0.100, 0.078, 0.055)[i]
+        ribs.append([root, root + Vector((0, tall * 0.62, tall * 0.25)), root + Vector((0, tall, tall * 0.80))])
+    web(ribs, fin, m["coral"], 0.0040, 0.0076, 0.36)
+    tag(was2, alive.fringe([(0, 0.10, 0.04), (0, 0.14, 0.33)], 0.14, (0.030, 0.0, 0.006), 0.004, 3.0, 0.0))
     tag(was, breath)
-    ring(0.100, 0.0150, (0, 0, -0.004), tent, sides=44, tube=10)
-    ring(0.098, 0.0070, (0, 0, -0.024), m["gold"], sides=44)
+    # Dua tanduk karang merah menyapu ke belakang dan sirip pipi.
     for s in (1, -1):
-        big_eye((s * 0.118, 0.014, 0.080), (s, 0.05, -0.18), 0.047, m["sun"], tent, m, 0.26)
-        ring(0.0330, 0.0050, (s * 0.1500, 0.015, 0.074), m["ruby"], sides=34, rot=FRONT((s, 0.05, -0.18)))
-        # Duri karang di alis dan sepanjang mantel.
-        for i in range(5):
-            t = i / 4
-            o = Vector((s * (0.072 + 0.055 * math.sin(t * math.pi * 0.7)), 0.112 - 0.036 * t, 0.155 - 0.140 * t))
-            spike(o, o + Vector((s * 0.026, 0.040 - 0.012 * t, 0.012)), 0.0092, m["coral"], 8, bend=(s * 0.004, 0.003, 0))
+        was = mark()
+        coral_tree((s * 0.080, 0.085, 0.070), (s * 0.85, 0.55, 0.45), 0.085, 0.022, 1 if kit.LOW else 2, rng, m)
+        coral_tree((s * 0.090, 0.040, 0.150), (s * 0.80, 0.10, 0.75), 0.070, 0.015, 1 if kit.LOW else 2, rng, m)
+        tag(was, breath)
         was = mark()
         ribs = []
-        for i in range(7):
-            t = i / 6
-            root = Vector((s * (0.090 - 0.030 * t), 0.070 + 0.105 * t, 0.205 + 0.165 * t))
-            d = Vector((s * 0.72, math.cos(0.2 + t * 1.1), math.sin(0.2 + t * 1.1) - 0.2)).normalized()
-            long = 0.112 * (0.62 + 0.5 * math.sin(t * math.pi))
-            ribs.append([root, root + d * long * 0.55 + Vector((s * 0.012, 0, 0)), root + d * long])
-        web(ribs, fin, tent, 0.0036, 0.0066, 0.24)
-        tag(was, alive.fringe([(s * 0.09, 0.07, 0.205), (s * 0.06, 0.175, 0.37)], 0.13, (s * 0.028, -0.020, 0.012), 0.004, 2.6, s * 0.3), breath)
-    # Mahkota raja lautan yang miring.
-    was = mark()
-    crown((0.0, 0.186, 0.212), 0.058, m, (0.36, 0, -0.16), 8, 0.95, m["ruby"])
-    tag(was, breath)
-    # Delapan tentakel: melilit di luar meriam, ujungnya menggulung ke luar.
-    for i in range(8):
-        a0 = math.tau * i / 8 + 0.2
-        far = (0.62, 0.42, 0.70, 0.50, 0.64, 0.40, 0.72, 0.54)[i]
-        pts = []
-        for k in range(10):
-            t = k / 9
-            a = a0 + t * 1.5
-            r = 0.108 + 0.012 * math.sin(t * math.pi) + 0.020 * t
-            pts.append(Vector((math.cos(a) * r, math.sin(a) * r, 0.030 - t * far)))
-        a = a0 + 1.5
-        d, w = Vector((math.cos(a), math.sin(a), 0)), Vector((0, 0, -1))
-        c = pts[-1] + d * 0.034
-        for k in range(1, 8):
-            b = k * 0.72
-            q = 0.034 * (1 - k * 0.095)
-            pts.append(c - d * math.cos(b) * q + w * math.sin(b) * q)
-        rr = [0.0270, 0.0255, 0.0230, 0.0200, 0.0165, 0.0125, 0.0085, 0.0030]
+        for i in range(0, 5, 2 if kit.LOW else 1):
+            t = i / 4
+            root = Vector((s * (0.102 - 0.020 * t), -0.030 + 0.085 * t, 0.165 + 0.110 * t))
+            d = Vector((s * 0.80, -0.30 + 0.55 * t, 0.55 + 0.15 * t)).normalized()
+            long = 0.130 + 0.030 * math.sin(t * math.pi)
+            ribs.append([root, root + d * long * 0.55, root + d * long])
+        web(ribs, fin, m["coral"], 0.0034, 0.0064, 0.42)
+        tag(was, alive.fringe([(s * 0.10, -0.03, 0.165), (s * 0.08, 0.055, 0.275)], 0.13, (s * 0.030, -0.022, 0.012), 0.004, 3.2, s * 0.3))
+
+    # Paruh cumi raksasa menganga; keenam laras keluar dari dalamnya.
+    ring(0.100, 0.0200, (0, 0, -0.012), gum, sides=34, tube=9)
+    for s, amount in ((1, 0.10), (-1, -0.16)):
         was = mark()
-        sweep(pts, rr, tent, 74, 13, fn=lambda a, t: 1 + 0.04 * math.sin(t * 100))
+        deep = 1.0 if s > 0 else 0.84
+        path = [(0, s * 0.108, 0.030), (0, s * 0.166, -0.095), (0, s * 0.172, -0.245 * deep), (0, s * 0.128, -0.350 * deep), (0, s * 0.050, -0.362 * deep)]
+        sweep(path, [0.050, 0.043, 0.029, 0.015, 0.0006], m["beak"], 24, 14, (1.35, 0.55), up=(0, 1, 0))
+        sweep([(0, p[1] + s * 0.022, p[2]) for p in path[:4]], [0.008, 0.010, 0.007, 0.001], gum, 14, 7)
+        for side in (1, -1):
+            sweep([(side * 0.092, s * 0.040, 0.000), (side * 0.072, s * 0.116, -0.085), (side * 0.030, s * 0.150, -0.230 * deep)], [0.016, 0.012, 0.003], m["beak"], 12, 8)
+            for i in range(0, 4, 2 if kit.LOW else 1):
+                t = i / 3
+                root = Vector((side * (0.080 - 0.052 * t), s * (0.122 + 0.028 * math.sin(t * 2.4)), -0.072 - 0.180 * t * deep))
+                crystal(root, root + Vector((side * 0.008, -s * (0.066 - 0.020 * t), -0.016)), 0.0120, m["ice"], 4)
+        tag(was, alive.hinge((0, s * 0.095, 0.035), (1, 0, 0), amount, 0.0 if s > 0 else 1.2))
+
+    # Enam tentakel berpengisap, ujungnya menggulung.
+    spec = ((0.55, 0.46, 0.168), (2.60, 0.46, 0.168), (3.45, 0.62, 0.158), (-0.30, 0.62, 0.158), (4.30, 0.40, 0.175), (5.12, 0.40, 0.175))
+    for i, (a0, far, wide) in enumerate(spec):
+        turn = 0.55 if math.cos(a0) > 0 else -0.55
+        pts = []
+        for k in range(9):
+            t = k / 8
+            a = a0 + turn * t
+            r = 0.092 + (wide - 0.092) * math.sin(t * math.pi * 0.62)
+            pts.append(Vector((math.cos(a) * r, math.sin(a) * r, 0.085 - t * far)))
+        a = a0 + turn
+        d, w = Vector((math.cos(a), math.sin(a), 0)), Vector((0, 0, -1))
+        c = pts[-1] + d * 0.040
+        for k in range(1, 8):
+            bend_ = k * 0.72
+            q = 0.040 * (1 - k * 0.095)
+            pts.append(c - d * math.cos(bend_) * q + w * math.sin(bend_) * q)
+        rr = [0.033, 0.029, 0.024, 0.019, 0.015, 0.011, 0.007, 0.0025]
+        was = mark()
+        sweep(pts, rr, limb, 70, 11, fn=lambda a, t: 1 + 0.05 * math.sin(t * 80))
         if not kit.LOW:
-            for at, way, side, over, t in along(pts, 17):
-                if 0.12 < t < 0.95:
+            for at, way, side, over, t in along(pts, 15):
+                if 0.10 < t < 0.93:
                     r = _lerp_list(rr, t)
                     out = Vector((at.x, at.y, 0)).normalized()
                     if t > 0.62:
                         out = (c - at).normalized()
-                    e = (out * (0.75 if t <= 0.62 else 1.0) + way.cross(out).normalized() * 0.55 * (1 if i % 2 else -1)).normalized()
-                    ring(r * 0.46, r * 0.19, tuple(at + e * r * 0.94), pad, sides=8, tube=4, rot=tuple(e.to_track_quat("Z", "Y").to_euler()))
-                    ball(at + e * r * 0.90, r * 0.28, m["ice"], sub=1, small=True)
-        tag(was, alive.bend(pts, (0.022 * math.cos(a), 0.022 * math.sin(a), 0.010), 0.25, 1.7, 3.6, i * 2.1))
-    # Pegangan atas: susur kapal dililit tali di antara dua lengkung tentakel.
+                    ring(r * 0.48, r * 0.20, tuple(at + out * r * 0.94), pad, sides=8, tube=4, rot=tuple(out.to_track_quat("Z", "Y").to_euler()))
+                    ball(at + out * r * 0.90, r * 0.28, m["glow"], sub=1, small=True)
+        tag(was, alive.bend(pts, (0.020 * math.cos(a0 + 1.6), 0.020 * math.sin(a0 + 1.6), 0.008), 0.25, 1.7, 3.6, i * 1.9))
+
+    # Jangkar karam di bawah laras: batang, palang, dua lengan berujung mata tombak.
+    sweep([(0, -0.140, -0.060), (0, -0.140, -0.520)], [0.017, 0.017], m["iron"], 0, 10)
+    ring(0.034, 0.0095, (0, -0.138, -0.030), m["iron"], axis="x", sides=20)
+    sweep([(-0.085, -0.140, -0.110), (0.085, -0.140, -0.110)], [0.012, 0.012], m["gold"], 0, 9)
+    for side in (1, -1):
+        ball((side * 0.090, -0.140, -0.110), 0.016, m["gold"], sub=2)
+    for drop in (-1, 1):
+        arm = [(0, -0.140, -0.540), (0, -0.140 + drop * 0.062, -0.515), (0, -0.140 + drop * (0.098 if drop < 0 else 0.070), -0.440)]
+        sweep(arm, [0.022, 0.016, 0.009], m["iron"], 14, 9)
+        end = Vector(arm[-1])
+        crystal(end + Vector((0, drop * -0.012, -0.012)), end + Vector((0, drop * 0.016, 0.075)), 0.026, m["iron"], 4)
+    cyl(0.020, 0.012, (0, -0.140, -0.540), m["gold"], sides=14)
+    for z in (() if kit.LOW else (-0.180, -0.380)):
+        chain((0, -0.146, z), (0.0, -0.096, z - 0.050), 4, m["gold"], 0.0095)
+    was = mark()
+    for z, y in ((-0.230, -0.205), (-0.340, -0.190)):
+        if not kit.LOW:
+            chain((0, -0.155, z + 0.020), (0.0, y + 0.020, z), 3, m["iron"], 0.0090)
+        urchin((0, y, z), 0.021, m, rng)
+    tag(was, alive.hinge((0, -0.145, -0.280), (1, 0, 0), 0.07, 0.0, 0.2))
+
+    # Kerang raksasa berisi mutiara bercahaya, menggantung di rumput laut bermutiara.
+    was = mark()
+    clam((-0.190, -0.082, 0.095), 0.072, m, -1)
+    tag(was, alive.swell((-0.190, -0.082, 0.095), 0.006, 0, 7))
+    was = mark()
+    for at, way, side, over, t in along([(-0.180, -0.110, 0.070), (-0.160, -0.140, -0.030), (-0.105, -0.085, -0.075), (-0.085, -0.010, -0.040)], 6 if kit.LOW else 11):
+        ball(at, 0.0150, m["pearl"], sub=2)
+    sweep([(-0.182, -0.108, 0.072), (-0.160, -0.138, -0.030), (-0.105, -0.083, -0.075), (-0.085, -0.010, -0.040)], [0.006, 0.006, 0.006, 0.006], fin, 24, 6)
+    tag(was, alive.drift((0.004, 0.006, 0), 0.0, 9))
+    barnacles([((0.070, 0.110, 0.130), (0.7, 0.8, 0)), ((0.048, 0.128, 0.240), (0.4, 1, 0)), ((-0.064, 0.116, 0.160), (-0.6, 0.8, 0)), ((0.084, -0.060, 0.120), (0.8, -0.8, 0))], m, rng)
+
+    # Pegangan atas: dua lengan karang dan susur yang dililit rumput laut.
     for z, lean in ((-0.120, -0.022), (0.082, 0.022)):
-        sweep([(0, 0.092, z + lean), (0, 0.150, z + lean * 0.7), (0, 0.186, z)], [0.0170, 0.0140, 0.0150], tent, 14, 12)
-        ball((0, 0.188, z), 0.0185, m["gold"], sub=2)
-    cyl(0.0125, 0.200, (0, 0.188, -0.019), m["wood"], sides=18)
-    for i in range(9):
-        ring(0.0150, 0.0042, (0, 0.188, 0.052 - i * 0.0175), m["rope"], sides=20, tube=6)
-    # Gagang belakang.
-    plate(soft([(0.230, -0.050), (0.262, -0.140), (0.278, -0.232), (0.372, -0.218), (0.342, -0.120), (0.340, -0.020)], 2), 0.046, m["bone"], 0.014, seg=3)
+        sweep([(0, 0.098, z + lean), (0, 0.150, z + lean * 0.7), (0, 0.186, z)], [0.0180, 0.0135, 0.0150], m["coral"], 14, 10, fn=lambda a, t: 1.0 + 0.12 * math.sin(a * 3 + t * 20))
+        ball((0, 0.188, z), 0.0195, m["pearl"], sub=2)
+    cyl(0.0125, 0.200, (0, 0.188, -0.019), m["iron"], sides=14)
+    sweep([(math.cos(t * 40) * 0.015, 0.188 + math.sin(t * 40) * 0.015, 0.065 - t * 0.17) for t in [k / 60 for k in range(61)]], [0.0052, 0.0052], fin, 0, 6)
+    # Gagang belakang: cangkang berbalut kulit hiu, berujung nautilus.
+    plate(soft([(0.230, -0.050), (0.262, -0.140), (0.278, -0.232), (0.372, -0.218), (0.342, -0.120), (0.340, -0.020)], 2), 0.046, m["shellskin"], 0.014, seg=3)
     for i in range(7):
-        box((0.0505, 0.0068, 0.080), (0, -0.098 - i * 0.017, 0.298 + i * 0.0042), m["hide"], 0.0030, (-0.2, 0, 0))
-    ball((0, -0.228, 0.325), 0.022, m["gold"], (1.05, 0.7, 2.1))
+        box((0.0505, 0.0068, 0.080), (0, -0.098 - i * 0.017, 0.298 + i * 0.0042), limb, 0.0030, (-0.2, 0, 0))
+    nautilus((0, -0.232, 0.345), 0.042, m)
     guard(0.165, -0.080, 0.120, 0.078, m["gold"])
-    spike((0, -0.080, 0.225), (0, -0.142, 0.206), 0.0098, m["bone"], 8, bend=(0, 0, -0.009))
-    # Peti harta bergantung di sisi kiri; sabuk koin mengalir ke dalam kraken.
-    was = mark()
-    chest((-0.205, -0.125, 0.070), m, 1.12, math.pi)
-    for z in (0.020, 0.120):
-        chain((-0.170, -0.118, z), (-0.105, 0.006, z * 0.6 + 0.03), 5, m["gold"], 0.0098)
-    belt = along([(-0.196, -0.098, 0.040), (-0.186, -0.030, 0.012), (-0.130, 0.000, 0.000), (-0.092, -0.020, -0.004)], 5 if kit.LOW else 9)
-    for i, (at, way, side, over, t) in enumerate(belt):
-        cyl(0.0125, 0.0050, tuple(at), m["gold"], sides=14, rot=tuple(way.to_track_quat("X", "Z").to_euler()))
-    tag(was, alive.hinge((-0.105, 0.010, 0.060), (0, 0, 1), 0.05))
-    was = mark()
-    barnacles([((0.040, 0.136, 0.290), (0.4, 1, 0)), ((0.062, 0.128, 0.275), (0.7, 0.8, 0)), ((-0.052, 0.140, 0.300), (-0.6, 0.8, 0)), ((0.080, -0.055, 0.130), (0.8, -0.8, 0))], m, rng)
-    tag(was, breath)
+    spike((0, -0.080, 0.225), (0, -0.142, 0.206), 0.0098, m["coral"], 8, bend=(0, 0, -0.009))
 
 
 BUILD = {"pistol": pistol, "shotgun": shotgun, "rifle": rifle, "minigun": minigun}

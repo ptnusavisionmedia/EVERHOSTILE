@@ -1,11 +1,13 @@
 extends "res://scripts/ui/sharp3d.gd"
 ## Adegan 3D layar penuh di belakang menu. Tiap halaman punya ruang sendiri:
 ## Beranda di pemakaman, Senjata di ruang pamer, Latihan di lorong tembak, Rekor di aula.
+## Saat peta Neraka dipilih keempatnya diganti ruang dari hell_rooms.gd.
 ## Hanya ruang yang sedang dibuka yang digambar.
 
 const Kit := preload("res://scripts/ui/model_kit.gd")
 const Cemetery := preload("res://scripts/cemetery_kit.gd")
 const Rooms := preload("res://scripts/ui/rooms.gd")
+const HellRooms := preload("res://scripts/ui/hell_rooms.gd")
 const Props := preload("res://scripts/ui/props.gd")
 const UI := preload("res://scripts/ui/ui_kit.gd")
 
@@ -66,6 +68,9 @@ var _move: Tween
 var _from: Transform3D
 var _to: Transform3D
 var _extra := 0.0              # mundur bila tim banyak
+var _map := "graveyard"        # peta yang sedang ditampilkan ruang-ruang ini
+var _team: Array = []
+var _range_distance := 6.0
 
 
 func _init() -> void:
@@ -87,11 +92,8 @@ func _init() -> void:
 	_weapon_pivot.position = Vector3(0, GUN_Y, 0)
 	_range_gun = Node3D.new()
 	_range_gun.position = GUN_AT
-	_into = Node3D.new()
-	_world.add_child(_into)
-	_rooms["home"] = {"root": _into, "env": _build_light()}
-	_build_set()
-	_platform(Vector3.ZERO, 0.82)
+	_map = Look.map
+	_build_home()
 	camera = Camera3D.new()
 	_world.add_child(camera)
 	_to = _spot_transform("home")
@@ -107,6 +109,49 @@ func _exit_tree() -> void:
 			node.queue_free()
 
 
+func _build_home() -> void:
+	if _map == "hell":
+		var made := HellRooms.open("home")
+		_into = made["root"]
+		_world.add_child(_into)
+		_rooms["home"] = made
+	else:
+		_into = Node3D.new()
+		_world.add_child(_into)
+		_rooms["home"] = {"root": _into, "env": _build_light()}
+		_build_set()
+	_platform(Vector3.ZERO, 0.82)
+
+
+## Ganti ruang lobby mengikuti peta yang dipilih.
+func set_map(id: String) -> void:
+	if id == _map or not Look.MAPS.has(id):
+		return
+	_map = id
+	for node in [_weapon_pivot, _range_gun]:
+		if node.get_parent() != null:
+			node.get_parent().remove_child(node)
+	for room in _rooms.values():
+		room["root"].free()
+	_rooms.clear()
+	members.clear()
+	_show_mats.clear()
+	_trophies = []
+	_dust = null
+	_bolt = null
+	_splash = null
+	_shown = ""
+	_queue = ROOMS.keys()
+	_build_home()
+	_show_room(spot)
+	var team := _team
+	set_team(team)
+	if _range_weapon != "":
+		var weapon := _range_weapon
+		_range_weapon = ""
+		set_range(weapon, _range_distance)
+
+
 ## Bangun satu ruang. Dikerjakan sebentar setelah lobby tampil supaya pindah halaman tidak tersendat.
 func _build_room(id: String) -> void:
 	if _rooms.has(id):
@@ -114,15 +159,17 @@ func _build_room(id: String) -> void:
 	_queue.erase(id)
 	var made: Dictionary
 	match id:
+		"home":
+			return
 		"weapons":
 			made = _build_showroom()
 			made["root"].add_child(_weapon_pivot)
 		"training":
-			made = Rooms.open(ROOMS[id])
+			made = HellRooms.open(id) if _map == "hell" else Rooms.open(ROOMS[id])
 			made["root"].add_child(_range_gun)
 			_build_shot(made["root"])
 		"records":
-			made = Rooms.open(ROOMS[id])
+			made = HellRooms.open(id) if _map == "hell" else Rooms.open(ROOMS[id])
 			_trophies = made["cups"]
 	made["root"].visible = false
 	_world.add_child(made["root"])
@@ -363,9 +410,10 @@ func _platform(at: Vector3, radius: float) -> void:
 
 ## Kripta senjata: gerbang dan panggungnya bercahaya dengan warna keluarga senjata.
 func _build_showroom() -> Dictionary:
-	var made := Rooms.open(ROOMS["weapons"])
+	var made := HellRooms.open("weapons") if _map == "hell" else Rooms.open(ROOMS["weapons"])
 	var root: Node3D = made["root"]
-	for i in 2:
+	# Bagian 0 adalah dinding bergambar kripta; ruang Neraka punya dindingnya sendiri.
+	for i in ([1] if _map == "hell" else [0, 1]):
 		var quad := QuadMesh.new()
 		quad.size = Vector2(4.9, 3.4) if i == 0 else Vector2(3.6, 3.6)
 		var m := ShaderMaterial.new()
@@ -473,6 +521,7 @@ func show_weapon(id: String) -> void:
 
 ## Halaman Latihan: senjata di tangan dan jarak sasaran.
 func set_range(id: String, distance: float) -> void:
+	_range_distance = distance
 	_target_z = 0.6 - distance
 	if id == _range_weapon:
 		return
@@ -509,6 +558,7 @@ func range_shot() -> void:
 
 ## list: [{id, name, ok, me}] ; diri sendiri di tengah, rekan di kiri dan kanan.
 func set_team(list: Array) -> void:
+	_team = list.duplicate(true)
 	var seen := {}
 	var others := 0
 	for entry in list:
@@ -661,7 +711,7 @@ func _process(delta: float) -> void:
 		return
 	if not _queue.is_empty():
 		_wait += delta
-		if _wait > 0.2 and Rooms.ready_to_open(ROOMS[_queue[0]]):
+		if _wait > 0.2 and (_map == "hell" or Rooms.ready_to_open(ROOMS[_queue[0]])):
 			_wait = 0.0
 			_build_room(_queue[0])
 	# Gambar digeser di bidang lensa supaya ruang tetap simetris di belakang objeknya.

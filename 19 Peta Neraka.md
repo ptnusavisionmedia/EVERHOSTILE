@@ -53,6 +53,15 @@ HP, kecepatan, dan serangan sama; yang beda modelnya.
 
 Di Neraka, yang jatuh adalah **token iblis** (peluang sama dengan token zombie). Token iblis membeli senjata Iblis (350, 700, 1.200, 2.200). Senjata Undead tetap memakai token zombie. Senjata yang sudah dimiliki tidak hilang. Rekor wave berlaku untuk kedua peta.
 
+## Lobby
+
+Saat Neraka dipilih, keempat halaman lobby memakai ruang Neraka (`scripts/ui/hell_rooms.gd`): beranda di depan Portal Cakar, ruang senjata bergerbang taring, lorong latihan di jurang lahar dengan perisai sasaran, dan aula takhta untuk rekor. Kembali ke Pemakaman mengembalikan ruang lama.
+
+![[100_lobby_neraka.jpg]]
+![[101_senjata_neraka.jpg]]
+![[102_latihan_neraka.jpg]]
+![[103_rekor_neraka.jpg]]
+
 ## Teknis
 
 - `scripts/hell.gd` (turunan `cemetery.gd`), `shaders/hell_ground.gdshader`, `shaders/lava.gdshader`.
@@ -68,5 +77,4 @@ Di Neraka, yang jatuh adalah **token iblis** (peluang sama dengan token zombie).
 
 ## Belum
 
-- Ruang 3D lobby masih bertema kuburan.
 - Belum dibuat APK baru dan belum dicoba di HP.

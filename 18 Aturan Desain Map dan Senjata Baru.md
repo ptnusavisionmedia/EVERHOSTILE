@@ -29,5 +29,6 @@ Acuan: [[16 Progres Pengembangan]] • [[17 Peta Pemakaman]]
 
 ## Pelajaran
 
+- Hiasan harus sesuai tema senjatanya. Pusaran Kraken (laut) yang sempat diberi tulang ditolak.
 - Senjata Iblis versi pertama ditolak karena konsepnya sama dengan Undead, lalu dibuat ulang.
 - Peta Neraka versi pertama memakai denah dan bentuk pemakaman, lalu dirombak total.

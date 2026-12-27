@@ -1988,6 +1988,15 @@ Harga sengaja di atas Undead. Upgrade di dalam pertandingan sama seperti keluarg
 - Peta Neraka dengan denah, landmark, dan hiasan sendiri, lima model iblis, dan token iblis: lihat [[19 Peta Neraka]].
 - Versi pertama Neraka memakai denah pemakaman; dirombak total sesuai [[18 Aturan Desain Map dan Senjata Baru]].
 
+### Lobby Neraka dan Pusaran Kraken baru (27 Des 2026)
+
+- Ruang lobby mengikuti peta yang dipilih (lihat [[19 Peta Neraka]]).
+- Minigun Pusaran Kraken dirancang ulang, hanya berhiasan laut: paruh cumi menganga, enam laras bertaring kaca, mata kuning, tanduk karang, sirip layar, tentakel berpengisap, cincin duri, jangkar dengan bulu babi, kerang raksasa bermutiara. Damage, laju tembak, dan skill tetap.
+- Permintaan desain: hiasan harus sesuai tema senjatanya; versi pertama yang memakai tulang ditolak.
+- Model: 42.786 segitiga di lobby, 1.558 di arena.
+
+![[99_kraken_baru.jpg]]
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m

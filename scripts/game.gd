@@ -282,6 +282,8 @@ func _set_map(id: String) -> void:
 	map_id = id
 	Look.set_map(id)
 	Txt.hell = id == "hell"
+	if hud != null and hud.lobby != null:
+		hud.lobby.stage.set_map(id)
 	var old = arena
 	var spot: int = old.get_index()
 	var parent: Node = old.get_parent()
