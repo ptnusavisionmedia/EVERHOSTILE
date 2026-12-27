@@ -28,7 +28,7 @@ static func defaults() -> Dictionary:
 			"touch_opacity": 0.6, "left_handed": false, "preset": "seimbang", "ui_scale": 1.0,
 			"high_contrast": false, "tap_revive": false, "hold_ads": false,
 			"left_fire": false, "force_touch": false, "player_name": "Operator",
-			"language": "id", "map": "graveyard", "loadout": "pistol", "arsenal": Cfg.arsenal({}),
+			"language": "id", "map": "graveyard", "loadout": "classic_pistol", "arsenal": Cfg.arsenal({}),
 		},
 	}
 
@@ -97,9 +97,9 @@ func _apply(src) -> void:
 	s["arsenal"] = Cfg.arsenal(s["arsenal"])
 	for slot in Cfg.TIERS:
 		if not owns(s["arsenal"][slot]):
-			s["arsenal"][slot] = slot
+			s["arsenal"][slot] = Cfg.weapon_id(Cfg.STARTER, slot)
 	if not Cfg.WEAPONS.has(s["loadout"]) or not owns(s["loadout"]):
-		s["loadout"] = "pistol"
+		s["loadout"] = "classic_pistol"
 	s["arsenal"][Cfg.kind(s["loadout"])] = s["loadout"]
 	s["look_sensitivity"] = clampf(s["look_sensitivity"], 0.1, 3.0)
 	s["ads_sensitivity"] = clampf(s["ads_sensitivity"], 0.1, 3.0)
@@ -136,12 +136,12 @@ func _renamed(id):
 
 
 func owns(id: String) -> bool:
-	return Cfg.cost(id) == 0 or data["owned"].has(id)
+	return not Cfg.soon(id) and (Cfg.cost(id) == 0 or data["owned"].has(id))
 
 
 ## Beli senjata dengan token zombie atau token iblis (Cfg.currency). Dikembalikan bila profil gagal disimpan.
 func buy(id: String) -> bool:
-	if not Cfg.WEAPONS.has(id) or owns(id) or data[Cfg.currency(id)] < Cfg.cost(id):
+	if not Cfg.WEAPONS.has(id) or Cfg.soon(id) or owns(id) or data[Cfg.currency(id)] < Cfg.cost(id):
 		return false
 	var purse := Cfg.currency(id)
 	data[purse] -= Cfg.cost(id)

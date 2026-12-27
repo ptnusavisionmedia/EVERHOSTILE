@@ -19,7 +19,7 @@ Tanggal 2026-12-27 • Windows 11 • Godot 4.8 • Intel HD 4600. Pengecualian:
 | FPS lobby, layar penuh, preset Seimbang | Beranda 44, Senjata 55, Latihan 48, Rekor 60 |
 | tests/screenshots.gd | dijalankan untuk Indonesia dan Inggris tanpa error; layar utama diperiksa mata |
 | Ekspor Windows release | jadi dengan Godot 4.8, berjalan 300 frame tanpa error; belum dimainkan |
-| Ekspor Android | APK 0.3.0 jadi (kunci debug), terpasang di Galaxy A53 5G; rincian di catatan 16 |
+| Ekspor Android | APK 0.4.0 (kunci debug) terpasang di Galaxy A53 5G; lobby kedua peta sekitar 60 FPS dan pindah peta tanpa frame jatuh; FPS saat bertempur belum diukur; rincian di catatan 16 |
 
 Uji tahan 6 pertandingan berturut-turut, sebelum skill ditambahkan (skip wave, upgrade, ganti senjata, jeda, kalah, kembali ke lobby): tanpa error dan tanpa kebocoran node.
 

@@ -29,6 +29,7 @@ var view := {}
 var profile := ProfileStore.new()
 var banked := 0             # token pertandingan ini yang sudah masuk tabungan
 var map_id := "graveyard"   # peta yang sedang terpasang
+var _arenas := {}           # peta -> arena yang disimpan saat tidak dipakai
 var _bank_match := -1
 var new_record := false
 var last_ip := ""
@@ -129,6 +130,8 @@ func _ready() -> void:
 	hud.touch.released.connect(_on_touch_released)
 	apply_settings()
 	_new_solo()
+	if get_tree().current_scene == self:
+		_prepare_maps()
 	if profile.status != "":
 		hud.toast([profile.status], 6.0)
 
@@ -275,6 +278,23 @@ func _clear_session() -> void:
 	arena.set_wave(0)
 
 
+## Bangun peta yang belum dipilih selagi layar loading masih menutupi, supaya pindah peta
+## di lobby tidak tersendat.
+func _prepare_maps() -> void:
+	var here := map_id
+	for other in Look.MAPS:
+		if other != here:
+			_set_map(other)
+			hud.lobby.stage.build_all()
+			_set_map(here)
+
+
+func _exit_tree() -> void:
+	for node in _arenas.values():
+		node.free()
+	_arenas.clear()
+
+
 ## Ganti dunia permainan: arena, palet, musuh, token, dan sebutan di layar.
 func _set_map(id: String) -> void:
 	if id == map_id or not Look.MAPS.has(id):
@@ -284,17 +304,24 @@ func _set_map(id: String) -> void:
 	Txt.hell = id == "hell"
 	if hud != null and hud.lobby != null:
 		hud.lobby.stage.set_map(id)
+	# Arena yang ditinggalkan disimpan utuh di luar pohon; membangunnya ulang makan waktu detik.
 	var old = arena
 	var spot: int = old.get_index()
 	var parent: Node = old.get_parent()
 	parent.remove_child(old)
-	old.queue_free()
-	arena = HellScript.new() if id == "hell" else ArenaScene.instantiate()
-	arena.name = "Arena"
-	arena.position = ARENA_ORIGIN
+	_arenas["graveyard" if id == "hell" else "hell"] = old
+	var fresh := not _arenas.has(id)
+	if fresh:
+		arena = HellScript.new() if id == "hell" else ArenaScene.instantiate()
+		arena.name = "Arena"
+		arena.position = ARENA_ORIGIN
+	else:
+		arena = _arenas[id]
+		_arenas.erase(id)
 	parent.add_child(arena)
 	parent.move_child(arena, spot)
-	TopDown.cutaway(arena)
+	if fresh:
+		TopDown.cutaway(arena)
 	arena.set_wave(0)
 	arena.set_detail(profile.data["settings"]["preset"] == "hemat")
 	arena.set_far(_sky.visible)
@@ -2662,7 +2689,7 @@ func _menu_data() -> Dictionary:
 	order.sort()
 	for id in order:
 		team.append({"id": id, "name": peers[id]["name"], "ok": members.has(id) if phase in ARENA_PHASES else peers[id]["ready"], "me": id == my_id,
-			"weapon": peers[id].get("loadout", "pistol")})
+			"weapon": peers[id].get("loadout", "classic_pistol")})
 	d["team"] = team
 	var running: bool = phase in ARENA_PHASES
 	var am_ready: bool = peers.get(my_id, {}).get("ready", false)

@@ -155,7 +155,7 @@ class Weapons extends Control:
 	const STAT_ICON := {"damage": "skull", "rate": "sprint", "range": "training", "dps": "bolt"}
 	const TOP := {"damage": 165.0, "rate": 23.0, "range": 75.0, "dps": 890.0}
 
-	var selected := "pistol"
+	var selected := "classic_pistol"
 	var cards := {}            # senjata -> kartu di bawah
 	var tabs := {}             # kelas -> tombol di kiri
 	var stage
@@ -365,7 +365,8 @@ class Weapons extends Control:
 		for family in Cfg.FAMILIES:
 			var weapon := Cfg.weapon_id(family, slot)
 			var b := Button.new()
-			Txt.bind(b, "weapon." + weapon, "tooltip_text")
+			if not Cfg.soon(weapon):
+				Txt.bind(b, "weapon." + weapon, "tooltip_text")
 			b.pressed.connect(func(): choose(weapon))
 			row.add_child(b)
 			cards[weapon] = b
@@ -374,7 +375,7 @@ class Weapons extends Control:
 		for family in Cfg.FAMILIES:
 			var weapon := Cfg.weapon_id(family, slot)
 			var b: Button = cards[weapon]
-			var tint: Color = UI.FAMILY[family]
+			var tint: Color = Color("8a8f9c") if Cfg.soon(weapon) else UI.FAMILY[family]
 			var wash := TextureRect.new()
 			wash.texture = _wash(tint)
 			wash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -394,6 +395,9 @@ class Weapons extends Control:
 			var thumb = View3D.new()
 			thumb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			box.add_child(thumb)
+			if Cfg.soon(weapon):
+				b.disabled = true
+				thumb.modulate = Color(0, 0, 0, 1)     # rahasia: hanya siluet
 			thumb.show_model(Models3D.weapon(weapon), PI / 2)
 			var body := Models3D.weapon_mesh(weapon).get_aabb()
 			thumb.resized.connect(_frame.bind(thumb, body))
@@ -402,7 +406,11 @@ class Weapons extends Control:
 			var tag := UI.text(box, "", 13, WHITE, true)
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			tag.clip_text = true
-			Txt.bind(tag, "weapon." + weapon)
+			if Cfg.soon(weapon):
+				tag.text = "???"
+				b.tooltip_text = ""
+			else:
+				Txt.bind(tag, "weapon." + weapon)
 			var badge := UI.text(b, "", 13, AMBER, true)
 			badge.position = Vector2(12, 6)
 			_badges[weapon] = badge
@@ -411,7 +419,7 @@ class Weapons extends Control:
 			plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			plate.show_behind_parent = true
 			plate.draw.connect(func():
-				if game.profile.owns(weapon):
+				if game.profile.owns(weapon) or Cfg.soon(weapon):
 					if badge.text != "":
 						UI.chip(plate, Rect2(-6, -1, badge.get_minimum_size().x + 12, 20), Color(UI.COAL, 0.92))
 				else:
@@ -481,6 +489,8 @@ class Weapons extends Control:
 		return game.profile.data["settings"]["arsenal"]
 
 	func choose(id: String) -> void:
+		if Cfg.soon(id):
+			return
 		selected = id
 		_asked = ""
 		var slot := Cfg.kind(id)
@@ -530,12 +540,14 @@ class Weapons extends Control:
 			tabs[slot].queue_redraw()
 		for id in _badges:
 			var text := ""
-			if not profile.owns(id):
+			if Cfg.soon(id):
+				text = Txt.t("weapons.soon")
+			elif not profile.owns(id):
 				text = "     " + str(Cfg.cost(id))
 			elif arsenal[Cfg.kind(id)] == id:
 				text = Txt.t("weapons.badge")
 			_badges[id].text = text
-			_badges[id].position.x = 12.0 if profile.owns(id) else 13.0
+			_badges[id].position.x = 12.0 if profile.owns(id) or Cfg.soon(id) else 13.0
 			_plates[id].queue_redraw()
 		var slot := Cfg.kind(selected)
 		var used: bool = arsenal[slot] == selected

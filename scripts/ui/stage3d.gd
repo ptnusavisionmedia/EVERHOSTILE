@@ -35,6 +35,9 @@ var spot := "home"
 var shift_px := 0.0           # geser gambar agar karakter di tengah area kosong
 var members := {}             # id -> {root, rig, tag, ...}
 
+const KEPT := ["_rooms", "_into", "_queue", "_show_mats", "_trophies", "_dust", "_bolt", "_splash"]
+var _sets := {}              # peta -> ruang yang sedang disimpan
+
 var _world: Node3D
 var _env: WorldEnvironment
 var _rooms := {}               # halaman -> {root, env, ...}
@@ -100,7 +103,7 @@ func _init() -> void:
 	_from = _to
 	camera.transform = _to
 	_show_room("home")
-	show_weapon("pistol")
+	show_weapon("classic_pistol")
 
 
 func _exit_tree() -> void:
@@ -123,33 +126,55 @@ func _build_home() -> void:
 	_platform(Vector3.ZERO, 0.82)
 
 
-## Ganti ruang lobby mengikuti peta yang dipilih.
+## Ganti ruang lobby mengikuti peta yang dipilih. Ruang peta yang ditinggalkan disimpan
+## tersembunyi, sehingga pindah peta kedua kalinya tidak membangun apa pun.
 func set_map(id: String) -> void:
 	if id == _map or not Look.MAPS.has(id):
 		return
-	_map = id
 	for node in [_weapon_pivot, _range_gun]:
 		if node.get_parent() != null:
 			node.get_parent().remove_child(node)
-	for room in _rooms.values():
-		room["root"].free()
-	_rooms.clear()
+	for member in members.values():
+		member["root"].free()
 	members.clear()
-	_show_mats.clear()
-	_trophies = []
-	_dust = null
-	_bolt = null
-	_splash = null
+	var keep := {}
+	for key in KEPT:
+		keep[key] = get(key)
+	for room in _rooms.values():
+		room["root"].visible = false
+	_sets[_map] = keep
+	_map = id
 	_shown = ""
-	_queue = ROOMS.keys()
-	_build_home()
+	if _sets.has(id):
+		for key in KEPT:
+			set(key, _sets[id][key])
+		_sets.erase(id)
+		if _rooms.has("weapons"):
+			_rooms["weapons"]["root"].add_child(_weapon_pivot)
+			_tint_showroom()
+		if _rooms.has("training"):
+			_rooms["training"]["root"].add_child(_range_gun)
+	else:
+		_rooms = {}
+		_queue = ROOMS.keys()
+		_show_mats = []
+		_trophies = []
+		_dust = null
+		_bolt = null
+		_splash = null
+		_build_home()
 	_show_room(spot)
-	var team := _team
-	set_team(team)
+	set_team(_team)
 	if _range_weapon != "":
 		var weapon := _range_weapon
 		_range_weapon = ""
 		set_range(weapon, _range_distance)
+
+
+## Bangun semua ruang yang belum ada sekarang juga (dipakai selagi layar loading menutupi).
+func build_all() -> void:
+	for id in _queue.duplicate():
+		_build_room(id)
 
 
 ## Bangun satu ruang. Dikerjakan sebentar setelah lobby tampil supaya pindah halaman tidak tersendat.
@@ -565,11 +590,11 @@ func set_team(list: Array) -> void:
 		var id: int = entry["id"]
 		seen[id] = true
 		if not members.has(id):
-			members[id] = _make_member(id, entry.get("weapon", "pistol"), list.size() <= 3 or entry["me"])
+			members[id] = _make_member(id, entry.get("weapon", "classic_pistol"), list.size() <= 3 or entry["me"])
 		var m: Dictionary = members[id]
-		if m["weapon"] != entry.get("weapon", "pistol"):
+		if m["weapon"] != entry.get("weapon", "classic_pistol"):
 			# Senjata pilihan berubah: tangan menyesuaikan pegangannya.
-			m["weapon"] = entry.get("weapon", "pistol")
+			m["weapon"] = entry.get("weapon", "classic_pistol")
 			_arm(m)
 		var pos := Vector3.ZERO
 		var yaw := PI - 0.3

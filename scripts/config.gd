@@ -48,6 +48,10 @@ const WEAPONS := {
 	"demon_minigun": {"damage": 45, "pellets": 1, "range": 75.0, "cooldown": 0.045, "auto": true, "price": 3000, "head": 1.5, "ads_fov": 60.0, "cost": 2200},
 }
 const FAMILIES := ["classic", "sea", "undead", "demon"]
+## Keluarga yang belum dibuka: tampil di lobby sebagai "Coming Soon", tidak bisa dibeli atau dipakai.
+const SOON := ["sea"]
+## Keluarga bawaan yang selalu tersedia.
+const STARTER := "classic"
 
 ## "token" = peluang menjatuhkan token undead, "tokens" = jumlahnya. Sampai wave 8 rata-rata sekitar
 ## 115 token, sampai wave 10 sekitar 200 (termasuk Raja Zombie).
@@ -95,6 +99,10 @@ static func weapon_id(from_family: String, slot: String) -> String:
 	return slot if from_family == "sea" else from_family + "_" + slot
 
 
+static func soon(id: String) -> bool:
+	return family(id) in SOON
+
+
 ## Senjata Iblis dibeli dengan token iblis (peta Neraka), sisanya dengan token zombie.
 static func currency(id: String) -> String:
 	return "demon_tokens" if family(id) == "demon" else "tokens"
@@ -108,8 +116,8 @@ static func cost(id: String) -> int:
 static func arsenal(choice: Dictionary) -> Dictionary:
 	var out := {}
 	for slot in TIERS:
-		var id = choice.get(slot, slot)
-		out[slot] = id if id is String and WEAPONS.has(id) and kind(id) == slot else slot
+		var id = choice.get(slot)
+		out[slot] = id if id is String and WEAPONS.has(id) and kind(id) == slot and not soon(id) else weapon_id(STARTER, slot)
 	return out
 
 

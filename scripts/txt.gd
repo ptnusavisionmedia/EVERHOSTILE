@@ -135,6 +135,7 @@ const T := {
 	"weapons.equipped": ["Sedang Dipakai", "Equipped"],
 	"weapons.badge": ["DIPAKAI", "EQUIPPED"],
 	"weapons.tokens": ["Token zombie", "Zombie tokens"],
+	"weapons.soon": ["COMING SOON", "COMING SOON"],
 	"weapons.buy": ["Beli • %d token", "Buy • %d tokens"],
 	"weapons.confirm": ["Tekan Lagi untuk Beli", "Press Again to Buy"],
 	"weapons.short": ["Kurang %d Token", "%d Tokens Short"],

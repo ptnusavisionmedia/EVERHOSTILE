@@ -76,7 +76,7 @@ func run_host() -> void:
 	check(await until(func(): return phase() == "PREPARE", 30), "keduanya siap, masuk persiapan")
 	check(game.map_id == "hell" and game.arena.get_script().resource_path.ends_with("hell.gd"), "host bermain di peta Neraka")
 	check(game.sim.players.size() == 2, "2 peserta")
-	check(MatchSim.held(game.sim.players[other]) == "classic_pistol" and MatchSim.held(game.sim.players[1]) == "pistol", "senjata tiap pemain berbeda")
+	check(MatchSim.held(game.sim.players[other]) == "classic_pistol" and MatchSim.held(game.sim.players[1]) == "classic_pistol", "senjata tiap pemain berbeda")
 	game.sim.time_left = 0.5
 	check(await until(func(): return phase() == "WAVE", 5), "wave 1")
 	check(await until(func(): return game.hud.combat_panel.info.get("wave_no", 0) == 1, 2), "host melihat nomor wave di panel atas")
@@ -94,7 +94,7 @@ func run_host() -> void:
 		for e in game.enemies.values():
 			if not e.rising():
 				game.skills.fired(1, e.global_position - game.players[1].global_position)
-		return game.skills.used.has("kraken"), 25), "skill host keluar")
+		return game.skills.used.has("rockets"), 25), "skill host keluar")
 	me["slot"] = kept["slot"]
 	me["weapons"] = kept["weapons"]
 	game.sim.players[other]["charge"] = 7
@@ -163,7 +163,7 @@ func run_client() -> void:
 	check(await until(func(): return game.shots_shown >= shown + 4, 25), "tembakan ditahan di client terus keluar lewat host")
 	game._mouse_fire = false
 	check(game.audio.played.has("rise") and game.audio.played.has("growl_walker"), "client mendengar kubur terbongkar dan zombie")
-	check(await until(func(): return game.skills.used.has("kraken"), 35), "client melihat skill host")
+	check(await until(func(): return game.skills.used.has("rockets"), 35), "client melihat skill host")
 	check(await until(func(): return int(game.my_data()["charge"]) == 7, 5), "pengisi skill client tersinkron")
 	check(await until(func(): return game.view["players"].get(1, {}).get("life") == "down", 15), "melihat host tumbang")
 	p.global_position = game.players[1].global_position + Vector3(1.0, 0, 0)

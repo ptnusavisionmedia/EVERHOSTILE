@@ -186,6 +186,9 @@ func _run() -> void:
 	# Gambar kartu tiap kelas dibuat sekali saat pertama dibuka.
 	for slot in ["minigun", "rifle", "shotgun", "pistol"]:
 		game.hud.lobby.pages["weapons"].tabs[slot].pressed.emit()
+	# Ruang dan arena kedua peta disimpan setelah dibuat, jadi dibangun dulu sebelum dihitung.
+	game._prepare_maps()
+	await wait(0.3)
 	await _weapon_turn()
 	await _full_team()
 	var baseline: int = game.world.find_children("*", "", true, false).size()
@@ -261,11 +264,12 @@ func _run() -> void:
 	check(not primary().is_visible_in_tree(), "halaman senjata memakai seluruh layar")
 	var shop = lobby.pages["weapons"]
 	shop.tabs["rifle"].pressed.emit()
-	check(shop.selected == "rifle", "daftar kiri membuka senjata yang dipakai di kelas itu")
+	check(shop.selected == "classic_rifle", "daftar kiri membuka senjata yang dipakai di kelas itu")
 	shop.cards["classic_rifle"].pressed.emit()
 	check(shop.selected == "classic_rifle", "kartu bawah memilih keluarga lain, kelas tetap")
-	shop.equip.pressed.emit()
-	check(game.sim.peers[1]["loadout"] == "classic_rifle" and shop.equip.disabled, "senjata klasik dipakai")
+	check(shop.equip.disabled and game.profile.data["settings"]["arsenal"]["rifle"] == "classic_rifle", "senjata klasik sudah dipakai sejak awal")
+	shop.choose("rifle")
+	check(shop.cards["rifle"].disabled and shop.selected == "classic_rifle", "senjata laut Coming Soon tidak bisa dibuka")
 	shop.cards["undead_rifle"].pressed.emit()
 	check(shop.equip.disabled and shop.equip.text == "Kurang 800 Token", "token kurang: tombol beli mati")
 	game.profile.data["tokens"] = 1000
@@ -302,7 +306,7 @@ func _run() -> void:
 		var saved: int = game.profile.data["tokens"]
 		game.sim.players[1]["tokens"] += 25
 		await wait(0.2)
-		check(game.profile.data["tokens"] == saved + 25 and MatchSim.held(game.sim.players[1]) == "pistol" and game.sim.players[1]["arsenal"]["rifle"] == "undead_rifle", "LB13 token masuk tabungan sekali, mulai dari tahap 1 dengan pilihan dibawa")
+		check(game.profile.data["tokens"] == saved + 25 and MatchSim.held(game.sim.players[1]) == "classic_pistol" and game.sim.players[1]["arsenal"]["rifle"] == "undead_rifle", "LB13 token masuk tabungan sekali, mulai dari tahap 1 dengan pilihan dibawa")
 		game.sim.damage_player(1, 999)
 		await wait(0.5)
 		check(game.sim.phase == "RESULTS", "LB13 sesi %d berakhir" % (i + 1))

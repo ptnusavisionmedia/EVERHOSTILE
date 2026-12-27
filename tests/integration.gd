@@ -242,7 +242,7 @@ func _run() -> void:
 	var audio = game.audio
 	var empty: Array = audio.RULES.keys().filter(func(k): return audio.sounds[k].is_empty())
 	check(empty.is_empty(), "semua suara punya berkas %s" % [empty])
-	for key in ["pistol", "pistol_tail", "rise", "wave", "hurt", "growl_walker", "attack_walker", "die_walker", "warn", "slam", "boss", "die_crusher"]:
+	for key in ["classic_pistol", "classic_pistol_tail", "rise", "wave", "hurt", "growl_walker", "attack_walker", "die_walker", "warn", "slam", "boss", "die_crusher"]:
 		check(audio.played.has(key), "suara %s berbunyi" % key)
 	for i in 400:
 		audio.play("minigun")

@@ -58,7 +58,7 @@ func _say(text: Array, sound: String = "", to: int = 0) -> void:
 # --- Lobby -----------------------------------------------------------------
 
 func add_peer(id: int, player_name: String) -> void:
-	peers[id] = {"name": player_name, "ready": false, "loadout": "pistol", "arsenal": Cfg.arsenal({})}
+	peers[id] = {"name": player_name, "ready": false, "loadout": "classic_pistol", "arsenal": Cfg.arsenal({})}
 
 
 func remove_peer(id: int) -> void:
@@ -81,7 +81,7 @@ func remove_peer(id: int) -> void:
 ## `weapon` = pilihan terakhir (dipegang di lobby), `arsenal` = senjata yang dibawa untuk tiap kelas.
 ## Pertandingan selalu mulai dari tahap 1; tahap di atasnya lewat upgrade.
 func set_loadout(id: int, weapon: String, arsenal := {}) -> void:
-	if not peers.has(id) or not Cfg.WEAPONS.has(weapon) or not Cfg.TIERS.has(Cfg.kind(weapon)):
+	if not peers.has(id) or not Cfg.WEAPONS.has(weapon) or not Cfg.TIERS.has(Cfg.kind(weapon)) or Cfg.soon(weapon):
 		return
 	peers[id]["loadout"] = weapon
 	peers[id]["arsenal"] = Cfg.arsenal(arsenal)

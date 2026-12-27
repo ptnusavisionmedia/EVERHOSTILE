@@ -200,7 +200,7 @@ func test_ammo_and_slots() -> void:
 	var fired := 0
 	for i in 500:
 		sim.tick(0.12)
-		if sim.try_attack(1) == "pistol":
+		if sim.try_attack(1) == "classic_pistol":
 			fired += 1
 	eq(fired, 500, "peluru tak terbatas tanpa isi ulang")
 	eq(sim.try_attack(1), "", "cooldown")
@@ -210,10 +210,11 @@ func test_ammo_and_slots() -> void:
 
 func test_loadout() -> void:
 	var sim := make(2)
+	sim.set_loadout(1, "classic_rifle")
 	sim.set_loadout(1, "rifle")
 	sim.set_loadout(1, "bazooka")
 	sim.set_loadout(1, "knife")
-	eq(sim.peers[1]["loadout"], "rifle", "pilihan tidak sah diabaikan")
+	eq(sim.peers[1]["loadout"], "classic_rifle", "pilihan tidak sah dan senjata Coming Soon diabaikan")
 	sim.set_ready(1, true)
 	sim.set_ready(2, true)
 	sim.tick(5.01)
@@ -256,7 +257,7 @@ func test_arsenal() -> void:
 	sim.tick(5.01)
 	sim.tick(10.01)
 	var pl: Dictionary = sim.players[1]
-	eq(pl["arsenal"], {"pistol": "classic_pistol", "shotgun": "undead_shotgun", "rifle": "rifle", "minigun": "minigun"}, "pilihan salah kelas atau rusak kembali ke bawaan")
+	eq(pl["arsenal"], {"pistol": "classic_pistol", "shotgun": "undead_shotgun", "rifle": "classic_rifle", "minigun": "classic_minigun"}, "pilihan salah kelas atau rusak kembali ke bawaan")
 	eq(sim.try_attack(1), "classic_pistol", "menembak dengan pistol klasik")
 	eq(MatchSim.next_weapon(pl), "undead_shotgun", "tahap berikut memakai pilihan")
 	pl["cash"] = 400
@@ -430,7 +431,10 @@ func test_savings() -> void:
 	for suffix in ["", ".bak", ".rusak", ".tmp"]:
 		DirAccess.remove_absolute(store.path + suffix)
 	store.load_profile()
-	check(store.owns("rifle") and store.owns("classic_rifle") and not store.owns("undead_rifle"), "laut dan klasik gratis, undead dibeli")
+	check(not store.owns("rifle") and store.owns("classic_rifle") and not store.owns("undead_rifle"), "klasik gratis, undead dibeli, laut belum dibuka")
+	store.data["tokens"] = 9999
+	check(not store.buy("minigun"), "senjata Coming Soon tidak bisa dibeli")
+	store.data["tokens"] = 0
 	store.data["tokens"] = 199
 	check(not store.buy("undead_pistol"), "token kurang satu ditolak")
 	store.data["tokens"] = 250
@@ -448,7 +452,7 @@ func test_savings() -> void:
 	f.close()
 	store.load_profile()
 	eq([store.data["tokens"], store.data["owned"]], [0, ["undead_pistol"]], "tabungan dan kepemilikan rusak dibersihkan")
-	eq([store.data["settings"]["loadout"], store.data["settings"]["arsenal"]["shotgun"], store.data["settings"]["arsenal"].has("knife")], ["pistol", "shotgun", false], "senjata yang belum dibeli tidak bisa dipakai")
+	eq([store.data["settings"]["loadout"], store.data["settings"]["arsenal"]["shotgun"], store.data["settings"]["arsenal"].has("knife")], ["classic_pistol", "classic_shotgun", false], "senjata yang belum dibeli tidak bisa dipakai")
 	# Profil sebelum token: koin ditukar sekali, senjata arkana menjadi undead, pisau diganti token.
 	f = FileAccess.open(store.path, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"version": 1, "coins": 3000, "owned": ["arcane_rifle", "arcane_knife"],
@@ -463,7 +467,7 @@ func test_savings() -> void:
 	f.store_string('{"version": 1, "settings": {"loadout": "rifle"}}')
 	f.close()
 	store.load_profile()
-	eq([store.data["tokens"], store.data["settings"]["loadout"], store.data["settings"]["arsenal"]["rifle"]], [0, "rifle", "rifle"], "profil lama tetap terbaca")
+	eq([store.data["tokens"], store.data["settings"]["loadout"], store.data["settings"]["arsenal"]["rifle"]], [0, "classic_pistol", "classic_rifle"], "profil lama tetap terbaca, senjata laut diganti klasik")
 	store.read_only = true
 	store.data["tokens"] = 900
 	check(not store.buy("undead_pistol") and store.data["tokens"] == 900 and not store.owns("undead_pistol"), "gagal simpan: token kembali")

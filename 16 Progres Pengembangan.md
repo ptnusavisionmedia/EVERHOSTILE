@@ -2008,6 +2008,17 @@ Harga sengaja di atas Undead. Upgrade di dalam pertandingan sama seperti keluarg
 
 ![[106_senjata_iblis.jpg]]
 
+### Pindah peta cepat dan senjata Laut Coming Soon (27 Des 2026)
+
+- Pindah peta di lobby: 1,1–3,1 detik menjadi 20–35 ms di PC uji. Arena dan ruang lobby kedua peta dibangun sekali selagi layar loading, lalu disimpan.
+- Senjata Laut ditutup: tampil sebagai siluet hitam berlabel COMING SOON tanpa nama, tidak bisa dibeli, dipakai, atau dicoba. Senjata awal sekarang Klasik.
+- Semua senjata berbayar di profil PC dikunci lagi (cadangan `profile.json.sebelum-kunci`).
+- APK 0.4.0 (debug, ±100 MB) dibuat setelah Android SDK Platform 36 diunduh atas izin. Terpasang di Galaxy A53 5G lewat adb; versi 0.3.0 lama dihapus atas izin karena beda kunci tanda tangan.
+- Diukur di Galaxy A53: lobby kedua peta sekitar 60 FPS (rata-rata 62,5), pindah peta berkali-kali tanpa frame jatuh (selang frame terburuk 50 ms). Pertandingan Neraka mulai normal; FPS saat bertempur belum diukur.
+- APK juga disalin ke folder Download Infinix HOT 60 Pro, belum dipasang di sana.
+- Saldo token zombie dan iblis di profil PC direset ke 0 (cadangan `profile.json.sebelum-reset-token`).
+- Tes: aturan 232, lobby 255, skill 181, kamera 109, peluru 39, alur penuh 61, dua bahasa 2.910, UI adaptif 3.220, LAN 2 proses; semua 0 gagal.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m

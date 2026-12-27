@@ -7,7 +7,7 @@ const UI := preload("res://scripts/ui/ui_kit.gd")
 
 var game
 var stage                       # stage3d.gd, boleh null
-var weapon := "pistol"
+var weapon := "classic_pistol"
 var distance := 7.2
 var shots := 0
 var last_damage := 0
@@ -46,7 +46,8 @@ func _ready() -> void:
 	for family in Cfg.FAMILIES:
 		var b := _button(weapons, "", func(): choose(Cfg.weapon_id(family, Cfg.kind(weapon))))
 		b.add_theme_font_size_override("font_size", 13)
-		Txt.bind(b, "family." + family)
+		b.disabled = family in Cfg.SOON
+		Txt.bind(b, "weapons.soon" if b.disabled else "family." + family)
 		_family_buttons[family] = b
 	# Angka hasil di kolom sempit sebelah kiri; lorong tembak tetap terlihat.
 	var middle := HBoxContainer.new()
