@@ -11,16 +11,20 @@ global uniform vec4 flash_b;
 
 const vec2 ARENA_POS = vec2(180.0, 0.0);
 const vec2 ARENA_SIZE = vec2(96.0, 84.0);
-// Palet kartun: senja ungu, bulan biru muda, lentera jingga.
-const vec3 WARM = vec3(1.0, 0.50, 0.13);
-const vec3 NIGHT = vec3(0.135, 0.075, 0.290);
+// Palet kartun: senja ungu, bulan biru muda, lentera jingga. Peta Neraka menggantinya lewat Look.set_map.
+uniform vec3 warm_tone = vec3(1.0, 0.50, 0.13);
+uniform vec3 night_tone = vec3(0.135, 0.075, 0.290);
+uniform vec3 moon_tone = vec3(0.46, 0.52, 0.38);
+uniform vec3 shade_tone = vec3(0.50, 0.45, 0.70);
+#define WARM warm_tone
+#define NIGHT night_tone
+#define MOON moon_tone
+#define SHADE shade_tone
 const vec3 INK = vec3(0.070, 0.030, 0.140);
 // Sama dengan lampu bulan di scripts/cemetery.gd.
 const vec3 MOON_DIR = vec3(0.6496, 0.6428, -0.4059);
 // Perender ini menghitung langsung di ruang warna layar: angka di sini = warna yang terlihat,
 // jadi warna vertex dan tekstur tidak perlu diubah ke ruang linear.
-const vec3 MOON = vec3(0.46, 0.52, 0.38);
-const vec3 SHADE = vec3(0.50, 0.45, 0.70);
 
 // Cahaya bertingkat: gelap, sedang, terang, dengan batas yang tegas.
 float steps3(float x) {

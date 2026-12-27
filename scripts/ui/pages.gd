@@ -21,6 +21,8 @@ class Home extends Control:
 	var _slots := {}             # kelas -> tombol
 	var _titles: VBoxContainer
 	var _map: Label
+	var _demon_tokens: Label
+	var _maps := {}              # id peta -> tombol
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -37,6 +39,12 @@ class Home extends Control:
 		icon.draw.connect(func(): UI.token(icon, Vector2(15, 15), 13.0))
 		line.add_child(icon)
 		_tokens = UI.text(line, "0", 22, WHITE, true)
+		var mark := Control.new()
+		mark.custom_minimum_size = Vector2(30, 30)
+		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mark.draw.connect(func(): UI.token(mark, Vector2(15, 15), 13.0, true))
+		line.add_child(mark)
+		_demon_tokens = UI.text(line, "0", 22, WHITE, true)
 		var words := VBoxContainer.new()
 		words.add_theme_constant_override("separation", 3)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -52,20 +60,39 @@ class Home extends Control:
 		_titles.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_titles.add_theme_constant_override("separation", 0)
 		add_child(_titles)
-		for data in [["home.mode", 13, AMBER, true], ["home.map", 36, WHITE, true], ["home.tag", 13, WHITE, false]]:
+		for data in [["home.mode", 13, AMBER, true], ["map.graveyard", 36, WHITE, true], ["home.tag", 13, WHITE, false]]:
 			var l := UI.text(_titles, "", data[1], data[2], data[3])
 			Txt.bind(l, data[0])
 			l.add_theme_color_override("font_shadow_color", Color(UI.INK, 0.8))
 			l.add_theme_constant_override("shadow_offset_y", 2)
 			l.add_theme_color_override("font_outline_color", Color(UI.INK, 0.85))
 			l.add_theme_constant_override("outline_size", 6)
-			if data[0] == "home.map":
+			if data[0] == "map.graveyard":
 				_map = l
 				l.add_theme_font_override("font", UI.title_font())
 		var space := Control.new()
 		space.custom_minimum_size.y = 12
 		space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_titles.add_child(space)
+		var choice := HBoxContainer.new()
+		choice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		choice.add_theme_constant_override("separation", 6)
+		_titles.add_child(choice)
+		for id in Look.MAPS:
+			var b := Button.new()
+			b.custom_minimum_size = Vector2(118, 40)
+			b.add_theme_font_override("font", UI.font(true, 1))
+			b.add_theme_font_size_override("font_size", 14)
+			Txt.bind(b, "map.pick_" + id)
+			b.pressed.connect(func():
+				game.pick_map(id)
+				retranslate())
+			choice.add_child(b)
+			_maps[id] = b
+		var gap := Control.new()
+		gap.custom_minimum_size.y = 6
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_titles.add_child(gap)
 		var rack := HBoxContainer.new()
 		rack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rack.add_theme_constant_override("separation", 6)
@@ -86,7 +113,7 @@ class Home extends Control:
 		retranslate()
 
 	func _fit() -> void:
-		_purse.custom_minimum_size.x = clampf(size.x * 0.34, 210.0, 280.0)
+		_purse.custom_minimum_size.x = clampf(size.x * 0.4, 280.0, 340.0)
 		_purse.reset_size.call_deferred()
 		_map.add_theme_font_size_override("font_size", 27 if size.y < 480.0 else 38)
 		for b in _slots.values():
@@ -100,13 +127,22 @@ class Home extends Control:
 		var profile = game.profile
 		var saved: int = profile.data["tokens"]
 		_tokens.text = str(saved)
+		_demon_tokens.text = str(profile.data["demon_tokens"])
+		Txt.bind(_map, "map." + game.map_id)
+		var locked: bool = game.mode == "client"
+		for id in _maps:
+			UI.paint(_maps[id], "pick" if id == game.map_id else "slim")
+			_maps[id].disabled = locked and id != game.map_id
+			_maps[id].tooltip_text = Txt.t("map.host") if locked else ""
 		var next := ""
 		for family in ["undead", "demon"]:
 			for slot in Cfg.TIERS:
 				var id := Cfg.weapon_id(family, slot)
 				if next == "" and not profile.owns(id):
 					next = id
-		_goal.text = Txt.t("weapons.tokens") if next == "" else Txt.t("home.can", [Txt.weapon(next)]) if saved >= Cfg.cost(next) else Txt.t("home.goal", [Txt.weapon(next), mini(saved, Cfg.cost(next)), Cfg.cost(next)])
+		# Target berikutnya memakai tabungan yang sesuai dengan senjatanya.
+		var have: int = 0 if next == "" else profile.data[Cfg.currency(next)]
+		_goal.text = Txt.t("weapons.tokens") if next == "" else Txt.t("home.can", [Txt.weapon(next)]) if have >= Cfg.cost(next) else Txt.t("home.goal", [Txt.weapon(next), mini(have, Cfg.cost(next)), Cfg.cost(next)])
 		for slot in _slots:
 			_slots[slot].tooltip_text = Txt.weapon(profile.data["settings"]["arsenal"][slot])
 			_slots[slot].queue_redraw()
@@ -136,6 +172,8 @@ class Weapons extends Control:
 	var _badges := {}
 	var _plates := {}
 	var _tokens: Label
+	var _demon_tokens: Label
+	var _coin: Control
 	var _clock: Label
 	var _name: Label
 	var _family: Label
@@ -201,7 +239,13 @@ class Weapons extends Control:
 		icon.draw.connect(func(): UI.token(icon, Vector2(15, 14), 12.0))
 		line.add_child(icon)
 		_tokens = UI.text(line, "0", 20, WHITE, true)
-		purse.tooltip_text = Txt.t("weapons.tokens")
+		var mark := Control.new()
+		mark.custom_minimum_size = Vector2(30, 28)
+		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mark.draw.connect(func(): UI.token(mark, Vector2(15, 14), 12.0, true))
+		line.add_child(mark)
+		_demon_tokens = UI.text(line, "0", 20, WHITE, true)
+		purse.tooltip_text = Txt.t("weapons.tokens") + " • " + Txt.t("weapons.demon_tokens")
 		for slot in Cfg.TIERS:
 			var b := Button.new()
 			b.custom_minimum_size.y = 52
@@ -291,7 +335,8 @@ class Weapons extends Control:
 		_saving.add_child(purse)
 		var coin := Control.new()
 		coin.custom_minimum_size = Vector2(22, 24)
-		coin.draw.connect(func(): UI.token(coin, Vector2(11, 12), 9.5))
+		coin.draw.connect(func(): UI.token(coin, Vector2(11, 12), 9.5, Cfg.currency(selected) == "demon_tokens"))
+		_coin = coin
 		purse.add_child(coin)
 		_saving_text = UI.text(purse, "", 15, WHITE, true)
 		equip = Button.new()
@@ -371,7 +416,7 @@ class Weapons extends Control:
 						UI.chip(plate, Rect2(-6, -1, badge.get_minimum_size().x + 12, 20), Color(UI.COAL, 0.92))
 				else:
 					UI.chip(plate, Rect2(-5, -2, 38 + str(Cfg.cost(weapon)).length() * 8, 25), Color(UI.COAL, 0.95), 11)
-					UI.token(plate, Vector2(8, 10), 8.0))
+					UI.token(plate, Vector2(8, 10), 8.0, Cfg.currency(weapon) == "demon_tokens"))
 			badge.add_child(plate)
 			_plates[weapon] = plate
 
@@ -475,9 +520,11 @@ class Weapons extends Control:
 
 	func _describe() -> void:
 		var profile = game.profile
-		var saved: int = profile.data["tokens"]
+		var saved: int = profile.data[Cfg.currency(selected)]
 		var arsenal := _arsenal()
-		_tokens.text = str(saved)
+		_tokens.text = str(profile.data["tokens"])
+		_demon_tokens.text = str(profile.data["demon_tokens"])
+		_coin.queue_redraw()
 		for slot in tabs:
 			_used[slot].text = Txt.weapon(arsenal[slot])
 			tabs[slot].queue_redraw()

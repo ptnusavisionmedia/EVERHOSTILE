@@ -28,6 +28,11 @@ func _ready() -> void:
 	add_child(node)
 
 
+## Peta Neraka memakai koin iblis.
+func set_demon(on: bool) -> void:
+	_mm.mesh = load("res://assets/vfx/token_demon.res" if on else "res://assets/vfx/token.res")
+
+
 func clear() -> void:
 	_list.clear()
 	pulse = 0.0

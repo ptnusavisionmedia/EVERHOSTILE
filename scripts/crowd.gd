@@ -10,6 +10,13 @@ const VARIANTS := {
 	"armored": ["armored", "armored_police"],
 	"crusher": ["crusher"],
 }
+## Rupa di peta Neraka (tools/blender/demons.py); jenis dan perilakunya sama.
+const DEMONS := {
+	"walker": ["imp", "cultist"],
+	"runner": ["stalker"],
+	"armored": ["hellguard"],
+	"crusher": ["archdemon"],
+}
 const CAPACITY := 80
 const NEAR := 5.5             # meter dari kamera; lewat dari ini memakai versi ringkas
 const NEAR_PHONE := 3.6
@@ -18,28 +25,28 @@ const ROOM := 1.15            # first person: jarak gambar terdekat, ditambah le
 const LEVEL := ["", "_far"]
 
 var warm := 0        # sisa frame untuk menggambar semua jenis di bawah tanah (menyiapkan shader)
+var hell := false    # peta Neraka: gambar iblis, bukan zombie
 var _multi := {}
 
 
 func _ready() -> void:
-	for kind in VARIANTS:
-		for variant in VARIANTS[kind]:
-			for level in 2:
-				var mm := MultiMesh.new()
-				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.use_colors = true            # tanpa ini warna titik terbaca hitam di Compatibility
-				mm.use_custom_data = true
-				mm.mesh = mesh_of(variant, level)
-				mm.instance_count = CAPACITY
-				mm.visible_instance_count = 0
-				for i in CAPACITY:
-					mm.set_instance_color(i, Color.WHITE)
-				var node := MultiMeshInstance3D.new()
-				node.multimesh = mm
-				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				node.custom_aabb = AABB(Vector3(140, -4, -45), Vector3(80, 12, 90))
-				add_child(node)
-				_multi[variant + LEVEL[level]] = mm
+	for variant in _all():
+		for level in 2:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true            # tanpa ini warna titik terbaca hitam di Compatibility
+			mm.use_custom_data = true
+			mm.mesh = mesh_of(variant, level)
+			mm.instance_count = CAPACITY
+			mm.visible_instance_count = 0
+			for i in CAPACITY:
+				mm.set_instance_color(i, Color.WHITE)
+			var node := MultiMeshInstance3D.new()
+			node.multimesh = mm
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.custom_aabb = AABB(Vector3(140, -4, -45), Vector3(80, 12, 90))
+			add_child(node)
+			_multi[variant + LEVEL[level]] = mm
 
 
 ## zombies: daftar node enemy.gd, termasuk yang sedang mati.
@@ -60,7 +67,7 @@ func draw(zombies: Array, first_person := false) -> void:
 		var middle: Vector3 = e.global_position + Vector3(0, 1.2, 0)
 		if walls.any(func(wall: Plane): return wall.distance_to(middle) > 2.2):
 			continue
-		var looks: Array = VARIANTS[e.type]
+		var looks: Array = (DEMONS if hell else VARIANTS)[e.type]
 		var key: String = looks[e.eid % looks.size()]
 		if e.global_position.distance_squared_to(eye) >= near:
 			key += "_far"
@@ -78,7 +85,7 @@ func draw(zombies: Array, first_person := false) -> void:
 		used[key] = i + 1
 	warm = maxi(0, warm - 1)
 	for kind in _multi:
-		if warm > 0 and used[kind] == 0:
+		if warm > 0 and used[kind] == 0 and DEMONS.values().any(func(list: Array): return kind.trim_suffix("_far") in list) == hell:
 			_multi[kind].set_instance_transform(0, Transform3D(Basis(), Vector3(180, -3, 10)))
 			used[kind] = 1
 		_multi[kind].visible_instance_count = used[kind]
@@ -93,6 +100,23 @@ static func _step_back(off: Vector2, radius: float) -> Vector3:
 	return Vector3(out.x, 0, out.y)
 
 
+static func _all() -> Array:
+	var out: Array = []
+	for set_of in [VARIANTS, DEMONS]:
+		for kind in set_of:
+			out.append_array(set_of[kind])
+	return out
+
+
+## Jenis musuh (walker, runner, ...) dari nama rupa.
+static func _type_of(variant: String) -> String:
+	for set_of in [VARIANTS, DEMONS]:
+		for kind in set_of:
+			if variant in set_of[kind]:
+				return kind
+	return "walker"
+
+
 static var _meshes := {}
 
 
@@ -102,7 +126,7 @@ static func mesh_of(variant: String, level := 0) -> ArrayMesh:
 		return _meshes[id]
 	var mesh: ArrayMesh = load("res://assets/zombies/%s.res" % id)
 	var mat := Look.crowd()
-	var look: Dictionary = preload("res://scripts/enemy.gd").LOOK[variant.get_slice("_", 0)]
+	var look: Dictionary = preload("res://scripts/enemy.gd").LOOK[_type_of(variant)]
 	mat.set_shader_parameter("lean", float(look["lean"]))
 	mesh.surface_set_material(0, mat)
 	_meshes[id] = mesh

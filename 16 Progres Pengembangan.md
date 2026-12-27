@@ -15,11 +15,11 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 | Jenis game | Survival melawan zombie tanpa akhir, kamera atas 2.5D atau first person, bisa diganti saat bermain |
 | Platform | Windows bisa dimainkan; APK Android jadi dan jalan di Galaxy A53 5G |
 | Mode | Solo (offline) dan co-op LAN 2–8 pemain |
-| Peta | 1 peta: pemakaman malam ([[17 Peta Pemakaman]]) |
+| Peta | 2 peta yang bisa dipilih: pemakaman malam ([[17 Peta Pemakaman]]) dan Neraka ([[19 Peta Neraka]]) |
 | Senjata | 16 senjata tembak: Klasik, Laut, Undead, dan Iblis, masing-masing 4 tahap; tidak ada senjata jarak dekat |
 | Musuh | 4 jenis zombie: Zombie Warga, Zombie Pelari, Zombie Ksatria, Raja Zombie |
 | Skill | tiap senjata tahap 4 punya skill otomatis: Hujan Roket, Amukan Kraken, Kebangkitan Raja Kubur, Tatapan Gerhana |
-| Mata uang | koin untuk upgrade di dalam pertandingan; token zombie dari zombie untuk membeli senjata Undead dan Iblis |
+| Mata uang | koin untuk upgrade di dalam pertandingan; token zombie untuk senjata Undead; token iblis (dari peta Neraka) untuk senjata Iblis |
 | Bahasa | Indonesia dan Inggris, bisa diganti kapan saja |
 | Peluru | model Blender sendiri untuk tiap senjata tembak; mengejar zombie di depan pemain, menembus zombie, berhenti di tembok |
 | Karakter | prajurit berkostum TNI, dibuat di Blender |
@@ -1981,6 +1981,12 @@ Harga sengaja di atas Undead. Upgrade di dalam pertandingan sama seperti keluarg
 - FPS di PC uji setara Undead: menembak 45–47, saat skill 44–45.
 
 **Uji:** aturan 215, lobby 251, skill 178, kamera 109, peluru 39, UI adaptif 3.220, dua bahasa 2.626, alur penuh 61, dan LAN 2 proses, semuanya 0 gagal. Build Windows dibuat ulang; APK belum. Belum dimainkan manusia, dan bunyinya belum didengar manusia.
+
+### Peta Neraka (27 Des 2026)
+
+- Tombol pilih peta di Beranda; host menentukan untuk tim. Protokol LAN 15.
+- Peta Neraka dengan denah, landmark, dan hiasan sendiri, lima model iblis, dan token iblis: lihat [[19 Peta Neraka]].
+- Versi pertama Neraka memakai denah pemakaman; dirombak total sesuai [[18 Aturan Desain Map dan Senjata Baru]].
 
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin

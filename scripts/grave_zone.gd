@@ -8,6 +8,9 @@ var active := false
 var warning := false
 var spots: Array[Vector3] = []     # koordinat lokal arena: titik tengah tiap kubur
 
+var idle_tone := Color(0.25, 1.0, 0.35)    # warna kubur aktif; peta Neraka memakai jingga
+var warn_tone := Color(0.9, 0.15, 0.1)
+
 var _glow: StandardMaterial3D
 var _lamps: MeshInstance3D
 var _time := 0.0
@@ -67,4 +70,4 @@ func _process(delta: float) -> void:
 	_time += delta
 	var blink := warning and fmod(_time, 0.5) < 0.25
 	_lamps.visible = blink or active
-	_glow.albedo_color = Color(0.9, 0.15, 0.1, 0.75) if blink else Color(0.25, 1.0, 0.35, 0.2 + 0.08 * sin(_time * 2.2))
+	_glow.albedo_color = Color(warn_tone, 0.75) if blink else Color(idle_tone, 0.2 + 0.08 * sin(_time * 2.2))

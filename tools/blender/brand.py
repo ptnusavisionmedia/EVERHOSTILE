@@ -23,7 +23,7 @@ import undead as U
 from kit import CLEAN, Mat, ball, box, cyl, lathe, ring, spike, sweep
 
 OUT = sys.argv[sys.argv.index("--") + 1]
-WANT = sys.argv[sys.argv.index("--") + 2:] or ["coin", "icon", "back", "fore", "splash"]
+WANT = sys.argv[sys.argv.index("--") + 2:] or ["coin", "demon_coin", "icon", "back", "fore", "splash"]
 
 
 def linear(v):
@@ -106,6 +106,13 @@ def coin():
     os.makedirs(os.path.join(OUT, "icons"), exist_ok=True)
     stage(300, 300, 0.405)
     shoot("icons/token")
+
+
+def demon_coin():
+    build(vfx.token_demon)
+    os.makedirs(os.path.join(OUT, "icons"), exist_ok=True)
+    stage(300, 300, 0.475)
+    shoot("icons/token_demon")
 
 
 def glowdisc(y, z, r, color, power):

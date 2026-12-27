@@ -2,7 +2,7 @@ class_name Cfg
 extends RefCounted
 ## Satu sumber konfigurasi: senjata, musuh, harga dan rumus wave.
 
-const PROTOCOL := 14
+const PROTOCOL := 15
 const BUILD := "0.2.0"
 const PORT := 24580
 const MAX_PLAYERS := 8
@@ -93,6 +93,11 @@ static func family(id: String) -> String:
 
 static func weapon_id(from_family: String, slot: String) -> String:
 	return slot if from_family == "sea" else from_family + "_" + slot
+
+
+## Senjata Iblis dibeli dengan token iblis (peta Neraka), sisanya dengan token zombie.
+static func currency(id: String) -> String:
+	return "demon_tokens" if family(id) == "demon" else "tokens"
 
 
 static func cost(id: String) -> int:

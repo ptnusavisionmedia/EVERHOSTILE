@@ -2,6 +2,7 @@ extends SceneTree
 ## Memanggang cahaya peta ke assets/arena_light.png dan assets/arena_mask.png.
 ## Jalankan ulang bila tata letak peta, lentera, atau arah bulan berubah:
 ##   godot --headless --path . -s tools/bake_arena.gd
+##   godot --headless --path . -s tools/bake_arena.gd -- hell     (peta Neraka)
 ##   godot --headless --path . --import
 
 const SIZE := Vector2(96, 84)
@@ -15,7 +16,8 @@ func _init() -> void:
 
 func _run() -> void:
 	var start := Time.get_ticks_msec()
-	var arena = load("res://scenes/Cemetery.tscn").instantiate()
+	var hell := "hell" in OS.get_cmdline_user_args()
+	var arena = load("res://scripts/hell.gd").new() if hell else load("res://scenes/Cemetery.tscn").instantiate()
 	root.add_child(arena)
 	var lights: Array = []
 	var solids := Node3D.new()
@@ -86,8 +88,8 @@ func _run() -> void:
 	# Haluskan bintik acak.
 	var light: Image = _soften(warm)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets"))
-	light.save_png("res://assets/arena_light.png")
-	_mask(arena, w, h).save_png("res://assets/arena_mask.png")
+	light.save_png("res://assets/hell_light.png" if hell else "res://assets/arena_light.png")
+	_mask(arena, w, h).save_png("res://assets/hell_mask.png" if hell else "res://assets/arena_mask.png")
 	print("panggang %d x %d, %d lampu, %.0f dtk" % [w, h, lights.size(), (Time.get_ticks_msec() - start) / 1000.0])
 	quit()
 
@@ -103,7 +105,7 @@ func _collect(node: MeshInstance3D, solids: Node3D, lights: Array) -> void:
 		var m := node.mesh.surface_get_material(s) as StandardMaterial3D
 		if node.mesh.surface_get_material(s).has_meta("ink"):
 			continue
-		var glow := m != null and m.emission_enabled
+		var glow: bool = m != null and m.emission_enabled or node.mesh.surface_get_material(s).has_meta("glow")
 		for i in range(0, index.size(), 3):
 			var a: Vector3 = node.global_transform * v[index[i]]
 			var b: Vector3 = node.global_transform * v[index[i + 1]]
@@ -173,21 +175,18 @@ func _mask(arena, w: int, h: int) -> Image:
 		for x in w:
 			var p := Vector2((x + 0.5) / RES - SIZE.x / 2, (y + 0.5) / RES - SIZE.y / 2)
 			var wobble := fine.get_noise_2dv(p) * 0.22
-			var path := 9.0
-			for r in arena.PATHS:
-				var c: Vector2 = r.get_center()
-				var q: Vector2 = (p - c).abs() - r.size / 2.0
-				path = minf(path, Vector2(maxf(q.x, 0), maxf(q.y, 0)).length() + minf(maxf(q.x, q.y), 0.0))
-			path += wobble
+			var path: float = arena.path_gap(p) + wobble
 			var dirt := 1.0 - smoothstep(0.0, 1.5, path)
 			for r in arena._rects:
 				var q: Vector2 = (p - r.get_center()).abs() - r.size / 2.0
 				dirt = maxf(dirt, 0.85 * (1.0 - smoothstep(0.1, 1.2, Vector2(maxf(q.x, 0), maxf(q.y, 0)).length() + wobble)))
-			for def in arena.ZONE_DEFS:
+			for c in (arena._circles if arena.zone_defs != arena.ZONE_DEFS else []):
+				dirt = maxf(dirt, 0.85 * (1.0 - smoothstep(0.1, 1.2, p.distance_to(Vector2(c.x, c.y)) - c.z + wobble)))
+			for def in arena.zone_defs:
 				for at in def["spots"]:
 					var q := (p - Vector2(at[0], at[1])) * Vector2(1.0, 0.65)
 					dirt = maxf(dirt, 1.0 - smoothstep(0.7, 1.7, q.length() + wobble * 2.0))
-			for def in arena.LOCKED:
+			for def in arena.locked:
 				dirt = maxf(dirt, 1.0 - smoothstep(1.5, 4.5, p.distance_to(Vector2(def[0], def[1])) + wobble * 3.0))
 			dirt = maxf(dirt, smoothstep(0.18, 0.5, broad.get_noise_2d(p.x + 70, p.y)))
 			out.set_pixel(x, y, Color(1.0 - smoothstep(-0.35, 0.35, path), dirt, clampf(0.5 + broad.get_noise_2dv(p) * 0.95, 0, 1)))

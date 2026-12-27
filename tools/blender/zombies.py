@@ -612,14 +612,20 @@ def export(name, B, w):
     print("%s: %d segitiga" % (name, len(idx) // 3))
 
 
-os.makedirs(OUT, exist_ok=True)
-for name, (make, width) in MODELS.items():
-    if len(args) > 1 and name not in args[1:]:
-        continue
-    for level in ("", "_far"):
-        FAR = level != ""
-        B = Body()
-        make(B)
-        # Bentuk badan relatif pinggang; kepala dan rahang dipindah ke sendinya saat ekspor.
-        export(name + level, B, width)
-print("SELESAI")
+def build(models):
+    global FAR
+    os.makedirs(OUT, exist_ok=True)
+    for name, (make, width) in models.items():
+        if len(args) > 1 and name not in args[1:]:
+            continue
+        for level in ("", "_far"):
+            FAR = level != ""
+            B = Body()
+            make(B)
+            # Bentuk badan relatif pinggang; kepala dan rahang dipindah ke sendinya saat ekspor.
+            export(name + level, B, width)
+    print("SELESAI")
+
+
+if __name__ == "__main__":
+    build(MODELS)

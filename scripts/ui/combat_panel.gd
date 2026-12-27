@@ -68,7 +68,7 @@ func feed(data: Dictionary, touch_mode: bool, delta: float) -> void:
 	_ghost = maxf(_hp, _ghost - delta * 45.0)
 	var low := target > 0.0 and target <= 30.0
 	var now := "%d|%d|%s|%s|%s" % [int(_hp * 2), int(_ghost * 2), size, [touching, keep_out, dock], Txt.lang]
-	for key in ["wave_no", "left", "title", "clock", "cash", "tokens", "weapon", "tier_no", "slot", "arsenal", "boss", "squad", "view", "hint", "price", "rush", "owned"]:
+	for key in ["wave_no", "left", "title", "clock", "cash", "tokens", "demon", "weapon", "tier_no", "slot", "arsenal", "boss", "squad", "view", "hint", "price", "rush", "owned"]:
 		now += "|" + str(data.get(key, ""))
 	if low:
 		now += str(Time.get_ticks_msec() / 120)
@@ -251,7 +251,7 @@ func _draw_wave(w: float) -> void:
 
 
 func _purse_parts() -> Array:
-	var parts := [["token", str(info.get("tokens", 0)), UI.FAMILY["undead"], 16], ["coin", str(info.get("cash", 0)), WHITE, 18]]
+	var parts := [["token", str(info.get("tokens", 0)), UI.FAMILY["demon" if info.get("demon", false) else "undead"], 16], ["coin", str(info.get("cash", 0)), WHITE, 18]]
 	if not touching:
 		parts.append(["", str(info.get("clock", "")), SOFT, 13])
 	return parts
@@ -276,7 +276,7 @@ func _draw_purse() -> void:
 		if part[0] == "coin":
 			UI.coin(_bake.ink, Vector2(x - 13, purse.position.y + 16), 7.5)
 		elif part[0] == "token":
-			UI.token(_bake.ink, Vector2(x - 13, purse.position.y + 16), 7.5)
+			UI.token(_bake.ink, Vector2(x - 13, purse.position.y + 16), 7.5, info.get("demon", false))
 		x -= 36.0
 
 

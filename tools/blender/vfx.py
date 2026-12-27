@@ -805,6 +805,56 @@ def token():
         moved(start, rot=(0, s, 0))
 
 
+def demon_head(m):
+    """Wajah iblis timbul, muka ke -Z: tanduk melengkung, mata bara, taring."""
+    skin = Mat("d5202c", 0.45, paint=lambda p, n, c: c * (0.82 + 0.3 * (0.5 + 0.5 * noise.noise(p * 40))))
+    dark = Mat("5a0a14", 0.6)
+    horn = Mat("f0dcb0", 0.35)
+    iris = glow("ffd21e")
+    R, D = 0.092, 0.56
+
+    def front(x, y, lift=0.0):
+        q = max(0.04, 1 - (x / R) ** 2 - (y / (R * 1.04)) ** 2)
+        return (x, y, -R * D * math.sqrt(q) - lift)
+
+    ball((0, 0, 0), R, skin, (1.0, 1.04, D))
+    spike((0, -0.055, -0.010), (0, -0.128, -0.030), 0.036, skin, 8)     # dagu lancip
+    for s in (-1, 1):
+        sweep([(s * 0.050, 0.060, -0.020), (s * 0.108, 0.088, -0.020), (s * 0.122, 0.140, -0.022), (s * 0.092, 0.172, -0.026)], [0.026, 0.019, 0.011, 0.002], horn, 12, 8)
+        spike((s * 0.078, 0.000, -0.006), (s * 0.150, 0.042, 0.000), 0.024, skin, 6)
+        ball(front(s * 0.034, 0.012, -0.004), 0.027, dark, (1.25, 0.8, 0.45), sub=2)
+        ball(front(s * 0.033, 0.010, 0.008), 0.016, iris, (1.35, 0.62, 0.6), sub=2)
+        ball(front(s * 0.033, 0.010, 0.017), 0.0048, m["black"], (0.55, 1.5, 0.6), sub=1)
+        sweep([front(s * 0.074, 0.056, 0.004), front(s * 0.040, 0.040, 0.016), front(s * 0.005, 0.014, 0.014)], [0.005, 0.012, 0.006], dark, 8, 8)
+    ball((0, -0.048, -0.044), 0.036, m["black"], (1.35, 0.55, 0.34), sub=2)
+    for x, up in ((-0.034, 1), (0.034, 1), (-0.016, 0), (0.016, 0)):
+        h = 0.030 if up else 0.017
+        spike((x, -0.032, -0.056), (x * 1.05, -0.032 - h, -0.062), 0.0075 if up else 0.005, horn, 6)
+    for x in (-0.028, 0.028):
+        spike((x, -0.064, -0.052), (x, -0.038, -0.060), 0.0065, horn, 6)
+
+
+def token_demon():
+    """Koin iblis: keping hitam bergelang merah dan emas, berduri, wajah iblis di kedua sisi. Tegak, muka ke -Z."""
+    m = U.palette()
+    fire = glow("ff6a14")
+    lathe([(0.026, 0), (0.026, 0.158), (-0.026, 0.158), (-0.026, 0)], Mat("2a0610", 0.35, CLEAN), sides=40)
+    ring(0.170, 0.022, (0, 0, 0), Mat("b0101e", 0.3, CLEAN), sides=44, tube=8, wide=1.7)
+    for k in range(8):
+        o = turn(1, 0, math.tau * (k + 0.5) / 8)
+        spike(o * 0.180, o * 0.232, 0.022, m["gold"], 5)
+    for s in (0, math.pi):
+        start = len(kit.PARTS)
+        ring(0.140, 0.007, (0, 0, -0.030), m["gold"], sides=40, tube=6)
+        for k in range(5):
+            o = turn(1, 0, math.tau * k / 5 + math.pi)
+            ball(o * 0.158 + Vector((0, 0, -0.034)), 0.012, fire, (1, 1, 0.7), sub=1)
+        head = len(kit.PARTS)
+        demon_head(m)
+        moved(head, (0, -0.012, -0.034), size=0.82)
+        moved(start, rot=(0, s, 0))
+
+
 HEIGHT = 3.4
 
 
@@ -884,7 +934,7 @@ LIST = {
     "burst_hell": (burst_hell, 800), "black_sun": (black_sun, 3600),
     "burst_water": (burst_water, 600), "burst_fire": (burst_fire, 900), "burst_lead": (burst_lead, 350), "burst_ecto": (burst_ecto, 900), "burst_bone": (burst_bone, 550), "burst_raven": (burst_raven, 650), "burst_soul": (burst_soul, 1100),
     "rocket": (rocket, 1600), "pod": (pod, 3000), "tentacle": (tentacle, 3200), "maw": (maw, 3200),
-    "hand": (grave_hand, 2000), "king": (grave_king, 9000), "token": (token, 2400),
+    "hand": (grave_hand, 2000), "king": (grave_king, 9000), "token": (token, 2400), "token_demon": (token_demon, 2400),
 }
 
 

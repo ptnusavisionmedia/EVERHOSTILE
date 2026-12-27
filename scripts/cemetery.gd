@@ -22,6 +22,9 @@ const PATHS: Array[Rect2] = [Rect2(-29, -7.7, 58, 2.2), Rect2(-29, 5.5, 58, 2.2)
 const LANTERNS := [[-16.0, -5.0, 0.0], [16.0, -5.0, PI], [-16.0, 5.2, 0.0], [16.0, 5.2, PI], [-2.3, 10.0, 0.0], [2.3, -10.0, PI], [-2.3, -18.0, 0.0],
 	[2.3, 18.0, PI], [-26.0, -5.0, 0.0], [26.0, -7.8, PI]]
 
+## Denah; peta lain (scripts/hell.gd) menggantinya.
+var zone_defs: Array = ZONE_DEFS
+var locked: Array = LOCKED
 var zones: Array = []
 var astar := AStarGrid2D.new()
 var sun: DirectionalLight3D
@@ -67,6 +70,15 @@ static func near_grave(p: Vector2, room: float) -> bool:
 			if absf(p.x - at[0]) < 0.7 + room and p.y > at[1] - 1.4 - room and p.y < at[1] + 0.9 + room:
 				return true
 	return false
+
+
+## Jarak ke jalan batu; negatif = di atas jalan. Dipakai suara langkah dan arena_mask.
+func path_gap(p: Vector2) -> float:
+	var gap := 9.0
+	for r in PATHS:
+		var q: Vector2 = (p - r.get_center()).abs() - r.size / 2.0
+		gap = minf(gap, Vector2(maxf(q.x, 0), maxf(q.y, 0)).length() + minf(maxf(q.x, q.y), 0.0))
+	return gap
 
 
 func _place(mesh: Mesh, pos := Vector3.ZERO, yaw := 0.0, scale := 1.0) -> MeshInstance3D:

@@ -67,8 +67,24 @@ const T := {
 	"nav.weapons": ["SENJATA", "WEAPONS"],
 	"nav.training": ["LATIHAN", "TRAINING"],
 	"nav.records": ["REKOR", "RECORDS"],
+	"map.graveyard": ["PEMAKAMAN", "GRAVEYARD"],
+	"map.hell": ["NERAKA", "HELL"],
+	"map.pick_graveyard": ["Pemakaman", "Graveyard"],
+	"map.pick_hell": ["Neraka", "Hell"],
+	"map.host": ["Peta dipilih oleh host", "The host picks the map"],
+	"weapons.demon_tokens": ["Token iblis", "Demon tokens"],
+	"hud.zone_east.hell": ["CELAH TIMUR TERBUKA DALAM %d", "EAST RIFTS OPEN IN %d"],
+	"hud.zone_west.hell": ["CELAH BARAT TERBUKA DALAM %d", "WEST RIFTS OPEN IN %d"],
+	"boss.hell": ["RAJA IBLIS", "DEMON KING"],
+	"say.prepare.hell": ["Bersiaplah! Iblis akan keluar dari celah lahar di utara dan selatan.", "Get ready! Demons will crawl out of the northern and southern rifts."],
+	"say.rush_on.hell": ["%s menyalakan Skip Wave. Iblis akan terus berdatangan!", "%s turned on Skip Wave. Demons will keep coming!"],
+	"say.rush_off.hell": ["Skip Wave dimatikan. Habisi sisa iblis untuk beristirahat.", "Skip Wave is off. Clear the remaining demons to take a break."],
+	"say.zone_forced.hell": ["Iblis muncul dekat sekali, di celah %s!", "Demons are rising close by, from the %s rifts!"],
+	"say.hold_touch.hell": ["Tahan TEMBAK untuk menembak terus. Peluru mengejar iblis sendiri. Tombol KAMERA mengganti sudut pandang.", "Hold FIRE to keep shooting. Bullets chase demons on their own. The CAMERA button switches the view."],
+	"say.hold_key.hell": ["Tahan klik kiri atau Spasi untuk menembak terus. Peluru mengejar iblis sendiri. Tekan V untuk mengganti kamera.", "Hold left-click or Space to keep shooting. Bullets chase demons on their own. Press V to switch the camera."],
+	"res.kills.hell": ["Iblis dikalahkan", "Demons taken down"],
+	"res.tokens.hell": ["+%d token iblis • tabungan %d", "+%d demon tokens • %d saved"],
 	"home.mode": ["ENDLESS SURVIVAL", "ENDLESS SURVIVAL"],
-	"home.map": ["PEMAKAMAN", "GRAVEYARD"],
 	"home.tag": ["Seberapa lama kamu bisa bertahan?", "How long can you survive?"],
 	"lobby.retry": ["Coba Lagi", "Try Again"],
 	"lobby.leave": ["Keluar Sesi", "Leave Session"],
@@ -343,12 +359,17 @@ const T := {
 }
 
 
+static var hell := false    # peta Neraka: kunci "<kunci>.hell" dipakai bila ada
+
+
 static func set_language(value: String) -> void:
 	lang = value if LANGS.has(value) else "id"
 
 
 ## Isi berupa Array dianggap pesan [kunci, isi] dan ikut diterjemahkan.
 static func t(key: String, args: Array = []) -> String:
+	if hell and T.has(key + ".hell"):
+		key += ".hell"
 	if not T.has(key):
 		return key
 	var text: String = T[key][1 if lang == "en" else 0]

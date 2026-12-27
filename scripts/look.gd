@@ -11,22 +11,59 @@ const TEX := "res://assets/tex/%s.png"
 const TILE := {"stone": 1.7, "stone_dark": 1.7, "brick": 1.7, "slate": 2.0, "bark": 1.1, "marble": 2.2, "soil": 3.3, "grass": 4.2, "cobble": 3.5,
 	"planks": 1.5, "tiles": 1.7, "flag": 2.1}
 
+## Peta: cahaya panggang dan palet malamnya. Id pertama = peta bawaan.
+const MAPS := {
+	"graveyard": {"light": LIGHT, "hell": 0.0,
+		"warm_tone": Vector3(1.0, 0.50, 0.13), "night_tone": Vector3(0.135, 0.075, 0.290), "moon_tone": Vector3(0.46, 0.52, 0.38), "shade_tone": Vector3(0.50, 0.45, 0.70)},
+	"hell": {"light": "res://assets/hell_light.png", "hell": 1.0,
+		"warm_tone": Vector3(1.0, 0.40, 0.03), "night_tone": Vector3(0.170, 0.030, 0.035), "moon_tone": Vector3(0.55, 0.32, 0.22), "shade_tone": Vector3(0.66, 0.38, 0.42)},
+}
+
 static var _mats := {}
+static var map := "graveyard"
+static var _lit: Array[WeakRef] = []   # bahan arena yang ikut berganti saat peta diganti
 
 
-static func _shader(name: String) -> ShaderMaterial:
+## `lobby`: bahan ruang lobby tidak ikut berganti palet.
+static func _shader(name: String, lobby := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % name)
-	if ResourceLoader.exists(LIGHT):
-		m.set_shader_parameter("arena_light", load(LIGHT))
 	m.set_shader_parameter("detail_map", load(TEX % "detail"))
+	if lobby:
+		if ResourceLoader.exists(LIGHT):
+			m.set_shader_parameter("arena_light", load(LIGHT))
+	else:
+		_paint(m)
+		_lit.append(weakref(m))
 	return m
+
+
+static func _paint(m: ShaderMaterial) -> void:
+	var setup: Dictionary = MAPS[map]
+	if ResourceLoader.exists(setup["light"]):
+		m.set_shader_parameter("arena_light", load(setup["light"]))
+	for key in setup:
+		if key != "light":
+			m.set_shader_parameter(key, setup[key])
+
+
+static func set_map(id: String) -> void:
+	if map == id or not MAPS.has(id):
+		return
+	map = id
+	_lit = _lit.filter(func(ref: WeakRef): return ref.get_ref() != null)
+	for ref in _lit:
+		_paint(ref.get_ref())
+	# Salinan tembus pandang menyimpan palet lama.
+	for key in _mats.keys():
+		if (key as String).begins_with("ghost"):
+			_mats.erase(key)
 
 
 ## Bahan prajurit: "soldier" di lobby, "soldier_arena", "soldier_view" untuk tangan first person.
 static func soldier(name: String) -> ShaderMaterial:
 	if not _mats.has(name):
-		var m := _shader(name)
+		var m := _shader(name, name == "soldier")
 		m.set_shader_parameter("camo_map", load(TEX % "camo"))
 		# Tangan first person memakai garis tepi di shadernya sendiri; selubung menggandakan segitiganya.
 		if name != "soldier_view":
@@ -73,6 +110,24 @@ static func ground() -> ShaderMaterial:
 			m.set_shader_parameter(kind + "_c", load(TEX % kind))
 		_mats["ground"] = m
 	return _mats["ground"]
+
+
+static func hell_ground() -> ShaderMaterial:
+	if not _mats.has("hell_ground"):
+		var m := _shader("hell_ground")
+		m.set_shader_parameter("arena_mask", load("res://assets/hell_mask.png"))
+		for kind in ["stone_dark", "soil", "cobble"]:
+			m.set_shader_parameter(kind + "_c", load(TEX % kind))
+		_mats["hell_ground"] = m
+	return _mats["hell_ground"]
+
+
+static func lava() -> ShaderMaterial:
+	if not _mats.has("lava"):
+		var m := _shader("lava")
+		m.set_meta("glow", true)
+		_mats["lava"] = m
+	return _mats["lava"]
 
 
 static func grass() -> ShaderMaterial:

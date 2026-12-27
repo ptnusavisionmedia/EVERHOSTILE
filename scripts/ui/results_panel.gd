@@ -89,7 +89,8 @@ func _build(r: Dictionary) -> void:
 			UI.text(row, Txt.t("res.score", [p["kills"], p["assists"]]), 16, UI.SOFT)
 	var best: Dictionary = game.profile.data["best_coop" if coop else "best_solo"]
 	if game.banked > 0:
-		UI.text(_body, Txt.t("res.tokens", [game.banked, game.profile.data["tokens"]]), 18, UI.FAMILY["undead"], true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var demon: bool = game.map_id == "hell"
+		UI.text(_body, Txt.t("res.tokens", [game.banked, game.profile.data["demon_tokens" if demon else "tokens"]]), 18, UI.FAMILY["demon" if demon else "undead"], true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if game.new_record:
 		UI.text(_body, Txt.t("res.new"), 26, UI.AMBER, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.text(_body, Txt.t("res.best", [best["completed"], game.format_time(best["active_ms"] / 1000.0)]), 16, UI.WHITE).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -20,6 +20,7 @@ static func defaults() -> Dictionary:
 		"best_solo": {"completed": 0, "active_ms": 0},
 		"best_coop": {"completed": 0, "active_ms": 0},
 		"tokens": 0,
+		"demon_tokens": 0,
 		"owned": [],
 		"settings": {
 			"look_sensitivity": 1.0, "ads_sensitivity": 0.7, "fov": 75.0, "cam_distance": 20.0, "camera_view": "top", "master": 0.8, "music": 0.4,
@@ -27,7 +28,7 @@ static func defaults() -> Dictionary:
 			"touch_opacity": 0.6, "left_handed": false, "preset": "seimbang", "ui_scale": 1.0,
 			"high_contrast": false, "tap_revive": false, "hold_ads": false,
 			"left_fire": false, "force_touch": false, "player_name": "Operator",
-			"language": "id", "loadout": "pistol", "arsenal": Cfg.arsenal({}),
+			"language": "id", "map": "graveyard", "loadout": "pistol", "arsenal": Cfg.arsenal({}),
 		},
 	}
 
@@ -73,6 +74,7 @@ func _apply(src) -> void:
 	if not src.has("tokens") and src.has("coins"):
 		src = _from_coins(src)
 	data["tokens"] = clampi(int(_num(src.get("tokens"), 0)), 0, 999999999)
+	data["demon_tokens"] = clampi(int(_num(src.get("demon_tokens"), 0)), 0, 999999999)
 	data["owned"] = []
 	if src.get("owned") is Array:
 		for id in src["owned"]:
@@ -90,6 +92,8 @@ func _apply(src) -> void:
 	var s: Dictionary = data["settings"]
 	if not Txt.LANGS.has(s["language"]):
 		s["language"] = "id"
+	if not Look.MAPS.has(s["map"]):
+		s["map"] = "graveyard"
 	s["arsenal"] = Cfg.arsenal(s["arsenal"])
 	for slot in Cfg.TIERS:
 		if not owns(s["arsenal"][slot]):
@@ -135,15 +139,16 @@ func owns(id: String) -> bool:
 	return Cfg.cost(id) == 0 or data["owned"].has(id)
 
 
-## Beli senjata dengan token undead. Token dikembalikan bila profil gagal disimpan.
+## Beli senjata dengan token zombie atau token iblis (Cfg.currency). Dikembalikan bila profil gagal disimpan.
 func buy(id: String) -> bool:
-	if not Cfg.WEAPONS.has(id) or owns(id) or data["tokens"] < Cfg.cost(id):
+	if not Cfg.WEAPONS.has(id) or owns(id) or data[Cfg.currency(id)] < Cfg.cost(id):
 		return false
-	data["tokens"] -= Cfg.cost(id)
+	var purse := Cfg.currency(id)
+	data[purse] -= Cfg.cost(id)
 	data["owned"].append(id)
 	if save():
 		return true
-	data["tokens"] += Cfg.cost(id)
+	data[purse] += Cfg.cost(id)
 	data["owned"].erase(id)
 	return false
 

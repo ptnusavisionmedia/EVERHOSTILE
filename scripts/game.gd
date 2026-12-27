@@ -8,6 +8,9 @@ const ArenaScene := preload("res://scenes/Cemetery.tscn")
 const HudScene := preload("res://scenes/HUD.tscn")
 const Fit := preload("res://scripts/ui/fit.gd")
 const ArenaScript := preload("res://scripts/cemetery.gd")
+const HellScript := preload("res://scripts/hell.gd")
+## Warna latar dan cahaya sekitar tiap peta.
+const SKIES := {"graveyard": [Color(0.135, 0.075, 0.290), Color("9d8fd8")], "hell": [Color(0.170, 0.030, 0.035), Color("d8826a")]}
 const NetScript := preload("res://scripts/net.gd")
 const AudioScript := preload("res://scripts/audio.gd")
 const EffectsScript := preload("res://scripts/effects.gd")
@@ -25,6 +28,7 @@ var sim: MatchSim
 var view := {}
 var profile := ProfileStore.new()
 var banked := 0             # token pertandingan ini yang sudah masuk tabungan
+var map_id := "graveyard"   # peta yang sedang terpasang
 var _bank_match := -1
 var new_record := false
 var last_ip := ""
@@ -271,8 +275,50 @@ func _clear_session() -> void:
 	arena.set_wave(0)
 
 
+## Ganti dunia permainan: arena, palet, musuh, token, dan sebutan di layar.
+func _set_map(id: String) -> void:
+	if id == map_id or not Look.MAPS.has(id):
+		return
+	map_id = id
+	Look.set_map(id)
+	Txt.hell = id == "hell"
+	var old = arena
+	var spot: int = old.get_index()
+	var parent: Node = old.get_parent()
+	parent.remove_child(old)
+	old.queue_free()
+	arena = HellScript.new() if id == "hell" else ArenaScene.instantiate()
+	arena.name = "Arena"
+	arena.position = ARENA_ORIGIN
+	parent.add_child(arena)
+	parent.move_child(arena, spot)
+	TopDown.cutaway(arena)
+	arena.set_wave(0)
+	arena.set_detail(profile.data["settings"]["preset"] == "hemat")
+	arena.set_far(_sky.visible)
+	crowd.hell = id == "hell"
+	tokens.set_demon(id == "hell")
+	environment.background_color = SKIES[id][0]
+	environment.ambient_light_color = SKIES[id][1]
+	Txt.refresh(get_tree())
+
+
+## Peta pilihan pemain ini. Hanya host (dan solo) yang menentukan peta sesi.
+func pick_map(id: String) -> void:
+	if not Look.MAPS.has(id) or mode == "client" or sim == null or not sim.phase in ["LOBBY", "COUNTDOWN"]:
+		return
+	profile.data["settings"]["map"] = id
+	profile.save()
+	sim.set_map(id)
+	view = sim.public_state(my_id)
+	_set_map(id)
+	if mode == "host":
+		_send_state()
+
+
 func _make_sim() -> void:
 	sim = MatchSim.new()
+	sim.map = str(profile.data["settings"]["map"])
 	sim.spawn_requested.connect(_on_spawn_requested)
 	sim.enemy_removed.connect(_on_enemy_removed)
 	sim.event.connect(_on_sim_event)
@@ -286,6 +332,7 @@ func _new_solo() -> void:
 	sim.add_peer(1, str(profile.data["settings"]["player_name"]))
 	sim.set_loadout(1, str(profile.data["settings"]["loadout"]), profile.data["settings"]["arsenal"])
 	view = sim.public_state(my_id)
+	_set_map(sim.map)
 
 
 func go_solo(message: Array, failed := false) -> void:
@@ -550,6 +597,7 @@ func _physics_process(delta: float) -> void:
 				p.global_position = p.global_position.lerp(p.net_pos, minf(1.0, delta * 14.0))
 	if view.is_empty():
 		return
+	_set_map(str(view.get("map", "graveyard")))
 	_sync_avatars()
 	_check_transitions()
 	if not paused:
@@ -1078,7 +1126,7 @@ func _update_sounds(delta: float) -> void:
 		elif moved >= 1.5:
 			p.step_from = at
 			var local := at - ARENA_ORIGIN
-			var stone := ArenaScript.PATHS.any(func(r: Rect2): return r.has_point(Vector2(local.x, local.z)))
+			var stone: bool = arena.path_gap(Vector2(local.x, local.z)) < 0.0
 			var key := "step_stone" if stone else "step_grass"
 			if id == my_id:
 				audio.play(key)
@@ -1274,7 +1322,7 @@ func _bank_tokens() -> void:
 		banked = 0
 	var earned := int(me.get("tokens", 0))
 	if earned > banked:
-		profile.data["tokens"] += earned - banked
+		profile.data["demon_tokens" if str(view.get("map", "")) == "hell" else "tokens"] += earned - banked
 		banked = earned
 
 
@@ -2462,7 +2510,7 @@ func _hud_info(delta: float) -> Dictionary:
 				note = Txt.t("hud.dead_short")
 			squad.append({"name": peers.get(id, {}).get("name", "?"), "hp": d["hp"], "max_hp": d["max_hp"], "note": note, "color": players[id].suit_color().lightened(0.25) if players.has(id) else Color.GRAY})
 		var panel := {"hp": me["hp"], "max_hp": me["max_hp"], "squad": squad, "clock": format_time(view["active_time"]), "cash": me["cash"],
-				"tokens": maxi(0, int(me.get("tokens", 0)) - tokens.flying())}
+				"tokens": maxi(0, int(me.get("tokens", 0)) - tokens.flying()), "demon": map_id == "hell"}
 		info["panel"] = panel
 		if phase == "WAVE":
 			panel["wave_no"] = view["wave"]

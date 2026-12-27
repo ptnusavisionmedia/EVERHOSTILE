@@ -28,6 +28,7 @@ var seed_value := 0
 var god_mode := false    # hanya build debug
 var results := {}
 var rush := false        # skip wave: zombie datang terus tanpa jeda
+var map := "graveyard"   # "hell": iblis dan token iblis; dipilih host di lobby
 
 var _killed := 0
 var _wave_end := {}      # nomor wave -> jumlah zombie kumulatif sampai wave itu
@@ -85,6 +86,12 @@ func set_loadout(id: int, weapon: String, arsenal := {}) -> void:
 	peers[id]["loadout"] = weapon
 	peers[id]["arsenal"] = Cfg.arsenal(arsenal)
 	peers[id]["arsenal"][Cfg.kind(weapon)] = weapon
+
+
+## Peta hanya bisa diganti sebelum pertandingan dimulai.
+func set_map(value: String) -> void:
+	if phase in ["LOBBY", "COUNTDOWN"] and Look.MAPS.has(value):
+		map = value
 
 
 func set_ready(id: int, value: bool) -> void:
@@ -681,7 +688,7 @@ func public_state(for_id: int) -> Dictionary:
 		if enemies[eid]["type"] == "crusher":
 			boss_hp = enemies[eid]["hp"]
 			boss_max = enemies[eid]["max_hp"]
-	return {"phase": phase, "match_id": match_id, "phase_seq": phase_seq, "time_left": time_left, "category": category,
+	return {"map": map, "phase": phase, "match_id": match_id, "phase_seq": phase_seq, "time_left": time_left, "category": category,
 		"wave": wave, "completed": completed, "active_time": active_time, "remaining": remaining(),
 		"alive": enemies.size(), "players": list, "peers": peers.duplicate(true), "results": results,
 		"rush": rush, "boss_hp": boss_hp, "boss_max": boss_max}

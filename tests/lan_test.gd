@@ -70,8 +70,11 @@ func run_host() -> void:
 	check(await until(func(): return game.sim.peers.size() == 2, 20), "client bergabung")
 	var other: int = game.net.accepted.keys()[0]
 	await wait(0.5)
+	game.pick_map("hell")
+	await wait(0.5)
 	game.toggle_ready()
 	check(await until(func(): return phase() == "PREPARE", 30), "keduanya siap, masuk persiapan")
+	check(game.map_id == "hell" and game.arena.get_script().resource_path.ends_with("hell.gd"), "host bermain di peta Neraka")
 	check(game.sim.players.size() == 2, "2 peserta")
 	check(MatchSim.held(game.sim.players[other]) == "classic_pistol" and MatchSim.held(game.sim.players[1]) == "pistol", "senjata tiap pemain berbeda")
 	game.sim.time_left = 0.5
@@ -139,6 +142,7 @@ func run_client() -> void:
 	game.toggle_ready()
 	check(await until(func(): return phase() == "PREPARE", 30), "persiapan diterima")
 	check(await until(func(): return game.players.has(game.my_id) and game.players[game.my_id].global_position.x > 150.0, 3), "avatar dibuat di arena")
+	check(game.map_id == "hell" and game.arena.get_script().resource_path.ends_with("hell.gd") and game.crowd.hell, "client ikut peta Neraka pilihan host")
 	check(await until(func(): return phase() == "WAVE", 15), "wave 1 diterima")
 	check(await until(func(): return game.hud.combat_panel.info.get("wave_no", 0) == 1, 2), "client melihat nomor wave yang sama")
 	check(int(game.view["remaining"]) == 45, "sisa 45 sama dengan host")
@@ -174,7 +178,7 @@ func run_client() -> void:
 	check(await until(func(): return int(game.my_data()["hp"]) == 125, 6), "saldo dan HP diperbarui")
 	game.upgrade_weapon()
 	check(await until(func(): return int(game.my_data()["tier"]) == 1 and MatchSim.held(game.my_data()) == "undead_shotgun", 6), "client naik tahap ke Rahang Kubur")
-	check(int(game.my_data()["tokens"]) == game.banked and game.profile.data["tokens"] == game.banked, "token client masuk tabungannya sendiri (%d)" % game.banked)
+	check(int(game.my_data()["tokens"]) == game.banked and game.profile.data["demon_tokens"] == game.banked, "token iblis client masuk tabungannya sendiri (%d)" % game.banked)
 	game.select_slot("pistol")
 	check(await until(func(): return game.my_data()["slot"] == "pistol", 6), "client kembali ke senjata sebelumnya")
 	game.select_slot("minigun")

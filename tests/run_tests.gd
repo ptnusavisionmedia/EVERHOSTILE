@@ -34,6 +34,7 @@ func _init() -> void:
 	test_profile()
 	test_tokens()
 	test_savings()
+	test_maps()
 	print("%d pemeriksaan, %d gagal" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
@@ -468,6 +469,63 @@ func test_savings() -> void:
 	check(not store.buy("undead_pistol") and store.data["tokens"] == 900 and not store.owns("undead_pistol"), "gagal simpan: token kembali")
 	for suffix in ["", ".bak", ".rusak", ".tmp"]:
 		DirAccess.remove_absolute(store.path + suffix)
+
+
+## Peta Neraka: dipilih sebelum pertandingan, dan senjata Iblis memakai token iblis.
+func test_maps() -> void:
+	var sim := make()
+	eq(sim.public_state(1)["map"], "graveyard", "peta bawaan pemakaman")
+	sim.set_map("neraka")
+	eq(sim.map, "graveyard", "peta tidak dikenal ditolak")
+	sim.set_map("hell")
+	eq(sim.public_state(1)["map"], "hell", "peta Neraka ikut tersinkron")
+	sim = begin()
+	sim.set_map("hell")
+	eq(sim.map, "graveyard", "peta tidak bisa diganti saat bermain")
+	eq([Cfg.currency("demon_rifle"), Cfg.currency("undead_rifle")], ["demon_tokens", "tokens"], "mata uang tiap keluarga")
+	var store := ProfileStore.new()
+	store.path = "user://test_maps.json"
+	for suffix in ["", ".bak", ".rusak", ".tmp"]:
+		DirAccess.remove_absolute(store.path + suffix)
+	store.load_profile()
+	store.data["tokens"] = 5000
+	check(not store.buy("demon_pistol"), "token zombie tidak membeli senjata iblis")
+	store.data["demon_tokens"] = 400
+	check(store.buy("demon_pistol") and store.data["demon_tokens"] == 50 and store.data["tokens"] == 5000, "senjata iblis dibeli dengan token iblis")
+	store.data["settings"]["map"] = "hell"
+	store.save()
+	store.load_profile()
+	eq([store.data["demon_tokens"], store.data["settings"]["map"], store.owns("demon_pistol")], [50, "hell", true], "token iblis dan pilihan peta tersimpan")
+	var f := FileAccess.open(store.path, FileAccess.WRITE)
+	f.store_string('{"version": 1, "demon_tokens": -9, "settings": {"map": "bulan"}}')
+	f.close()
+	store.load_profile()
+	eq([store.data["demon_tokens"], store.data["settings"]["map"]], [0, "graveyard"], "nilai rusak dibersihkan")
+	for suffix in ["", ".bak", ".rusak", ".tmp"]:
+		DirAccess.remove_absolute(store.path + suffix)
+	# Denah Neraka berbeda, tetapi semua titik bangkit harus terjangkau dari titik mulai.
+	var a = load("res://scenes/Cemetery.tscn").instantiate()
+	var b = load("res://scripts/hell.gd").new()
+	root.add_child(a)
+	root.add_child(b)
+	for arena in [a, b]:
+		if not arena.is_node_ready():
+			arena._ready()
+	check(b._circles != a._circles and b.zones[0].spots != a.zones[0].spots, "denah Neraka bukan salinan pemakaman")
+	for arena in [a, b]:
+		eq(arena.zones.map(func(z): return [z.zone_id, z.unlock_wave, z.spots.size()]), [["north", 1, 6], ["south", 1, 6], ["east", 5, 5], ["west", 10, 5]], "kelompok bangkit seimbang")
+		var lost := []
+		for zone in arena.zones:
+			for at in zone.spots:
+				var from: Vector2i = arena._cell_of(Vector2(at.x, at.z))
+				for i in 4:
+					var to: Vector3 = arena.spawn_point(i)
+					if arena.astar.get_id_path(from, arena._cell_of(Vector2(to.x, to.z))).is_empty() or not arena._is_free(Vector2(at.x, at.z)):
+						lost.append(at)
+		eq(lost, [], "titik bangkit bebas dan terjangkau")
+		check(range(8).all(func(i): return arena._is_free(Vector2(arena.spawn_point(i).x, arena.spawn_point(i).z))), "titik mulai pemain bebas")
+	a.free()
+	b.free()
 
 
 ## Resolusi 3D turun bila frame terlambat, dan berhenti turun bila itu tidak menolong.

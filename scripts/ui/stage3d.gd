@@ -252,7 +252,7 @@ func _build_set() -> void:
 	dome.height = 180.0
 	dome.radial_segments = 24
 	dome.rings = 12
-	var sky := Look._shader("night_sky")
+	var sky := Look._shader("night_sky", true)
 	sky.set_shader_parameter("moon_way", Vector3(-0.17, 0.175, -0.97))
 	sky.set_shader_parameter("ground_tone", Vector3(0.40, 0.24, 0.62))
 	dome.material = sky

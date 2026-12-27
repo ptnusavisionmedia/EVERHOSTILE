@@ -75,3 +75,7 @@ Semuanya CC0 menurut halaman sumbernya, diperiksa saat diunduh, 23 dan 24 Desemb
 | Jangkrik | [Crickets Ambient Noise (Ted Kerr)](https://opengameart.org/content/crickets-ambient-noise-loopable) |
 | Musik lobby | [Kokopelli's Graveyard Theme (Cleyton Kauffman)](https://opengameart.org/content/kokopellis-graveyard-theme) |
 | Musik wave | [Dark Cavern Ambient (Paul Wortmann)](https://opengameart.org/content/dark-cavern-ambient) |
+
+## Peta Neraka (27 Desember 2026)
+
+Semua dibuat sendiri, tanpa aset luar: `scripts/hell.gd`, `shaders/hell_ground.gdshader`, `shaders/lava.gdshader`, model iblis `tools/blender/demons.py`, token `token_demon` (`tools/blender/vfx.py` dan `brand.py`), serta hasil panggang `assets/hell_light.png` dan `assets/hell_mask.png`.

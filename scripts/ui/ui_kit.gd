@@ -275,8 +275,8 @@ static func skull(on: CanvasItem, c: Vector2, r: float, bone: Color, _hole: Colo
 
 
 ## Token undead: koin hijau berbingkai emas dengan wajah tengkorak bermata hijau.
-static func token(on: CanvasItem, c: Vector2, r: float) -> void:
-	_draw_art(on, "icons/token", c, r * 1.18, Color.WHITE)
+static func token(on: CanvasItem, c: Vector2, r: float, demon := false) -> void:
+	_draw_art(on, "icons/token_demon" if demon else "icons/token", c, r * 1.18, Color.WHITE)
 
 
 

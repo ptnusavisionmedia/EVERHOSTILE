@@ -283,6 +283,16 @@ func _run() -> void:
 	await wait(0.5)
 	check(lobby.page == "home" and game.hud.modal_name == "" and primary().is_visible_in_tree(), "Kembali menuju beranda")
 
+	# Pilih peta di beranda, lalu kembali ke pemakaman.
+	var home = lobby.pages["home"]
+	home._maps["hell"].pressed.emit()
+	await wait(0.3)
+	check(game.map_id == "hell" and game.sim.map == "hell" and home._map.text == "NERAKA" and game.profile.data["settings"]["map"] == "hell", "peta Neraka dipilih")
+	check(game.arena.zones.size() == 4 and game.arena.is_inside_tree() and game.crowd.hell, "arena dan musuh berganti")
+	home._maps["graveyard"].pressed.emit()
+	await wait(0.3)
+	check(game.map_id == "graveyard" and home._map.text == "PEMAKAMAN" and not game.crowd.hell and not Txt.hell, "kembali ke pemakaman")
+
 	# LB13: tiga sesi, kembali lebih awal.
 	for i in 3:
 		game.toggle_ready()
