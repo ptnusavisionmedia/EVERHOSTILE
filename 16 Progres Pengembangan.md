@@ -1910,6 +1910,22 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 
 - Layar HP 20:9 dengan tombol sentuh diperiksa di PC. APK belum dibuat ulang, jadi belum dicoba di HP.
 
+### Garis warna di UI dihapus (27 Des 2026)
+
+![[86_ui_tanpa_garis.jpg]]
+
+**Permintaan:** garis warna di bawah kartu senjata, dan garis sejenis di tempat lain, dihapus.
+
+- Kartu senjata lobby, kotak senjata Beranda, dan pengisi skill saat bermain (persen dan tulisan SIAP tetap).
+- Batang di bawah statistik senjata dan batang tabungan token (angkanya tetap).
+- Garis emas di bawah bilah atas, garis bawah tab (tab aktif ditandai ikon emas), garis di samping EVERHOSTILE dan tombol Siap, siku sudut panel.
+- Garis pembatas layar hasil, penghubung lencana Rekor, garis kemajuan wave, dan garis di samping nama skill.
+- Warna latar kartu senjata dimasukkan lebih ke dalam supaya tidak menyembul di tepi bawah.
+
+**Sengaja dibiarkan:** batang HP pemain dan tim, batang layar loading, dan bingkai emas penanda senjata yang sedang dipakai.
+
+**Uji:** aturan 196, lobby 195, skill 147, kamera 97, UI adaptif 3.191, dua bahasa 2.569, dan alur penuh 54, semuanya 0 gagal. Build Windows dibuat ulang; APK belum.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -2071,6 +2087,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **27 Des 2026** — Atas permintaan, semua garis warna hiasan di UI dihapus, termasuk garis di bawah kartu senjata. Build Windows dibuat ulang; APK belum
 - **27 Des 2026** — Atas permintaan, first person dibuat bergaya Call of Duty: senjata lebih besar di kanan bawah, tidak menutupi titik bidik, dengan gerak napas, langkah, lari, membidik, dan hentakan baru. FPS tetap. Build Windows dibuat ulang; APK belum
 - **26 Des 2026** — Atas permintaan, perabot lobby dan wajah prajurit dimodelkan ulang di Blender
 - **26 Des 2026** — Atas permintaan, joystick dibuat diam dengan lari otomatis, zombie dimodelkan ulang menjadi 9 rupa, logo dan loading memperlihatkan banyak makhluk, dan beberapa tombol memakai ikon

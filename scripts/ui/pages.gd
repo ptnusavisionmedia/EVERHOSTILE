@@ -18,7 +18,6 @@ class Home extends Control:
 	var _purse: PanelContainer
 	var _tokens: Label
 	var _goal: Label
-	var _meter: ProgressBar
 	var _slots := {}             # kelas -> tombol
 	var _titles: VBoxContainer
 	var _map: Label
@@ -46,7 +45,6 @@ class Home extends Control:
 		_goal = UI.text(words, "", 12, SOFT)
 		_goal.clip_text = true
 		_goal.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_meter = UI.meter(words, UI.FAMILY["undead"], 7.0)
 
 		_titles = VBoxContainer.new()
 		_titles.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -98,7 +96,6 @@ class Home extends Control:
 		var weapon: String = game.profile.data["settings"]["arsenal"][slot]
 		var s := minf((b.size.x - 14.0) / UI.gun_width(weapon), (b.size.y - 14.0) / 34.0)
 		UI.gun(b, Vector2((b.size.x - UI.gun_width(weapon) * s) * 0.5, b.size.y * 0.5 - 2.0 - 8.0 * s), weapon, s, WHITE)
-		b.draw_rect(Rect2(8, b.size.y - 5, b.size.x - 16, 2), UI.FAMILY[Cfg.family(weapon)])
 
 	func retranslate() -> void:
 		var profile = game.profile
@@ -109,9 +106,6 @@ class Home extends Control:
 			var id := Cfg.weapon_id("undead", slot)
 			if next == "" and not profile.owns(id):
 				next = id
-		_meter.visible = next != ""
-		_meter.max_value = 1.0
-		_meter.value = 1.0 if next == "" else clampf(float(saved) / Cfg.cost(next), 0.0, 1.0)
 		_goal.text = Txt.t("weapons.tokens") if next == "" else Txt.t("home.can", [Txt.weapon(next)]) if saved >= Cfg.cost(next) else Txt.t("home.goal", [Txt.weapon(next), mini(saved, Cfg.cost(next)), Cfg.cost(next)])
 		for slot in _slots:
 			_slots[slot].tooltip_text = Txt.weapon(profile.data["settings"]["arsenal"][slot])
@@ -147,10 +141,8 @@ class Weapons extends Control:
 	var _family: Label
 	var _pips: Control
 	var _saving: VBoxContainer      # kemajuan tabungan untuk senjata yang belum dimiliki
-	var _saving_bar: ProgressBar
 	var _saving_text: Label
 	var _price: Label
-	var _bars := {}
 	var _values := {}
 	var _deltas := {}
 	var _skill: VBoxContainer
@@ -242,7 +234,6 @@ class Weapons extends Control:
 		add_child(_right)
 		_info = PanelContainer.new()
 		_info.add_theme_stylebox_override("panel", UI.box("glass", 16))
-		UI.ornate(_info)
 		_info.mouse_filter = Control.MOUSE_FILTER_PASS
 		# Statistik bisa digeser; tombol beli/pakai di bawahnya selalu kelihatan.
 		var scroll := ScrollContainer.new()
@@ -285,7 +276,6 @@ class Weapons extends Control:
 			Txt.bind(caption, "stat." + key)
 			_deltas[key] = UI.text(row, "", 13, UI.GREEN, true)
 			_values[key] = UI.text(row, "", 15, WHITE, true)
-			_bars[key] = UI.meter(info, UI.GOLD, 6.0)
 		# Skill senjata tahap 4.
 		_skill = VBoxContainer.new()
 		_skill.add_theme_constant_override("separation", -2)
@@ -304,7 +294,6 @@ class Weapons extends Control:
 		coin.draw.connect(func(): UI.token(coin, Vector2(11, 12), 9.5))
 		purse.add_child(coin)
 		_saving_text = UI.text(purse, "", 15, WHITE, true)
-		_saving_bar = UI.meter(_saving, UI.FAMILY["undead"], 8.0)
 		equip = Button.new()
 		equip.add_theme_font_override("font", UI.font(true, 1))
 		equip.pressed.connect(_equip)
@@ -345,7 +334,7 @@ class Weapons extends Control:
 			wash.texture = _wash(tint)
 			wash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+			wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 7)
 			b.add_child(wash)
 			var box := VBoxContainer.new()
 			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -367,11 +356,6 @@ class Weapons extends Control:
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			tag.clip_text = true
 			Txt.bind(tag, "weapon." + weapon)
-			var strip := ColorRect.new()
-			strip.color = tint
-			strip.custom_minimum_size.y = 3
-			strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			box.add_child(strip)
 			var badge := UI.text(b, "", 13, AMBER, true)
 			badge.position = Vector2(12, 6)
 			_badges[weapon] = badge
@@ -510,12 +494,10 @@ class Weapons extends Control:
 		_info.queue_redraw()
 		_saving.visible = not profile.owns(selected)
 		_saving_text.text = "%d / %d" % [mini(saved, price), price]
-		_saving_bar.max_value = maxi(1, price)
-		_saving_bar.value = mini(saved, price)
 		var now := _numbers(selected)
 		var before := _numbers(arsenal[slot])
 		for key in STATS:
-			_stat(key, now[key], before[key], tint)
+			_stat(key, now[key], before[key])
 		var skill: Dictionary = Cfg.SKILLS.get(selected, {})
 		_skill.visible = not skill.is_empty()
 		if _skill.visible:
@@ -529,7 +511,7 @@ class Weapons extends Control:
 		return {"damage": hit, "rate": 1.0 / w["cooldown"], "range": w["range"], "dps": hit / w["cooldown"]}
 
 	## Angka, batang, dan selisihnya terhadap senjata yang sedang dipakai di kelas yang sama.
-	func _stat(key: String, value: float, before: float, tint: Color) -> void:
+	func _stat(key: String, value: float, before: float) -> void:
 		var w: Dictionary = Cfg.WEAPONS[selected]
 		match key:
 			"damage": _values[key].text = "%d x %d" % [w["pellets"], w["damage"]] if w["pellets"] > 1 else str(int(value))
@@ -541,13 +523,6 @@ class Weapons extends Control:
 		var shown := absf(gap) >= (0.05 if tenths else 0.5)
 		_deltas[key].text = (("%+.1f" if tenths else "%+.0f") % gap) if shown else ""
 		_deltas[key].add_theme_color_override("font_color", UI.GREEN if gap > 0.0 else UI.RED)
-		var bar: ProgressBar = _bars[key]
-		UI.fill(bar, tint)
-		var target := clampf(value / TOP[key] * 100.0, 0.0, 100.0)
-		if reduce_motion:
-			bar.value = target
-		else:
-			bar.create_tween().tween_property(bar, "value", target, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 ## Judul berhias, deretan lencana wave, dan dua papan rekor di bawah piala.
@@ -597,7 +572,6 @@ class Records extends Control:
 			var panel := PanelContainer.new()
 			panel.custom_minimum_size.x = 226
 			panel.add_theme_stylebox_override("panel", UI.box("glass", 12))
-			UI.ornate(panel, pair[2])
 			half.add_child(panel)
 			var box := VBoxContainer.new()
 			box.add_theme_constant_override("separation", 1)
@@ -623,9 +597,6 @@ class Records extends Control:
 			var c := Vector2(x + i * gap, 27)
 			var won: bool = _best >= MEDALS[i]
 			var tint: Color = METAL[i] if won else Color("5c5348")
-			if i > 0:
-				_medals.draw_line(c - Vector2(gap - 21, 0), c - Vector2(21, 0), UI.INK, 6.0)
-				_medals.draw_line(c - Vector2(gap - 21, 0), c - Vector2(21, 0), UI.GOLD if won else tint, 2.5)
 			var star := PackedVector2Array()
 			for k in 24:
 				star.append(c + Vector2.UP.rotated(TAU * k / 24.0) * (23.0 if k % 2 == 0 else 19.0))

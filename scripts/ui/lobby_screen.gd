@@ -43,7 +43,6 @@ var _panel: PanelContainer
 var _box: VBoxContainer
 var _scroll: ScrollContainer
 var _roster: VBoxContainer
-var _indicator: ColorRect
 var _tween: Tween
 var _primary_action := "ready"
 var _primary_style := ""
@@ -79,12 +78,6 @@ func _ready() -> void:
 	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	brand.add_theme_constant_override("separation", 10)
 	_header.add_child(brand)
-	var bar := ColorRect.new()
-	bar.color = UI.AMBER
-	bar.custom_minimum_size = Vector2(4, 30)
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	brand.add_child(bar)
 	var logo := _label(brand, "logo", "EVERHOSTILE", 30, WHITE)
 	logo.add_theme_font_override("font", UI.title_font(1))
 	logo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -109,15 +102,7 @@ func _ready() -> void:
 		for state in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(state, _tab_box(state == "normal", false))
 		b.set_meta("tab", true)
-		b.item_rect_changed.connect(_place_indicator.bind(false))
 		b.item_rect_changed.connect(_nav.queue_redraw)
-	# Garis emas berpermata di bawah bilah atas.
-	_header.draw.connect(func():
-		var y := _header.size.y + 5.0
-		for side in [0.0, 1.0]:
-			var x: float = _header.size.x * side
-			_header.draw_polyline_colors(PackedVector2Array([Vector2(_header.size.x * 0.5, y), Vector2(x, y)]), PackedColorArray([Color(UI.GOLD, 0.75), Color(UI.GOLD, 0.05)]), 2.0)
-		UI.gem(_header, Vector2(_header.size.x * 0.5, y), 4.5, UI.GOLD))
 	var profile := _button(_header, "profile", "")
 	profile.add_theme_stylebox_override("normal", UI.box("glass", 8))
 	var badge := VBoxContainer.new()
@@ -165,7 +150,6 @@ func _ready() -> void:
 	_content.add_child(_side)
 	_panel = PanelContainer.new()
 	_panel.add_theme_stylebox_override("panel", UI.box("glass", 16))
-	UI.ornate(_panel)
 	_side.add_child(_panel)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 4)
@@ -210,20 +194,15 @@ func _ready() -> void:
 	primary.add_theme_font_size_override("font_size", 25)
 	primary.add_theme_font_override("font", UI.font(true, 2))
 	primary.draw.connect(func():
-		# Tengkorak dan permata mengapit tulisan tombol utama.
+		# Tengkorak mengapit tulisan tombol utama.
 		var tint := Color("6b4210") if _primary_style == "go" and not primary.disabled else WHITE
 		var wide := primary.get_theme_font("font").get_string_size(primary.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
 		if wide > primary.size.x * 0.55:
 			return
 		for side in [-1.0, 1.0]:
 			var c := Vector2(primary.size.x * (0.5 + side * 0.40), primary.size.y * 0.47)
-			UI.skull(primary, c, 9.0, tint, Color(1, 1, 1, 0.85) if tint != WHITE else UI.INK)
-			primary.draw_line(c - Vector2(side * 14, 0), c - Vector2(side * 26, 0), Color(tint, 0.6), 2.0))
+			UI.skull(primary, c, 9.0, tint, Color(1, 1, 1, 0.85) if tint != WHITE else UI.INK))
 
-	_indicator = ColorRect.new()
-	_indicator.color = AMBER
-	_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_indicator)
 	var home = Pages.Home.new()
 	home.game = game
 	home.open = func(id): action.emit(id)
@@ -340,18 +319,6 @@ func _tab_box(clear: bool, icon: bool) -> StyleBoxFlat:
 	return s
 
 
-func _place_indicator(animated: bool) -> void:
-	if _indicator == null or not buttons.has(page):
-		return
-	var b: Button = buttons[page]
-	var at: Vector2 = b.global_position - global_position + Vector2(12, b.size.y - 4)
-	_indicator.size = Vector2(b.size.x - 24, 3)
-	if animated and not reduce_motion:
-		create_tween().tween_property(_indicator, "position", at, SLIDE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	else:
-		_indicator.position = at
-
-
 ## Pindah halaman dengan geseran; latihan dibuat baru tiap kali dibuka dan dibuang saat ditinggal.
 func show_page(id: String, instant := false) -> void:
 	if not PAGES.has(id) or id == page:
@@ -413,7 +380,6 @@ func show_page(id: String, instant := false) -> void:
 		_tween.chain().tween_callback(finish)
 	for other in PAGES:
 		_tab(other, other == id)
-	_place_indicator(not instant)
 
 
 ## Ukuran ulang untuk layar pendek atau sempit.

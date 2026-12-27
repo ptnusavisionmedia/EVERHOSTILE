@@ -278,31 +278,13 @@ static func gem(on: CanvasItem, c: Vector2, r: float, color: Color) -> void:
 	on.draw_texture_rect(art("orn_gem", 32), Rect2(c - size * 0.5, size), false, color)
 
 
-## Dua siku kecil di sudut berlawanan; sisanya dibiarkan bersih supaya panel tidak ramai.
-static func ornate(panel: Control, tint := GOLD) -> void:
-	panel.set_meta("tint", tint)
-	panel.draw.connect(func(): _ornament(panel, panel.get_meta("tint")))
-
-
-static func _ornament(on: Control, tint: Color) -> void:
-	var r := Rect2(Vector2.ZERO, on.size).grow(-4.0)
-	if r.size.x < 60.0 or r.size.y < 30.0:
-		return
-	for side in [1.0, -1.0]:
-		var c := r.position + Vector2(5, 5) if side > 0.0 else r.end - Vector2(5, 5)
-		on.draw_polyline(PackedVector2Array([c + Vector2(0, 13) * side, c, c + Vector2(13, 0) * side]), tint, 2.0)
-
-
-## Garis pembatas dengan permata di tengah.
+## Pembatas: hanya sebutir permata di tengah, tanpa garis.
 static func divider(parent: Node, tint := GOLD) -> Control:
 	var line := Control.new()
 	line.custom_minimum_size.y = 12
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.draw.connect(func():
 		var c := line.size * 0.5
-		for side in [-1.0, 1.0]:
-			line.draw_line(c + Vector2(side * 12, 0), c + Vector2(side * (c.x - 4), 0), Color(tint, 0.45), 1.5)
-			line.draw_circle(c + Vector2(side * 14, 0), 2.0, tint, true, -1.0, true)
 		gem(line, c, 4.0, tint))
 	parent.add_child(line)
 	return line

@@ -21,8 +21,6 @@ var dock := 0.0            # dasar panel HP di layar sentuh, di atas kotak senja
 var _bake := Baked.new()   # panel dilukis sekali, lalu ditempel
 var _bold: Font
 var _glass: StyleBox
-var _wave := 0
-var _wave_total := 1.0    # zombie terbanyak yang terlihat pada wave ini
 var _hp := 0.0            # HP yang tergambar, menyusul nilai asli
 var _ghost := 0.0         # jejak HP yang baru hilang
 var _max := 100.0
@@ -64,11 +62,6 @@ func feed(data: Dictionary, touch_mode: bool, delta: float) -> void:
 	visible = not data.is_empty()
 	if not visible:
 		return
-	if data.has("wave_no"):
-		if data["wave_no"] != _wave:
-			_wave = data["wave_no"]
-			_wave_total = 1.0
-		_wave_total = maxf(_wave_total, data["left"])
 	_max = maxf(1.0, data.get("max_hp", 100.0))
 	var target: float = data.get("hp", 0)
 	_hp = lerpf(_hp, target, minf(1.0, delta * 14.0)) if absf(_hp - target) > 0.3 else target
@@ -155,7 +148,7 @@ func _life() -> Rect2:
 	return Rect2(_mid() - wide * 0.5, dock - 36.0, wide, 36)
 
 
-## Pengisi skill: garis tipis di bawah nama senjata dan persennya di kanan.
+## Pengisi skill: persennya di kanan bawah nama senjata, tanpa garis.
 func _draw_meter() -> void:
 	if not info.has("skill"):
 		return
@@ -165,8 +158,6 @@ func _draw_meter() -> void:
 	var full := value >= 1.0
 	UI.icon(_meter, "bolt", Vector2(14, 14), 6.5, tint) if touching else null
 	_line(_meter, Vector2(0, 20), Txt.t("skill.ready") if full else "%d%%" % int(value * 100.0), 12, tint if full else SOFT, wide - 10, HORIZONTAL_ALIGNMENT_RIGHT, full)
-	_meter.draw_rect(Rect2(10, 26, wide - 20, 3), UI.INK)
-	_meter.draw_rect(Rect2(10, 26, (wide - 20) * value, 3), tint)
 
 
 ## Digambar sekali di sekitar titik nol; gerak dan pudarnya dari skala dan modulate.
@@ -176,8 +167,6 @@ func _draw_banner() -> void:
 	var tint: Color = SKILL_TINT[_call]
 	var label := Txt.t("skill." + _call).to_upper()
 	var half := _bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x * 0.5
-	for side in [-1.0, 1.0]:
-		_banner.draw_line(Vector2(side * (half + 14.0), -8), Vector2(side * (half + 60.0), -8), tint * Color(1, 1, 1, 0.8), 2.0)
 	_line(_banner, Vector2(-half, 0), label, 22, tint.lightened(0.35))
 
 
@@ -237,7 +226,7 @@ func _draw_squad() -> void:
 		y += 27.0
 
 
-## Satu baris tipis: nomor wave, sisa zombie, dan garis kemajuannya.
+## Satu baris tipis: nomor wave dan sisa zombie.
 func _draw_wave(w: float) -> void:
 	if not info.has("wave_no"):
 		var title: String = info.get("title", "")
@@ -256,9 +245,6 @@ func _draw_wave(w: float) -> void:
 	_text(plaque.position + Vector2(20 + _wide(label, 13), 25), number, 22, AMBER, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_text(plaque.position + Vector2(0, 25), left, 20, WHITE, plaque.size.x - 14, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	UI.skull(_bake.ink, plaque.position + Vector2(plaque.size.x - 26 - _wide(left, 20), 18), 8.0, SOFT, UI.INK)
-	var done := 1.0 - float(info["left"]) / maxf(1.0, _wave_total)
-	_bake.ink.draw_rect(Rect2(plaque.position + Vector2(12, 30), Vector2(plaque.size.x - 24, 2)), UI.INK)
-	_bake.ink.draw_rect(Rect2(plaque.position + Vector2(12, 30), Vector2((plaque.size.x - 24) * done, 2)), UI.GREEN)
 	if info.get("boss", 0.0) > 0.0:
 		_text(Vector2(w * 0.5 - 150, 60), Txt.t("boss"), 13, Color("f07a5c"), 300, HORIZONTAL_ALIGNMENT_CENTER, true)
 		_bar(Rect2(w * 0.5 - 130, 66, 260, 6), info["boss"], info["boss"], Color("c8342c"), 10)

@@ -50,7 +50,6 @@ func _tile(parent: Node, caption: String, value: String) -> void:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override("panel", UI.box("glass", 8 if _short else 14))
-	UI.ornate(panel)
 	parent.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", -2)
