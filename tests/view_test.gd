@@ -188,6 +188,31 @@ func _run() -> void:
 		# Ujung laras tetap di kanan bawah titik bidik, jadi bidikan tidak tertutup.
 		var tip: Vector3 = game.spectator_cam.global_transform.affine_inverse() * game.viewmodel.muzzle_world()
 		check(tip.z < 0.0 and tip.x / -tip.z > 0.04 and tip.y / -tip.z < -0.04, "senjata tidak menutupi bidikan: %s" % id)
+	var View = game.viewmodel.get_script()
+	for id in Cfg.WEAPONS:
+		var fits: Array = View.rest(id)
+		var top := [-INF, -INF]
+		var wide := [INF, -INF]
+		for aim in 2:
+			for v in Models3D.weapon_arena_mesh(id).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var q: Vector3 = fits[aim] * v
+				if q.z < -0.16:
+					var tall: float = -q.z * tan(deg_to_rad(View.LENS[aim] * 0.5))
+					top[aim] = maxf(top[aim], q.y / tall)
+					if aim == 0 and q.y / tall > -1.0:
+						wide = [minf(wide[0], q.x / tall), maxf(wide[1], q.x / tall)]
+		check(top[0] < -0.15 and top[1] < -0.05, "%s: bagian tertinggi di bawah titik bidik (%.2f, membidik %.2f)" % [id, top[0], top[1]])
+		check(wide[0] > -0.15 and wide[1] > 0.3 and wide[1] - wide[0] > 0.35, "%s: di kanan bawah dan terlihat jelas (%.2f sampai %.2f)" % [id, wide[0], wide[1]])
+	# Setelan FOV hanya melebarkan dunia; senjata di layar tetap sama besar.
+	var spots: Array = []
+	for fov in [60.0, 100.0]:
+		game.profile.data["settings"]["fov"] = fov
+		await wait(0.1)
+		game.viewmodel._time = 0.0
+		var there: Vector3 = game.spectator_cam.global_transform.affine_inverse() * game.viewmodel.muzzle_world()
+		spots.append(Vector2(there.x, there.y) / -there.z / tan(deg_to_rad(game.spectator_cam.fov * 0.5)))
+	game.profile.data["settings"]["fov"] = 75
+	check(spots[0].distance_to(spots[1]) < 0.03, "FOV pemain tidak mengubah letak senjata di layar (%.3f)" % spots[0].distance_to(spots[1]))
 	hold("pistol")
 	p.pitch = 0.0
 	p.yaw = south

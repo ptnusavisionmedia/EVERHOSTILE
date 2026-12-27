@@ -1,7 +1,7 @@
 # 16 — Progres pengembangan EVERHOSTILE
 
-> [!info] Ringkasan per 26 Desember 2026
-> Game **bisa dimainkan di PC** (F5 dan build Windows) dan **di HP Android** (APK 0.3.0 dibuat ulang 26 Desember, terpasang di Galaxy A53 5G, 60 FPS di setelan bawaan). Solo lengkap dan co-op LAN lulus tes otomatis di PC. Belum ada playtest manusia yang dicatat.
+> [!info] Ringkasan per 27 Desember 2026
+> Game **bisa dimainkan di PC** (F5 dan build Windows) dan **di HP Android** (APK 0.3.0 dibuat ulang 26 Desember, terpasang di Galaxy A53 5G, 60 FPS di setelan bawaan; belum memuat first person baru 27 Desember). Solo lengkap dan co-op LAN lulus tes otomatis di PC. Belum ada playtest manusia yang dicatat.
 
 Versi: 0.3.0 • Godot 4.8 stable • GDScript • renderer Compatibility
 Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemakaman]]
@@ -1869,32 +1869,75 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 - Tengkorak rak memakai versi hemat; segitiga ruang latihan 135k → 129k, aula rekor 112k → 103k.
 - FPS di Galaxy A53 (preset Tinggi, HP 39°C): lobby 60, top view 58, first person 50 dengan 64 zombie.
 
+### First person bergaya Call of Duty (27 Des 2026)
+
+![[84_first_person_12_senjata.jpg]]
+
+**Permintaan:** first person dibuat seperti Call of Duty: senjata terlihat jelas, tidak menutupi layar, dan profesional. Letak di tengah bawah sempat dicoba atas permintaan, lalu dibatalkan. Yang ditiru hanya letak dan rasa geraknya; model senjata tetap milik game ini.
+
+**Letak**
+- Senjata lebih besar di kanan bawah, larasnya hampir sejajar pandangan dan menuju titik bidik. Berlaku untuk ke-12 senjata.
+- Tiap model diturunkan otomatis sampai bagian tertingginya berada di bawah titik bidik, saat biasa maupun membidik. Kraken dan Raja Kubur yang besar juga ikut aturan ini.
+- Senjata punya sudut pandang sendiri (50° biasa, 44° membidik), jadi setelan FOV pemain tidak mengubah ukuran atau letaknya di layar.
+- Lengan kiri di minigun datang dari bawah supaya ujung larasnya tetap terlihat.
+
+**Gerak**
+
+| Keadaan | Gerak senjata |
+|---|---|
+| Diam | napas pelan |
+| Jalan | ayunan berbentuk angka delapan, miring saat ke samping |
+| Memutar kamera | senjata sedikit tertinggal lalu menyusul |
+| Lari | turun dan miring menyilang badan |
+| Membidik | pindah ke tengah dan lebih tenang |
+| Menembak | terhentak ke belakang, arahnya sedikit berbeda tiap tembakan |
+| Ganti senjata | senjata baru naik dari bawah layar, 0,34 detik |
+
+![[85_first_person_di_hp.jpg]]
+
+**Teknis**
+- Semua letak ada di `POSES`, `LENS`, dan `AIM_CEILING` dalam `scripts/viewmodel.gd`; lengan di `follow_gun()` dalam `scripts/soldier_rig.gd`.
+- Letak akhir tiap senjata dihitung sekali (0,4–2,6 ms) saat layar muat, jadi ganti senjata tidak tersendat.
+- Arah peluru, damage, dan LAN tidak berubah.
+
+**Hasil ukur** (PC uji, layar penuh, Seimbang, wave 12 sambil menembak, versi lama dan baru bergantian dua putaran)
+
+| Senjata | Lama | Baru |
+|---|---|---|
+| Rifle Klasik | 38–39 FPS | 38 FPS |
+| Pusaran Kraken | 33–34 FPS | 34 FPS |
+| Raja Kubur | 32–33 FPS | 32–34 FPS |
+
+- Layar HP 20:9 dengan tombol sentuh diperiksa di PC. APK belum dibuat ulang, jadi belum dicoba di HP.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
 - [x] Assist: minimal 20% HP target mendapat 40% nilai kill
 - [x] Cek versi, sesi penuh, host keluar → kembali ke solo
 
-## 3. Hasil pengujian terakhir (26 Des 2026)
+## 3. Hasil pengujian terakhir (27 Des 2026)
 
-Dijalankan ulang 26 Desember di Godot 4.8 setelah UI dari Blender dan upgrade HP, kecuali build Windows dan uji tahan yang tidak diulang; uji tahan masih dari 4.7.2.
+Setelah first person baru, 27 Desember dijalankan ulang: aturan 196, lobby 195, skill 147, kamera 97, peluru 39, alur penuh 54, dua bahasa 2.569, UI adaptif 3.191, dan LAN 2 proses. Semuanya 0 gagal. Lobby LAN, beban 8 peserta, dan uji tahan tidak diulang; angka di bawah untuk ketiganya dari sebelumnya.
+
+Sebelumnya, dijalankan ulang 26 Desember di Godot 4.8 setelah UI dari Blender dan upgrade HP, kecuali build Windows dan uji tahan yang tidak diulang; uji tahan masih dari 4.7.2.
 
 | Tes | Hasil |
 |---|---|
 | Aturan (`tests/run_tests.gd`) | 196 / 196 lulus, termasuk kecepatan zombie per wave, mulai dari tahap 1, upgrade bertahap, keluarga senjata, peluang dan harga token, pembelian, dan pemindahan profil lama |
-| Dua bahasa (`tests/language_test.gd`) | 3.420 pemeriksaan, 0 gagal |
-| Kamera, tembakan, dan rangka (`tests/view_test.gd`) | 72 / 72 lulus: senjata tidak menutupi bidikan, model peluru, ganti kamera, tembakan ditahan, pemain tidak diputar, tangan di senjata, kaki tidak meluncur, sentuh, kursor |
+| Dua bahasa (`tests/language_test.gd`) | 2.569 pemeriksaan, 0 gagal |
+| Kamera, tembakan, dan rangka (`tests/view_test.gd`) | 97 / 97 lulus: ke-12 senjata terlihat jelas dan di bawah titik bidik, FOV tidak menggeser senjata, model peluru, ganti kamera, tembakan ditahan, pemain tidak diputar, tangan di senjata, kaki tidak meluncur, sentuh, kursor |
 | Peluru (`tests/pierce_test.gd`) | 39 / 39 lulus: posisi dan arah acak di seluruh peta, tembus zombie, berhenti di tembok |
 | LAN beda bahasa (`tests/lan_test.gd`) | host Indonesia, client Inggris: lulus di satu komputer |
 | Alur penuh (`tests/integration.gd`) | 54 / 54 lulus |
-| Skill (`tests/skill_test.gd`) | 148 / 148 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
-| UI adaptif dan pegangan (`tests/fit_test.gd`) | 3.527 / 3.527 lulus: 12 ukuran layar, tangan kanan dan kidal, kedua tangan menempel di 12 senjata |
+| Skill (`tests/skill_test.gd`) | 147 / 147 lulus: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, dan semua berkas suara ada |
+| UI adaptif dan pegangan (`tests/fit_test.gd`) | 3.191 / 3.191 lulus: 12 ukuran layar, tangan kanan dan kidal, kedua tangan menempel di 12 senjata |
 | Lobby (`tests/lobby_test.gd`) | 195 / 195 lulus, termasuk senjata diputar lebih dari satu putaran, tombol Siap tetap terlihat saat tim penuh, gerak senjata fantasy, beli dan pakai senjata, model, siluet, dan tombol sentuh |
 | LAN 2 proses | host dan client lulus, termasuk pembelian senjata Undead dan token yang masuk tabungan masing-masing. Client juga melihat skill host |
 | Lobby LAN 3 dan 4 proses | lulus |
 | Uji tahan 6 pertandingan berturut-turut (sebelum senjata baru dan skill) | tanpa error; jumlah node kembali sama di lobby, tanpa node yatim, memori tetap |
 | Beban 8 peserta, wave 30, 64 zombie | p50 7,8–8,9 ms, p95 14–38 ms (tiga kali jalan); versi sebelumnya di komputer yang sama p50 8,7–9,7 ms, p95 18–20 ms, jadi setara. Angka lama 2,3 / 7,8 ms tidak terulang di kedua versi |
-| Build Windows (Godot 4.8) | dibuat ulang setelah halaman dan senjata laut baru; jalan 300 frame tanpa error, belum dimainkan |
+| Build Windows (Godot 4.8) | dibuat ulang 27 Desember setelah first person baru; jalan 300 frame tanpa error, belum dimainkan |
 
 Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap diperlukan. Status per ID skenario: `docs/TESTS.md`.
 
@@ -1982,7 +2025,8 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] LAN belum diuji antar perangkat; skip wave dari client belum diuji khusus
 - [ ] Tampilan kartun dan zombie belum dimainkan manusia
 - [ ] Suara erangan zombie belum didengar manusia
-- [ ] First person 31–38 FPS di wave 12 di PC uji, sedikit di bawah versi lama
+- [ ] First person 32–38 FPS di wave 12 di PC uji, setara versi sebelumnya
+- [ ] First person bergaya Call of Duty belum dimainkan manusia dan belum ada di APK
 - [ ] Peluru dan skill dari Blender belum dimainkan manusia; skill belum diukur di HP
 - [ ] First person dan prajurit TNI belum dimainkan manusia; di HP yang panas first person sambil menembak 52–66 FPS
 - [ ] Senjata Undead dan token belum dicoba di HP
@@ -2027,6 +2071,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **27 Des 2026** — Atas permintaan, first person dibuat bergaya Call of Duty: senjata lebih besar di kanan bawah, tidak menutupi titik bidik, dengan gerak napas, langkah, lari, membidik, dan hentakan baru. FPS tetap. Build Windows dibuat ulang; APK belum
 - **26 Des 2026** — Atas permintaan, perabot lobby dan wajah prajurit dimodelkan ulang di Blender
 - **26 Des 2026** — Atas permintaan, joystick dibuat diam dengan lari otomatis, zombie dimodelkan ulang menjadi 9 rupa, logo dan loading memperlihatkan banyak makhluk, dan beberapa tombol memakai ikon
 - **26 Des 2026** — Atas permintaan, koin zombie, logo aplikasi, dan layar loading dibuat di Blender, dan tulisan yang tidak pas di kotak dibetulkan

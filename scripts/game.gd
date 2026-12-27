@@ -864,7 +864,7 @@ func _update_view(delta: float) -> void:
 	spectator_cam.v_offset = 0.0
 	_sky.global_position = spectator_cam.global_position
 	viewmodel.equip(p.weapon, fx.low)
-	viewmodel.follow(spectator_cam.global_transform, p, Vector2(p.velocity.x, p.velocity.z).length(), _zoom, 0.0 if paused else delta, _blend > 0.9)
+	viewmodel.follow(spectator_cam.global_transform, p, Vector2(p.velocity.x, p.velocity.z).length(), _zoom, 0.0 if paused else delta, _blend > 0.9, spectator_cam.fov)
 
 
 func _show_sky(on: bool) -> void:
@@ -1013,6 +1013,7 @@ func _warm_up() -> void:
 		for weapon in view["players"].get(id, {}).get("arsenal", {}).values():
 			Models3D.weapon_arena_mesh(weapon)
 			Models3D.hold_of(weapon)
+			viewmodel.rest(weapon)
 			if id == my_id:
 				Models3D.weapon_mesh(weapon)
 	var at := ARENA_ORIGIN + Vector3(0, 0, 10)

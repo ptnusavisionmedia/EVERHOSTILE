@@ -477,6 +477,10 @@ func follow_gun(held: Transform3D, right: Vector3, left: Vector3) -> void:
 		if far.length() > 0.530:
 			root = seat[0] + Vector3(s * 0.34, -0.86, 0.38).normalized() * 0.530
 			pole = Vector3(s * 0.8, -0.3, 0.5)
+			if side == "l" and kind == "minigun":
+				# Gagang atas: lengan lurus dari bawah, jadi laras di depannya tetap terlihat.
+				root = seat[0] + Vector3(-0.06, -0.80, 0.50).normalized() * 0.530
+				pole = Vector3(-1.0, -0.2, 0.3)
 		# Bahu diletakkan langsung lewat tulang selangka; induknya diam di pose dasar.
 		var c := _up[arm]
 		_p[c] = root - (_rest[arm] - _rest[c])

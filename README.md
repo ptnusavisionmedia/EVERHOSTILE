@@ -210,7 +210,7 @@ godot --headless --path . --import
 | `scripts/match_sim.gd` | aturan pertandingan (dipakai solo dan host) |
 | `scripts/seeker.gd`, `homing.gd` | memilih zombie yang dikejar peluru, dan batas pengejarannya |
 | `scripts/soldier_rig.gd` | rangka dan animasi prajurit TNI (jalan, lari, tangan di senjata) |
-| `scripts/viewmodel.gd` | senjata dan tangan di first person |
+| `scripts/viewmodel.gd` | senjata dan tangan di first person: letak tiap jenis (`POSES`), ayunan, lari, membidik, hentakan |
 | `scripts/game.gd` | dunia, input, AI, combat, sinkronisasi |
 | `scripts/skills.gd` | skill senjata tahap 4 |
 | `scripts/net.gd` | ENet LAN |
