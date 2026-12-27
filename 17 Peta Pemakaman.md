@@ -1,30 +1,30 @@
 # 17 — Peta Pemakaman
 
-> [!info] Peta yang dipakai per 26 Desember 2026
-> Pemakaman malam, 60 × 48 m. Ini **satu-satunya peta di game**. Peta bengkel Foundry sudah dihapus dari game ([[02 Arena Foundry]] tetap disimpan sebagai catatan desain lama).
+> [!info] Peta yang dipakai per 27 Desember 2026
+> Pemakaman malam, 60 × 48 m. Ini **satu-satunya peta di game**. Zombie tidak lagi datang dari gerbang: mereka **bangkit dari kubur** di dalam arena. Peta bengkel Foundry sudah dihapus ([[02 Arena Foundry]] tetap disimpan sebagai catatan desain lama).
 
 Terkait: [[16 Progres Pengembangan]] • [[09 Pembangunan Level]]
 
-![[55_toon_atas.png]]
+![[88_peta_kubur_denah.jpg]]
 
 ## 1. Denah
 
-Atas layar = utara. Koordinat (x, z) dalam meter dari tengah arena; x positif ke kanan, z positif ke bawah.
+Atas layar = utara. Koordinat (x, z) dalam meter dari tengah arena; x positif ke kanan, z positif ke bawah. `o` = kubur tempat zombie bangkit.
 
 ```
-                         G1 (0, -24)  wave 1
-   +-----------------------[     ]------------------------+
-   |  . . . . . . . . nisan . . . .   . . nisan . . . . . |
-   |     [Mausoleum] [Mausoleum]        (Kubah)  (Kubah)  |
+                       gerbang terkunci (utara)
+   +-----------------------[#####]------------------------+
+   |  . . . . . . . . nisan . o   o . nisan . . . . . . . |
+   |  o  [Mausoleum] [Mausoleum] o   o (Kubah)  (Kubah) o |
    |  ================== jalan batu ===================== |
-   |  kubur datar        +------------+       kubur datar |
-G4 ]   nisan             |   KAPEL    |          nisan    |
-wave 10                  +------------+                   [ G3 (30, 6) wave 5
+   |  o    o    o           +----------+    o    o     o  |
+   #                        |  KAPEL   |                  # gerbang terkunci
+   |                        +----------+                  |
    |  ================== jalan batu ===================== |
-   |     [Petak keluarga] x2   * spawn   [Teras makam] x2 |
-   |  . . . . . . . . nisan . . . .   . . nisan . . . . . |
-   +-----------------------[     ]------------------------+
-                         G2 (0, 24)  wave 1
+   |  o  [Petak keluarga] x2 o  * spawn o [Teras makam] x2 o |
+   |  . . . . . . . . nisan . o   o . nisan . . . . . . . |
+   +-----------------------[#####]------------------------+
+                       gerbang terkunci (selatan)
 ```
 
 ## 2. Bangunan utama
@@ -46,24 +46,31 @@ Kelima kelompok ini **tidak bisa ditembus** pemain, zombie, maupun peluru. Ukura
 - **Kubur:** lempeng batu bersalib atau gundukan tanah bertepi batu, sebagian dengan bunga layu.
 - **Kubur datar tambahan** berplakat di lapangan antara bangunan dan jalan. Bisa dilangkahi.
 
-## 4. Gerbang
+## 4. Kubur bangkit dan gerbang terkunci
 
-| Gerbang | Posisi | Aktif mulai |
-|---|---|---|
-| G1 (utara) | (0, -24) | wave 1 |
-| G2 (selatan) | (0, 24) | wave 1 |
-| G3 (timur) | (30, 6) | wave 5 |
-| G4 (barat) | (-30, -6) | wave 10 |
+| Sisi | Jumlah kubur | Posisi (x, z) | Aktif mulai |
+|---|---:|---|---|
+| Utara | 6 | (±25, -16), (±7, -16), (±3,8, -20,2) | wave 1 |
+| Selatan | 6 | (±25, 16), (±7, 15,5), (±4,4, 20) | wave 1 |
+| Timur | 5 | (16,5, 1,5), (21, 2,2), (26, 1), (26, -10,5), (26, 10) | wave 5 |
+| Barat | 5 | (-16,5, 1,5), (-21, 2,2), (-26, 1), (-26, -10,5), (-26, 10) | wave 10 |
 
-Tiap gerbang: dua tiang bata berbola batu, lengkung besi bersalib, jeruji besi (hilang saat aktif), lampu peringatan merah berkedip, lorong tanah 10 m dengan dua sekat batu. Zombie muncul di ujung lorong; pemain tidak bisa masuk lorong.
+![[89_zombie_bangkit.jpg]]
+
+- Tiap kubur: liang gelap, tepi batu pecah, gundukan dan bongkah tanah, papan peti patah, retakan, nisan retak miring di kepalanya (penghalang rendah), dan sekop atau tulang di sebagian kubur
+- Sisi yang aktif berpendar hijau di tanah; sisi yang segera aktif berkedip merah
+- Zombie naik dari tanah: tangan muncul lebih dulu sambil mencakar, badan menggeliat, tanah terlempar, debu dan cincin hijau, suara kubur terbuka. Lama bangkit: warga 1,5 dtk, pelari 1,1 dtk, ksatria 1,7 dtk, Raja Zombie 2,6 dtk
+- **Selama bangkit zombie diam, tidak bisa ditembak, dan tidak bisa menyerang**
+- Kubur yang dipilih minimal 7,2 m dari semua pemain, tidak sedang dipakai, bergiliran antar sisi
+- Empat bukaan tembok ditutup gerbang besi berantai dan bergembok dengan tengkorak, diapit patung malaikat (8 patung)
 
 ## 5. Hiasan dan lingkungan
 
-- Tembok bata rendah berpagar besi runcing, pilar tiap ±4,5 m
+- Tembok bata rendah berpagar besi runcing, pilar tiap ±4,5 m, dengan tanaman rambat di muka dalamnya
+- Di luar tembok: pemakaman tua berisi nisan dan salib miring (tidak bisa didatangi)
 - 16 pohon berdaun ungu dan merah di sudut dan luar tembok
 - Labu berukir
 - 10 tiang lentera
-- 2 lubang galian dengan gundukan tanah dan tutup peti kayu
 - Lilin menyala di beberapa makam
 - Jalan batu: dua jalan melintang (z = ±6,6), jalan ke gerbang utara dan selatan, dua jalan samping kapel, pelataran tempat muncul pemain
 - Batu pinggir jalan, semak di sepanjang tembok, ribuan daun gugur, rumpun rumput
@@ -90,16 +97,18 @@ Tampilan lama (sebelum 26 Des 2026):
 
 | Berkas | Fungsi |
 |---|---|
-| `scripts/cemetery.gd`, `scenes/Cemetery.tscn` | tata letak arena, penghalang, navigasi zombie |
+| `scripts/cemetery.gd`, `scenes/Cemetery.tscn` | tata letak arena, kubur bangkit, penghalang, navigasi zombie |
 | `scripts/cemetery_kit.gd` | model bangunan, nisan, pagar, pohon, lentera, tekstur |
 | `tools/bake_arena.gd` | menghitung cahaya dan bayangan; jalankan ulang bila tata letak berubah |
 | `scripts/occluder.gd` | bangunan tembus pandang |
-| `scripts/gate.gd` | gerbang |
+| `scripts/grave_zone.gd` | kelompok kubur tempat zombie bangkit |
 | `scripts/ui/stage3d.gd` | latar lobby |
 
 ## 8. Performa (PC uji: Intel HD 4600, 1280 × 720)
 
 Bayangan bangunan sudah tersimpan sebagai gambar, jadi tampil di semua preset tanpa beban tambahan. Semua cahaya di arena sudah dihitung lebih dulu atau dihitung per titik sudut, jadi tidak ada lampu waktu nyata. Angka pertempuran penuh ada di [[16 Progres Pengembangan]].
+
+**Peta dan spawn baru (27 Des, layar penuh, preset Seimbang):** peta kosong tetap 60 FPS di kedua versi. Saat wave 12 dan menembak terus: kamera atas 52 → 46–47, first person 33–39 → 29–34. Penyebab utamanya zombie kini bangkit lebih dekat, sehingga lebih banyak yang tergambar di layar.
 
 Di HP belum diukur.
 
@@ -109,4 +118,4 @@ Di HP belum diukur.
 - [x] Suara lingkungan: angin, jangkrik, gagak, dahan berderit, lonceng
 - [ ] Belum ada cuaca (hujan, angin)
 - [x] Musuh sesuai tema kuburan: zombie
-- [ ] Belum dimainkan manusia; letak nisan belum diseimbangkan
+- [ ] Belum dimainkan manusia; letak nisan dan kubur bangkit belum diseimbangkan

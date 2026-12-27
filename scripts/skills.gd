@@ -141,7 +141,7 @@ func _targets_near(p, dir: Vector3) -> Array:
 	for eid in game.enemies:
 		var e = game.enemies[eid]
 		var d: float = e.global_position.distance_squared_to(p.global_position)
-		if e.state != "exit" and _in_front(p.global_position, dir, e.global_position) and d < Cfg.SKILL_RANGE * Cfg.SKILL_RANGE:
+		if not e.rising() and _in_front(p.global_position, dir, e.global_position) and d < Cfg.SKILL_RANGE * Cfg.SKILL_RANGE:
 			list.append([d, e])
 	list.sort_custom(func(a, b): return a[0] < b[0])
 	var out: Array = []
@@ -432,7 +432,7 @@ func grip(e) -> Vector3:
 		if cast["key"] == "grave":
 			out += _hold(cast, e)
 			continue
-		if cast["key"] != "kraken" or cast["t"] < KRAKEN_GRIP[0] or cast["t"] > KRAKEN_SLAM or e.state == "exit":
+		if cast["key"] != "kraken" or cast["t"] < KRAKEN_GRIP[0] or cast["t"] > KRAKEN_SLAM or e.rising():
 			continue
 		var to: Vector3 = cast["at"] - e.global_position
 		to.y = 0.0
@@ -447,7 +447,7 @@ func grip(e) -> Vector3:
 
 ## Zombie di atas retakan diseret ke tangan terdekat lalu tertahan di sana.
 func _hold(cast: Dictionary, e) -> Vector3:
-	if cast["t"] < 0.2 or cast["t"] > GRAVE_GRIP[1] or e.state == "exit":
+	if cast["t"] < 0.2 or cast["t"] > GRAVE_GRIP[1] or e.rising():
 		return Vector3.ZERO
 	var here: Vector3 = e.global_position
 	if Vector2(here.x - cast["at"].x, here.z - cast["at"].z).length() > cast["skill"]["radius"] + 0.4:
@@ -472,7 +472,7 @@ func _blast(cast: Dictionary, at: Vector3, radius: float, amount: int) -> void:
 			continue
 		var e = game.enemies[eid]
 		var d := Vector2(e.global_position.x - at.x, e.global_position.z - at.z).length() - float(Cfg.ENEMIES[e.type]["radius"])
-		if d > radius or (host and e.state == "exit"):
+		if d > radius or e.rising():
 			continue
 		if not host:
 			e.hit_flash()

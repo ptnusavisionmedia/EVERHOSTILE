@@ -46,7 +46,7 @@ func choose(p, weapon: String, first := false) -> int:
 		var to: Vector3 = e.global_position - here
 		var d := Vector2(to.x, to.z).length()
 		var ahead: float = game.homing.ahead(look, to)
-		if d > reach or ahead < edge or game.homing.in_gate(e.global_position):
+		if d > reach or ahead < edge or e.rising():
 			continue
 		spots.append([eid, Vector2(to.x, to.z)])
 		# Waktu sampai ke pemain lebih berarti daripada jarak: Pelari didahulukan dari warga.
@@ -72,7 +72,7 @@ func choose(p, weapon: String, first := false) -> int:
 		if row[0] - 3.0 > best_score:
 			break
 		var e = game.enemies[row[1]]
-		if not game._ray(eye, e.global_position + Vector3(0, 1.1, 0), Build.WORLD | Build.GATEBLOCK).is_empty():
+		if not game._ray(eye, e.global_position + Vector3(0, 1.1, 0), Build.WORLD).is_empty():
 			continue
 		var score: float = row[0] - _row_bonus(row, spots)
 		if score < best_score:

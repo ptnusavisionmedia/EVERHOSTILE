@@ -1,18 +1,20 @@
 extends Node3D
-## Arena pemakaman 60 x 48 m dengan empat gerbang dan grid navigasi.
+## Arena pemakaman 60 x 48 m dengan empat kelompok kubur tempat zombie bangkit, dan grid navigasi.
 
-const GateScene := preload("res://scenes/Gate.tscn")
-const GateScript := preload("res://scripts/gate.gd")
+const GraveZone := preload("res://scripts/grave_zone.gd")
 const Cemetery := preload("res://scripts/cemetery_kit.gd")
 const Occluder := preload("res://scripts/occluder.gd")
 const CELL := 0.5
 const CLEARANCE := 0.62
-const GATE_DEFS := [
-	{"id": "G1", "pos": Vector3(0, 0, -24), "yaw": 0.0, "wave": 1},
-	{"id": "G2", "pos": Vector3(0, 0, 24), "yaw": PI, "wave": 1},
-	{"id": "G3", "pos": Vector3(30, 0, 6), "yaw": -PI / 2, "wave": 5},
-	{"id": "G4", "pos": Vector3(-30, 0, -6), "yaw": PI / 2, "wave": 10},
+## Kubur terbuka tempat zombie bangkit (x, z), per sisi; sisi timur dan barat menyusul di wave tinggi.
+const ZONE_DEFS := [
+	{"id": "north", "wave": 1, "spots": [[-25.0, -16.0], [-7.0, -16.0], [-3.8, -20.2], [3.8, -20.2], [7.0, -16.0], [25.5, -16.0]]},
+	{"id": "south", "wave": 1, "spots": [[-25.0, 16.0], [-7.0, 15.5], [-4.4, 20.0], [4.4, 20.0], [7.0, 15.5], [25.5, 16.0]]},
+	{"id": "east", "wave": 5, "spots": [[16.5, 1.5], [21.0, 2.2], [26.0, 1.0], [26.0, -10.5], [26.0, 10.0]]},
+	{"id": "west", "wave": 10, "spots": [[-16.5, 1.5], [-21.0, 2.2], [-26.0, 1.0], [-26.0, -10.5], [-26.0, 10.0]]},
 ]
+## Gerbang terkunci pada bukaan tembok: x, z, arah hadap.
+const LOCKED := [[0.0, -24.3, 0.0], [0.0, 24.3, PI], [30.3, 6.0, -PI / 2], [-30.3, -6.0, PI / 2]]
 
 ## Jalan batu (x,z lokal); dipakai saat memanggang arena_mask.png.
 const PATHS: Array[Rect2] = [Rect2(-29, -7.7, 58, 2.2), Rect2(-29, 5.5, 58, 2.2), Rect2(-1.7, -24, 3.4, 20), Rect2(-1.7, 4, 3.4, 20),
@@ -20,7 +22,7 @@ const PATHS: Array[Rect2] = [Rect2(-29, -7.7, 58, 2.2), Rect2(-29, 5.5, 58, 2.2)
 const LANTERNS := [[-16.0, -5.0, 0.0], [16.0, -5.0, PI], [-16.0, 5.2, 0.0], [16.0, 5.2, PI], [-2.3, 10.0, 0.0], [2.3, -10.0, PI], [-2.3, -18.0, 0.0],
 	[2.3, 18.0, PI], [-26.0, -5.0, 0.0], [26.0, -7.8, PI]]
 
-var gates: Array = []
+var zones: Array = []
 var astar := AStarGrid2D.new()
 var sun: DirectionalLight3D
 var occluders: Array = []
@@ -36,18 +38,11 @@ func _ready() -> void:
 	_landmarks()
 	_graves()
 	_scenery()
+	_spawn_graves()
+	_locked_gates()
 	_litter()
-	for def in GATE_DEFS:
-		var gate = GateScene.instantiate()
-		gate.setup(def["id"], def["wave"])
-		gate.position = def["pos"]
-		gate.rotation.y = def["yaw"]
-		add_child(gate)
-		gates.append(gate)
-		var basis_y := Basis(Vector3.UP, def["yaw"])
-		_walk.append(_rot_rect(basis_y, def["pos"], Vector2(0, (1.6 - GateScript.DEPTH) / 2.0), Vector2(GateScript.HALF * 2, GateScript.DEPTH + 1.6)))
-		for b in GateScript.BAFFLES:
-			_rects.append(_rot_rect(basis_y, def["pos"], Vector2(b.x, b.y), Vector2(b.z, 0.3)))
+	_outskirts()
+	_ivy()
 	_walk.append(Rect2(-30, -24, 60, 48))
 	_build_grid()
 	# Bulan tanpa bayangan langsung: bayangan bangunan sudah dipanggang di arena_light.png.
@@ -60,10 +55,18 @@ func _ready() -> void:
 	_halos()
 
 
-func _rot_rect(b: Basis, origin: Vector3, center: Vector2, size: Vector2) -> Rect2:
-	var c := origin + b * Vector3(center.x, 0, center.y)
-	var s := (b * Vector3(size.x, 0, size.y)).abs()
-	return Rect2(c.x - s.x / 2, c.z - s.z / 2, s.x, s.z)
+## Patung malaikat yang mengapit gerbang terkunci: x, z, arah hadap.
+const STATUES := [[-2.75, -22.6, 0.0], [2.75, -22.6, 0.0], [-2.75, 22.6, PI], [2.75, 22.6, PI], [28.4, 2.1, -PI / 2], [28.4, 9.9, -PI / 2], [-28.4, -9.9, PI / 2], [-28.4, -2.1, PI / 2]]
+
+
+## Titik itu berada dalam `room` meter dari kubur tempat bangkit.
+static func near_grave(p: Vector2, room: float) -> bool:
+	for def in ZONE_DEFS:
+		for at in def["spots"]:
+			# Kubur memanjang di sumbu z, dengan nisan di ujung utaranya.
+			if absf(p.x - at[0]) < 0.7 + room and p.y > at[1] - 1.4 - room and p.y < at[1] + 0.9 + room:
+				return true
+	return false
 
 
 func _place(mesh: Mesh, pos := Vector3.ZERO, yaw := 0.0, scale := 1.0) -> MeshInstance3D:
@@ -100,7 +103,7 @@ func _ground() -> void:
 		var on_path := false
 		for r in PATHS:
 			on_path = on_path or r.grow(0.15).has_point(p)
-		if on_path:
+		if on_path or near_grave(p, 0.15):
 			continue
 		var key := Vector2i((p / 11.0).floor())
 		if not chunks.has(key):
@@ -356,12 +359,6 @@ func _scenery() -> void:
 	var n := Node3D.new()
 	for data in LANTERNS:
 		Cemetery.lantern_post(n, Vector3(data[0], 0, data[1]), data[2])
-	# Peti mati terbuka, gerobak tanah, dan lubang galian.
-	for data in [[-25.0, -16.0, 0.4], [25.5, 14.0, -0.6]]:
-		var pit := Vector3(data[0], 0, data[1])
-		Cemetery._box(n, Vector3(1.3, 0.03, 2.3), pit + Vector3(0, 0.015, 0), Cemetery.Kit.mat(Color("2a1440"), 1.0), Vector3(0, data[2], 0))
-		Cemetery._blob(n, pit + Vector3(1.3, 0, 0), 0.8, Cemetery.surface("soil"), Vector3(0.9, 0.45, 1.3))
-		Cemetery._box(n, Vector3(0.8, 0.12, 2.0), pit + Vector3(-1.2, 0.1, 0.2), Cemetery.Kit.mat(Color("c4633a"), 0.8, 0.0, "wood"), Vector3(0, data[2] + 0.5, 0))
 	_place(Cemetery.finish(n))
 
 
@@ -376,7 +373,7 @@ func _litter() -> void:
 		while x < area.end.x:
 			var z: float = area.position.y + 0.2
 			while z + 1.8 < area.end.y:
-				if rng.randf() < 0.55:
+				if rng.randf() < 0.55 and not near_grave(Vector2(x, z + 0.9), 1.0):
 					var p := Vector3(x + rng.randf_range(-0.2, 0.2), 0, z + rng.randf_range(-0.2, 0.2))
 					var style := rng.randi() % 12
 					Cemetery.grave(n, p, style, rng.randf_range(-0.1, 0.1))
@@ -430,6 +427,96 @@ func _litter() -> void:
 	_scatter(_leaf(), leaves, ["ff6f9f", "ff9a4a", "d779ff", "ffcf5a"])
 
 
+## Kubur terbongkar: nisannya menjadi penghalang rendah, liangnya bisa dilangkahi.
+func _spawn_graves() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for def in ZONE_DEFS:
+		var n := Node3D.new()
+		var i := 0
+		for at in def["spots"]:
+			Cemetery.open_grave(n, Vector3(at[0], 0, at[1]), rng, i * 3 + int(def["wave"]))
+			_rects.append(Rect2(at[0] - 0.3, at[1] - 1.35, 0.6, 0.3))
+			_collider(Vector3(0.6, 0.9, 0.25), Vector3(at[0], 0.45, at[1] - 1.2))
+			i += 1
+		_place(Cemetery.finish(n, false))
+		var zone = GraveZone.new()
+		zone.setup(def["id"], def["wave"], def["spots"])
+		add_child(zone)
+		zones.append(zone)
+
+
+## Gerbang dan dua patung pengapitnya digabung per sisi supaya perintah gambarnya sedikit.
+func _locked_gates() -> void:
+	for data in LOCKED:
+		var n := Node3D.new()
+		var gate := Node3D.new()
+		gate.position = Vector3(data[0], 0, data[1])
+		gate.rotation.y = data[2]
+		n.add_child(gate)
+		Cemetery.locked_gate(gate)
+		var size := Vector3(5.4, 5.0, 0.6) if data[2] == 0.0 or data[2] == PI else Vector3(0.6, 5.0, 5.4)
+		_collider(size, Vector3(data[0], 2.5, data[1]))
+		for at in STATUES:
+			if Vector2(at[0], at[1]).distance_to(Vector2(data[0], data[1])) > 5.0:
+				continue
+			Cemetery.statue(n, Vector3(at[0], 0, at[1]), at[2])
+			_rects.append(Rect2(at[0] - 0.45, at[1] - 0.45, 0.9, 0.9))
+			_collider(Vector3(0.9, 2.4, 0.9), Vector3(at[0], 1.2, at[1]))
+		_place(Cemetery.finish(n))
+
+
+## Pemakaman tua di luar tembok: nisan dan salib miring. Tidak bisa didatangi.
+func _outskirts() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2207
+	for side in 4:
+		var n := Node3D.new()
+		var along := 60.0 if side < 2 else 48.0
+		for row in 2:
+			var out := (27.0 if side < 2 else 33.0) + row * 3.2
+			var x := -along / 2.0 + rng.randf_range(0.0, 1.5)
+			while x < along / 2.0:
+				var z := out + rng.randf_range(-0.7, 0.7)
+				var p := Vector3(x, 0, -z if side == 0 else z)
+				if side > 1:
+					p = Vector3(z if side == 2 else -z, 0, x)
+				x += rng.randf_range(2.4, 4.2)
+				# Lorong kosong di depan gerbang terkunci.
+				if LOCKED.any(func(g): return Vector2(p.x, p.z).distance_to(Vector2(g[0], g[1])) < 6.0):
+					continue
+				var yaw: float = [0.0, PI, -PI / 2, PI / 2][side] + rng.randf_range(-0.25, 0.25)
+				Cemetery.far_stone(n, p, rng.randi() % 3, yaw, rng.randf_range(-0.16, 0.16))
+		_place(Cemetery.finish(n, false))
+
+
+## Tanaman rambat pada muka dalam tembok.
+func _ivy() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 318
+	var list: Array = []
+	for i in 74:
+		var side := i % 4
+		var along := rng.randf_range(-28.0, 28.0) if side < 2 else rng.randf_range(-22.0, 22.0)
+		if side < 2 and absf(along) < 4.0 or side == 2 and absf(along - 6.0) < 4.0 or side == 3 and absf(along + 6.0) < 4.0:
+			continue
+		var inner := 23.98 if side < 2 else 29.98
+		var face: float = [0.0, PI, -PI / 2, PI / 2][side]
+		var wide := rng.randf_range(0.35, 0.95)
+		for k in 22:
+			var u := rng.randfn(0.0, 0.4) * wide
+			var h := 0.82 - absf(rng.randfn(0.0, 0.26)) - absf(u) * 0.2
+			if h < 0.04:
+				continue
+			var at := Vector3(along + u, h, -inner if side == 0 else inner)
+			if side > 1:
+				at = Vector3(inner if side == 2 else -inner, h, along + u)
+			# Daun tegak menempel tembok, berputar acak di bidangnya.
+			var basis := Basis(Vector3.UP, face) * Basis(Vector3.BACK, rng.randf() * TAU) * Basis(Vector3.RIGHT, PI / 2)
+			list.append(Transform3D(basis.scaled(Vector3.ONE * rng.randf_range(0.9, 1.6)), at))
+	_scatter(_leaf(), list, ["2fa565", "3fc06c", "239073", "7fd36a"])
+
+
 func _stand(rng: RandomNumberGenerator, at: Vector3, small: float, big: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(small, big)), at)
 
@@ -438,7 +525,7 @@ func _stand(rng: RandomNumberGenerator, at: Vector3, small: float, big: float) -
 func _lawn_spot(rng: RandomNumberGenerator) -> Vector3:
 	for i in 20:
 		var p := Vector2(rng.randf_range(-28.5, 28.5), rng.randf_range(-22.5, 22.5))
-		var free := true
+		var free := not near_grave(p, 0.2)
 		for r in PATHS:
 			free = free and not r.grow(0.7).has_point(p)
 		for r in _rects:
@@ -606,15 +693,15 @@ func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 
 
 func set_wave(wave: int) -> void:
-	for gate in gates:
-		gate.set_active(wave >= gate.unlock_wave)
-		gate.warning = false
+	for zone in zones:
+		zone.set_active(wave >= zone.unlock_wave)
+		zone.warning = false
 
 
 func warn_next(wave: int, value: bool) -> void:
-	for gate in gates:
-		if gate.unlock_wave == wave:
-			gate.warning = value
+	for zone in zones:
+		if zone.unlock_wave == wave:
+			zone.warning = value
 
 
 static func spawn_point(index: int) -> Vector3:

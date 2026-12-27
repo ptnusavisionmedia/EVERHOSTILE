@@ -100,23 +100,55 @@ func _run() -> void:
 	check(game.players[1].global_position.distance_to(ARENA) < 20.0, "pemain dipindah ke arena")
 	check(not game.hud.lobby.visible and game.players.size() == 1, "masuk arena dengan avatar peserta")
 
-	# A01: semua gerbang menjangkau 8 spawn dan 4 sudut.
+	# A01: semua kubur menjangkau 8 spawn dan 4 sudut.
 	var goals: Array = []
 	for i in 8:
 		goals.append(ARENA + game.ArenaScript.spawn_point(i))
 	for c in [Vector3(-28, 0, -22), Vector3(28, 0, -22), Vector3(-28, 0, 22), Vector3(28, 0, 22)]:
 		goals.append(ARENA + c)
 	var missing := 0
-	for gate in game.arena.gates:
-		for goal in goals:
-			for m in 3:
-				var path: PackedVector3Array = game.arena.find_path(gate.marker_world(m), goal)
+	var graves := 0
+	var buried_in_wall := 0
+	for zone in game.arena.zones:
+		for m in zone.spots.size():
+			graves += 1
+			var local := Vector2(zone.spots[m].x, zone.spots[m].z)
+			if not game.arena._is_free(local):
+				buried_in_wall += 1
+			for goal in goals:
+				var path: PackedVector3Array = game.arena.find_path(zone.spot_world(m), goal)
 				if path.is_empty() or path[path.size() - 1].distance_to(goal) > 0.1:
 					missing += 1
+	check(graves == 22 and buried_in_wall == 0, "22 kubur bangkit ada di tanah lapang (%d, tertutup %d)" % [graves, buried_in_wall])
 	check(missing == 0, "A01 semua jalur terjangkau (gagal %d)" % missing)
 
 	check(await wait_phase("WAVE", 12.0), "wave 1 dimulai")
 	check(game.sim.remaining() == 30, "30 zombie warga")
+	var riser = null
+	for i in 60 * 6:
+		for eid in game.enemies:
+			if game.enemies[eid].rising():
+				riser = game.enemies[eid]
+				break
+		if riser != null:
+			break
+		await physics_frame
+	check(riser != null, "zombie bangkit dari kubur")
+	if riser != null:
+		var id: int = riser.eid
+		var at: Vector3 = riser.global_position
+		var near := false
+		for zone in game.arena.zones:
+			for m in zone.spots.size():
+				near = near or (zone.zone_id in ["north", "south"] and zone.spot_world(m).distance_to(at) < 0.1)
+		check(near, "bangkit di kubur sisi utara atau selatan pada wave 1")
+		check(riser.sink() > 0.3 and riser.torso.collision_layer == 0, "masih di dalam tanah dan belum bisa kena")
+		var hp: int = game.sim.enemies[id]["hp"]
+		check(game._apply_hit(id, 1, 50, false) == "" and game.skill_hit(id, 1, 50) == "" and game.sim.enemies[id]["hp"] == hp, "tidak bisa dilukai saat bangkit")
+		await wait(0.3)
+		check(riser.global_position.distance_to(at) < 0.05, "diam selama bangkit")
+		await wait(1.8)
+		check(not riser.rising() and riser.sink() == 0.0 and riser.torso.collision_layer == Build.HIT, "selesai bangkit, sudah bisa kena")
 	game.sim.god_mode = true
 	var reached := {}
 	for i in 60 * 60:
@@ -126,7 +158,7 @@ func _run() -> void:
 		if reached.size() >= 8:
 			break
 		await physics_frame
-	check(reached.size() == 8, "Zombie keluar gerbang dan mencapai pemain (%d/8)" % reached.size())
+	check(reached.size() == 8, "Zombie keluar dari kubur dan mencapai pemain (%d/8)" % reached.size())
 
 	# Tembak lewat hitbox dengan pistol sampai bersih.
 	var shots := 0
@@ -152,13 +184,13 @@ func _run() -> void:
 	check(await wait_phase("WAVE", 22.0), "wave 2")
 	check(game.hud.modal_name == "", "tidak ada panel yang menghalangi wave")
 
-	# Gerbang dan boss.
+	# Kubur timur/barat dan boss.
 	game.sim.start_wave(5)
 	await wait(0.5)
-	check(game.arena.gates[2].active and not game.arena.gates[3].active, "G3 aktif wave 5")
+	check(game.arena.zones[2].active and not game.arena.zones[3].active, "kubur timur aktif wave 5")
 	game.sim.start_wave(10)
 	await wait(0.5)
-	check(game.arena.gates[3].active, "G4 aktif wave 10")
+	check(game.arena.zones[3].active, "kubur barat aktif wave 10")
 	var boss_near := false
 	for i in 60 * 90:
 		for eid in game.sim.enemies.keys():
@@ -169,7 +201,7 @@ func _run() -> void:
 		if boss_near:
 			break
 		await physics_frame
-	check(boss_near, "Raja Zombie keluar lorong dan mendekat")
+	check(boss_near, "Raja Zombie bangkit dan mendekat")
 
 	for i in 60 * 12:
 		if game.audio.played.has("slam"):
@@ -195,7 +227,7 @@ func _run() -> void:
 	check(game.enemies.is_empty() and game.players.is_empty(), "tanpa NPC dan avatar lama")
 	check(game.hud.lobby.visible, "dashboard kembali")
 	check(cameras() == 1, "satu kamera")
-	check(not game.arena.gates[2].active and not game.arena.gates[3].active, "G3 dan G4 tertutup lagi")
+	check(not game.arena.zones[2].active and not game.arena.zones[3].active, "kubur timur dan barat tidur lagi")
 
 	# Pertandingan kedua: zombie benar-benar bisa mengalahkan pemain.
 	game.toggle_ready()
@@ -210,7 +242,7 @@ func _run() -> void:
 	var audio = game.audio
 	var empty: Array = audio.RULES.keys().filter(func(k): return audio.sounds[k].is_empty())
 	check(empty.is_empty(), "semua suara punya berkas %s" % [empty])
-	for key in ["pistol", "pistol_tail", "gate", "wave", "hurt", "growl_walker", "attack_walker", "die_walker", "warn", "slam", "boss", "die_crusher"]:
+	for key in ["pistol", "pistol_tail", "rise", "wave", "hurt", "growl_walker", "attack_walker", "die_walker", "warn", "slam", "boss", "die_crusher"]:
 		check(audio.played.has(key), "suara %s berbunyi" % key)
 	for i in 400:
 		audio.play("minigun")

@@ -8,7 +8,6 @@ const ENEMY := 4
 const HIT := 8
 const INTERACT := 16
 const TARGET := 32
-const GATEBLOCK := 64
 
 static var _mats := {}
 

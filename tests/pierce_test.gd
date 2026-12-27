@@ -35,6 +35,7 @@ func volley(ids: Array, weapon: String, spots: Array, target := 0, dir := Vector
 		game.sim.enemies[ids[i]]["hp"] = 5000
 		game.enemies[ids[i]].set_physics_process(false)
 		game.enemies[ids[i]].state = "chase"
+		game.enemies[ids[i]].set_anim(0)
 		game.enemies[ids[i]].global_position = from + spots[i]
 		game.enemies[ids[i]].force_update_transform()
 	await physics_frame
@@ -62,8 +63,7 @@ func field(ids: Array) -> void:
 		if not arena.astar.is_point_solid(cell):
 			var at: Vector2 = arena.astar.get_point_position(cell)
 			var spot := Vector3(at.x + arena.global_position.x, 0, at.y + arena.global_position.z)
-			if not game.homing.in_gate(spot):
-				free.append(spot)
+			free.append(spot)
 	var tally := {"kena": 0, "di belakang": 0, "terhalang atau jauh": 0}
 	var wrong := 0
 	game.sim.players[1]["slot"] = "pistol"
@@ -89,14 +89,14 @@ func field(ids: Array) -> void:
 		if absf(absf(off) - deg_to_rad(63.2)) < 0.03:
 			continue
 		var face := flat.normalized().rotated(off)
-		var seen: bool = game._ray(eye, body, Build.WORLD | Build.GATEBLOCK).is_empty() and eye.distance_to(body) < 38.0
+		var seen: bool = game._ray(eye, body, Build.WORLD).is_empty() and eye.distance_to(body) < 38.0
 		var goal: Vector3 = game.homing.aim(eye, Vector3(face.x, 0, face.y), ids[0], 75.0)
 		var front := absf(off) < deg_to_rad(63.2)
 		if (goal != Vector3.INF) != (seen and front):
 			wrong += 1
 		if goal == Vector3.INF:
 			tally["terhalang atau jauh" if front else "di belakang"] += 1
-			if not front and game._ray(eye, body, Build.WORLD | Build.GATEBLOCK).is_empty() and absf(off) > 1.4:
+			if not front and game._ray(eye, body, Build.WORLD).is_empty() and absf(off) > 1.4:
 				game.sim.enemies[ids[0]]["hp"] = 5000
 				game.sim.players[1]["cd"] = 0.0
 				game.handle_request(1, "attack", {"origin": eye, "dir": Vector3(face.x, 0, face.y), "target": ids[0]})
@@ -118,15 +118,17 @@ func field(ids: Array) -> void:
 			var got: Array = await volley([ids[0]], weapon, [Vector3(way.x, 0, way.y)], ids[0])
 			hits.append(got[0] > 0)
 		check(hits == [true, true, true, false, false, false], "%s: kena di -55/0/55 derajat, tidak di 80/120/180: %s" % [weapon, hits])
-	# Di dalam gerbang zombie tetap kebal.
-	var gate = arena.gates.filter(func(g): return g.active)[0]
-	p.global_position = gate.to_global(Vector3(0, 0, 5))
-	e.global_position = gate.to_global(Vector3(0, 0, -3))
+	# Yang masih bangkit dari kubur tetap kebal.
+	var zone = arena.zones[0]
+	e.global_position = zone.spot_world(2)
+	p.global_position = e.global_position + Vector3(0, 0, 5)
+	e.set_anim(e.RISING)
 	p.force_update_transform()
 	e.force_update_transform()
 	await physics_frame
 	var eye: Vector3 = p.global_position + Vector3(0, 1.1, 0)
-	check(game.homing.aim(eye, e.global_position - p.global_position, ids[0], 75.0) == Vector3.INF, "zombie di dalam gerbang tidak bisa ditembak")
+	check(game.homing.aim(eye, e.global_position - p.global_position, ids[0], 75.0) == Vector3.INF, "zombie yang sedang bangkit tidak bisa ditembak")
+	e.set_anim(0)
 	p.global_position = home
 	p.force_update_transform()
 	await physics_frame

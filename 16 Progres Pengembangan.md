@@ -53,9 +53,9 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 ### Cara bermain, urut dari awal
 1. Buka game: tampil lobby 3D. Pilih senjata untuk tiap tahap di halaman **Senjata** (tombol **Pakai**), pilih **Solo** atau **LAN**, lalu tekan **Siap**.
 2. Hitung mundur, lalu 10 detik persiapan di tengah pemakaman.
-3. Iblis keluar dari gerbang G1 dan G2. Gerbang G3 terbuka di wave 5, G4 di wave 10.
+3. Zombie bangkit dari kubur di sisi utara dan selatan. Kubur timur aktif di wave 5, barat di wave 10.
 4. Semua pemain mulai dengan senjata tahap 1. Hadapkan pemain ke iblis, lalu tahan **TEMBAK**, klik kiri, atau Spasi; pelurunya mengejar sendiri. **V** / **KAMERA** mengganti kamera. Tembak iblis untuk mendapat koin. Tekan **Q** / **UPGRADE** bila koin cukup untuk senjata berikutnya. Senjata lama tetap bisa dipakai lagi.
-5. Wave habis: bonus koin, lalu toko 20 detik (HP dan upgrade damage). Pemain yang gugur hidup lagi.
+5. Wave habis: bonus koin, lalu jeda 5 detik sebelum wave berikutnya. Pemain yang gugur hidup lagi.
 6. Ingin lebih menantang: **Skip Wave** (G / SKIP).
 7. HP habis: down 30 detik, bisa di-revive rekan. Semua tumbang = kalah.
 8. Layar hasil, rekor disimpan, kembali ke lobby.
@@ -91,7 +91,7 @@ Acuan: [[Prompt Lengkap Claude - EVERHOSTILE Godot 4]] • Peta: [[17 Peta Pemak
 ![[05_lan_penuh.png]]
 
 ### Peta pemakaman
-Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 petak keluarga, 2 teras makam, 38 nisan berdiri, 4 gerbang, pohon mati, lentera. Bangunan tembus pandang saat menutupi pemain.
+Rincian lengkap di [[17 Peta Pemakaman]]: kapel, 2 mausoleum, 2 kubah makam, 2 petak keluarga, 2 teras makam, 38 nisan berdiri, 22 kubur tempat zombie bangkit, 4 gerbang terkunci, pohon mati, lentera. Bangunan tembus pandang saat menutupi pemain.
 
 ### Kamera dan kontrol
 - [x] Kamera atas 2.5D (miring 62°, jarak bisa diatur) dan first person (sudut pandang 60–100°)
@@ -1938,6 +1938,22 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 
 **Uji:** aturan 196, lobby 195, skill 147, kamera 97, UI adaptif 3.191, dua bahasa 2.569, dan alur penuh 54, semuanya 0 gagal. Build Windows dibuat ulang; APK belum.
 
+### Zombie bangkit dari kubur dan peta lebih detail (27 Des 2026)
+
+![[89_zombie_bangkit.jpg]]
+![[90_kubur_utara.jpg]]
+
+**Permintaan:** perbaiki peta perang agar lebih detail dengan gaya yang sama; zombie muncul dari kuburan; next wave jangan terlalu lama, cukup 5 detik (skip wave tidak diubah).
+
+- Gerbang spawn dan lorongnya dihapus. Zombie bangkit dari 22 kubur terbuka di dalam arena (`scripts/grave_zone.gd`); rinciannya di [[17 Peta Pemakaman]].
+- Selama bangkit (1,1–2,6 dtk) zombie diam dan kebal, termasuk terhadap skill.
+- Peta ditambah: gerbang besi terkunci, patung malaikat, nisan di luar tembok, tanaman rambat.
+- Jeda antar wave 20 → 5 detik. Upgrade tetap bisa dibeli saat wave berjalan. Persiapan sebelum wave 1 tetap 10 detik.
+- Protokol LAN 12 → 13: semua pemain harus memakai build baru.
+- FPS saat bertempur turun sekitar 10–15% di PC uji karena zombie muncul lebih dekat; peta kosong tetap 60.
+
+**Uji:** aturan 199, lobby 195, skill 147, kamera 97, peluru 39, UI adaptif 3.191, dua bahasa 2.569, alur penuh 61, dan LAN 2 proses, semuanya 0 gagal. Build Windows dibuat ulang; APK belum. Belum dimainkan manusia.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -1945,6 +1961,8 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 - [x] Cek versi, sesi penuh, host keluar → kembali ke solo
 
 ## 3. Hasil pengujian terakhir (27 Des 2026)
+
+Setelah zombie bangkit dari kubur: aturan 199, lobby 195, skill 147, kamera 97, peluru 39, alur penuh 61, dua bahasa 2.569, UI adaptif 3.191, dan LAN 2 proses, semuanya 0 gagal. Lobby LAN, beban 8 peserta, dan uji tahan tidak diulang.
 
 Setelah first person baru, 27 Desember dijalankan ulang: aturan 196, lobby 195, skill 147, kamera 97, peluru 39, alur penuh 54, dua bahasa 2.569, UI adaptif 3.191, dan LAN 2 proses. Semuanya 0 gagal. Lobby LAN, beban 8 peserta, dan uji tahan tidak diulang; angka di bawah untuk ketiganya dari sebelumnya.
 
@@ -2001,7 +2019,7 @@ Tidak ada tes yang bisa menjamin bebas bug sepenuhnya; playtest manusia tetap di
 | `scripts/enemy.gd`, `zombie_models.gd` | zombie: perilaku, animasi, dan model |
 | `scripts/net.gd` | jaringan LAN |
 | `scripts/cemetery.gd`, `cemetery_kit.gd` | peta dan model bangunan |
-| `scripts/gate.gd`, `occluder.gd` | gerbang dan bangunan tembus pandang |
+| `scripts/grave_zone.gd`, `occluder.gd` | kubur bangkit dan bangunan tembus pandang |
 | `scripts/topdown.gd` | kamera atas |
 | `scripts/viewmodel.gd` | senjata dan tangan di first person |
 | `scripts/seeker.gd`, `homing.gd` | memilih zombie yang dikejar peluru dan batasnya |
@@ -2099,6 +2117,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **27 Des 2026** — Atas permintaan, zombie bangkit dari kubur, peta diberi detail tambahan, dan jeda antar wave menjadi 5 detik. Build Windows dibuat ulang; APK belum
 - **27 Des 2026** — Atas permintaan, senjata dipaskan di dalam kotaknya di lobby, Beranda, Latihan, dan saat bermain. Build Windows dibuat ulang; APK belum
 - **27 Des 2026** — Atas permintaan, semua garis warna hiasan di UI dihapus, termasuk garis di bawah kartu senjata. Build Windows dibuat ulang; APK belum
 - **27 Des 2026** — Atas permintaan, first person dibuat bergaya Call of Duty: senjata lebih besar di kanan bawah, tidak menutupi titik bidik, dengan gerak napas, langkah, lari, membidik, dan hentakan baru. FPS tetap. Build Windows dibuat ulang; APK belum

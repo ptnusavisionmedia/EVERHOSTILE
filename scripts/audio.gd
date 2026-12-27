@@ -6,6 +6,9 @@ const BUSES := ["Music", "Ambience", "Effects", "Threats", "UI", "Skills"]
 const FLAT_VOICES := 20
 const WORLD_VOICES := 24
 
+## Kunci yang meminjam berkas bunyi lain.
+const ALIAS := {"rise": "grave_open"}
+
 ## kunci: [volume dB, jeda minimum ms, suara bersamaan, variasi nada]
 const RULES := {
 	"pistol": [-6.0, 0, 5, 0.03], "shotgun": [-4.0, 0, 5, 0.03], "rifle": [-9.0, 0, 6, 0.03], "minigun": [-10.5, 0, 7, 0.03],
@@ -21,7 +24,7 @@ const RULES := {
 	"attack_walker": [1.0, 110, 2, 0.1], "attack_runner": [0.0, 110, 2, 0.1], "attack_armored": [3.0, 160, 2, 0.08],
 	"die_walker": [1.0, 80, 3, 0.12], "die_runner": [1.0, 80, 2, 0.1], "die_armored": [3.0, 120, 2, 0.08], "die_crusher": [8.0, 400, 1, 0.03],
 	"boss": [1.0, 1500, 1, 0.0], "warn": [1.0, 700, 1, 0.05], "slam": [4.0, 200, 2, 0.05], "siren": [0.0, 1500, 1, 0.0],
-	"gate": [-6.0, 450, 2, 0.08], "wave": [-1.0, 1200, 1, 0.0], "clear": [-1.0, 800, 1, 0.0],
+	"rise": [-7.0, 220, 3, 0.14], "wave": [-1.0, 1200, 1, 0.0], "clear": [-1.0, 800, 1, 0.0],
 	"cash": [-9.0, 70, 2, 0.08], "heal": [0.0, 200, 1, 0.02], "deny": [-1.0, 100, 1, 0.02], "tick": [-4.0, 20, 2, 0.03],
 	"down": [0.0, 200, 2, 0.04], "revive": [0.0, 200, 1, 0.02], "heart": [0.0, 300, 1, 0.0],
 	"step_grass": [-10.0, 60, 4, 0.08], "step_stone": [-11.0, 60, 4, 0.08],
@@ -117,8 +120,9 @@ func _ready() -> void:
 			AudioServer.add_bus_effect(at, press)
 	for key in RULES:
 		var list: Array = []
-		while ResourceLoader.exists("res://assets/sfx/%s_%d.wav" % [key, list.size()]):
-			list.append(load("res://assets/sfx/%s_%d.wav" % [key, list.size()]))
+		var file: String = ALIAS.get(key, key)
+		while ResourceLoader.exists("res://assets/sfx/%s_%d.wav" % [file, list.size()]):
+			list.append(load("res://assets/sfx/%s_%d.wav" % [file, list.size()]))
 		sounds[key] = list
 	for i in FLAT_VOICES:
 		var p := AudioStreamPlayer.new()

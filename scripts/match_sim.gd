@@ -399,9 +399,9 @@ func _check_clear() -> void:
 	_set_phase("SHOP", Cfg.SHOP_TIME)
 	_say(["say.wave_cleared", [wave, bonus]], "clear")
 	if wave + 1 == 5:
-		_say(["say.gate_east"], "siren")
+		_say(["say.zone_east"], "siren")
 	elif wave + 1 == 10:
-		_say(["say.gate_west"], "siren")
+		_say(["say.zone_west"], "siren")
 
 
 func _end_match(reason: Array) -> void:

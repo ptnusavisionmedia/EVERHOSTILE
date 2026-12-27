@@ -229,8 +229,6 @@ def zombies():
 
 
 def world():
-    hinge = level(high(load("iron_door.ogg"), 80), 0.2)
-    save("gate", level(fade(mix((hinge, 0, 0.6), (onset(load("metal_slam_01.ogg")), 0.28, 0.7)), 0.25), 0.24), level(fade(mix((pitch(hinge, 0.85), 0, 0.6), (onset(load("metal_09.ogg")), 0.35, 0.7)), 0.25), 0.24))
     bell = cut("glocke.ogg", 0.99, 9.0)
     toll = level(fade(pitch(bell, 0.42)[:int(5.5 * SR)], 3.5), 0.2)
     save("wave", level(mix((toll, 0, 0.9), (toll[:int(4.2 * SR)] * np.linspace(1, 0, int(4.2 * SR)), 1.3, 0.75)), 0.24))

@@ -30,7 +30,7 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Menu | Esc | MENU / tombol Kembali Android |
 | Ganti target penonton | panah kiri / kanan | < > |
 
-Tidak ada bidik otomatis. Pelurunya yang mengejar zombie, dan hanya zombie yang terlihat, berjarak sampai 38 m, dan ada di depan pemain (sekitar 63° tiap sisi). Zombie di belakang, di balik bangunan, atau masih di dalam gerbang tidak dikejar.
+Tidak ada bidik otomatis. Pelurunya yang mengejar zombie, dan hanya zombie yang terlihat, berjarak sampai 38 m, dan ada di depan pemain (sekitar 63° tiap sisi). Zombie di belakang, di balik bangunan, atau masih bangkit dari kubur tidak dikejar.
 
 Kontrol sentuh dapat dicoba di PC lewat Pengaturan → "Tampilkan kontrol sentuh di PC" (hanya satu jari dengan mouse).
 
@@ -214,7 +214,7 @@ godot --headless --path . --import
 | `scripts/game.gd` | dunia, input, AI, combat, sinkronisasi |
 | `scripts/skills.gd` | skill senjata tahap 4 |
 | `scripts/net.gd` | ENet LAN |
-| `scripts/*.gd` lain | arena pemakaman, gerbang, pemain, zombie, audio, profil |
+| `scripts/*.gd` lain | arena pemakaman, kubur bangkit, pemain, zombie, audio, profil |
 | `scripts/ui/` | HUD, menu lobby, halaman dan model 3D, latihan, kontrol sentuh, hasil |
 | `scenes/` | scene (geometri dibangun lewat script) |
 | `shaders/`, `assets/` | shader, tekstur, dan cahaya arena yang sudah dihitung |
@@ -229,7 +229,7 @@ godot --headless --path . --import
 - Kamera miring 62° dari atas. Dinding dan mesin hanya **digambar** rendah (1.5 m) agar tidak menutupi pandangan; collider tetap, jadi peluru dan zombie masih terhalang. Atur di `scripts/topdown.gd`.
 
 - Navigasi memakai `AStarGrid2D` 0.5 m dengan jarak aman 0.62 m (cukup untuk Raja Zombie).
-- Lorong gerbang 10 m dengan dua sekat berselang; titik spawn 8.5 m dari mulut gerbang.
+- Zombie bangkit dari 22 kubur di dalam arena (minimal 7,2 m dari pemain); selama bangkit mereka diam dan kebal. Jeda antar wave 5 detik.
 - Client memprediksi gerak sendiri; host mensimulasikan input yang sama dan mengoreksi bila melenceng.
 - Tampilan kartun: warna cerah, tiga tingkat cahaya, dan garis tinta. Bahan menghitung cahayanya sendiri, tanpa lampu atau bayangan langsung. Zombie jauh memakai model ringkas (`scripts/crowd.gd`).
 - Antarmuka memakai bahan gelap netral: papan peti mati untuk panel, batu untuk tombol, perunggu bertepi emas untuk yang terpilih, kuningan untuk tombol utama, merah untuk batal siap. Warnanya ada di `scripts/ui/ui_kit.gd`, teksturnya dibuat `tools/make_ui.py`.

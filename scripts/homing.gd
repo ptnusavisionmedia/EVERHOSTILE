@@ -1,6 +1,6 @@
 extends RefCounted
 ## Aturan peluru pengejar yang dipakai bersama oleh pemilih sasaran (semua perangkat) dan
-## perhitungan tembakan (host/solo): zombie harus terlihat, sudah keluar gerbang, dan ada di
+## perhitungan tembakan (host/solo): zombie harus terlihat, sudah keluar dari kubur, dan ada di
 ## depan pemain. Peluru tidak pernah berputar balik atau memutari bangunan.
 
 const RANGE := 38.0            # meter; lebih jauh dari ini peluru terbang lurus
@@ -14,17 +14,8 @@ static func spot(e) -> Vector3:
 	return e.torso.global_position + Vector3(0, 0.15, 0)
 
 
-## Zombie yang belum keluar gerbang kebal, jadi tidak pernah dikejar.
-func in_gate(at: Vector3) -> bool:
-	for gate in game.arena.gates:
-		var local: Vector3 = gate.to_local(at)
-		if local.z < 0.1 and absf(local.x) < gate.HALF + 0.5 and local.z > -gate.DEPTH - 1.0:
-			return true
-	return false
-
-
 func open(from: Vector3, to: Vector3) -> bool:
-	return game._ray(from, to, Build.WORLD | Build.GATEBLOCK).is_empty()
+	return game._ray(from, to, Build.WORLD).is_empty()
 
 
 ## Cos sudut mendatar antara arah hadap dan titik itu.
@@ -40,6 +31,6 @@ func aim(from: Vector3, face: Vector3, eid: int, reach: float) -> Vector3:
 		return Vector3.INF
 	var e = game.enemies[eid]
 	var goal := spot(e)
-	if from.distance_to(goal) > minf(reach, RANGE) or ahead(face, goal - from) < FRONT or in_gate(e.global_position) or not open(from, goal):
+	if from.distance_to(goal) > minf(reach, RANGE) or ahead(face, goal - from) < FRONT or e.rising() or not open(from, goal):
 		return Vector3.INF
 	return goal

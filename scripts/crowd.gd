@@ -70,6 +70,7 @@ func draw(zombies: Array, first_person := false) -> void:
 		var mm: MultiMesh = _multi[key]
 		# Tinggi dan gemuknya sedikit beragam; kotak kenanya tetap.
 		var at: Transform3D = e.global_transform.scaled_local(Vector3.ONE * e.size * (1.0 + (e.eid * 37 % 9 - 4) * 0.014))
+		at.origin.y -= e.sink()
 		if first_person:
 			at.origin += _step_back(Vector2(at.origin.x - eye.x, at.origin.z - eye.z), Cfg.ENEMIES[e.type]["radius"])
 		mm.set_instance_transform(i, at)

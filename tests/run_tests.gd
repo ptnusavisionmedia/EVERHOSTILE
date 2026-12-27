@@ -149,6 +149,7 @@ func test_solo_economy() -> void:
 	for expected in [340, 784, 1350]:
 		clear_wave(sim)
 		eq(sim.phase, "SHOP", "toko")
+		eq(sim.time_left, 5.0, "wave berikutnya dalam 5 detik")
 		eq(sim.players[1]["cash"], expected, "saldo")
 		sim.tick(20.01)
 	eq(sim.completed, 3, "3 wave")

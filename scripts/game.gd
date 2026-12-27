@@ -71,9 +71,9 @@ var _cd := 0.0
 var _fire_queued := false
 var _reviving := false
 var _spawns: Array = []
-var _gate_history: Array = []
-var _gate_used := {}
-var _marker_index := 0
+var _zone_history: Array = []
+var _zone_used := {}
+var _spot_used := {}
 var _route_fail := 0.0
 var _net_timer := 0.0
 var _state_timer := 0.0
@@ -447,8 +447,13 @@ func _add_enemy(eid: int, type: String, pos: Vector3):
 	enemies_root.add_child(e)
 	e.net_pos = pos
 	enemies[eid] = e
-	audio.play_at("gate", pos + Vector3(0, 1.0, 0))
 	return e
+
+
+## Tanah kubur terbongkar saat zombie bangkit (host dan client).
+func _unearth(e) -> void:
+	fx.grave_burst(e.global_position, e.type == "crusher")
+	audio.play_at("rise", e.global_position + Vector3(0, 0.6, 0))
 
 
 func _remove_enemy(eid: int, killed: bool) -> void:
@@ -608,8 +613,9 @@ func _on_phase(previous: String, phase: String) -> void:
 					hud.toast(["say.hold_touch" if touch_ui else "say.hold_key"], 7.0))
 			new_record = false
 			_seen_respawn = 0
-			_gate_history.clear()
-			_gate_used.clear()
+			_zone_history.clear()
+			_zone_used.clear()
+			_spot_used.clear()
 			arena.set_wave(1)
 			for id in players:
 				players[id].set_meta("respawn", 0)
@@ -1041,7 +1047,7 @@ func _update_effects() -> void:
 		for eid in enemies:
 			var e = enemies[eid]
 			var at: Vector3 = e.global_position
-			list.append(Vector4(at.x, at.y, at.z, Cfg.ENEMIES[e.type]["radius"] * 3.4))
+			list.append(Vector4(at.x, at.y, at.z, Cfg.ENEMIES[e.type]["radius"] * 3.4 * e.risen))
 	fx.set_blobs(list)
 
 
@@ -1500,7 +1506,7 @@ func _try_fire(p, weapon: String) -> void:
 			# Tanpa sasaran, peluru menuju titik di tengah layar.
 			var eye: Vector3 = p.eye_position()
 			var far: Vector3 = eye + dir * float(Cfg.WEAPONS[weapon]["range"])
-			var hit := _ray(eye, far, Build.WORLD | Build.GATEBLOCK | Build.HIT)
+			var hit := _ray(eye, far, Build.WORLD | Build.HIT)
 			var point: Vector3 = hit["position"] if not hit.is_empty() else far
 			if point.distance_to(eye) > 1.5:
 				dir = (point - origin).normalized()
@@ -1626,7 +1632,7 @@ func _seek_list(from: Vector3, dir: Vector3, reach: float) -> Array:
 	var out: Array = []
 	for eid in enemies:
 		var e = enemies[eid]
-		if e.state == "exit" or not sim.enemies.has(eid):
+		if e.rising() or not sim.enemies.has(eid):
 			continue
 		var to: Vector3 = e.torso.global_position - from
 		var along := to.dot(dir)
@@ -1662,7 +1668,7 @@ func _curve(from: Vector3, dir: Vector3, goal: Vector3, reach: float) -> Diction
 	var path: Array = [from]
 	for t: float in [0.35, 0.7, 1.0]:
 		var at := from * (1.0 - t) * (1.0 - t) + bend * 2.0 * t * (1.0 - t) + goal * t * t
-		if not _ray(path.back(), at, Build.WORLD | Build.GATEBLOCK).is_empty():
+		if not _ray(path.back(), at, Build.WORLD).is_empty():
 			return {}
 		path.append(at)
 	return _with_tail(path, bend, reach - from.distance_to(goal))
@@ -1672,7 +1678,7 @@ func _curve(from: Vector3, dir: Vector3, goal: Vector3, reach: float) -> Diction
 func _with_tail(path: Array, bend: Vector3, left: float) -> Dictionary:
 	var goal: Vector3 = path.back()
 	var end := goal + (goal - bend).normalized() * clampf(left, 0.1, Cfg.SEEK_TAIL)
-	var wall := _ray(goal, end, Build.WORLD | Build.GATEBLOCK)
+	var wall := _ray(goal, end, Build.WORLD)
 	path.append(end if wall.is_empty() else wall["position"])
 	return {"path": path, "bend": bend, "goal": goal, "wall": not wall.is_empty()}
 
@@ -1731,9 +1737,9 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 		# Hanya tembok dan gerbang yang menghentikan peluru.
 		var wall := muzzle_block
 		if wall.is_empty():
-			wall = _ray(origin, end, Build.WORLD | Build.GATEBLOCK, [p.get_rid()])
+			wall = _ray(origin, end, Build.WORLD, [p.get_rid()])
 			var point: Vector3 = wall["position"] if not wall.is_empty() else end
-			var barrier := _ray(muzzle, point, Build.WORLD | Build.GATEBLOCK)
+			var barrier := _ray(muzzle, point, Build.WORLD)
 			if not barrier.is_empty() and barrier["position"].distance_to(point) > 0.1:
 				wall = barrier
 		var stop: Vector3 = wall["position"] if not wall.is_empty() else end
@@ -1824,6 +1830,9 @@ func _resolve_attack(id: int, origin: Vector3, dir: Vector3, target := 0) -> voi
 
 ## Damage dari skill; tidak mengisi skill berikutnya.
 func skill_hit(eid: int, attacker: int, amount: int) -> String:
+	# Yang masih bangkit dari kubur belum bisa dilukai.
+	if enemies.has(eid) and enemies[eid].rising():
+		return ""
 	if enemies.has(eid):
 		enemies[eid].hit_flash()
 	var out := sim.damage_enemy(eid, attacker, amount, true)
@@ -1840,6 +1849,9 @@ func cast_skill(data: Dictionary) -> void:
 
 ## Mengembalikan "hit", "head", "kill", atau "" bila tidak ada damage.
 func _apply_hit(eid: int, attacker: int, amount: int, head: bool) -> String:
+	# Yang masih bangkit dari kubur belum bisa dilukai.
+	if enemies.has(eid) and enemies[eid].rising():
+		return ""
 	if enemies.has(eid):
 		enemies[eid].hit_flash()
 	var out := sim.damage_enemy(eid, attacker, amount)
@@ -1983,54 +1995,84 @@ func _targets() -> Array:
 	return out
 
 
+const SPAWN_CLEAR := 7.2     # jarak minimum kubur dari pemain
+
+
 func _on_spawn_requested(slot: int, type: String) -> void:
 	var targets := _targets()
-	var open: Array = []
-	var fallback = null
+	var open: Array = []       # kubur yang kosong dan cukup jauh: [kelompok, nomor]
+	var crowded: Array = []    # cukup jauh tetapi sedang dipakai
+	var fallback: Array = []
 	var fallback_d := -1.0
-	for gate in arena.gates:
-		if not gate.active:
+	for zone in arena.zones:
+		if not zone.active:
 			continue
-		if not targets.is_empty() and arena.find_path(gate.marker_world(1), targets[0].global_position).is_empty():
+		if not targets.is_empty() and arena.find_path(zone.spot_world(0), targets[0].global_position).is_empty():
 			continue
-		var nearest := INF
-		var guarded := false
-		for t in targets:
-			for i in 3:
-				nearest = minf(nearest, t.global_position.distance_to(gate.marker_world(i)))
-			if t.global_position.distance_to(gate.mouth_world()) < 5.0:
-				guarded = true
-		if not guarded and nearest >= 7.2:
-			open.append(gate)
-		if nearest > fallback_d:
-			fallback_d = nearest
-			fallback = gate
-	if fallback == null:
+		for i in zone.spots.size():
+			var at: Vector3 = zone.spot_world(i)
+			var nearest := INF
+			for t in targets:
+				nearest = minf(nearest, t.global_position.distance_to(at))
+			if nearest > fallback_d:
+				fallback_d = nearest
+				fallback = [zone, i]
+			if nearest >= SPAWN_CLEAR:
+				(crowded if _grave_busy(at) else open).append([zone, i])
+	if fallback.is_empty():
 		sim.fail_spawn(slot)
 		_route_fail += Cfg.spawn_interval(sim.wave, sim.wave_players)
 		if OS.is_debug_build():
-			push_warning("Tidak ada gerbang valid untuk slot %d" % slot)
+			push_warning("Tidak ada kubur valid untuk slot %d" % slot)
 		if _route_fail >= 15.0:
 			sim.abort_match(["end.error"])
 		return
 	_route_fail = 0.0
-	var gate = fallback
 	var delay := 0.35
-	if open.is_empty():
+	var pick: Array = fallback
+	if open.is_empty() and crowded.is_empty():
 		delay = 2.0
-		sim.event.emit("toast", {"text": ["say.gate_forced", [["gate." + gate.gate_id]]], "sound": "warn", "to": 0})
+		sim.event.emit("toast", {"text": ["say.zone_forced", [["zone." + fallback[0].zone_id]]], "sound": "warn", "to": 0})
 	else:
-		open.sort_custom(func(a, b): return _gate_used.get(a.gate_id, 0) < _gate_used.get(b.gate_id, 0))
-		gate = open[0]
-		if _gate_history.size() >= 2 and _gate_history[-1] == gate.gate_id and _gate_history[-2] == gate.gate_id and open.size() > 1:
-			gate = open[1]
-	_gate_history.append(gate.gate_id)
-	_gate_used[gate.gate_id] = Time.get_ticks_msec()
+		var list: Array = open if not open.is_empty() else crowded
+		if open.is_empty():
+			delay = 0.8
+		pick = _pick_grave(list)
+	var zone = pick[0]
+	_zone_history.append(zone.zone_id)
+	_zone_used[zone.zone_id] = Time.get_ticks_msec()
+	_spot_used["%s%d" % [zone.zone_id, pick[1]]] = Time.get_ticks_msec()
 	if type == "crusher":
 		delay = 3.0
-		sim.event.emit("toast", {"text": ["say.boss", [["gate." + gate.gate_id]]], "sound": "boss", "to": 0})
-	_marker_index += 1
-	_spawns.append({"slot": slot, "type": type, "gate": gate, "delay": delay, "marker": _marker_index, "match": sim.match_id})
+		sim.event.emit("toast", {"text": ["say.boss", [["zone." + zone.zone_id]]], "sound": "boss", "to": 0})
+	_spawns.append({"slot": slot, "type": type, "at": zone.spot_world(pick[1]), "delay": delay, "match": sim.match_id})
+
+
+## Kelompok yang paling lama tidak dipakai (tidak tiga kali beruntun), lalu kubur terlamanya.
+func _pick_grave(list: Array) -> Array:
+	var zones: Array = []
+	for entry in list:
+		if not zones.has(entry[0]):
+			zones.append(entry[0])
+	zones.sort_custom(func(a, b): return _zone_used.get(a.zone_id, 0) < _zone_used.get(b.zone_id, 0))
+	var zone = zones[0]
+	if _zone_history.size() >= 2 and _zone_history[-1] == zone.zone_id and _zone_history[-2] == zone.zone_id and zones.size() > 1:
+		zone = zones[1]
+	var mine: Array = list.filter(func(entry): return entry[0] == zone)
+	mine.sort_custom(func(a, b): return _spot_used.get("%s%d" % [zone.zone_id, a[1]], 0) < _spot_used.get("%s%d" % [zone.zone_id, b[1]], 0))
+	# Acak di antara dua yang paling lama supaya urutannya tidak bisa dihafal.
+	return mine[randi() % mini(2, mine.size())]
+
+
+## Kubur sedang dipakai: ada zombie yang masih di situ atau sudah dijadwalkan.
+func _grave_busy(at: Vector3) -> bool:
+	for s in _spawns:
+		if s["at"].distance_to(at) < 1.0:
+			return true
+	for e in enemies.values():
+		if e.global_position.distance_to(at) < 1.0:
+			return true
+	return false
 
 
 func _tick_spawns(delta: float) -> void:
@@ -2043,15 +2085,22 @@ func _tick_spawns(delta: float) -> void:
 		if s["delay"] > 0.0:
 			continue
 		_spawns.remove_at(i)
-		var gate = s["gate"]
 		var eid := sim.confirm_spawn(s["slot"])
 		if eid == 0:
 			continue
 		var type: String = sim.enemies[eid]["type"]
-		var e = _add_enemy(eid, type, gate.marker_world(s["marker"]))
-		e.exit_point = gate.mouth_world()
+		var e = _add_enemy(eid, type, s["at"])
+		e.state = "rise"
+		e.timer = e.RISE[type]
+		e.set_anim(e.RISING)
 		e.path_timer = 0.0
 		e.think_timer = randf() * 0.5
+		var targets := _targets()
+		if not targets.is_empty():
+			var to: Vector3 = targets[randi() % targets.size()].global_position - e.global_position
+			e.rotation.y = atan2(-to.x, -to.z)
+			e.net_yaw = e.rotation.y
+		_unearth(e)
 
 
 var _crowd_at := PackedVector2Array()
@@ -2074,7 +2123,7 @@ func _tick_enemies(delta: float) -> void:
 			return
 		var e = enemies[eid]
 		# Zombie jauh cukup setengah jumlah hitungan fisika; jarak tempuhnya tetap sama.
-		var lazy: bool = e.state == "chase" or e.state == "exit"
+		var lazy: bool = e.state == "chase" or e.state == "rise"
 		if lazy:
 			for t in targets:
 				if e.global_position.distance_squared_to(t.global_position) < FAR_STEP * FAR_STEP:
@@ -2129,12 +2178,12 @@ func _think(e, targets: Array, delta: float, stride := 1.0) -> void:
 			if e.timer <= 0.0:
 				e.state = "chase"
 				e.anim = 0
-		"exit":
-			if e.global_position.distance_to(e.exit_point) < 0.8:
+		"rise":
+			e.timer -= delta
+			if e.timer <= 0.0:
 				e.state = "chase"
+				e.set_anim(0)
 				e.path_timer = 0.0
-			else:
-				move = _follow(e, e.exit_point)
 		_:
 			var reach: float = 2.5 if e.type == "crusher" else Cfg.ATTACK_RANGE
 			if to.length() <= reach and _watches(e, target):
@@ -2338,7 +2387,8 @@ func apply_snapshot(phase_seq: int, pd: PackedFloat64Array, ed: PackedFloat32Arr
 		e.net_yaw = ed[i + 4]
 		if e.type == "crusher" and e.anim == 1 and int(ed[i + 5]) == 2:
 			fx.slam(e.slam_center)
-		e.anim = int(ed[i + 5])
+		if e.set_anim(int(ed[i + 5])):
+			_unearth(e)
 		e.show_ring(Vector3(ed[i + 6], 0, ed[i + 7]), e.anim == 1)
 	for eid in enemies.keys():
 		if not alive.has(eid):
@@ -2424,7 +2474,7 @@ func _hud_info(delta: float) -> Dictionary:
 				info["wave"] = Txt.t("hud.cleared", [view["wave"]])
 				info["banner"] = Txt.t("hud.break", [left])
 				if view["wave"] + 1 in [5, 10] and left <= 5:
-					info["banner"] = Txt.t("hud.gate_east" if view["wave"] + 1 == 5 else "hud.gate_west", [left])
+					info["banner"] = Txt.t("hud.zone_east" if view["wave"] + 1 == 5 else "hud.zone_west", [left])
 			"RESULTS":
 				info["wave"] = Txt.t("hud.finished")
 		if view["boss_max"] > 0:
@@ -2506,9 +2556,9 @@ func _hud_info(delta: float) -> Dictionary:
 				if info["arrows"].size() >= 3:
 					break
 		elif phase == "PREPARE":
-			for gate in arena.gates:
-				if gate.active:
-					var to: Vector3 = gate.global_position - p.global_position
+			for zone in arena.zones:
+				if zone.active:
+					var to: Vector3 = zone.center_world() - p.global_position
 					info["arrows"].append(atan2(to.x, -to.z))
 
 		if first_person():

@@ -2,7 +2,7 @@ class_name Cfg
 extends RefCounted
 ## Satu sumber konfigurasi: senjata, musuh, harga dan rumus wave.
 
-const PROTOCOL := 12
+const PROTOCOL := 13
 const BUILD := "0.2.0"
 const PORT := 24580
 const MAX_PLAYERS := 8
@@ -10,7 +10,7 @@ const MAX_PLAYERS := 8
 const COUNTDOWN_LONG := 20.0
 const COUNTDOWN_SHORT := 5.0
 const PREPARE_TIME := 10.0
-const SHOP_TIME := 20.0
+const SHOP_TIME := 5.0
 const RESULTS_TIME := 12.0
 
 const DOWN_TIME := 30.0

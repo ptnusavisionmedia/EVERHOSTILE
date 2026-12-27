@@ -16,12 +16,12 @@ var hit_rids: Array = []       # kotak kena: kepala dan badan
 var eid := 0
 var type := "walker"
 var hp_fraction := 1.0
-var state := "exit"          # exit, chase, windup
+var state := "chase"         # rise, chase, windup, recover
 var target_id := 0
 var timer := 0.0
 var cooldown := 0.0
 var path := PackedVector3Array()
-var exit_point := Vector3.ZERO
+var risen := 1.0             # 0 = masih di dalam tanah, 1 = sudah berdiri
 var path_timer := 0.0
 var think_timer := 0.0
 var push := Vector3.ZERO     # dorongan dari zombie di dekatnya
@@ -34,17 +34,48 @@ var last_pos := Vector3.ZERO
 var slam_center := Vector3.ZERO
 var net_pos := Vector3.ZERO
 var net_yaw := 0.0
-var anim := 0                # 0 jalan, 1 bersiap, 2 memukul
+var anim := 0                # 0 jalan, 1 bersiap, 2 memukul, 3 bangkit dari kubur
 var step_from := Vector3.ZERO  # langkah terakhir yang bersuara
 var heard := 0               # anim terakhir yang sudah bersuara
 
 var size := 1.0
 var pose := Color(0, 0, 0, 0)   # ayunan kaki, tangan, miring badan, kilat kena tembak
 var _beat := 0.0
+var _hitboxes: Array = []
 var _ring: MeshInstance3D
 var _walk_phase := 0.0
 var _prev := Vector3.ZERO
 var _flash := 0.0
+
+
+## Lama bangkit dari kubur per jenis (detik).
+const RISE := {"walker": 1.5, "runner": 1.1, "armored": 1.7, "crusher": 2.6}
+const RISING := 3
+
+
+func rising() -> bool:
+	return anim == RISING
+
+
+## Ganti gerak; benar bila zombie ini baru mulai bangkit. Selama bangkit tidak bisa ditembak.
+func set_anim(value: int) -> bool:
+	if value == anim:
+		return false
+	var started := value == RISING
+	if started:
+		risen = 0.0
+		pose.g = 2.9
+	elif anim == RISING:
+		risen = 1.0
+	anim = value
+	for area in _hitboxes:
+		area.collision_layer = 0 if value == RISING else Build.HIT
+	return started
+
+
+## Seberapa jauh badannya masih di bawah tanah (meter); dipakai crowd.gd saat menggambar.
+func sink() -> float:
+	return (1.0 - smoothstep(0.0, 1.0, risen)) * 2.0 * size
 
 
 func setup(new_id: int, new_type: String) -> void:
@@ -89,6 +120,7 @@ func _ready() -> void:
 	torso.set_meta("eid", eid)
 	torso.set_meta("part", "torso")
 	hit_rids = [head.get_rid(), torso.get_rid()]
+	_hitboxes = [head, torso]
 	if type == "crusher":
 		var torus := TorusMesh.new()
 		torus.inner_radius = Cfg.CRUSHER_RADIUS - 0.25
@@ -128,11 +160,18 @@ func _process(delta: float) -> void:
 		arm = 2.6
 	elif anim == 2:
 		arm = 0.4
+	elif anim == RISING:
+		# Tangan mencakar ke atas lalu turun begitu badannya keluar.
+		risen = minf(1.0, risen + delta / float(RISE[type]))
+		arm = lerpf(2.9, arm, smoothstep(0.55, 1.0, risen)) + sin(_beat * 2.0 + eid) * 0.3
 	pose.g = lerpf(pose.g, arm, blend)
 	_beat += delta * (14.0 if anim == 1 else 2.2)
 	# Terhuyung ke kiri dan kanan mengikuti langkah.
 	pose.b = sin(_walk_phase * 0.5) * (0.07 if type == "runner" else 0.13) + sin(_beat + eid) * 0.03
 	_flash = maxf(0.0, _flash - delta)
+	if anim == RISING:
+		# Menggeliat keluar dari tanah.
+		pose.b = sin(_beat * 3.0 + eid) * 0.22 * (1.0 - risen)
 	pose.a = _flash * 10.0
 
 

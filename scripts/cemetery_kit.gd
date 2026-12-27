@@ -450,3 +450,136 @@ static func lantern_post(n: Node3D, pos: Vector3, yaw: float) -> void:
 		for z in [-0.105, 0.105]:
 			_box(p, Vector3(0.025, 0.3, 0.025), Vector3(0.42 + x, 2.34, z), iron(), Vector3.ZERO, 0.0)
 	_cyl(p, 0.19, 0.02, 0.14, Vector3(0.42, 2.56, 0), iron(), 4, Vector3(0, PI / 4, 0))
+
+
+static func skull(n: Node3D, pos: Vector3, s: float, yaw: float) -> void:
+	var g := Node3D.new()
+	g.position = pos
+	g.rotation.y = yaw
+	g.scale = Vector3.ONE * s
+	n.add_child(g)
+	var bone := _paint("e8d9b4")
+	_blob(g, Vector3(0, 0.13, 0), 0.12, bone, Vector3(1.0, 0.95, 1.05))
+	_box(g, Vector3(0.11, 0.06, 0.09), Vector3(0, 0.035, 0.05), bone, Vector3.ZERO, 0.0)
+	for side in [-1.0, 1.0]:
+		_blob(g, Vector3(side * 0.045, 0.13, 0.108), 0.028, iron())
+
+
+static func bone(n: Node3D, a: Vector3, b: Vector3) -> void:
+	Kit.limb(n, a, b, 0.022, 0.022, _paint("e8d9b4"))
+	for p in [a, b]:
+		_blob(n, p, 0.04, _paint("e8d9b4"))
+
+
+## Patung malaikat di atas tumpuan batu, dengan lilin di kakinya.
+static func statue(n: Node3D, pos: Vector3, yaw: float) -> void:
+	var g := Node3D.new()
+	g.position = pos
+	g.rotation.y = yaw
+	n.add_child(g)
+	_box(g, Vector3(0.9, 0.2, 0.9), Vector3(0, 0.1, 0), surface("stone_dark"))
+	_box(g, Vector3(0.62, 0.85, 0.62), Vector3(0, 0.6, 0), surface("stone"))
+	_box(g, Vector3(0.78, 0.14, 0.78), Vector3(0, 1.09, 0), surface("marble"))
+	cross(g, Vector3(0, 0.34, 0.33), 0.55, surface("stone_dark"))
+	Kit.coarse = true
+	_angel(g, Vector3(0, 1.16, 0), surface("marble"))
+	Kit.coarse = false
+
+
+## Nisan sederhana untuk kejauhan: satu bahan, puluhan segitiga saja.
+static func far_stone(n: Node3D, pos: Vector3, style: int, yaw: float, tilt: float) -> void:
+	var h := Node3D.new()
+	h.position = pos
+	h.rotation = Vector3(tilt * 0.6, yaw, tilt)
+	n.add_child(h)
+	var stone := surface("stone")
+	_box(h, Vector3(0.78, 0.14, 0.3), Vector3(0, 0.07, 0), stone, Vector3.ZERO, 0.0)
+	match style:
+		0:
+			cross(h, Vector3(0, 0.1, 0), 1.2, stone)
+		1:
+			_box(h, Vector3(0.6, 0.72, 0.16), Vector3(0, 0.48, 0), stone, Vector3.ZERO, 0.0)
+			_box(h, Vector3(0.42, 0.42, 0.155), Vector3(0, 0.83, 0), stone, Vector3(0, 0, PI / 4), 0.0)
+		2:
+			_cyl(h, 0.27, 0.14, 1.15, Vector3(0, 0.66, 0), stone, 4, Vector3(0, PI / 4, 0))
+			_cyl(h, 0.19, 0.0, 0.24, Vector3(0, 1.35, 0), stone, 4, Vector3(0, PI / 4, 0))
+
+
+## Kubur terbongkar tempat zombie bangkit: liang gelap, tepi batu pecah, gundukan tanah,
+## papan peti patah, dan nisan retak di kepalanya (z = -1.2). Titik bangkit ada di `pos`.
+static func open_grave(n: Node3D, pos: Vector3, rng: RandomNumberGenerator, style: int) -> void:
+	var g := Node3D.new()
+	g.position = pos
+	n.add_child(g)
+	_box(g, Vector3(1.0, 0.024, 1.8), Vector3(0, 0.012, 0), _paint("1c0f2e"), Vector3.ZERO, 0.0)
+	_box(g, Vector3(0.66, 0.028, 1.4), Vector3(0, 0.014, 0.05), _paint("1c0f2e"), Vector3.ZERO, 0.0)
+	# Tepi batu yang pecah.
+	for side in [-1.0, 1.0]:
+		var z := -0.9
+		while z < 0.85:
+			var long := rng.randf_range(0.28, 0.5)
+			_box(g, Vector3(rng.randf_range(0.11, 0.18), rng.randf_range(0.07, 0.14), long - 0.04), Vector3(side * rng.randf_range(0.55, 0.62), 0.045, z + long / 2.0),
+				surface("stone_dark"), Vector3(0, rng.randf_range(-0.25, 0.25), side * rng.randf_range(0.0, 0.3)), 0.0)
+			z += long
+	# Gundukan dan bongkah tanah galian.
+	for side in [-1.0, 1.0]:
+		_blob(g, Vector3(side * 0.82, -0.02, rng.randf_range(-0.3, 0.4)), 0.34, surface("soil"), Vector3(0.75, 0.55, rng.randf_range(1.4, 2.0)))
+	for i in 9:
+		var a := TAU * i / 9.0 + rng.randf()
+		var at := Vector3(cos(a) * rng.randf_range(0.6, 1.05), 0.03, sin(a) * rng.randf_range(0.95, 1.35))
+		_blob(g, at, rng.randf_range(0.05, 0.11), surface("soil"), Vector3(1.0, 0.7, 1.0))
+	# Papan peti yang patah, mencuat dari liang.
+	var wood := Kit.mat(Color("b5582f"), 0.85, 0.0, "wood")
+	_box(g, Vector3(0.2, 0.05, 0.75), Vector3(-0.34, 0.1, 0.55), wood, Vector3(0.32, rng.randf_range(0.1, 0.4), 0.1), 0.0)
+	_box(g, Vector3(0.16, 0.05, 0.55), Vector3(0.36, 0.09, 0.62), wood, Vector3(0.2, rng.randf_range(-0.5, -0.1), -0.2), 0.0)
+	headstone(g, Vector3(0, 0, -1.2), style, rng.randf_range(-0.14, 0.14), rng.randf_range(0.06, 0.15) * (1.0 if style % 2 else -1.0))
+	# Retakan menjalar ke tanah sekitar.
+	for i in 6:
+		var a := TAU * i / 6.0 + rng.randf_range(-0.3, 0.3)
+		var from := Vector3(cos(a) * 0.66, 0.012, sin(a) * 1.02)
+		var mid := from + Vector3(cos(a + 0.5), 0, sin(a + 0.5)) * 0.24
+		for part in [[from, mid, 0.04], [mid, mid + Vector3(cos(a - 0.3), 0, sin(a - 0.3)) * 0.24, 0.022]]:
+			var dir: Vector3 = part[1] - part[0]
+			_box(g, Vector3(dir.length(), 0.012, part[2]), (part[0] + part[1]) / 2.0, _paint("1c0f2e"), Vector3(0, atan2(-dir.z, dir.x), 0), 0.0)
+	match style % 4:
+		0:
+			skull(g, Vector3(0.86, 0.14, -0.5), 1.0, rng.randf_range(-1.0, 1.0))
+		1:
+			# Sekop tertancap di gundukan.
+			Kit.limb(g, Vector3(-0.86, 0.14, 0.3), Vector3(-1.0, 1.0, 0.45), 0.028, 0.028, wood)
+			_box(g, Vector3(0.22, 0.26, 0.04), Vector3(-0.84, 0.16, 0.28), surface("stone_dark"), Vector3(0.18, 0, 0.16), 0.0)
+			_box(g, Vector3(0.22, 0.05, 0.05), Vector3(-1.0, 1.01, 0.45), wood, Vector3.ZERO, 0.0)
+		2:
+			bone(g, Vector3(0.7, 0.06, 0.75), Vector3(1.0, 0.06, 0.5))
+			bone(g, Vector3(0.75, 0.07, 0.5), Vector3(0.95, 0.05, 0.8))
+		3:
+			bone(g, Vector3(-0.75, 0.06, -0.7), Vector3(-0.95, 0.06, -0.4))
+
+
+## Gerbang besi terkunci selebar 5.4 m pada bukaan tembok; +Z menghadap ke dalam arena.
+static func locked_gate(n: Node3D) -> void:
+	for x in [-2.95, 2.95]:
+		pillar(n, Vector3(x, 0, 0), 2.8)
+		_box(n, Vector3(0.2, 0.28, 0.2), Vector3(x, 2.2, 0.36), glass())
+		_box(n, Vector3(0.28, 0.06, 0.28), Vector3(x, 2.38, 0.36), iron(), Vector3.ZERO, 0.0)
+	_box(n, Vector3(5.4, 0.16, 0.5), Vector3(0, 0.08, 0), surface("stone_dark"))
+	fence(n, Vector3(-2.7, 0, 0), Vector3(2.7, 0, 0), 0.1, 2.3)
+	for i in 12:
+		var a := PI - PI * i / 12.0
+		var b := PI - PI * (i + 1) / 12.0
+		for lift in [3.0, 3.35]:
+			fence_bar(n, Vector3(cos(a) * 2.7, lift + sin(a) * 0.9, 0), Vector3(cos(b) * 2.7, lift + sin(b) * 0.9, 0), 0.08)
+		fence_bar(n, Vector3(cos(a) * 2.7, 3.0 + sin(a) * 0.9, 0), Vector3(cos(a) * 2.7, 3.35 + sin(a) * 0.9, 0), 0.04)
+	cross(n, Vector3(0, 4.25, 0), 0.8, iron())
+	skull(n, Vector3(0, 3.55, 0.08), 2.2, 0.0)
+	# Rantai dan gembok.
+	for i in 9:
+		var t := (i - 4) / 4.0
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.05
+		ring.outer_radius = 0.085
+		ring.rings = 8
+		ring.ring_segments = 4
+		Kit.node(n, ring, iron(), Vector3(t * 0.62, 1.12 - (1.0 - t * t) * 0.2, 0.09), Vector3(PI / 2 if i % 2 else 0.35, 0, t * -0.6))
+	_box(n, Vector3(0.22, 0.24, 0.1), Vector3(0, 0.76, 0.12), surface("stone"))
+	_box(n, Vector3(0.05, 0.09, 0.02), Vector3(0, 0.74, 0.18), iron(), Vector3.ZERO, 0.0)

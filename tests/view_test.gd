@@ -35,7 +35,7 @@ func stage(spots: Array) -> void:
 		var e = game.enemies[ids[i]]
 		e.set_physics_process(false)
 		e.state = "frozen"
-		e.anim = 0
+		e.set_anim(0)
 		e.stuck_time = 0.0         # zombie yang sengaja dibekukan bukan zombie macet
 		game.sim.enemies[ids[i]]["hp"] = 9999999
 		e.global_position = p.global_position + (spots[i] if i < spots.size() else Vector3(-90, 0, 3 * i))
@@ -163,11 +163,12 @@ func _run() -> void:
 	await stage([Vector3(0, 0, 4), Vector3(6, 0, 5)])
 	check(seeker.choose(p, "pistol") == ids[1], "zombie di balik tembok dilewati")
 	wall.queue_free()
-	var gate = game.arena.gates.filter(func(g): return g.active)[0]
-	var inside: Vector3 = gate.to_global(Vector3(0, 0, -3)) - p.global_position
+	var inside := Vector3(0, 0, -6)
 	await stage([inside])
+	game.enemies[ids[0]].set_anim(3)
 	p.yaw = TopDown.yaw_of(inside.x, inside.z)
-	check(seeker.choose(p, "pistol") == 0, "zombie di dalam gerbang belum dikejar")
+	check(seeker.choose(p, "pistol") == 0, "zombie yang masih bangkit belum dikejar")
+	game.enemies[ids[0]].set_anim(0)
 
 	# --- First person ---
 	await press(KEY_V)

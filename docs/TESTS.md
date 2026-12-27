@@ -1,14 +1,14 @@
 # Hasil pengujian
 
-Tanggal 2026-12-26 • Windows 11 • Godot 4.8 • Intel HD 4600. Pengecualian: uji tahan dan LAN 3 proses terakhir dijalankan di Godot 4.7.2.
+Tanggal 2026-12-27 • Windows 11 • Godot 4.8 • Intel HD 4600. Pengecualian: uji tahan dan LAN 3 proses terakhir dijalankan di Godot 4.7.2.
 
 | Berkas | Hasil |
 |---|---|
-| tests/run_tests.gd | 188 pemeriksaan, 0 gagal; termasuk peluang dan harga token undead serta pemindahan profil lama |
-| tests/integration.gd (scene Main) | 55 pemeriksaan, 0 gagal |
+| tests/run_tests.gd | 199 pemeriksaan, 0 gagal; termasuk jeda antar wave 5 detik, peluang dan harga token undead serta pemindahan profil lama |
+| tests/integration.gd (scene Main) | 61 pemeriksaan, 0 gagal; termasuk 22 kubur terjangkau dan zombie bangkit diam serta kebal |
 | tests/language_test.gd | sekitar 3.550 pemeriksaan (berkurang karena teks di lobby dikurangi), 0 gagal: kamus lengkap, ganti bahasa di semua layar, teks muat di 1280×720 dan 960×540 dengan UI 125% |
 | tests/view_test.gd | 97 pemeriksaan, 0 gagal: ke-12 senjata di kanan bawah, terlihat jelas, dan bagian tertingginya di bawah titik bidik (biasa dan membidik), setelan FOV tidak menggeser senjata, model peluru tiap senjata keluar dan hilang, ganti kamera, tembakan ditahan, peluru mengejar tanpa memutar pemain, tangan di semua jenis senjata, kaki tidak meluncur, sentuh, kursor |
-| tests/pierce_test.gd | 39 pemeriksaan, 0 gagal: posisi dan arah acak di seluruh peta, zombie di belakang atau terhalang tidak dikejar, zombie di gerbang kebal, peluru menembus enam zombie, berhenti di tembok |
+| tests/pierce_test.gd | 39 pemeriksaan, 0 gagal: posisi dan arah acak di seluruh peta, zombie di belakang atau terhalang tidak dikejar, zombie yang sedang bangkit kebal, peluru menembus enam zombie, berhenti di tembok |
 | tests/skill_test.gd | 148 pemeriksaan, 0 gagal: pengisian, pemicu, arah tembakan, kill untuk pemilik, tidak beruntun, pesan rusak ditolak, semua berkas suara ada |
 | tests/fit_test.gd | 3.191 pemeriksaan, 0 gagal: UI di 12 ukuran layar (HP, tablet, lipat, PC, ultrawide), tangan kanan dan kidal: semua tombol di dalam layar, tidak bertumpuk, cukup besar, tengah layar kosong; kedua tangan menempel di 12 senjata saat diam, lari, dan membidik |
 | tests/lobby_test.gd | 195 pemeriksaan, 0 gagal; termasuk senjata diputar lebih dari satu putaran dengan geseran, tombol utama tetap di dalam layar saat tim berisi delapan orang, gerak senjata fantasy: data lengkap, gagang diam, senjata klasik tidak bergerak |
@@ -60,7 +60,7 @@ Screenshot: `docs/screenshots/`.
 | L02 | Lulus (logika) | 3 siap dari 4 → 16 Walker |
 | L03 | Lulus (logika) | |
 | L04 | Belum diuji | |
-| A01 | Lulus | 4 gerbang × 3 marker × 12 tujuan, satu grid berjarak Crusher |
+| A01 | Lulus | 22 kubur × 12 tujuan, satu grid berjarak Crusher |
 | A02, A03 | Belum diuji | |
 | W01, W02 | Lulus (logika) | |
 | W03 | Sebagian | antre ulang lulus; deteksi macet 8 dtk belum diuji |

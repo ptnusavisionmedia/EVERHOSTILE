@@ -279,6 +279,7 @@ var _tracers: Ribbons
 var _bolts := {}            # senjata -> Bolts
 var _bursts := {}           # unsur -> Layer model Blender
 var _later: Array = []      # hantaman tembok yang menunggu pelurunya sampai: [detik, titik, arah, senjata]
+var _digging: Array = []    # kubur yang masih menyemburkan tanah: [detik, titik, raja]
 var _glows: Layer
 var _sparks: Layer
 var _smoke: Layer
@@ -530,6 +531,12 @@ func _process(delta: float) -> void:
 		if hit[0] <= 0.0:
 			_later.remove_at(i)
 			impact(hit[1], hit[2], hit[3])
+	for i in range(_digging.size() - 1, -1, -1):
+		var dig: Array = _digging[i]
+		dig[0] -= delta
+		if dig[0] <= 0.0:
+			_digging.remove_at(i)
+			_dirt(dig[1], dig[2], 0.6)
 	for i in FLASH.size():
 		if _light_time[i] > 0.0:
 			_light_time[i] = maxf(0.0, _light_time[i] - delta)
@@ -538,6 +545,7 @@ func _process(delta: float) -> void:
 
 func clear() -> void:
 	_later.clear()
+	_digging.clear()
 	for layer in _layers:
 		layer.clear()
 	for i in FLASH.size():
@@ -572,6 +580,30 @@ func set_blobs(list: Array) -> void:
 func _lean() -> bool:
 	_spent += 1
 	return low or _crowded or _spent > BUDGET
+
+
+## Zombie bangkit: bongkah tanah terlempar, debu, dan cincin hijau dari dalam kubur.
+func grave_burst(at: Vector3, big := false) -> void:
+	_dirt(at, big, 1.0)
+	_rings.emit(at + Vector3(0, 0.09, 0), Vector3.ZERO, Vector3(0.55, 1, 0.55) * (1.8 if big else 1.0), Color(0.4, 1.0, 0.35, 0.7), 0.6)
+	_glows.emit(at + Vector3(0, 0.35, 0), Vector3(0, 0.6, 0), Vector3.ONE * (2.6 if big else 1.6), Color(0.3, 0.9, 0.3, 0.4), 0.45)
+	_digging.append([0.55 if not big else 0.9, at, big])
+
+
+func _dirt(at: Vector3, big: bool, amount: float) -> void:
+	var lean := _lean()
+	var s := 1.6 if big else 1.0
+	for i in int((5 if lean else 14) * amount * (2 if big else 1)):
+		var a := _rng.randf() * TAU
+		var out := Vector3(cos(a), 0, sin(a))
+		var size := _rng.randf_range(0.05, 0.12) * s
+		var shade := _rng.randf_range(0.7, 1.15)
+		_chips.emit(at + out * _rng.randf_range(0.15, 0.55) * s + Vector3(0, 0.08, 0), out * _rng.randf_range(0.5, 2.0) + Vector3(0, _rng.randf_range(2.0, 4.6) * s, 0),
+			Vector3.ONE * size, Color(0.34 * shade, 0.19 * shade, 0.2 * shade), _rng.randf_range(0.6, 1.1))
+	for i in 2 if lean else int(6 * amount):
+		var a := TAU * i / 6.0 + _rng.randf()
+		var out := Vector3(cos(a), 0, sin(a))
+		_smoke.emit(at + out * 0.4 * s + Vector3(0, 0.2, 0), out * _rng.randf_range(0.5, 1.2) + Vector3(0, 0.5, 0), Vector3.ONE * 0.34 * s, Color(0.42, 0.3, 0.38, 0.5), _rng.randf_range(0.6, 1.0))
 
 
 ## Percikan air yang jatuh ke tanah.

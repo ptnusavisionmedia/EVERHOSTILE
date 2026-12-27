@@ -41,7 +41,7 @@ func setup(id: int, local: bool) -> void:
 
 func _ready() -> void:
 	collision_layer = Build.PLAYER
-	collision_mask = Build.WORLD | Build.ENEMY | Build.GATEBLOCK
+	collision_mask = Build.WORLD | Build.ENEMY
 	var cs := CollisionShape3D.new()
 	cs.name = "CollisionShape3D"
 	var capsule := CapsuleShape3D.new()

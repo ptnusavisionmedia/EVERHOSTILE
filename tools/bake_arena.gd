@@ -183,8 +183,12 @@ func _mask(arena, w: int, h: int) -> Image:
 			for r in arena._rects:
 				var q: Vector2 = (p - r.get_center()).abs() - r.size / 2.0
 				dirt = maxf(dirt, 0.85 * (1.0 - smoothstep(0.1, 1.2, Vector2(maxf(q.x, 0), maxf(q.y, 0)).length() + wobble)))
-			for def in arena.GATE_DEFS:
-				dirt = maxf(dirt, 1.0 - smoothstep(2.0, 6.0, p.distance_to(Vector2(def["pos"].x, def["pos"].z)) + wobble * 3.0))
+			for def in arena.ZONE_DEFS:
+				for at in def["spots"]:
+					var q := (p - Vector2(at[0], at[1])) * Vector2(1.0, 0.65)
+					dirt = maxf(dirt, 1.0 - smoothstep(0.7, 1.7, q.length() + wobble * 2.0))
+			for def in arena.LOCKED:
+				dirt = maxf(dirt, 1.0 - smoothstep(1.5, 4.5, p.distance_to(Vector2(def[0], def[1])) + wobble * 3.0))
 			dirt = maxf(dirt, smoothstep(0.18, 0.5, broad.get_noise_2d(p.x + 70, p.y)))
 			out.set_pixel(x, y, Color(1.0 - smoothstep(-0.35, 0.35, path), dirt, clampf(0.5 + broad.get_noise_2dv(p) * 0.95, 0, 1)))
 	return out
