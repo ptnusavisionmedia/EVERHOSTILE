@@ -395,8 +395,7 @@ func _draw_slot(id: String, u: float) -> void:
 	var level := snappedf(opacity, 0.05)
 	UI.chip(_bake.ink, box, Color(0.49, 0.33, 0.14, minf(1.0, level + 0.15)) if used else Color(0.05, 0.045, 0.04, level * 0.62), int(5 * u), maxi(1, int((1.8 if used else 1.0) * u)), UI.AMBER if used else Color(1, 1, 1, level * 0.4))
 	var gun: String = arsenal[id]
-	var s := minf((box.size.x - 12.0 * u) / UI.gun_width(gun), (box.size.y - 6.0 * u) / 34.0)
-	UI.gun(_bake.ink, box.get_center() - Vector2(UI.gun_width(gun), 16.0) * s * 0.5, gun, s, Color(1, 1, 1, 1.0 if used else minf(1.0, opacity + 0.15)))
+	UI.gun_in(_bake.ink, box.grow_individual(-6.0 * u, -5.0 * u, -6.0 * u, -5.0 * u), gun, Color(1, 1, 1, 1.0 if used else minf(1.0, opacity + 0.15)))
 
 
 func _words(at: Vector2, text: String, wide: float, px: float, ink: Color) -> void:

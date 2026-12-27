@@ -94,8 +94,7 @@ class Home extends Control:
 
 	func _draw_slot(b: Button, slot: String) -> void:
 		var weapon: String = game.profile.data["settings"]["arsenal"][slot]
-		var s := minf((b.size.x - 14.0) / UI.gun_width(weapon), (b.size.y - 14.0) / 34.0)
-		UI.gun(b, Vector2((b.size.x - UI.gun_width(weapon) * s) * 0.5, b.size.y * 0.5 - 2.0 - 8.0 * s), weapon, s, WHITE)
+		UI.gun_in(b, Rect2(Vector2(7, 7), b.size - Vector2(14, 14)), weapon, WHITE)
 
 	func retranslate() -> void:
 		var profile = game.profile
@@ -341,16 +340,18 @@ class Weapons extends Control:
 			box.add_theme_constant_override("separation", 0)
 			box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
 			b.add_child(box)
+			# Baris kosong untuk label "Dipakai" atau harga, supaya tidak menimpa senjata.
+			var head := Control.new()
+			head.custom_minimum_size.y = 15
+			head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			box.add_child(head)
 			var thumb = View3D.new()
 			thumb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			box.add_child(thumb)
 			thumb.show_model(Models3D.weapon(weapon), PI / 2)
-			# Kamera mundur untuk model yang tinggi, supaya tidak terpotong tepi kartu.
 			var body := Models3D.weapon_mesh(weapon).get_aabb()
-			var away: float = {"pistol": 1.1, "shotgun": 1.9, "rifle": 2.0, "minigun": 2.1}[slot]
-			away = maxf(away, body.size.y * 3.1)
-			var middle := body.get_center().y
-			thumb.look(Vector3(0, middle + 0.12, away), Vector3(0, middle, 0), 21.0)
+			thumb.resized.connect(_frame.bind(thumb, body))
+			_frame(thumb, body)
 			thumb.freeze()
 			var tag := UI.text(box, "", 13, WHITE, true)
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -372,6 +373,21 @@ class Weapons extends Control:
 					UI.token(plate, Vector2(8, 10), 8.0))
 			badge.add_child(plate)
 			_plates[weapon] = plate
+
+	## Kamera kartu: model dilihat dari samping, di tengah, dan pas di lebar maupun tingginya.
+	func _frame(thumb: Control, body: AABB) -> void:
+		if thumb.size.x < 1.0 or thumb.size.y < 1.0:
+			return
+		var spread := tan(deg_to_rad(21.0 * 0.5))
+		var middle := body.get_center()
+		# Model diputar 90 derajat: panjangnya (z) jadi lebar di layar.
+		var at := Vector3(middle.z, middle.y, -middle.x)
+		var away := maxf(body.size.y / spread, body.size.z / (spread * thumb.size.x / thumb.size.y)) * 0.5
+		thumb.look(at + Vector3(0, 0, away * 1.06 + body.size.x * 0.5), at, 21.0)
+		# Gambar diam: digambar ulang sesudah susunan layar selesai.
+		if thumb.is_inside_tree():
+			thumb.get_tree().create_timer(0.15).timeout.connect(thumb._redraw)
+
 
 	func _wash(tint: Color) -> GradientTexture2D:
 		var ramp := Gradient.new()
@@ -397,7 +413,7 @@ class Weapons extends Control:
 		for row in _rows.values() + [_hint]:
 			row.offset_left = left + 14
 			row.offset_right = -right - 14
-		var card := Vector2(clampf((size.x - left - right - 48.0) / 3.0, 90.0, 164.0), 80.0 if small else 100.0)
+		var card := Vector2(clampf((size.x - left - right - 48.0) / 3.0, 90.0, 164.0), 92.0 if small else 112.0)
 		for b in cards.values():
 			b.custom_minimum_size = card
 		_hint.offset_bottom = -card.y - 12.0

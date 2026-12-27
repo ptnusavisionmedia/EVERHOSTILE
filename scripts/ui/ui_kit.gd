@@ -239,6 +239,15 @@ static func gun(on: CanvasItem, at: Vector2, id: String, s: float, color: Color)
 	on.draw_texture_rect(art, Rect2(at + Vector2(0, 8.0 * s - size.y * 0.5), size), false, color)
 
 
+## Siluet sebesar mungkin di dalam `box`, di tengah, tanpa keluar dari kotaknya.
+static func gun_in(on: CanvasItem, box: Rect2, id: String, color: Color) -> void:
+	var art := Vector2(gun_art(id).get_size())
+	var size := art * minf(box.size.x / art.x, box.size.y / art.y)
+	if on.texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		on.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	on.draw_texture_rect(gun_art(id), Rect2(box.get_center() - size * 0.5, size), false, color)
+
+
 ## Ikon timbul berwarna gading; `color` mewarnainya. `r` = jari-jari isi ikon.
 static func icon(on: CanvasItem, kind: String, c: Vector2, r: float, color: Color) -> void:
 	var name: String = {"heal": "health", "upgrade2": "upgrade", "coop": "records"}.get(kind, kind)

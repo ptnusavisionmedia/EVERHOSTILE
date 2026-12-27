@@ -328,4 +328,5 @@ func _rack(area: Rect2) -> void:
 			continue
 		_text(cell.position + Vector2(4, 11), str(i + 1), 9, ink, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 		var id: String = info["arsenal"][ids[i]]
-		UI.gun(_bake.ink, cell.get_center() + Vector2(3.0 - UI.gun_width(id) * 0.19, -3.0), id, 0.38, ink)
+		# Ruang kiri atas dipakai nomor tombol.
+		UI.gun_in(_bake.ink, Rect2(cell.position + Vector2(10, 3), cell.size - Vector2(13, 6)), id, ink)

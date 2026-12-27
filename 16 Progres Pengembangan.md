@@ -1926,6 +1926,18 @@ Galaxy A53, wave 12, Seimbang 900 garis, tanpa batas FPS, irama layar dimatikan.
 
 **Uji:** aturan 196, lobby 195, skill 147, kamera 97, UI adaptif 3.191, dua bahasa 2.569, dan alur penuh 54, semuanya 0 gagal. Build Windows dibuat ulang; APK belum.
 
+### Senjata dipaskan di kotaknya (27 Des 2026)
+
+![[87_kartu_senjata_pas.jpg]]
+
+**Permintaan:** senjata di dalam kotak belum pas; buat lebih pas.
+
+- Kartu senjata lobby: kamera tiap kartu dihitung dari ukuran modelnya (`_frame()` di `scripts/ui/pages.gd`), jadi senjata berada di tengah dan tidak terpotong. Kartu sedikit lebih tinggi (92/112) dengan baris khusus untuk label "DIPAKAI" atau harga.
+- Siluet di Beranda, Latihan, kotak senjata saat bermain, dan tombol sentuh memakai satu fungsi `UI.gun_in()` yang selalu muat di kotaknya.
+- Sempat muncul baris Pistol gelap saat halaman pertama dibuka; diperbaiki dengan menggambar ulang kartu sesaat setelah susunan layar selesai.
+
+**Uji:** aturan 196, lobby 195, skill 147, kamera 97, UI adaptif 3.191, dua bahasa 2.569, dan alur penuh 54, semuanya 0 gagal. Build Windows dibuat ulang; APK belum.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
@@ -2087,6 +2099,7 @@ godot --headless --path . -s tests/run_tests.gd
 - [ ] Uji LB01–LB15: sebagian besar lulus di PC, LB06, LB09, LB11, LB12, LB15 sebagian, LB14 belum. Rincian di `docs/TESTS.md`.
 
 ## Riwayat
+- **27 Des 2026** — Atas permintaan, senjata dipaskan di dalam kotaknya di lobby, Beranda, Latihan, dan saat bermain. Build Windows dibuat ulang; APK belum
 - **27 Des 2026** — Atas permintaan, semua garis warna hiasan di UI dihapus, termasuk garis di bawah kartu senjata. Build Windows dibuat ulang; APK belum
 - **27 Des 2026** — Atas permintaan, first person dibuat bergaya Call of Duty: senjata lebih besar di kanan bawah, tidak menutupi titik bidik, dengan gerak napas, langkah, lari, membidik, dan hentakan baru. FPS tetap. Build Windows dibuat ulang; APK belum
 - **26 Des 2026** — Atas permintaan, perabot lobby dan wajah prajurit dimodelkan ulang di Blender

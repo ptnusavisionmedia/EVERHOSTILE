@@ -123,8 +123,7 @@ func _tile(parent: Node, key: String, kind: String) -> Label:
 ## Siluet senjata di atas namanya.
 func _draw_weapon(b: Button, slot: String) -> void:
 	var id := Cfg.weapon_id(Cfg.family(weapon), slot)
-	var s := minf((b.size.x - 16.0) / UI.gun_width(id), 0.5)
-	UI.gun(b, Vector2((b.size.x - UI.gun_width(id) * s) * 0.5, 15.0 - 8.0 * s), id, s, UI.WHITE)
+	UI.gun_in(b, Rect2(8, 4, b.size.x - 16, 24), id, UI.WHITE)
 	var words := Txt.weapon(id)
 	var full := UI.font(true).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 	# Kartu sempit: cukup kata terakhirnya, daripada nama terpotong.
