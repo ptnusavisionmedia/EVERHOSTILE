@@ -2053,13 +2053,16 @@ Harga sengaja di atas Undead. Upgrade di dalam pertandingan sama seperti keluarg
 
 - Semua pistol (tahap 1) dipegang satu tangan: lengan kanan lurus ke depan, bahu kanan maju; tangan kiri bebas dan berayun. Di lobby moncong terangkat di sisi badan; first person hanya tangan kanan.
 - Membidik tidak lagi memperlambat (`ADS_SPEED` dihapus) dan bisa sambil lari; bidikan tetap menyala.
-- Belum dipasang di HP.
+- Sudah dipasang di Galaxy A53.
 
 ### Animasi lobby dibuat di Blender (28 Des 2026)
 
 - Loop 10 detik per kelas senjata: `tools/blender/lobby_anim.py` (kaki IK, badan dan kepala keyframe) lalu `tools/import_lobby.gd` menjadi `assets/soldier/lobby_*.res`.
 - Tangan yang memegang senjata dihitung di game dari bentuk tiap senjata, jadi genggaman menempel di 12 senjata.
 - Menggantikan gerak lobby lama yang dihitung dengan rumus (ditolak: kaku dan aneh).
+- Urutan loop: santai, berat badan pindah kaki, ancang-ancang, senjata diangkat (sedikit kebablasan), dipamerkan, turun. Kepala melirik kiri, menengok senjata, menatap kamera, melirik kanan. Pistol: di sisi paha lalu tegak dekat bahu. Rifle: siap rendah lalu diangkat miring. Shotgun: port arms rendah lalu diturunkan dan dikokang. Minigun: dijinjing di pinggang lalu diayun naik.
+- Tangan kiri di shotgun meleset sampai sekitar 3 cm. Penilaian pemilik atas versi terakhir di HP belum ada.
+- Alat baru `tests/lobby_poses.gd` memotret pose lewat kamera lobby asli. Cara mengubah animasi ada di [[00 Panduan Serah Terima AI]] bagian 3.4.
 - Kaki diperbaiki (lutut hampir lurus, searah ujung sepatu). Sudah dipasang di Galaxy A53 bersama pistol satu tangan dan bidik tanpa melambat. Sesudahnya minigun, shotgun, dan rifle diputar lebih menyamping dan diturunkan supaya tidak menunjuk kamera atau menutupi muka (dicek lewat kamera lobby asli), lalu dipasang ulang.
 
 ### Co-op LAN
@@ -2068,7 +2071,11 @@ Harga sengaja di atas Undead. Upgrade di dalam pertandingan sama seperti keluarg
 - [x] Assist: minimal 20% HP target mendapat 40% nilai kill
 - [x] Cek versi, sesi penuh, host keluar → kembali ke solo
 
-## 3. Hasil pengujian terakhir (27 Des 2026)
+## 3. Hasil pengujian terakhir (28 Des 2026)
+
+Aturan 236, alur penuh 61, lobby 255, dua bahasa 2.688, UI adaptif 3.508, kamera 115, peluru 39, skill 181, dan LAN 2 proses: semuanya 0 gagal. Uji beban (headless, 64 NPC hidup): physics p50 2,82 ms, p95 5,94 ms, memori 213 MB. Lobby LAN 3–4 proses dan uji tahan tidak diulang.
+
+Hasil sebelumnya (27 Des 2026):
 
 Setelah senjata Iblis baru dan perbaikan Neraka: aturan 231, lobby 254, skill 181, kamera 109, peluru 39, alur penuh 61, dua bahasa 2.897, UI adaptif 3.220, dan LAN 2 proses, semuanya 0 gagal. Build Windows berjalan tanpa error. Lobby LAN, beban 8 peserta, dan uji tahan tidak diulang. Suara baru belum didengar langsung; APK belum dipasang di HP.
 
