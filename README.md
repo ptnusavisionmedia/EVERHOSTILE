@@ -15,7 +15,7 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 |---|---|---|
 | Bergerak | WASD (arah layar) | joystick kiri |
 | Ganti kamera (atas / first person) | V, atau Pengaturan → Tampilan | KAMERA |
-| Arah hadap | kamera atas: kursor; first person: gerakkan mouse | kamera atas: arah jalan atau geser sisi kanan; first person: geser sisi kanan |
+| Arah hadap | kamera atas: kursor; first person: gerakkan mouse | kamera atas: stik bidik di kanan bawah (tanpa stik: mengikuti arah jalan); first person: geser sisi kanan |
 | Tembak (tahan) | klik kiri atau Spasi | tahan TEMBAK |
 | Membidik dekat (first person) | tahan klik kanan | BIDIK |
 | Lari (menahan tembak didahulukan) | Shift | LARI, atau dorong stik penuh |

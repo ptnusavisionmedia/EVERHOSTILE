@@ -2604,6 +2604,8 @@ func _hud_info(delta: float) -> Dictionary:
 				shown[key] = true
 			if fp:
 				shown["ads"] = true
+			else:
+				shown["aim"] = true      # first person membidik dengan geseran kamera
 			for id in me["weapons"]:
 				shown[id] = true
 			for id in Cfg.TIERS:

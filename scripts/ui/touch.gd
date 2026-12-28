@@ -8,10 +8,11 @@ signal released(action: String)
 ## Ditempel ke sudut supaya jaraknya ke jempol sama di HP pendek, HP panjang, dan tablet.
 const DEFS := {
 	"stick": [Vector2(0, 1), Vector2(100, -100), Vector2(136, 136), ""],
-	"fire": [Vector2(1, 1), Vector2(-84, -88), Vector2(92, 92), "touch.fire"],
+	"aim": [Vector2(1, 1), Vector2(-96, -96), Vector2(136, 136), ""],     # stik arah tembak
+	"fire": [Vector2(1, 1), Vector2(-60, -222), Vector2(88, 88), "touch.fire"],
 	"fire_left": [Vector2(0, 1), Vector2(118, -200), Vector2(56, 56), "touch.fire"],
-	"ads": [Vector2(1, 1), Vector2(-50, -178), Vector2(56, 56), "touch.ads"],
-	"interact": [Vector2(1, 1), Vector2(-174, -118), Vector2(60, 60), "touch.interact"],
+	"ads": [Vector2(1, 1), Vector2(-96, -104), Vector2(56, 56), "touch.ads"],      # first person, di tempat stik bidik
+	"interact": [Vector2(1, 1), Vector2(-140, -264), Vector2(60, 60), "touch.interact"],
 	"pistol": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.pistol"],
 	"shotgun": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.shotgun"],
 	"rifle": [Vector2(0.5, 1), Vector2(0, -27), Vector2(68, 40), "touch.rifle"],
@@ -20,13 +21,14 @@ const DEFS := {
 	"ready": [Vector2(0.5, 1), Vector2(0, -134), Vector2(72, 72), "touch.ready"],
 	"spec_prev": [Vector2(0.5, 1), Vector2(-72, -60), Vector2(58, 58), "<"],
 	"spec_next": [Vector2(0.5, 1), Vector2(72, -60), Vector2(58, 58), ">"],
-	"upgrade": [Vector2(1, 1), Vector2(-124, -184), Vector2(60, 60), "touch.upgrade"],
+	"upgrade": [Vector2(1, 1), Vector2(-138, -192), Vector2(60, 60), "touch.upgrade"],
 	"skip": [Vector2(1, 0), Vector2(-138, 30), Vector2(46, 46), "touch.skip"],
 	"view": [Vector2(1, 0), Vector2(-84, 30), Vector2(46, 46), "touch.view"],
 	"menu": [Vector2(1, 0), Vector2(-30, 30), Vector2(46, 46), "touch.menu"],
 }
 const SLOT_GAP := 72.0               # jarak antar kotak senjata, dp
 const TOP_ROW := ["skip", "view", "menu"]
+const STICKS := ["stick", "aim"]     # digambar terpisah karena kenopnya bergerak
 
 const UI := preload("res://scripts/ui/ui_kit.gd")
 const Baked := preload("res://scripts/ui/baked.gd")
@@ -49,6 +51,7 @@ var move_vector := Vector2.ZERO
 var aim_vector := Vector2.ZERO     # arah bidik di layar, nol = bantuan bidik
 var _aim_start := {}
 var stick_sprint := false
+var aim_stick := Vector2.ZERO      # posisi kenop stik bidik
 var firing := false                  # tembak otomatis: sekali ketuk nyala, ketuk lagi berhenti
 var _stops := {}                     # id jari yang, bila diangkat tanpa digeser, mematikan tembakan
 var look_mode := false             # first person: geseran sisi kanan memutar kamera
@@ -59,6 +62,8 @@ var _fingers := {}                   # id -> peran
 var _held := {}
 var _base: Control                   # lingkaran stik dan kenopnya: digeser, tidak digambar ulang
 var _knob: Control
+var _aim_base: Control
+var _aim_knob: Control
 var _seen := 0
 var _bake := Baked.new()
 var _drawn: Array = []                # tombol yang tergambar, urut petaknya
@@ -75,12 +80,20 @@ func _ready() -> void:
 	_bake.paint = _paint
 	_base = Control.new()
 	_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_base.draw.connect(_draw_base)
+	_base.draw.connect(_draw_base.bind(_base, "stick"))
 	add_child(_base)
 	_knob = Control.new()
 	_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_knob.draw.connect(_draw_knob)
+	_knob.draw.connect(_draw_knob.bind(_knob, "stick"))
 	add_child(_knob)
+	_aim_base = Control.new()
+	_aim_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_aim_base.draw.connect(_draw_base.bind(_aim_base, "aim"))
+	add_child(_aim_base)
+	_aim_knob = Control.new()
+	_aim_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_aim_knob.draw.connect(_draw_knob.bind(_aim_knob, "aim"))
+	add_child(_aim_knob)
 
 
 ## Dipanggil tiap frame. Menggambar ulang semua tombol memakan sekitar 7 ms di HP,
@@ -94,9 +107,15 @@ func refresh() -> void:
 	if now != _seen:
 		_seen = now
 		queue_redraw()
-		_base.queue_redraw()
-		_knob.queue_redraw()
+		for node in [_base, _knob, _aim_base, _aim_knob]:
+			node.queue_redraw()
 	_place_knob()
+
+
+## Tombol ini sedang dipakai? Saat menata tombol semuanya tampil, kecuali pasangan yang
+## menempati tempat sama: stik bidik (kamera atas) dan BIDIK (first person).
+func _on(id: String) -> bool:
+	return shown.get(id, false) or (editing and id != ("aim" if look_mode else "ads"))
 
 
 func _place_knob() -> void:
@@ -104,18 +123,24 @@ func _place_knob() -> void:
 	_base.visible = _knob.visible
 	_base.position = center_of("stick")
 	_knob.position = center_of("stick") + move_vector * radius_of("stick") * 0.7
+	_aim_knob.visible = enabled and not blocked and _on("aim")
+	_aim_base.visible = _aim_knob.visible
+	_aim_base.position = center_of("aim")
+	_aim_knob.position = center_of("aim") + aim_stick * radius_of("aim") * 0.7
 
 
-func _draw_base() -> void:
-	var r := radius_of("stick")
-	_base.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_base.draw_texture_rect(UI.art("stick_base", 192), Rect2(-r, -r, r * 2.0, r * 2.0), false, Color(1, 1, 1, minf(1.0, opacity * 0.9)))
+func _draw_base(node: Control, id: String) -> void:
+	var r := radius_of(id)
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	node.draw_texture_rect(UI.art("stick_base", 192), Rect2(-r, -r, r * 2.0, r * 2.0), false, Color(1, 1, 1, minf(1.0, opacity * 0.9)))
 
 
-func _draw_knob() -> void:
-	var r := radius_of("stick") * 0.44
-	_knob.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_knob.draw_texture_rect(UI.art("stick_knob", 96), Rect2(-r, -r, r * 2.0, r * 2.0), false, Color(1, 1, 1, minf(1.0, opacity + 0.25)))
+func _draw_knob(node: Control, id: String) -> void:
+	var r := radius_of(id) * 0.44
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	node.draw_texture_rect(UI.art("stick_knob", 96), Rect2(-r, -r, r * 2.0, r * 2.0), false, Color(1, 1, 1, minf(1.0, opacity + 0.25)))
+	if id == "aim":      # tanda bidik membedakannya dari stik gerak
+		UI.icon(node, "training", Vector2.ZERO, r * 0.55, Color(1, 1, 1, minf(1.0, opacity + 0.35)))
 
 
 func dp() -> float:
@@ -195,6 +220,7 @@ func release_all() -> void:
 	firing = false
 	move_vector = Vector2.ZERO
 	aim_vector = Vector2.ZERO
+	aim_stick = Vector2.ZERO
 	stick_sprint = false
 	queue_redraw()
 
@@ -204,7 +230,7 @@ func _button_at(pos: Vector2) -> String:
 	var best_d := 1.0
 	var least := 22.0 * dp()         # bidang sentuh paling kecil 44 dp
 	for id in DEFS:
-		if id == "stick" or not (shown.get(id, false) or editing):
+		if id in STICKS or not _on(id):
 			continue
 		var half := half_of(id)
 		var off := (pos - center_of(id)).abs()
@@ -242,8 +268,9 @@ func _down(id: int, pos: Vector2) -> void:
 	_last[id] = pos
 	if editing:
 		var target := _button_at(pos)
-		if target == "" and pos.distance_to(center_of("stick")) <= radius_of("stick"):
-			target = "stick"
+		for stick in STICKS:
+			if target == "" and _on(stick) and pos.distance_to(center_of(stick)) <= radius_of(stick):
+				target = stick
 		_fingers[id] = "edit:" + target if target != "" else "ignore"
 		return
 	if blocked:
@@ -270,6 +297,10 @@ func _down(id: int, pos: Vector2) -> void:
 			_fingers[id] = "stick"
 			_update_stick(pos)
 			return
+	if shown.get("aim", false) and not _fingers.values().has("aim") and pos.distance_to(center_of("aim")) <= radius_of("aim") * 1.3:
+		_fingers[id] = "aim"
+		_update_aim_stick(pos)
+		return
 	if not stick_side and not _fingers.values().has("look"):
 		_fingers[id] = "look"
 		_aim_start[id] = pos
@@ -283,6 +314,15 @@ func _update_stick(pos: Vector2) -> void:
 	v = v.limit_length(1.0)
 	var length := v.length()
 	move_vector = Vector2.ZERO if length < 0.12 else v.normalized() * ((length - 0.12) / 0.88)
+	_place_knob()
+
+
+## Arah kenop = arah tembak. Dekat pusat diabaikan supaya jempol yang baru menempel tidak memutar.
+func _update_aim_stick(pos: Vector2) -> void:
+	var v := ((pos - center_of("aim")) / radius_of("aim")).limit_length(1.0)
+	aim_stick = v
+	if v.length() > 0.2:
+		aim_vector = v.normalized()
 	_place_knob()
 
 
@@ -305,7 +345,9 @@ func _drag(id: int, pos: Vector2) -> void:
 		queue_redraw()
 	elif role == "stick":
 		_update_stick(pos)
-	elif role == "look" or ((role == "fire" or role == "fire_left") and not _fingers.values().has("look")):
+	elif role == "aim":
+		_update_aim_stick(pos)
+	elif not _fingers.values().has("aim") and (role == "look" or ((role == "fire" or role == "fire_left") and not _fingers.values().has("look"))):
 		var offset: Vector2 = pos - _aim_start.get(id, pos)
 		if offset.length() > 14.0 * dp():
 			aim_vector = offset.normalized()
@@ -317,7 +359,10 @@ func _up(id: int) -> void:
 	_last.erase(id)
 	if _stops.erase(id):
 		firing = false
-	if role == "look" or role == "fire" or role == "fire_left":
+	if role == "aim":
+		aim_stick = Vector2.ZERO
+	# Selama stik bidik masih dipegang, arahnya tetap dipakai.
+	if role in ["aim", "look", "fire", "fire_left"] and not _fingers.values().has("aim"):
 		aim_vector = Vector2.ZERO
 	if role == "stick":
 		move_vector = Vector2.ZERO
@@ -346,9 +391,9 @@ func _draw() -> void:
 		return
 	var parts: Array = []
 	for id in DEFS:
-		if shown.get(id, false) or editing:
-			if id == "stick":
-				continue                   # digambar _base, karena bisa berpindah
+		if _on(id):
+			if id in STICKS:
+				continue                   # digambar terpisah, karena kenopnya bisa berpindah
 			var box := rect_of(id)
 			_drawn.append(id)
 			parts.append(box.grow(2.0))

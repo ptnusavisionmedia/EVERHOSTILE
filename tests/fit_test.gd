@@ -13,7 +13,7 @@ const SCREENS := {
 	"tablet 4:3": [2048, 1536, 320, 0], "layar lipat": [2176, 1812, 420, 0],
 	"PC": [1920, 1080, 0, 0], "laptop": [1366, 768, 0, 0], "jendela kecil": [960, 540, 0, 0], "ultrawide": [3440, 1440, 0, 0],
 }
-const PLAY := ["stick", "fire", "fire_left", "ads", "interact", "pistol", "shotgun", "rifle", "minigun", "upgrade", "health", "skip", "view", "menu"]
+const PLAY := ["stick", "aim", "fire", "fire_left", "ads", "interact", "pistol", "shotgun", "rifle", "minigun", "upgrade", "health", "skip", "view", "menu"]
 
 var checks := 0
 var failed := 0
@@ -81,12 +81,14 @@ func _layout(name: String, touch, view: Vector2) -> void:
 		var a: String = PLAY[i]
 		var box: Rect2 = touch.rect_of(a)
 		check(touch.safe.grow(0.5).encloses(box), "%s: %s di dalam layar aman" % [name, a])
-		if a != "stick":
+		if not a in Touch.STICKS:
 			check(touch._button_at(touch.center_of(a)) == a, "%s: menyentuh tengah %s menekan %s" % [name, a, a])
 			# Jari yang meleset 14 dp dari tengah masih mengenai tombolnya.
 			check(touch._button_at(touch.center_of(a) + Vector2(14, 0) * px_dp) == a, "%s: %s cukup besar untuk jari" % [name, a])
 		for j in range(i + 1, PLAY.size()):
 			var b: String = PLAY[j]
+			if [a, b] == ["aim", "ads"]:
+				continue                   # tidak pernah tampil bersamaan
 			var other: Rect2 = touch.rect_of(b)
 			var apart: bool = not box.intersects(other)
 			if box.size.x == box.size.y and other.size.x == other.size.y:
