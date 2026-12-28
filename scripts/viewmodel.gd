@@ -14,7 +14,7 @@ const SWAP := 0.34             # detik mengangkat senjata baru
 ## biasa (0 = tengah, -1 = tepi bawah). Senjata di kanan bawah, larasnya hampir sejajar pandangan dan
 ## menuju titik bidik, jadi sisi kirinya terlihat jelas tanpa menutupi sasaran.
 const POSES := {
-	"pistol": [Vector3(0.155, -0.200, -0.60), Vector3(0.03, 0.15, 0.03), 0.80, -0.16],
+	"pistol": [Vector3(0.275, -0.185, -0.62), Vector3(0.03, 0.17, 0.03), 0.80, -0.16],      # satu tangan, di kanan panel HP
 	"shotgun": [Vector3(0.175, -0.205, -0.46), Vector3(0.03, 0.13, 0.04), 0.78, -0.16],
 	"rifle": [Vector3(0.175, -0.205, -0.46), Vector3(0.03, 0.13, 0.04), 0.78, -0.16],
 	"minigun": [Vector3(0.360, -0.330, -0.80), Vector3(0.06, 0.32, 0.02), 0.74, -0.26],
@@ -108,7 +108,7 @@ func follow(eye: Transform3D, p, speed: float, zoom: float, delta: float, shown:
 	_sway = _sway.lerp(Vector2.ZERO, minf(1.0, delta * 9.0))
 	_step = lerpf(_step, clampf(speed / Cfg.WALK_SPEED, 0.0, 1.5), minf(1.0, delta * 8.0))
 	_bob = fmod(_bob + delta * (3.0 + speed * 1.55), TAU * 2.0)
-	_run = move_toward(_run, 1.0 if p.sprinting and not p.shooting else 0.0, delta / 0.20)
+	_run = move_toward(_run, 1.0 if p.sprinting and not p.shooting and zoom < 0.01 else 0.0, delta / 0.20)
 	var side: float = (eye.basis.inverse() * p.velocity).x / Cfg.WALK_SPEED
 	_lean = lerpf(_lean, clampf(side, -1.0, 1.0), minf(1.0, delta * 7.0))
 	var kick: float = p.recoil()

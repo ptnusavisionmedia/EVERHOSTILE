@@ -22,7 +22,6 @@ const EQUIP_TIME := 0.25
 
 const WALK_SPEED := 4.2
 const SPRINT_SPEED := 6.0
-const ADS_SPEED := 3.0
 const CRAWL_SPEED := 0.9
 const ACCEL := 24.0
 const DECEL := 30.0

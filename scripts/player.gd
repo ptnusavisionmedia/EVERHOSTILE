@@ -148,16 +148,15 @@ func eye_position() -> Vector3:
 
 
 ## Gerak bidang XZ, dipakai lokal maupun host untuk client.
-func move(delta: float, dir: Vector2, want_sprint: bool, ads: bool, frozen: bool) -> void:
+## Membidik tidak memperlambat dan tidak menghalangi lari.
+func move(delta: float, dir: Vector2, want_sprint: bool, frozen: bool) -> void:
 	if frozen:
 		dir = Vector2.ZERO
 	dir = dir.limit_length(1.0)
-	sprinting = want_sprint and not ads and not down and dir.length() > 0.3
+	sprinting = want_sprint and not down and dir.length() > 0.3
 	var speed := Cfg.WALK_SPEED
 	if down:
 		speed = Cfg.CRAWL_SPEED
-	elif ads:
-		speed = Cfg.ADS_SPEED
 	elif sprinting:
 		speed = Cfg.SPRINT_SPEED
 	var wish := Vector3(dir.x, 0, dir.y) * speed

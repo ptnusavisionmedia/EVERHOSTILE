@@ -257,6 +257,13 @@ func _run() -> void:
 	click(false)
 	await wait(0.2)
 	check(p.sprinting, "dilepas: lari lagi")
+	await stage([Vector3(0, 0, 9)])      # posisi awal lagi, supaya tidak menabrak tembok
+	p.yaw = south
+	game.ads = true
+	await wait(0.4)
+	check(p.sprinting and Vector2(p.velocity.x, p.velocity.z).length() > Cfg.WALK_SPEED, "membidik sambil lari: tidak melambat")
+	check(game.ads and game._zoom > 0.9, "tetap membidik saat lari")
+	game.ads = false
 	key(KEY_SHIFT, false)
 	key(KEY_W, false)
 	await stage([Vector3(0, 0, 7)])

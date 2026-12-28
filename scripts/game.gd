@@ -934,7 +934,7 @@ func _update_view(delta: float) -> void:
 		viewmodel.visible = false
 		return
 	var s: Dictionary = profile.data["settings"]
-	_zoom = move_toward(_zoom, 1.0 if on and _aiming() and not p.sprinting else 0.0, 0.0 if paused else delta / 0.16)
+	_zoom = move_toward(_zoom, 1.0 if on and _aiming() else 0.0, 0.0 if paused else delta / 0.16)
 	_eye = lerpf(_eye, p.eye_position().y - p.global_position.y, minf(1.0, delta * 10.0))
 	var at: Vector3 = _from.lerp(_to, Engine.get_physics_interpolation_fraction()) if not paused else _to
 	var shake: float = p.shake * 0.011
@@ -1491,12 +1491,10 @@ func _tick_local(delta: float) -> void:
 		seeker.reset()
 	_show_target()
 	_from = p.global_position
-	p.move(delta, move, run and not _reviving, _aiming(), frozen)
+	p.move(delta, move, run and not _reviving, frozen)
 	_to = p.global_position
 	if _from.distance_squared_to(_to) > 1.0:
 		_from = _to
-	if p.sprinting:
-		ads = false
 
 	if weapon != p.weapon:
 		audio.equip(weapon)
@@ -1673,7 +1671,7 @@ func _tick_remote_players(delta: float) -> void:
 		var data: Dictionary = view.get("players", {}).get(id, {})
 		var life: String = data.get("life", "active")
 		p.down = life == "down"
-		p.move(delta, p.input_move, p.input_sprint, p.input_ads, life == "dead")
+		p.move(delta, p.input_move, p.input_sprint, life == "dead")
 
 
 # --- Combat ------------------------------------------------------------------

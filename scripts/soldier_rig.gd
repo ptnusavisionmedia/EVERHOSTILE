@@ -12,19 +12,19 @@ const UP := Vector3.UP
 
 ## Senjata saat membidik: [letak, putaran]; saat santai di lobby; saat berlari.
 const AIM := {
-	"pistol": [Vector3(0.06, 1.475, -0.56), Vector3(0.0, 0.03, 0.0)],
+	"pistol": [Vector3(0.17, 1.465, -0.66), Vector3(0.0, 0.02, 0.0)],
 	"shotgun": [Vector3(0.125, 1.445, -0.375), Vector3(0.0, 0.05, 0.0)],
 	"rifle": [Vector3(0.125, 1.445, -0.375), Vector3(0.0, 0.05, 0.0)],
 	"minigun": [Vector3(0.20, 1.09, -0.42), Vector3(0.0, 0.05, 0.0)],
 }
 const REST := {
-	"pistol": [Vector3(0.05, 1.14, -0.36), Vector3(-0.55, 0.30, 0.0)],
+	"pistol": [Vector3(0.38, 1.30, -0.22), Vector3(1.00, -1.15, 0.0)],     # moncong terangkat di samping bahu
 	"shotgun": [Vector3(0.03, 1.14, -0.33), Vector3(-0.30, 0.95, 0.0)],
 	"rifle": [Vector3(0.03, 1.14, -0.33), Vector3(-0.30, 0.95, 0.0)],
 	"minigun": [Vector3(0.12, 0.98, -0.36), Vector3(-0.16, 0.55, 0.0)],
 }
 const RUN := {
-	"pistol": [Vector3(0.12, 1.17, -0.34), Vector3(-0.50, 0.45, 0.0)],
+	"pistol": [Vector3(0.30, 1.12, -0.30), Vector3(-0.45, -0.10, 0.0)],
 	"shotgun": [Vector3(0.08, 1.19, -0.34), Vector3(-0.28, 0.75, 0.10)],
 	"rifle": [Vector3(0.08, 1.19, -0.34), Vector3(-0.28, 0.75, 0.10)],
 	"minigun": [Vector3(0.18, 1.02, -0.38), Vector3(-0.14, 0.35, 0.0)],
@@ -32,7 +32,7 @@ const RUN := {
 ## Putaran tangan (ruang tangan -> ruang senjata) dan tekukan jari per jenis senjata.
 ## kanan, kiri, [pangkal, tengah, ujung] kanan, sama untuk kiri, geseran genggaman kiri.
 const HOLD := {
-	"pistol": [Vector3(1.30, 0, 0), Vector3(1.05, 0, 0.12), [1.0, 1.25, 0.8], [0.85, 1.1, 0.7], Vector3(-0.022, -0.012, -0.012)],
+	"pistol": [Vector3(1.30, 0, 0), Vector3(1.05, 0, 0.12), [1.0, 1.25, 0.8], [0.45, 0.65, 0.45], Vector3.ZERO],     # kiri: rileks, tidak memegang
 	"shotgun": [Vector3(1.05, 0, 0), Vector3(0, 0, 1.95), [1.0, 1.25, 0.8], [0.75, 0.95, 0.6], Vector3(0, -0.012, 0)],
 	"rifle": [Vector3(1.05, 0, 0), Vector3(0, 0, 1.95), [1.0, 1.25, 0.8], [0.75, 0.95, 0.6], Vector3(0, -0.012, 0)],
 	"minigun": [Vector3(1.05, 0, 0), Vector3.ZERO, [1.0, 1.25, 0.8], [1.0, 1.2, 0.8], Vector3.ZERO],
@@ -47,6 +47,7 @@ var gun: MeshInstance3D
 var weapon := ""
 var kind := "pistol"
 var grips := {}                    # Models3D.hold_of(): tempat menggenggam senjata ini
+var _free: Array = []              # [pergelangan, basis] tangan kiri saat senjata dipegang satu tangan
 var size := 1.0                    # ukuran senjata di tangan; first person memakai 1
 var own_size := false
 var calm := false                  # lobby: berdiri santai
@@ -123,6 +124,11 @@ func hold(id: String, mesh: Mesh) -> void:
 	grips = Models3D.hold_of(id)
 	size = 1.0 if own_size else float(grips["size"])
 	_curl()
+
+
+## Senjata tahap 1 dipegang satu tangan; tangan kiri bebas.
+func one_hand() -> bool:
+	return kind == "pistol"
 
 
 static func pose_of(table: Dictionary, what: String) -> Transform3D:
@@ -254,6 +260,8 @@ func _curl() -> void:
 
 ## [letak pergelangan, basis tangan] untuk satu sisi, dari letak senjata.
 func grip(side: String, held: Transform3D) -> Array:
+	if side == "l" and one_hand() and not _free.is_empty():
+		return _free
 	var s := 1.0 if side == "r" else -1.0
 	var data: Array = HOLD[kind]
 	var turn := Basis.from_euler(data[0] if side == "r" else data[1])
@@ -262,9 +270,6 @@ func grip(side: String, held: Transform3D) -> Array:
 		turn = Basis(Vector3.RIGHT, clampf(0.16 - float(grips["lean"]), -0.22, 0.22)) * turn
 	else:
 		match kind:
-			"pistol":
-				# Tangan kiri membungkus tangan kanan, bukan senjatanya.
-				point = grips["right"] + (Vector3(-0.012, -0.035, -0.015) + data[4]) / size
 			"shotgun", "rifle":
 				# Telapak menempel di sisi bawah pegangan.
 				point += Vector3(0, 0.024 / size, 0)
@@ -282,6 +287,9 @@ func advance(delta: float) -> void:
 	if delta <= 0.0 and _started:
 		return
 	_time += delta
+	if calm:
+		_play_lobby(delta)
+		return
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var speed := flat.length()
 	_speed = lerpf(_speed, speed, 1.0 - exp(-delta * 14.0))
@@ -325,7 +333,7 @@ func advance(delta: float) -> void:
 	_turn(hips, _tilt(lean * 0.6) * Basis(UP, hip + pelvis_turn) * Basis(Vector3.BACK, roll + sin(_time * 0.7) * 0.012 * (1.0 - _move)) * Basis(Vector3.RIGHT, -0.22 * _low))
 
 	# Badan atas tetap menghadap bidikan.
-	var stance := {"pistol": -0.10, "minigun": -0.42}.get(kind, -0.72) as float
+	var stance := {"pistol": 0.42, "minigun": -0.42}.get(kind, -0.72) as float      # pistol: bahu kanan maju
 	if calm:
 		stance = {"pistol": 0.0, "minigun": -0.25}.get(kind, -0.12)
 	stance = lerpf(stance, stance * 0.45 - pelvis_turn * 1.6, _run)
@@ -425,26 +433,94 @@ func _hold_gun(bob: float, breath: float, lean: Vector3, hit: float, ready: floa
 	gun.transform = held
 
 	var chest: int = _id["chest"]
+	if one_hand():
+		var hips: int = _id["hips"]
+		var swing := sin(TAU * _phase) * _move
+		var at := Vector3(-0.285, 0.93, 0.02) + (_p[hips] - _rest[hips])
+		at += Vector3(-0.02 * _run, 0.20 * _run + absf(swing) * 0.03, -swing * lerpf(0.13, 0.24, _run) - 0.08 * _run)
+		_free = [at, Basis(Vector3.RIGHT, 0.12 + 0.9 * _run + swing * 0.3) * Basis(Vector3.BACK, SPREAD).inverse()]
 	for side in ["r", "l"]:
-		var s := 1.0 if side == "r" else -1.0
-		var seat := grip(side, held)
-		var pole := Vector3(s * 0.75, -0.75, 0.55)
-		if side == "l" and kind == "minigun":
-			pole = Vector3(-1.0, 0.1, 0.2)
-		# Tulang selangka maju sedikit ke arah pegangan.
-		var c: int = _id["clav_" + side]
-		var base := _p[chest] + _g[chest] * (_rest[c] - _rest[chest])
-		var reach: Vector3 = _g[chest].inverse() * (seat[0] - base)
-		var forward := clampf((-reach.z - 0.15) * 0.8, 0.0, 0.42)
-		_turn(c, _g[chest] * Basis(UP, s * forward) * Basis(Vector3.BACK, s * clampf(reach.y * 0.35, -0.10, 0.25)))
-		var arm: int = _id["arm_" + side]
-		var root := _p[c] + _g[c] * (_rest[arm] - _rest[c])
-		_arm(side, root, seat[0], seat[1], pole)
+		_reach_gun(side, held)
+
+
+func _reach_gun(side: String, held: Transform3D) -> void:
+	var chest: int = _id["chest"]
+	var s := 1.0 if side == "r" else -1.0
+	var seat := grip(side, held)
+	var pole := Vector3(s * 0.75, -0.75, 0.55)
+	if side == "l" and kind == "minigun":
+		pole = Vector3(-1.0, 0.1, 0.2)
+	if side == "l" and one_hand():
+		pole = Vector3(-0.35, 0.0, 1.0)     # siku ke belakang
+	if side == "r" and calm and one_hand():
+		pole = Vector3(0.25, -0.35, 1.0)    # lobby: siku ke belakang, tidak melebar
+	# Tulang selangka maju sedikit ke arah pegangan.
+	var c: int = _id["clav_" + side]
+	var base := _p[chest] + _g[chest] * (_rest[c] - _rest[chest])
+	var reach: Vector3 = _g[chest].inverse() * (seat[0] - base)
+	var forward := clampf((-reach.z - 0.15) * 0.8, 0.0, 0.42)
+	_turn(c, _g[chest] * Basis(UP, s * forward) * Basis(Vector3.BACK, s * clampf(reach.y * 0.35, -0.10, 0.25)))
+	var arm: int = _id["arm_" + side]
+	var root := _p[c] + _g[c] * (_rest[arm] - _rest[c])
+	_arm(side, root, seat[0], seat[1], pole)
+
+
+# --- Lobby ---------------------------------------------------------------------
+
+static var _loops := {}
+var _pull := Vector3.ZERO           # senjata ditarik mendekat supaya tangan kiri sampai
+
+
+## Putar loop dari Blender (tools/blender/lobby_anim.py). Badan, kaki, dan lengan bebas dari
+## rekaman; tangan yang memegang senjata dicari dari bentuk senjatanya, jadi selalu menempel.
+func _play_lobby(delta: float) -> void:
+	if not _loops.has(kind):
+		_loops[kind] = load("res://assets/soldier/lobby_%s.res" % kind)
+	var loop: Resource = _loops[kind]
+	var names: PackedStringArray = loop.get_meta("names")
+	var turns: PackedFloat32Array = loop.get_meta("turns")
+	var spots: PackedVector3Array = loop.get_meta("spots")
+	var count := spots.size() / 2
+	var at := fposmod(_time * float(loop.get_meta("fps")), float(count))
+	var a := int(at) % count
+	var b := (a + 1) % count
+	var w := at - floorf(at)
+	var stride := names.size() + 1
+	var turned := func(frame: int, i: int) -> Quaternion:
+		var o := (frame * stride + i) * 4
+		return Quaternion(turns[o], turns[o + 1], turns[o + 2], turns[o + 3]).normalized()
+
+	var hips: int = _id["hips"]
+	_p[hips] = _rest[hips] + spots[a * 2].lerp(spots[b * 2], w)
+	skeleton.set_bone_pose_position(hips, _p[hips])
+	var free := one_hand()
+	for i in names.size():
+		var bone := names[i]
+		if not free and bone in ["clav_l", "arm_l", "fore_l", "hand_l"]:
+			continue
+		_turn(_id[bone], Basis((turned.call(a, i) as Quaternion).slerp(turned.call(b, i), w)))
+
+	var basis := Basis((turned.call(a, names.size()) as Quaternion).slerp(turned.call(b, names.size()), w)).scaled(Vector3.ONE * size)
+	var held := Transform3D(basis, spots[a * 2 + 1].lerp(spots[b * 2 + 1], w) - basis * (grips["right"] as Vector3))
+	if free:
+		_free = [bone_at("hand_l"), skeleton.get_bone_global_pose(_id["hand_l"]).basis]
+	else:
+		# Tarikan dihaluskan supaya senjata tidak menyentak saat batas jangkauan tercapai.
+		var need := _within_reach(held).origin - held.origin
+		_pull = need if delta <= 0.001 else _pull.lerp(need, 1.0 - exp(-delta * 9.0))
+		held.origin += _pull
+	gun.transform = held
+	_reach_gun("r", held)
+	if not free:
+		_reach_gun("l", held)
+	_push()
 
 
 ## Pegangan depan di luar jangkauan lengan kiri: senjata mundur sepanjang larasnya
 ## sampai tangan benar-benar menempel.
 func _within_reach(held: Transform3D) -> Transform3D:
+	if one_hand():
+		return held
 	var c: int = _id["clav_l"]
 	var a: int = _id["arm_l"]
 	var chest: int = _id["chest"]
@@ -463,6 +539,9 @@ func _within_reach(held: Transform3D) -> Transform3D:
 ## Tangan first person: bahu di titik tetap, tidak ada badan.
 func follow_gun(held: Transform3D, right: Vector3, left: Vector3) -> void:
 	gun.transform = held
+	if one_hand():
+		# First person: tangan kiri diturunkan keluar layar.
+		_free = [left + Vector3(-0.10, -0.75, 0.25), Basis(Vector3.BACK, SPREAD).inverse()]
 	for side in ["r", "l"]:
 		var s := 1.0 if side == "r" else -1.0
 		var seat := grip(side, held)

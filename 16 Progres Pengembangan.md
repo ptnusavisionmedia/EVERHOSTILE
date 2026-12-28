@@ -2043,6 +2043,25 @@ Harga sengaja di atas Undead. Upgrade di dalam pertandingan sama seperti keluarg
 - Koin, rekor wave, dan hidup kembali tetap dihitung dari musuh yang dibunuh.
 - Sudah dipasang di Galaxy A53 (timpa, data tetap).
 
+### Pakta Darah dimodelkan ulang (28 Des 2026)
+
+- Permintaan: pistol Iblis tahap 1 lebih seram dan sangar (menggantikan aturan lama "tahap 1 sengaja minimalis").
+- Kepala iblis berparuh kait: taring pedang, rahang bawah mengatup, lidah lava bercabang, empat tanduk, duri punggung dan dagu, ekor berkait, gagang bercakar mencengkeram bara. 9.166 segitiga (lobby), 1.542 (arena).
+- Ikon siluet dibuat ulang. Sudah dipasang di Galaxy A53.
+
+### Pistol satu tangan, bidik tanpa melambat (28 Des 2026)
+
+- Semua pistol (tahap 1) dipegang satu tangan: lengan kanan lurus ke depan, bahu kanan maju; tangan kiri bebas dan berayun. Di lobby moncong terangkat di sisi badan; first person hanya tangan kanan.
+- Membidik tidak lagi memperlambat (`ADS_SPEED` dihapus) dan bisa sambil lari; bidikan tetap menyala.
+- Belum dipasang di HP.
+
+### Animasi lobby dibuat di Blender (28 Des 2026)
+
+- Loop 10 detik per kelas senjata: `tools/blender/lobby_anim.py` (kaki IK, badan dan kepala keyframe) lalu `tools/import_lobby.gd` menjadi `assets/soldier/lobby_*.res`.
+- Tangan yang memegang senjata dihitung di game dari bentuk tiap senjata, jadi genggaman menempel di 12 senjata.
+- Menggantikan gerak lobby lama yang dihitung dengan rumus (ditolak: kaku dan aneh).
+- Kaki diperbaiki (lutut hampir lurus, searah ujung sepatu). Sudah dipasang di Galaxy A53 bersama pistol satu tangan dan bidik tanpa melambat. Sesudahnya minigun, shotgun, dan rifle diputar lebih menyamping dan diturunkan supaya tidak menunjuk kamera atau menutupi muka (dicek lewat kamera lobby asli), lalu dipasang ulang.
+
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin
 - [x] Down 30 dtk, revive tahan 4 dtk dalam 1,8 m
