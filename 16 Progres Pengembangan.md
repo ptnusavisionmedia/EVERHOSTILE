@@ -2034,7 +2034,14 @@ Harga sengaja di atas Undead. Upgrade di dalam pertandingan sama seperti keluarg
 
 - Kamera atas di layar sentuh: stik bidik di kanan bawah, cermin stik gerak. Stik hanya mengubah arah, tidak menembak. Di first person disembunyikan (membidik lewat geseran).
 - Tombol TEMBAK pindah ke atas stik bidik; UPGRADE dan AKSI ditata ulang di atasnya; BIDIK (first person) menempati tempat stik.
-- Tes: aturan 232, lobby 255, alur penuh 61, kamera 113, UI adaptif 3.508; semua 0 gagal. Belum dipasang di HP.
+- Tes: aturan 232, lobby 255, alur penuh 61, kamera 113, UI adaptif 3.508; semua 0 gagal.
+- Dipasang di Galaxy A53 (hapus lalu pasang ulang karena beda kunci debug; profil dikembalikan utuh). Stik belum dicoba dengan jari.
+
+### Skip Wave tiap 5 detik (28 Des 2026)
+
+- Selama Skip Wave menyala, wave naik dan musuhnya masuk antrean tiap 5 detik (`Cfg.RUSH_INTERVAL`), tanpa menunggu kill. Jika musuh habis lebih cepat, wave berikutnya langsung datang.
+- Koin, rekor wave, dan hidup kembali tetap dihitung dari musuh yang dibunuh.
+- Sudah dipasang di Galaxy A53 (timpa, data tetap).
 
 ### Co-op LAN
 - [x] UDP 24580, host + 7 client, host berwenang atas damage dan koin

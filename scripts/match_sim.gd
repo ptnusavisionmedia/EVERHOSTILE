@@ -27,7 +27,8 @@ var loot := RandomNumberGenerator.new()    # undian token, terpisah supaya isi w
 var seed_value := 0
 var god_mode := false    # hanya build debug
 var results := {}
-var rush := false        # skip wave: zombie datang terus tanpa jeda
+var rush := false        # skip wave: wave baru datang tiap Cfg.RUSH_INTERVAL detik
+var _rush_left := 0.0
 var map := "graveyard"   # "hell": iblis dan token iblis; dipilih host di lobby
 
 var _killed := 0
@@ -213,8 +214,8 @@ func tick(delta: float) -> void:
 			active_time += delta
 			_tick_down(delta)
 			if phase == "WAVE":
-				if rush and queue.is_empty() and pending.is_empty():
-					_append_wave()
+				if rush:
+					_tick_rush(delta)
 				_tick_spawn(delta)
 				_check_clear()
 		"SHOP":
@@ -254,12 +255,13 @@ func _tick_down(delta: float) -> void:
 
 # --- Skip wave --------------------------------------------------------------
 
-## Tombol skip wave: nyala = wave berikutnya langsung datang dan terus berlanjut
-## tanpa jeda belanja; mati = sisa zombie dihabisi lalu jeda seperti biasa.
+## Tombol skip wave: nyala = wave berikutnya langsung datang, lalu satu lagi tiap
+## Cfg.RUSH_INTERVAL detik tanpa menunggu musuh mati, tanpa jeda belanja; mati = sisa zombie dihabisi lalu jeda seperti biasa.
 func set_rush(id: int, value: bool) -> bool:
 	if not (phase in ["WAVE", "SHOP"]) or not players.has(id) or players[id]["life"] != "active" or rush == value:
 		return false
 	rush = value
+	_rush_left = Cfg.RUSH_INTERVAL
 	if not rush:
 		_say(["say.rush_off"], "clear")
 		return true
@@ -270,6 +272,15 @@ func set_rush(id: int, value: bool) -> bool:
 		# Paling banyak satu wave ditumpuk di depan.
 		_append_wave()
 	return true
+
+
+## Wave naik sesuai waktu; kalau semua musuh habis lebih cepat, tidak perlu menunggu.
+func _tick_rush(delta: float) -> void:
+	_rush_left -= delta
+	if _rush_left > 0.0 and remaining() > 0:
+		return
+	_rush_left = Cfg.RUSH_INTERVAL
+	_append_wave()
 
 
 func _append_wave() -> void:

@@ -136,8 +136,8 @@ Tiga ukuran wajib: `1520 780 320`, `1600 720 270`, `1280 720 96`. Hasil yang ben
 ## 6. HP (Android)
 
 - Ekspor dan pasang: lihat bagian Ekspor di `README.md`. APK memakai kunci debug.
-- **Jangan memasang ke HP tanpa diminta.** Permintaan terakhir pemilik: jangan dipasang dulu.
-- APK di HP masih lobby lama. Lobby minimalis baru ada di kode.
+- **Jangan memasang ke HP tanpa diminta.**
+- 28 Des 2026: Galaxy A53 sudah memakai lobby minimalis dan stik arah tembak. Karena kunci debug berbeda dari APK lama, game dihapus lalu dipasang ulang (atas izin) dan profilnya dikembalikan. Pasang berikutnya dari PC ini cukup `adb install -r`. Dari PC lain, salin dulu `debug.keystore`-nya.
 - Profil di HP berisi progres asli. Jangan ditimpa atau dihapus; bila perlu diubah, cadangkan dulu (`run-as id.contoh.everhostile` lewat adb, khusus build debug).
 - Semua senjata Undead dan Iblis sudah dibuka di profil PC uji dan di Galaxy A53 (perubahan data profil, bukan kode). Profil baru tetap mulai terkunci.
 
@@ -153,7 +153,7 @@ Tiga ukuran wajib: `1520 780 320`, `1600 720 270`, `1280 720 96`. Hasil yang ben
 
 Daftar lengkap ada di bagian "Batasan yang diketahui" pada [[16 Progres Pengembangan]]. Yang paling penting:
 
-1. Pasang lobby minimalis ke HP (bila diminta), lalu coba dengan jari sungguhan.
+1. Coba lobby minimalis dan stik arah tembak di HP dengan jari sungguhan.
 2. Playtest manusia: tingkat kesulitan, peluru tembus, harga token, kekuatan skill.
 3. LAN belum diuji antar perangkat, dan belum dengan 4–8 perangkat asli.
 4. FPS saat bertempur di HP belum diukur untuk versi 0.4.0.

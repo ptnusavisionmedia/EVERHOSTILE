@@ -64,6 +64,7 @@ const ENEMIES := {
 
 const ATTACK_RANGE := 1.2
 const CRUSHER_RADIUS := 3.0
+const RUSH_INTERVAL := 5.0   # detik antar wave saat Skip Wave menyala
 
 ## Skill senjata tahap 4. `by`: "shots" = tembakan, "kills" = zombie yang dibunuh senjata itu.
 const SKILLS := {

@@ -276,17 +276,32 @@ func test_skip_wave() -> void:
 	sim.set_rush(1, false)
 	sim.set_rush(1, true)
 	eq(sim.wave, 2, "tekan berulang tidak menumpuk")
+	sim.god_mode = true
+	for i in 98:
+		sim.tick(0.05)
+	eq(sim.wave, 2, "belum 5 detik: wave tetap")
+	for i in 4:
+		sim.tick(0.05)
+	eq(sim.wave, 3, "5 detik: wave naik tanpa membunuh")
+	for i in 204:
+		sim.tick(0.05)
+	eq(sim.wave, 5, "naik lagi tiap 5 detik")
+	eq(sim.completed, 0, "tanpa kill belum ada wave yang dibayar")
 	for i in 400:
-		spawn_all(sim)
+		sim._rush_left = Cfg.RUSH_INTERVAL
+		for slot in sim.pending.keys():
+			sim.confirm_spawn(slot)
 		for eid in sim.enemies.keys():
 			sim.damage_enemy(eid, 1, 999999)
-		sim.tick(0.05)
-		if sim.wave >= 6:
+		sim.tick(0.3)
+		if sim.completed >= 4 and sim.wave >= 6:
 			break
 	check(sim.wave >= 6 and sim.phase == "WAVE", "terus berdatangan tanpa jeda (wave %d)" % sim.wave)
 	check(sim.completed >= 4 and sim.players[1]["cash"] > 0, "wave yang lewat dihitung dan dibayar (%d)" % sim.completed)
 	sim.set_rush(1, false)
-	for i in 400:
+	for slot in sim.pending.keys():
+		sim.confirm_spawn(slot)      # permintaan spawn dari putaran di atas
+	for i in 2000:
 		spawn_all(sim)
 		for eid in sim.enemies.keys():
 			sim.damage_enemy(eid, 1, 999999)

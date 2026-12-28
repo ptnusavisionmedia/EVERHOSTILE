@@ -25,7 +25,7 @@ Build Windows hasil ekspor: `../build/windows/EVERHOSTILE.exe` (harus satu folde
 | Pindah tombol menu | Tab / Shift+Tab, Enter atau Spasi | ketuk |
 | Upgrade senjata (kapan saja, pakai koin) | Q atau tombol UPGRADE | NAIK |
 | Upgrade HP (koin, maks HP +25 dan pulih penuh) | H atau tombol HP di kiri | tombol hati di kiri |
-| Skip wave (zombie datang terus; tekan lagi untuk berhenti) | G atau tombol SKIP WAVE | SKIP |
+| Skip wave (wave baru tiap 5 detik; tekan lagi untuk berhenti) | G atau tombol SKIP WAVE | SKIP |
 | Layar penuh / jendela | F11 | - |
 | Menu | Esc | MENU / tombol Kembali Android |
 | Ganti target penonton | panah kiri / kanan | < > |
